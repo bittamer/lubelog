@@ -14,6 +14,8 @@ Validate and persist a new record locally with a permanent client-generated iden
 
 Try the server on save, launch, resume, reconnection, periodically while active and on manual retry. Use increasing delays during outages. Check server reachability independently of general connectivity. Use background sync where available and retry in the foreground on return.
 
+On cursor expiry, rebuild cached history and Care data without replacing drafts, queued records, pending attachment bytes or unsent completions. Verify that an interrupted refresh can resume without advancing an occurrence twice.
+
 The server recognizes a repeated submission and returns its existing result. Apply retry protection to files and reminder completion too. One occurrence can advance its schedule only once. Accept other valid records and explain if the occurrence was already completed.
 
 ## Quiet status and conflict resolution

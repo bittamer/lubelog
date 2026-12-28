@@ -29,6 +29,8 @@ Deliver each workflow through UI, local storage, API and tests. Start deployment
 | M4 | Care, recurring schedules, reminders, planned work and in-app plus optional ntfy notifications. Verify early service, stale readings and duplicate completion. |
 | M5 | Reconcile both legacy imports, export CSV, verify automatic backups and restore from IDrive e2. Rehearse upgrades with pending submissions and verify deployment on the application host. This completes 1.0. |
 
+Start M0 with [offline persistence](https://github.com/bittamer/lubelog/issues/3), [the Flutter dashboard](https://github.com/bittamer/lubelog/issues/2) and [Pocket ID](https://github.com/bittamer/lubelog/issues/4) independently. Review all three results before settling M1 architecture. The approved Signal orange study satisfies the initial dashboard review.
+
 Before implementing each major screen, review a high-fidelity mockup against the [approved dashboard](design/odometrix-signal.html). Cover authentication and onboarding, capture, History, Care, detailed Stats, conflicts, settings and administration.
 
 ## Development and verification

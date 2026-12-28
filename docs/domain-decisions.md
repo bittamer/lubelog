@@ -21,6 +21,6 @@ See [record creation](record-creation.md) for the accepted capture rules.
 
 - A maintenance visit can be a description and total. Allow optional invoice items and completion of linked reminders.
 - Follow LubeLogger vehicle totals. Sum recorded service, repair, upgrade, tax and fuel costs. Imported stock purchases and consumption do not independently increase this total. Count each saved record total once, including any itemized costs already included. No separate cash and consumption ledgers. Include charging and standalone expenses as defined in [dashboard and analytics rules](analytics.md).
-- Start with one currency per garage. Preserve original measurements and allow personal display units. Support English and Indonesian, including IDR formatting.
+- Use one currency per garage. Lock it on the first monetary record and preserve original currency codes. Currency conversion is outside 1.0. Preserve original measurements and allow personal display units. Support English and Indonesian, including IDR formatting.
 - Fuel entries support grade, volume, prices, station, odometer, partial tanks and missed fills. Charging supports location, energy, price, odometer, battery levels, duration, power and AC/DC. Show efficiency, cost per distance and trends only when supported by the data. Missing values are distinct from zero.
 - Allow one-off reminders and recurring schedules by distance, time or whichever comes first. See [Care and notifications](care.md) for recurrence, completion and warning rules.
