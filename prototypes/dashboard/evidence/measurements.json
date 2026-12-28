@@ -1,0 +1,701 @@
+{
+    "host": "AMD Ryzen 7 255, Radeon 780M, Arch Linux, Chromium 155.0.8059.84",
+    "date": "2026-12-28",
+    "build": "f1e34c7514e3",
+    "results": [
+        {
+            "name": "render",
+            "renderer": "Skwasm, threaded",
+            "cpuSlowdown": 4,
+            "viewport": "393x852",
+            "dpr": 2.75,
+            "attempts": 1,
+            "phases": [
+                {
+                    "name": "Scroll overview",
+                    "frames": 317,
+                    "buildMs": {
+                        "p50": 1.31,
+                        "p90": 2.19,
+                        "p99": 4.89,
+                        "max": 7.67
+                    },
+                    "rasterMs": {
+                        "p50": 3.7,
+                        "p90": 5.84,
+                        "p99": 8.49,
+                        "max": 15.4
+                    },
+                    "gapMs": {
+                        "p50": 16.66,
+                        "p90": 16.67,
+                        "p99": 16.67,
+                        "max": 16.67
+                    },
+                    "browserFrames": 295,
+                    "lateFrames": 0,
+                    "fps": 60,
+                    "hostIdle": 87
+                },
+                {
+                    "name": "Switch vehicle",
+                    "frames": 74,
+                    "buildMs": {
+                        "p50": 1.19,
+                        "p90": 22.8,
+                        "p99": 47.33,
+                        "max": 62.27
+                    },
+                    "rasterMs": {
+                        "p50": 3.98,
+                        "p90": 12.22,
+                        "p99": 22.98,
+                        "max": 23.25
+                    },
+                    "gapMs": {
+                        "p50": 16.67,
+                        "p90": 16.67,
+                        "p99": 33.33,
+                        "max": 50
+                    },
+                    "browserFrames": 158,
+                    "lateFrames": 8,
+                    "fps": 56.77,
+                    "hostIdle": 89
+                },
+                {
+                    "name": "Scroll vehicle",
+                    "frames": 317,
+                    "buildMs": {
+                        "p50": 1.17,
+                        "p90": 1.7,
+                        "p99": 5.26,
+                        "max": 9.21
+                    },
+                    "rasterMs": {
+                        "p50": 2.22,
+                        "p90": 3.58,
+                        "p99": 7.26,
+                        "max": 25.38
+                    },
+                    "gapMs": {
+                        "p50": 16.67,
+                        "p90": 16.67,
+                        "p99": 16.67,
+                        "max": 16.67
+                    },
+                    "browserFrames": 295,
+                    "lateFrames": 0,
+                    "fps": 60,
+                    "hostIdle": 86
+                },
+                {
+                    "name": "Change month",
+                    "frames": 67,
+                    "buildMs": {
+                        "p50": 4.64,
+                        "p90": 7.32,
+                        "p99": 22.64,
+                        "max": 23.72
+                    },
+                    "rasterMs": {
+                        "p50": 3.22,
+                        "p90": 4.67,
+                        "p99": 5.77,
+                        "max": 6.05
+                    },
+                    "gapMs": {
+                        "p50": 16.67,
+                        "p90": 16.67,
+                        "p99": 16.67,
+                        "max": 16.67
+                    },
+                    "browserFrames": 107,
+                    "lateFrames": 0,
+                    "fps": 60,
+                    "hostIdle": 89
+                },
+                {
+                    "name": "Open sheet",
+                    "frames": 85,
+                    "buildMs": {
+                        "p50": 1.43,
+                        "p90": 5.83,
+                        "p99": 10.88,
+                        "max": 16.78
+                    },
+                    "rasterMs": {
+                        "p50": 3.46,
+                        "p90": 4.95,
+                        "p99": 8.26,
+                        "max": 8.56
+                    },
+                    "gapMs": {
+                        "p50": 16.67,
+                        "p90": 16.67,
+                        "p99": 16.67,
+                        "max": 16.67
+                    },
+                    "browserFrames": 144,
+                    "lateFrames": 0,
+                    "fps": 60,
+                    "hostIdle": 77
+                },
+                {
+                    "name": "Change theme",
+                    "frames": 5,
+                    "buildMs": {
+                        "p50": 30.95,
+                        "p90": 36.84,
+                        "p99": 36.84,
+                        "max": 36.84
+                    },
+                    "rasterMs": {
+                        "p50": 4.09,
+                        "p90": 12.5,
+                        "p99": 12.5,
+                        "max": 12.5
+                    },
+                    "gapMs": {
+                        "p50": 16.67,
+                        "p90": 16.67,
+                        "p99": 33.33,
+                        "max": 33.33
+                    },
+                    "browserFrames": 69,
+                    "lateFrames": 2,
+                    "fps": 58.31,
+                    "hostIdle": 79
+                }
+            ]
+        },
+        {
+            "name": "render",
+            "renderer": "CanvasKit",
+            "cpuSlowdown": 4,
+            "viewport": "393x852",
+            "dpr": 2.75,
+            "attempts": 2,
+            "phases": [
+                {
+                    "name": "Scroll overview",
+                    "frames": 299,
+                    "buildMs": {
+                        "p50": 3.6,
+                        "p90": 5.63,
+                        "p99": 9.09,
+                        "max": 13.07
+                    },
+                    "rasterMs": {
+                        "p50": 8.85,
+                        "p90": 13.59,
+                        "p99": 19.1,
+                        "max": 24.82
+                    },
+                    "gapMs": {
+                        "p50": 16.66,
+                        "p90": 16.67,
+                        "p99": 33.34,
+                        "max": 33.34
+                    },
+                    "browserFrames": 277,
+                    "lateFrames": 18,
+                    "fps": 56.34,
+                    "hostIdle": 87
+                },
+                {
+                    "name": "Switch vehicle",
+                    "frames": 42,
+                    "buildMs": {
+                        "p50": 8.56,
+                        "p90": 66.07,
+                        "p99": 103.5,
+                        "max": 103.5
+                    },
+                    "rasterMs": {
+                        "p50": 10.83,
+                        "p90": 14.58,
+                        "p99": 44.09,
+                        "max": 44.09
+                    },
+                    "gapMs": {
+                        "p50": 16.67,
+                        "p90": 50,
+                        "p99": 100,
+                        "max": 116.67
+                    },
+                    "browserFrames": 118,
+                    "lateFrames": 19,
+                    "fps": 42.4,
+                    "hostIdle": 87
+                },
+                {
+                    "name": "Scroll vehicle",
+                    "frames": 317,
+                    "buildMs": {
+                        "p50": 3.85,
+                        "p90": 5.59,
+                        "p99": 6.67,
+                        "max": 7.62
+                    },
+                    "rasterMs": {
+                        "p50": 5.7,
+                        "p90": 7.82,
+                        "p99": 12.02,
+                        "max": 14.29
+                    },
+                    "gapMs": {
+                        "p50": 16.67,
+                        "p90": 16.67,
+                        "p99": 16.67,
+                        "max": 16.67
+                    },
+                    "browserFrames": 295,
+                    "lateFrames": 0,
+                    "fps": 60,
+                    "hostIdle": 84
+                },
+                {
+                    "name": "Change month",
+                    "frames": 53,
+                    "buildMs": {
+                        "p50": 8.94,
+                        "p90": 28.09,
+                        "p99": 36.85,
+                        "max": 48.07
+                    },
+                    "rasterMs": {
+                        "p50": 7.12,
+                        "p90": 10.14,
+                        "p99": 11.21,
+                        "max": 11.46
+                    },
+                    "gapMs": {
+                        "p50": 16.67,
+                        "p90": 33.33,
+                        "p99": 33.34,
+                        "max": 50
+                    },
+                    "browserFrames": 93,
+                    "lateFrames": 13,
+                    "fps": 52.15,
+                    "hostIdle": 86
+                },
+                {
+                    "name": "Open sheet",
+                    "frames": 77,
+                    "buildMs": {
+                        "p50": 3.4,
+                        "p90": 15.14,
+                        "p99": 28.64,
+                        "max": 29.64
+                    },
+                    "rasterMs": {
+                        "p50": 7.99,
+                        "p90": 11.26,
+                        "p99": 13.24,
+                        "max": 13.59
+                    },
+                    "gapMs": {
+                        "p50": 16.67,
+                        "p90": 16.67,
+                        "p99": 33.33,
+                        "max": 33.33
+                    },
+                    "browserFrames": 136,
+                    "lateFrames": 8,
+                    "fps": 56.67,
+                    "hostIdle": 90
+                },
+                {
+                    "name": "Change theme",
+                    "frames": 5,
+                    "buildMs": {
+                        "p50": 53.84,
+                        "p90": 61.73,
+                        "p99": 61.73,
+                        "max": 61.73
+                    },
+                    "rasterMs": {
+                        "p50": 7.96,
+                        "p90": 36.37,
+                        "p99": 36.37,
+                        "max": 36.37
+                    },
+                    "gapMs": {
+                        "p50": 16.67,
+                        "p90": 16.67,
+                        "p99": 66.66,
+                        "max": 99.99
+                    },
+                    "browserFrames": 59,
+                    "lateFrames": 4,
+                    "fps": 49.86,
+                    "hostIdle": 92
+                }
+            ]
+        },
+        {
+            "name": "render",
+            "renderer": "Skwasm, one thread",
+            "cpuSlowdown": 4,
+            "viewport": "393x852",
+            "dpr": 2.75,
+            "attempts": 2,
+            "phases": [
+                {
+                    "name": "Scroll overview",
+                    "frames": 311,
+                    "buildMs": {
+                        "p50": 1.9,
+                        "p90": 3.4,
+                        "p99": 4.3,
+                        "max": 7.7
+                    },
+                    "rasterMs": {
+                        "p50": 10.2,
+                        "p90": 14.8,
+                        "p99": 22,
+                        "max": 34
+                    },
+                    "gapMs": {
+                        "p50": 16.7,
+                        "p90": 16.7,
+                        "p99": 33.3,
+                        "max": 33.4
+                    },
+                    "browserFrames": 289,
+                    "lateFrames": 6,
+                    "fps": 58.78,
+                    "hostIdle": 84
+                },
+                {
+                    "name": "Switch vehicle",
+                    "frames": 60,
+                    "buildMs": {
+                        "p50": 2.1,
+                        "p90": 34.3,
+                        "p99": 51.5,
+                        "max": 55.1
+                    },
+                    "rasterMs": {
+                        "p50": 11.5,
+                        "p90": 17.6,
+                        "p99": 20.5,
+                        "max": 47.7
+                    },
+                    "gapMs": {
+                        "p50": 16.7,
+                        "p90": 33.3,
+                        "p99": 50.1,
+                        "max": 66.7
+                    },
+                    "browserFrames": 140,
+                    "lateFrames": 17,
+                    "fps": 50.3,
+                    "hostIdle": 87
+                },
+                {
+                    "name": "Scroll vehicle",
+                    "frames": 317,
+                    "buildMs": {
+                        "p50": 1.2,
+                        "p90": 2,
+                        "p99": 3.1,
+                        "max": 4.6
+                    },
+                    "rasterMs": {
+                        "p50": 5.8,
+                        "p90": 10,
+                        "p99": 12.8,
+                        "max": 18.3
+                    },
+                    "gapMs": {
+                        "p50": 16.7,
+                        "p90": 16.7,
+                        "p99": 16.8,
+                        "max": 16.8
+                    },
+                    "browserFrames": 295,
+                    "lateFrames": 0,
+                    "fps": 60,
+                    "hostIdle": 87
+                },
+                {
+                    "name": "Change month",
+                    "frames": 62,
+                    "buildMs": {
+                        "p50": 6.3,
+                        "p90": 13.7,
+                        "p99": 18.3,
+                        "max": 19.3
+                    },
+                    "rasterMs": {
+                        "p50": 8.1,
+                        "p90": 11.1,
+                        "p99": 14.1,
+                        "max": 14.3
+                    },
+                    "gapMs": {
+                        "p50": 16.7,
+                        "p90": 16.7,
+                        "p99": 33.4,
+                        "max": 33.4
+                    },
+                    "browserFrames": 103,
+                    "lateFrames": 4,
+                    "fps": 57.76,
+                    "hostIdle": 75
+                },
+                {
+                    "name": "Open sheet",
+                    "frames": 85,
+                    "buildMs": {
+                        "p50": 1.7,
+                        "p90": 6.8,
+                        "p99": 10.4,
+                        "max": 11.8
+                    },
+                    "rasterMs": {
+                        "p50": 10.4,
+                        "p90": 13.4,
+                        "p99": 15.6,
+                        "max": 16
+                    },
+                    "gapMs": {
+                        "p50": 16.7,
+                        "p90": 16.7,
+                        "p99": 16.8,
+                        "max": 16.8
+                    },
+                    "browserFrames": 144,
+                    "lateFrames": 0,
+                    "fps": 60.01,
+                    "hostIdle": 79
+                },
+                {
+                    "name": "Change theme",
+                    "frames": 5,
+                    "buildMs": {
+                        "p50": 39.6,
+                        "p90": 49.4,
+                        "p99": 49.4,
+                        "max": 49.4
+                    },
+                    "rasterMs": {
+                        "p50": 11,
+                        "p90": 44.6,
+                        "p99": 44.6,
+                        "max": 44.6
+                    },
+                    "gapMs": {
+                        "p50": 16.7,
+                        "p90": 16.7,
+                        "p99": 50,
+                        "max": 83.3
+                    },
+                    "browserFrames": 62,
+                    "lateFrames": 4,
+                    "fps": 52.4,
+                    "hostIdle": 80
+                }
+            ]
+        },
+        {
+            "name": "load",
+            "profile": "desktop",
+            "renderer": "dart2wasm + Skwasm",
+            "cold": {
+                "visibleMs": 377,
+                "range": [
+                    376,
+                    499
+                ],
+                "firstFrameEventMs": 354,
+                "splashMs": 39,
+                "transferKB": 2113,
+                "decodedKB": 5707,
+                "source": "network",
+                "hostIdle": 71
+            },
+            "warm": {
+                "visibleMs": 383,
+                "range": [
+                    381,
+                    409
+                ],
+                "firstFrameEventMs": 359,
+                "splashMs": 30,
+                "transferKB": 2,
+                "decodedKB": 5707,
+                "source": "service worker",
+                "hostIdle": 78
+            },
+            "runs": 3,
+            "attempts": 6
+        },
+        {
+            "name": "load",
+            "profile": "desktop",
+            "renderer": "dart2js + CanvasKit",
+            "cold": {
+                "visibleMs": 544,
+                "range": [
+                    541,
+                    556
+                ],
+                "firstFrameEventMs": 544,
+                "splashMs": 34,
+                "transferKB": 2468,
+                "decodedKB": 7768,
+                "source": "network",
+                "hostIdle": 80
+            },
+            "warm": {
+                "visibleMs": 537,
+                "range": [
+                    536,
+                    541
+                ],
+                "firstFrameEventMs": 537,
+                "splashMs": 37,
+                "transferKB": 2,
+                "decodedKB": 7768,
+                "source": "service worker",
+                "hostIdle": 83
+            },
+            "runs": 3,
+            "attempts": 3
+        },
+        {
+            "name": "load",
+            "profile": "phone-like",
+            "renderer": "dart2wasm + Skwasm",
+            "cold": {
+                "visibleMs": 3903,
+                "range": [
+                    3897,
+                    3924
+                ],
+                "firstFrameEventMs": 3864,
+                "splashMs": 221,
+                "transferKB": 2113,
+                "decodedKB": 5707,
+                "source": "network",
+                "hostIdle": 87
+            },
+            "warm": {
+                "visibleMs": 968,
+                "range": [
+                    953,
+                    997
+                ],
+                "firstFrameEventMs": 930,
+                "splashMs": 58,
+                "transferKB": 2,
+                "decodedKB": 5707,
+                "source": "service worker",
+                "hostIdle": 84
+            },
+            "runs": 5,
+            "attempts": 5
+        },
+        {
+            "name": "load",
+            "profile": "phone-like",
+            "renderer": "dart2js + CanvasKit",
+            "cold": {
+                "visibleMs": 4295,
+                "range": [
+                    4265,
+                    4304
+                ],
+                "firstFrameEventMs": 4294,
+                "splashMs": 218,
+                "transferKB": 2468,
+                "decodedKB": 7768,
+                "source": "network",
+                "hostIdle": 87
+            },
+            "warm": {
+                "visibleMs": 1925,
+                "range": [
+                    1896,
+                    2137
+                ],
+                "firstFrameEventMs": 1924,
+                "splashMs": 57,
+                "transferKB": 2,
+                "decodedKB": 7768,
+                "source": "service worker",
+                "hostIdle": 84
+            },
+            "runs": 5,
+            "attempts": 5
+        },
+        {
+            "name": "launch",
+            "mode": "browser cold",
+            "visibleMs": 319,
+            "range": [
+                318,
+                336
+            ],
+            "firstFrameEventMs": 316,
+            "splashMs": 31,
+            "transferKB": 2120,
+            "decodedKB": 5714,
+            "source": "network",
+            "hostIdle": 84,
+            "runs": 5
+        },
+        {
+            "name": "launch",
+            "mode": "browser warm",
+            "visibleMs": 322,
+            "range": [
+                314,
+                336
+            ],
+            "firstFrameEventMs": 318,
+            "splashMs": 31,
+            "transferKB": 2,
+            "decodedKB": 5713,
+            "source": "service worker",
+            "hostIdle": 83,
+            "runs": 5
+        },
+        {
+            "name": "launch",
+            "mode": "installed cold",
+            "visibleMs": 335,
+            "range": [
+                322,
+                338
+            ],
+            "firstFrameEventMs": 330,
+            "splashMs": 44,
+            "transferKB": 2120,
+            "decodedKB": 5714,
+            "source": "network",
+            "hostIdle": 86,
+            "runs": 5
+        },
+        {
+            "name": "launch",
+            "mode": "installed warm",
+            "visibleMs": 324,
+            "range": [
+                310,
+                338
+            ],
+            "firstFrameEventMs": 319,
+            "splashMs": 78,
+            "transferKB": 2,
+            "decodedKB": 5713,
+            "source": "service worker",
+            "hostIdle": 86,
+            "runs": 5
+        }
+    ]
+}

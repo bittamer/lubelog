@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="$FLUTTER_BASE_HREF">
+<meta charset="UTF-8">
+<!-- Flutter replaces the viewport tag, so keep zoom and safe-area settings here. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Disposable dashboard prototype with synthetic data.">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#161616">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dash M0">
+<link rel="apple-touch-icon" href="icons/Icon-180.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.json">
+<title>Dashboard prototype</title>
+<style>
+  html,body{margin:0;height:100%;background:#161616;color:#aaa8a5}
+  html.light,html.light body{background:#eef0f1;color:#565c61}
+  #boot{position:fixed;inset:0;z-index:1;background:inherit;display:grid;place-content:center;justify-items:center;gap:14px;font:15px/1.4 system-ui,sans-serif;text-align:center;padding:24px}
+  #boot svg{width:108px;fill:none;stroke:#f5f4f2;stroke-width:3.1;stroke-linejoin:round}
+  html.light #boot svg{stroke:#141618}
+  #boot .k{stroke:#ff7433} html.light #boot .k{stroke:#d24e0a}
+  #boot button{font:inherit;padding:10px 16px}
+</style>
+</head>
+<body>
+<div id="boot" role="status">
+  <svg viewBox="0 0 224 28" role="img" aria-label="Odometrix"><path d="M18.6 22.2A10.5 10.5 0 1 0 7.4 22.2"/><path class="k" d="M13 14l5-5.6"/><path d="M32 24.5V3.5h6.5a10.5 10.5 0 0 1 0 21z"/><circle cx="67" cy="14" r="10.5"/><path d="M86 24.5V3.5l9.5 12 9.5-12v21"/><path d="M130 3.5h-15M128 14h-13M130 24.5h-15"/><path d="M137 3.5h18M146 3.5v21"/><path d="M163 24.5V3.5h8.5a6.2 6.2 0 0 1 0 12.4H163M171 16l7 8.5"/><path d="M189 3.5v21"/><path class="k" d="M198 3.5l8.5 9 8.5-9M203 24.5l8.5-9 8.5 9"/></svg>
+  <span id="boot-text">Loading dashboard</span>
+</div>
+<script src="boot.js"></script>
+<script src="flutter_bootstrap.js" async onerror="proto.failed()"></script>
+</body>
+</html>
