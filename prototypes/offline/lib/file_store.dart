@@ -7,11 +7,14 @@ import 'package:web/web.dart' as web;
 
 /// Attachment bytes in the origin private file system, outside SQLite.
 class FileStore {
+  FileStore(this.storage);
+  final String storage;
+
   Future<web.FileSystemDirectoryHandle> _directory() async {
     final root = await web.window.navigator.storage.getDirectory().toDart;
     return root
         .getDirectoryHandle(
-          'attachments',
+          storage == 'opfs' ? 'attachments' : 'attachments-$storage',
           web.FileSystemGetDirectoryOptions(create: true),
         )
         .toDart;

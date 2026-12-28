@@ -166,3 +166,20 @@ test('request the browser resends by itself is recognized by the server', async 
   await expect(device.page.getByText('Pending: 0')).toBeAttached();
   expect(device.server.state().records).toHaveLength(1);
 });
+
+test('opening the IndexedDB experiment preserves pending OPFS receipts', async ({ device }) => {
+  await device.open('autosync=0');
+  await device.type('Odometer (km)', '45210');
+  await device.attachReceipt(receipt);
+  await device.save();
+  await expect(saved(device.page)).toBeAttached();
+  const before = await device.state();
+  expect(Object.values(before.files)).toEqual([sha256(receipt)]);
+
+  await device.restartBrowser();
+  await device.open('autosync=0&storage=indexeddb');
+  expect((await device.state()).total).toBe(0);
+  await device.restartBrowser();
+  await device.open('autosync=0');
+  expect(await device.state()).toEqual(before);
+});

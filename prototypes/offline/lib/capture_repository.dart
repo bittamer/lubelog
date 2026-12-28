@@ -39,7 +39,7 @@ class CaptureRepository {
 
   /// Test hook: `false` demonstrates what happens without the reopen below.
   final bool reopenAfterFailure;
-  final files = FileStore();
+  late FileStore files;
   late AppDatabase db;
   late String backend;
   bool _isOpen = false;
@@ -47,6 +47,8 @@ class CaptureRepository {
   Future<void> open() async {
     final (connection, storage) = await openStorage(policy);
     backend = storage.name;
+    // Orphan cleanup must only see files belonging to the database we opened.
+    files = FileStore(storage.storageApi?.name ?? 'memory');
     db = AppDatabase(connection, interruptMigration: interruptMigration);
     try {
       // Drift opens lazily. Force the migration to finish or fail here.

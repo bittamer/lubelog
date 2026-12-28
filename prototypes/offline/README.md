@@ -33,7 +33,9 @@ After changing tables, run `dart run build_runner build`.
 
 ## Evidence
 
-Final run on 2026-12-28, Linux x86-64 desktop: **45 passed, 3 skipped, 0 failed**. The crash, lost-response and SQLite quota tests were then repeated four times per engine: 32 passed, 4 skipped. Raw output is in [`evidence/results.txt`](evidence/results.txt).
+Review run after separating receipt directories by database storage type on 2026-12-28 — **48 passed, 3 skipped, 0 failed**. Chromium, Firefox and WebKit all preserved the pending receipt checksum after switching from OPFS to the IndexedDB experiment and back. The same three quota tests listed below were skipped.
+
+Initial run on 2026-12-28, Linux x86-64 desktop: **45 passed, 3 skipped, 0 failed**. The crash, lost-response and SQLite quota tests were then repeated four times per engine: 32 passed, 4 skipped. Raw output is in [`evidence/results.txt`](evidence/results.txt).
 
 | Test | Chromium 159 | Firefox 162 | WebKit 27.2 |
 | --- | --- | --- | --- |
@@ -81,7 +83,7 @@ How each engine's failure was produced matters:
 ## Findings that affect production
 
 1. **Do not use `WasmDatabase.open` as is.** It picks a backend silently. When Chromium lost its isolation headers after an entry was saved, it opened a new, empty IndexedDB database and showed no history. Probe, accept only OPFS and refuse otherwise.
-2. **Chromium needs two response headers** for SQLite in OPFS: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. Firefox and the tested WebKit do not. The proxy must send them on every app file. Popup sign-in and third-party embeds can break under them, so check the Pocket ID flow (#4).
+2. **Chromium needs two response headers** for SQLite in OPFS: `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`. Firefox and the tested WebKit do not. Verify one copy of each header on the app responses. See the Pocket ID check below.
 3. **IndexedDB is unsafe as a quiet fallback.** SQLite commits in memory before the flush. After a failed flush, the app still listed an entry that storage never had and refused the next save. Closing and reopening the database after any failed write fixed both. With IndexedDB in a shared worker, another open tab would keep the stale copy alive (from reading the source, not tested).
 4. **Treat every write error as possibly full storage.** SQLite reports a generic error code 1, not "disk full". Firefox adds a failed rollback error. Reopen, check what was stored, then answer. If reopening fails, close that connection too, or Drift's worker keeps serving the failed one until the page reloads.
 5. **With no space left the app cannot open its database at all**, even to read. Production needs a recovery screen that can free replaceable caches.
@@ -90,6 +92,17 @@ How each engine's failure was produced matters:
 8. **Use `PRAGMA synchronous = EXTRA`.** Drift's OPFS file system flushes the retired journal marker only then (from reading the source). Power loss was not tested.
 9. **Replace Flutter's default bootstrap.** It registers its own cleanup service worker, which reloaded the page endlessly against ours.
 10. **Bundle CanvasKit and fonts.** The default build loads CanvasKit from a CDN. After the offline restart, the main test fails on any request to another host.
+
+## Integration check with #4
+
+In a temporary copy of the authentication prototype, the local HTTPS proxy added
+both headers to app responses. Chromium reported `crossOriginIsolated === false`
+because Django already sent the opener policy. With Django sending the opener
+policy and nginx adding only the embedder policy on the app host, Chromium
+reported isolation before sign-in and after reload. The Pocket ID 3.5.0
+round trip passed with a virtual passkey, a saved garage edit and provider
+sign-out. This check exercised the auth prototype with those headers. Recheck
+the combined app and its service worker on mobile before adopting this setup.
 
 ## Recommendation
 

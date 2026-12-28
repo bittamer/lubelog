@@ -5,7 +5,7 @@
 set -euo pipefail
 source=$(realpath "$1"); mkdir -p "$2"; target=$(realpath "$2")
 [ -z "$(ls -A "$target")" ] || { echo "$target is not empty" >&2; exit 1; }
-mirror=http://archive.ubuntu.com/ubuntu
+mirror=https://archive.ubuntu.com/ubuntu
 mkdir "$target/packages" "$target/libs"
 for suite in noble-updates noble; do
   curl --fail --silent --show-error "$mirror/dists/$suite/main/binary-amd64/Packages.gz" | gunzip > "$target/packages/$suite" &
