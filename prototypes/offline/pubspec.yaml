@@ -1,0 +1,30 @@
+name: odometrix_offline_prototype
+description: Disposable M0 feasibility prototype for offline capture. Not production code.
+publish_to: none
+version: 0.0.1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  crypto: ^3.0.8
+  drift: 2.36.0
+  image_picker: 1.2.4
+  material_ui: ^1.1.0
+  uuid: 4.7.0
+  web: ^1.1.2
+
+dev_dependencies:
+  build_runner: ^2.17.2
+  drift_dev: 2.36.0
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    # Bundled so an offline start never asks fonts.gstatic.com for Roboto.
+    - family: Roboto
+      fonts:
+        - asset: assets/Roboto-Regular.ttf
