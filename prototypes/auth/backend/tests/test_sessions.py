@@ -227,3 +227,12 @@ def test_invalid_logout_tokens_are_refused(browser, fake, typ, overrides):
     assert notify(browser, fake.logout_token(typ, **overrides)).status_code == 400
     assert notify(browser, "not-a-token").status_code == 400
     assert browser.signed_in
+
+
+def test_stale_tab_cannot_rename_current_users_garage(browser):
+    browser.sign_in()
+    path = "/api/v1/garage"
+    before = browser.get(path).json()
+    response = browser.send("PATCH", path, {"name": "Other owner"}, X_Expected_Account="other")
+    assert (response.status_code, response.json()) == (401, {"code": "different_account"})
+    assert browser.get(path).json() == before

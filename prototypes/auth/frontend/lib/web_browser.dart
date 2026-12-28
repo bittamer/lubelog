@@ -16,6 +16,15 @@ class WebBrowser implements Browser {
       web.window.history.replaceState(web.window.history.state, '', path);
 
   @override
+  Iterable<String> get keys sync* {
+    final storage = web.window.localStorage;
+    for (var i = 0; i < storage.length; i++) {
+      final key = storage.key(i);
+      if (key != null) yield key;
+    }
+  }
+
+  @override
   String? read(String key) => web.window.localStorage.getItem(key);
 
   @override

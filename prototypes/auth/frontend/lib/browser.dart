@@ -9,6 +9,7 @@ abstract interface class Browser {
   /// Changes the visible address without adding a history entry.
   void replaceAddress(String path);
 
+  Iterable<String> get keys;
   String? read(String key);
   void write(String key, String value);
   void remove(String key);

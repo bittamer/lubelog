@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
 
 import 'auth_api.dart';
@@ -20,7 +18,7 @@ class AuthController extends ChangeNotifier {
     _browser.onReturn(refresh);
   }
 
-  static const _draftKey = 'odx.draft';
+  static const _prefix = 'odx.draft.';
   static const _lastAccountKey = 'odx.last_account';
 
   final AuthApi _api;
@@ -34,18 +32,18 @@ class AuthController extends ChangeNotifier {
   String? notice;
   String? recoveryToken;
 
-  Draft? get draft {
-    final raw = _browser.read(_draftKey);
-    if (raw == null) return null;
-    final data = jsonDecode(raw) as Map<String, dynamic>;
-    return Draft(data['owner'] as String, data['text'] as String);
-  }
-
-  /// The draft, only when it belongs to the signed-in account.
-  Draft? get ownDraft => draft?.ownerId == account?.id ? draft : null;
-
+  Iterable<String> get _draftKeys =>
+      _browser.keys.where((key) => key.startsWith(_prefix));
+  bool get hasDraft => _draftKeys.isNotEmpty;
   bool get hasForeignDraft =>
-      account != null && draft != null && draft!.ownerId != account!.id;
+      _draftKeys.any((key) => key != '$_prefix${account?.id}');
+
+  Draft? get ownDraft {
+    final id = account?.id;
+    if (id == null) return null;
+    final text = _browser.read('$_prefix$id');
+    return text == null ? null : Draft(id, text);
+  }
 
   Future<void> start() async {
     final address = _browser.location;
@@ -77,7 +75,7 @@ class AuthController extends ChangeNotifier {
       } else {
         final garage = current.sessionKind == 'recovery'
             ? const <String, dynamic>{}
-            : await _api.get('/api/v1/garage');
+            : await _api.get('/api/v1/garage', current.id);
         account = current;
         garageName = garage['name'] as String? ?? '';
         _browser.write(_lastAccountKey, current.id);
@@ -119,7 +117,8 @@ class AuthController extends ChangeNotifier {
             query: address.hasQuery ? address.query : null,
           ).toString();
     await _guard(() async {
-      final data = await _api.send('POST', '/api/v1/auth/login', {
+      final owner = account?.id;
+      final data = await _api.send(owner, 'POST', '/api/v1/auth/login', {
         'next': returnPath,
         'shared_device': sharedDevice,
         'reauthenticate': reauthenticate,
@@ -132,33 +131,36 @@ class AuthController extends ChangeNotifier {
   void editDraft(String text) {
     if (account == null) return;
     if (text == garageName) {
-      _browser.remove(_draftKey);
+      discardDraft();
     } else {
-      _browser.write(
-        _draftKey,
-        jsonEncode({'owner': account!.id, 'text': text}),
-      );
+      _browser.write('$_prefix${account!.id}', text);
     }
   }
 
-  void discardDraft() => _browser.remove(_draftKey);
+  void discardDraft() => _browser.remove('$_prefix${account!.id}');
 
   Future<void> saveGarage(String name) => _guard(() async {
-    final data = await _api.send('PATCH', '/api/v1/garage', {'name': name});
+    final owner = account?.id;
+    final data = await _api.send(owner, 'PATCH', '/api/v1/garage', {
+      'name': name,
+    });
+    if (account?.id != owner) return;
     garageName = data['name'] as String;
     if (ownDraft != null) discardDraft();
     notice = 'saved';
   });
 
   Future<void> revokeOthers() => _guard(() async {
-    await _api.send('POST', '/api/v1/auth/sessions/revoke-others');
+    await _api.send(account?.id, 'POST', '/api/v1/auth/sessions/revoke-others');
     notice = 'others_revoked';
   });
 
   Future<void> signOut({required bool alsoProvider}) => _guard(() async {
-    final data = await _api.send('POST', '/api/v1/auth/logout', {
+    final owner = account?.id;
+    final data = await _api.send(owner, 'POST', '/api/v1/auth/logout', {
       'provider': alsoProvider,
     });
+    if (account?.id != owner) return;
     _browser.remove(_lastAccountKey);
     if (ownDraft != null) discardDraft();
     account = null;
@@ -178,7 +180,9 @@ class AuthController extends ChangeNotifier {
   Future<void> redeemRecovery() => _guard(() async {
     final token = recoveryToken;
     recoveryToken = null;
-    await _api.send('POST', '/api/v1/auth/recover', {'token': token});
+    await _api.send(account?.id, 'POST', '/api/v1/auth/recover', {
+      'token': token,
+    });
     _browser.replaceAddress('/');
     await refresh();
   });

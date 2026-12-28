@@ -24,6 +24,8 @@ class FakeBrowser implements Browser {
   @override
   void replaceAddress(String path) => location = location.resolve(path);
   @override
+  Iterable<String> get keys => storage.keys;
+  @override
   String? read(String key) => storage[key];
   @override
   void write(String key, String value) => storage[key] = value;
@@ -168,23 +170,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Saved.'), findsOneWidget);
     expect(server.garage, 'Weekend cars');
-    expect(controller.draft, isNull);
+    expect(controller.hasDraft, isFalse);
   });
 
   testWidgets('another account cannot see or overwrite the kept edit', (
     tester,
   ) async {
-    browser.write(
-      'odx.draft',
-      jsonEncode({'owner': 'alice', 'text': 'Alice only'}),
-    );
+    browser.write('odx.draft.alice', 'Alice only');
     server.account = 'bob';
     await open(tester);
     expect(find.text('Alice only'), findsNothing);
     expect(find.textContaining('from another account'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'Bob only');
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
-    expect(controller.draft!.text, 'Alice only');
+    await tester.tap(find.text('Discard and sign out'));
+    await tester.pumpAndSettle();
+    expect(browser.read('odx.draft.alice'), 'Alice only');
+    expect(browser.read('odx.draft.bob'), isNull);
+  });
+
+  testWidgets('a change of account during CSRF refresh stops the save', (
+    tester,
+  ) async {
+    server.account = 'alice';
+    await open(tester);
+    await tester.enterText(find.byType(EditableText), 'Alice only');
+    server.account = 'bob';
+    server.csrf = 'two';
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(server.garage, 'My garage');
+    expect(browser.read('odx.draft.alice'), 'Alice only');
+    expect(controller.account, isNull);
   });
 
   testWidgets('signing out with an unsaved edit asks first', (tester) async {
@@ -201,7 +219,7 @@ void main() {
     await tester.tap(find.text('Discard and sign out'));
     await tester.pumpAndSettle();
     expect(find.text('You are signed out.'), findsOneWidget);
-    expect(controller.draft, isNull);
+    expect(controller.hasDraft, isFalse);
   });
 
   testWidgets('a CSRF token rotated by another tab is refreshed once', (

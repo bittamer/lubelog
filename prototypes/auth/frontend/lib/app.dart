@@ -172,7 +172,7 @@ class _SignInState extends State<_SignIn> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 16,
     children: [
-      if (widget.controller.draft != null)
+      if (widget.controller.hasDraft)
         const Text(
           'Unsaved changes are kept on this device. Sign in with the same account to get them back.',
         ),

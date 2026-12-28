@@ -92,7 +92,9 @@ class Person:
         self.page.keyboard.press("ControlOrMeta+A")
         self.page.keyboard.type(text)
         self.page.wait_for_function(
-            "text => (localStorage.getItem('odx.draft') ?? '').includes(text)", arg=text
+            "text => Object.keys(localStorage).some(k => "
+            "k.startsWith('odx.draft.') && localStorage.getItem(k) === text)",
+            arg=text,
         )
 
     def garage_shows(self, value: str) -> None:

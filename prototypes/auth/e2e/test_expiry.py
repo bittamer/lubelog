@@ -23,7 +23,10 @@ def test_expired_session_keeps_unsaved_work_for_the_same_account(person, stack):
     alice.finish("Bob")
     alice.sees("Unsaved changes from another account stay locked")
     alice.garage_shows("My garage")
+    alice.type_garage("Bob only")
     alice.button("Sign out", exact=True).click()
+    alice.button("Discard and sign out").click()
+    alice.sees("You are signed out.")
 
     # The same account returns to the same page and its text.
     alice.context.clear_cookies()
@@ -36,3 +39,17 @@ def test_expired_session_keeps_unsaved_work_for_the_same_account(person, stack):
     alice.garage_shows("Weekend cars")
     alice.button("Save").click()
     alice.sees("Saved.")
+
+
+def test_stale_tab_cannot_save_after_another_account_signs_in(person, stack):
+    alice = person()
+    alice.sign_in("alice")
+    alice.type_garage("Alice pending")
+    alice.context.clear_cookies()
+    bob = type(alice)(stack, alice.context)
+    bob.sign_in("bob")
+    bob.garage_shows("My garage")
+    alice.button("Save").click()
+    alice.sees("Your session ended")
+    bob.open()
+    bob.garage_shows("My garage")

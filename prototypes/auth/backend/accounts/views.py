@@ -28,11 +28,18 @@ def csrf_failure(request: HttpRequest, reason: str = "") -> JsonResponse:
     return error("csrf_failed", 403)
 
 
+def account_changed(request: HttpRequest) -> bool:
+    expected = request.headers.get("X-Expected-Account")
+    return expected is not None and expected != request.user.get_username()
+
+
 def signed_in(view: View) -> View:
     @wraps(view)
     def wrapper(request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         if not request.user.is_authenticated:
             return error("not_authenticated", 401)
+        if account_changed(request):
+            return error("different_account", 401)
         return view(request, *args, **kwargs)
 
     return wrapper
@@ -139,6 +146,8 @@ def callback(request: HttpRequest) -> HttpResponseRedirect:
 @require_POST
 def logout_view(request: HttpRequest) -> JsonResponse:
     """End the local session first. Provider logout is optional and must not block it."""
+    if account_changed(request):
+        return error("different_account", 401)
     id_token = request.session.get(sessions.POLICY, {}).get("id_token", "")
     logout(request)
     result: dict[str, Any] = {"redirect": None}

@@ -63,30 +63,37 @@ class AuthApi {
     );
   }
 
-  Future<Map<String, dynamic>> get(String path) => _once('GET', path, null);
+  Future<Map<String, dynamic>> get(String path, String owner) =>
+      _once('GET', path, null, owner);
 
   /// Sends a change. A sign-in in another tab rotates the CSRF token, so a CSRF refusal refreshes
   /// it and retries once. The server refuses before acting, which makes the retry safe.
   Future<Map<String, dynamic>> send(
+    String? owner,
     String method,
     String path, [
     Map<String, Object?> body = const {},
   ]) async {
     try {
-      return await _once(method, path, body);
+      return await _once(method, path, body, owner);
     } on ApiException catch (error) {
       if (error.code != 'csrf_failed') rethrow;
-      await session();
-      return _once(method, path, body);
+      final current = await session();
+      if (current?.id != owner) {
+        throw const ApiException(401, 'different_account');
+      }
+      return _once(method, path, body, owner);
     }
   }
 
   Future<Map<String, dynamic>> _once(
     String method,
     String path,
-    Map<String, Object?>? body,
-  ) async {
+    Map<String, Object?>? body, [
+    String? owner,
+  ]) async {
     final request = http.Request(method, _origin.resolve(path));
+    if (owner != null) request.headers['X-Expected-Account'] = owner;
     if (body != null) {
       request.headers['Content-Type'] = 'application/json';
       request.headers['X-CSRFToken'] = _csrfToken;

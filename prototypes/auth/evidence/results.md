@@ -4,6 +4,8 @@ Linux 7.2 x86-64, Flutter 3.50.2, Dart 3.14.2, Python 3.13, Django 5.2.20, Authl
 
 Pocket ID 3.5.0, `ghcr.io/pocket-id/pocket-id@sha256:020da8d8b8c851c068fde0aa57940dd4cf85570d0970288fe6b838870b54b72b`. GitHub build attestation verified for the release image.
 
+Initial prototype results before the account-switch review.
+
 | Check | Result |
 | --- | --- |
 | Backend tests, SQLite | 82 passed, 1 skipped. The skipped test needs PostgreSQL. |
@@ -33,3 +35,15 @@ Nineteen security checks were removed one at a time from a private copy of the b
 ## Screens
 
 ![Signed out, signed in, denied by Pocket ID, denied by Odometrix, outage and expired](screens.png)
+
+## Account-switch review
+
+After the isolation fixes, 83 SQLite tests passed with one PostgreSQL-only skip.
+All 12 widget tests and five Chromium tests against Pocket ID 3.5.0 passed
+(`test_expiry.py` and `test_round_trip.py`). The second expiry test switches
+accounts in a second tab and checks that the stale tab cannot rename the new
+owner’s garage. The first checks that discarding one owner’s changes preserves
+the other owner’s draft. Drafts use separate local storage keys. They are
+plaintext on the device. This prototype does not protect them from someone
+with access to browser storage. PostgreSQL and the other engines were not
+rerun after these changes.
