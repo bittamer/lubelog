@@ -41,6 +41,7 @@ void main() {
     await tester.tap(find.text('Yamaha XSR 155'));
     await tester.pumpAndSettle();
     expect(state.vehicle, 1);
+    expect(find.text('Recorded spending'), findsOneWidget);
     expect(find.text('258 km'), findsWidgets);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

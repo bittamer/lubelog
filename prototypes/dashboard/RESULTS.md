@@ -64,11 +64,11 @@ Radeon 780M, 393 x 852 at 2.75x, main thread slowed 4x. Late frames took over 1.
 
 Switching vehicle is the weakest interaction. It builds a whole dashboard in one frame, up to 62 ms threaded and 104 ms with CanvasKit. The slowdown covers the main thread only. The GPU and Skwasm's render thread ran at full desktop speed, so a phone may do worse.
 
-Another job was using this computer. The scripts waited for idle moments and kept the attempts with the most idle CPU, without looking at the timings. Host idle was at least 71% in every kept run. See [measurements.json](evidence/measurements.json). The timings are from commit `a4686e8`. Later changes only resize two silhouettes, correct a label and add a gzip fallback to the test server.
+Another job was using this computer. The scripts waited for idle moments and kept the attempts with the most idle CPU, without looking at the timings. Host idle was at least 71% in every kept run. See [measurements.json](evidence/measurements.json). The timings are from commit `a4686e8`. Later changes resized two silhouettes, corrected labels and the spending note, and added a gzip fallback to the test server.
 
 ## Findings for M1
 
-1. **Serve both renderers.** Flutter picks Skwasm on Chromium and CanvasKit on Safari and Firefox. Add the `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers for the threaded version. Check them against the Pocket ID sign-in flow, since they restrict popups and cross-origin content.
+1. **Serve both renderers.** Flutter picks Skwasm on Chromium and CanvasKit on Safari and Firefox. Add the `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` headers for the threaded version. Avoid duplicate headers. See the [Pocket ID isolation check](../offline/README.md#integration-check-with-4).
 2. **Don't hide the loading screen on `flutter-first-frame` alone.** With threaded Skwasm it fired about 280 ms before anything was visible at a 6x slowdown, leaving a blank page. [boot.js](web/boot.js) waits for pixels instead.
 3. **Handle failed downloads yourself.** On the dart2js path, Flutter's loader never reports a failed script, so the loading screen would stay forever.
 4. **Keep every request on our origin.** Use `--no-web-resources-cdn`. Flutter also fetches Roboto and fallback fonts from Google unless told otherwise. The prototype blocks both, so notes in scripts Barlow lacks will show missing glyphs. Production needs self-hosted fallback fonts.
@@ -78,6 +78,11 @@ Another job was using this computer. The scripts waited for idle moments and kep
 ## Design
 
 Compare the study and the prototype for the [overview](evidence/screens/overview-study-vs-flutter.webp) and [vehicle](evidence/screens/vehicle-study-vs-flutter.webp). The silhouettes, icons and wordmark are generated from the study. WebKit's output differs from Chromium's by under 0.3% RMS.
+
+The comparison images predate the final vehicle wording correction. See the reviewed
+[light](test/goldens/vehicle-light.png) and [dark](test/goldens/vehicle-dark.png)
+screens for the “Recorded spending” tile and its coverage note. All nine Chromium
+checks passed again after this change.
 
 Changes required by [the approved corrections](../../docs/analytics.md):
 

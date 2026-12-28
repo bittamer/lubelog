@@ -131,7 +131,7 @@ class Dashboard extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
         child: TileGrid([
-          Tile('Spent, 1–$today Dec', rupiah(v.spending[5]), '${change(v.spending[5], v.previousSpending)} $vs', v.spending, color),
+          Tile('Recorded spending', rupiah(v.spending[5]), '${change(v.spending[5], v.previousSpending)} $vs', v.spending, color),
           Tile(
             'Distance, 1–$today Dec',
             '${number(v.distance[5])} km',
@@ -155,7 +155,7 @@ class Dashboard extends StatelessWidget {
           ),
         ]),
       ),
-      const Note('Sparklines run Jul to Dec 2026, each on its own scale. December is to date.'),
+      const Note('Fuel, maintenance and other costs recorded 1–$today Dec. Sparklines show Jul–Dec 2026 on separate scales.'),
       Section(
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
