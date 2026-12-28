@@ -1,0 +1,31 @@
+# Odometrix deployment target
+
+Use separate application and reverse proxy hosts. Nginx Proxy Manager handles public routing and TLS certificates. Keep installation-specific hostnames and routing details in private operator notes.
+
+Use HTTPS for production browser access and localhost for development. This is the intended topology. No deployment or proxy changes have been made as part of design.
+
+## Routing and services
+
+Forward the single web and API origin from the proxy to the application host over Tailscale. Restrict upstream access to the trusted proxy and accept forwarded headers only on that path. Keep PostgreSQL on the private application network.
+
+Docker Compose runs three services. The web process serves Flutter, Django and authentication. A worker using the same image runs reminders, notification delivery and maintenance jobs with PostgreSQL-backed scheduling. PostgreSQL is the third service. Use local persistent storage for the database, backups and authenticated media including vehicle photos, attachments and thumbnails. Use Django's storage abstraction for media.
+
+Configure the database, signing secret, hostname, proxy trust, OIDC, authentication mode and storage through deployment settings. Expose registration, notifications, offline duration, locale, attachment limits, backups and users to administrators. Mask sensitive settings and keep secrets outside Flutter.
+
+## Backup and recovery
+
+Support manual and scheduled archives with configurable retention. Include a PostgreSQL export, original vehicle images and attachments, non-secret restoration configuration, app and schema versions and an integrity manifest. Maintain required secrets separately. Restore via management commands and test restoration automatically.
+
+Replicate complete archives to IDrive e2. Copy the [destination template](../deploy/backup.env.example) to the ignored local `deploy/backup.env` and fill in the endpoint, region, bucket and prefix. Load these settings and the untracked root `.s3_secrets` into the backup worker at runtime. The credential file supplies AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. Keep it out of Git and Docker builds. Use the same settings for authorized restoration.
+
+Verify destination access, scheduled replication and restoration in isolation before relying on backups.
+
+## Upgrades
+
+Use versioned images with explicit Compose upgrades, pre-upgrade backup support, coordinated migrations, health and readiness checks. Accommodate stale PWA versions and preserve pending submissions. Keep Docker control outside the application.
+
+## Local image release workflow
+
+Build and retain versioned Odometrix images locally only. Never publish to a registry. Use the same local image for web and worker. If built on another machine, transfer an image archive directly to the application host and load it locally. Configure Compose to avoid pulling Odometrix images. IDrive e2 holds data backups only.
+
+Deploy explicitly, independently of merging. Check disk capacity and database health, create and verify a complete backup, confirm replication to IDrive e2, and confirm the selected local image is available. Run coordinated migrations, restart services and verify readiness, sign-in and everyday record access. Retain the previous image and matching recovery archive.

@@ -1,0 +1,18 @@
+# Odometrix
+
+A self-hosted vehicle tracker for car and motorcycle owners. Record activity offline, understand costs and efficiency, and keep up with maintenance.
+
+This branch contains the design baseline. The Flutter and Django applications have yet to be implemented.
+
+## Design guide
+
+The 1.0 scope is frozen. Start with the [implementation specification](docs/specification.md), [migration plan](docs/migration.md) and [second scope audit](docs/scope-review.md).
+
+- [Product direction](docs/product-direction.md), [scope](docs/owner-scope.md) and [glossary](GLOSSARY.md)
+- [Mobile experience](docs/mobile-experience.md) and [interactive Signal orange mockup](docs/design/odometrix-signal.html)
+- [Domain decisions](docs/domain-decisions.md), [record creation](docs/record-creation.md), [analytics](docs/analytics.md) and [Care](docs/care.md)
+- [Architecture](docs/architecture.md), [decision records](docs/adr/), [access](docs/access.md), [offline behavior](docs/offline.md) and [deployment](docs/deployment.md)
+
+## Origins
+
+Odometrix is an independent rewrite of [LubeLogger](https://github.com/hargata/lubelog), originally developed by Hargata Softworks. The original application and its history are preserved on the legacy-lubelogger branch for migration and reference. See the [MIT license](LICENSE).

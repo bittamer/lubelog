@@ -1,0 +1,38 @@
+# Recording vehicle activity
+
+Use the [mobile capture flow](mobile-experience.md). Show the target vehicle and default the timestamp to now. Preserve incomplete drafts. Distinguish missing data from an explicit zero and suggestions from confirmed inputs.
+
+## Fuel and charging
+
+- Accept a fill-up with volume or total cost. Keep odometer visible and optional. Any two of volume, unit price and total calculate the third. Label calculated fields. Suggest the previous price for that fuel type without confirming it automatically.
+- Offer Full, Partial and Unknown. Default to Unknown even on Repeat. Remember the last fuel type. Allow missed fills, receipts and notes. Suggest recent fuel types and stations, accept free text and support filtering by fuel type. Skip external prices and automatic location tracking.
+- Use one charging form for home, public, workplace and other locations. Require energy delivered in kWh or a known cost, including explicitly free sessions. Support reusable tariffs, calculated cost, odometer, start and end battery percentages, duration, power in kW and AC/DC.
+- Count partial information wherever valid. Unknown fuel volume invalidates consumption for the affected interval. See [analytics](analytics.md).
+
+## Maintenance
+
+Select Service, Repair or Upgrade for the visit. Show work performed, odometer, total, date and receipt action up front. Expand for workshop, notes, itemization, tags and exact time. Allow zero-cost work.
+
+Offer common tasks suited to the vehicle class and powertrain, recent choices first. Allow custom tasks. Use task history to find replacements without registering parts.
+
+Use one visit category. Allow several task descriptions and optional item amounts. The final saved total is authoritative. Count it once.
+
+Show an inline completion option for linked schedules. Preselect unambiguous matches, preview the next threshold and require confirmation before a backdated entry changes a schedule. Restart actual-completion intervals from the service date and reading. Preserve fixed targets for fixed schedules.
+
+## Expenses, readings and notes
+
+Offer insurance, registration and tax, parking, tolls, washing and detailing, accessories, fines and other. Allow custom labels and remember frequent choices. Record energy and maintenance in their own forms. Recurring expenses create reminders with prefilled payment details. Only confirmed payments create expenses.
+
+Every supplied odometer reading contributes to chronological history. Validate adjacent readings and avoid duplicating the source entry in the timeline. Support standalone readings.
+
+Notes contain timestamped text and optional readings, tags and files. Allow turning a note into a reminder or linking it to subsequent work.
+
+## Reuse, attachments and saving
+
+Repeat carries forward editable suggestions. Reset date, reading, attachments and reminder completion. Support camera capture, existing photos and PDFs, multiple files, preview, individual removal and queued offline uploads. Compress oversized photos while keeping receipts readable. Preserve original PDFs. Defer OCR.
+
+Prevent duplicate submissions. Return to the previous screen with updated data, a brief confirmation and short undo window. Distinguish local saves pending sync from server confirmation.
+
+## Usability targets to validate
+
+Aim for five seconds to update a reading or repeat an expense, ten seconds to log a familiar fill-up or parking charge and fifteen seconds for a basic oil change.

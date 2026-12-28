@@ -1,0 +1,87 @@
+# Vehicle ownership
+
+Owners track the use, upkeep and cost of their vehicles over time.
+
+## Language
+
+**Fill-up**:
+A single occasion when fuel is added to a vehicle, including a partial tank.
+_Avoid_: Gas record
+
+**Odometer reading**:
+The cumulative distance displayed by a vehicle’s odometer at a particular time.
+_Avoid_: Trip distance
+
+**Reminder**:
+A prompt for work, payment or another vehicle task due on a date, at an odometer reading or when either threshold is reached.
+
+**Snooze**:
+A temporary pause in notifications that leaves the due date and distance unchanged.
+
+**Reschedule**:
+A change to the date or distance at which a task is due.
+
+## Ownership and access
+
+**Garage**:
+A collection of vehicles owned as a group by a person or household. Each vehicle belongs to one garage at a time.
+_Avoid_: Vehicle list
+
+**Personal garage**:
+The garage each user receives when joining.
+
+**Member**:
+A user who belongs to a garage. The Member role grants record and reminder management within that garage.
+
+**Vehicle**:
+A car or motorcycle, including an electric car or motorcycle.
+
+## History
+
+**Vehicle timeline**:
+The chronological history of one vehicle across all record types.
+
+**Record**:
+An entry describing something that happened or was observed. Its type is energy, maintenance, expense, reading or note.
+
+**Energy record**:
+A fill-up or charging session.
+
+**Maintenance record**:
+Completed service, repair or upgrade work on a vehicle.
+
+**Expense record**:
+A standalone cost such as insurance, registration, parking or a toll.
+
+**Planned work**:
+An unscheduled reminder for work the owner intends to perform.
+
+**Maintenance task**:
+A named kind of work such as an oil change. A single visit can cover several tasks, and the same task can recur across visits.
+
+**Work item**:
+An optional description and amount within a maintenance visit.
+
+**Maintenance schedule**:
+A recurring rule for when work is due, based on elapsed time, distance traveled or the first threshold reached.
+
+**Reminder occurrence**:
+One instance of work or payment becoming due under a schedule. Several records can refer to the same occurrence, but it can be completed only once.
+
+**Vehicle distance**:
+The cumulative distance a vehicle has traveled across odometer replacements and rollovers.
+_Avoid_: Current odometer reading
+
+## Costs and efficiency
+
+**Energy cost**:
+Recorded spending on fuel and charging.
+
+**Running cost**:
+Energy cost plus the cost of maintenance, including repairs and upgrades.
+
+**Total cost**:
+Running cost plus standalone vehicle expenses for the period. Vehicle purchase and sale amounts are excluded.
+
+**Full-tank interval**:
+The distance and fuel recorded between two full tanks with no missed fill-up. Fuel includes partial fills and the closing fill.

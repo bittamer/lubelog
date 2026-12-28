@@ -1,0 +1,50 @@
+# Odometrix engineering architecture
+
+## Repository
+
+Use a monorepo with coordinated releases. Keep Django in `backend/`, Flutter in `frontend/`, the generated schema in `contracts/openapi.yaml`, deployment settings in `deploy/`, utilities in `tools/` and Compose at the root. The original application stays on `legacy-lubelogger` at `b515838bf084d5c26a759b1d33ed476df6d93db8`. The independent main history starts with the design baseline.
+
+## Flutter
+
+Organize by feature under `lib/features/` with auth, garage, dashboard, history, capture, care, statistics and settings. Add presentation, data and domain layers where they serve the feature. Keep routing, bootstrap and theming in `app/` and shared API, local persistence, sync and localization in `core/`. Use Riverpod for reactive state and dependencies. Separate persisted data, application state and temporary UI state.
+
+Keep an internal design system for [Signal orange](mobile-experience.md). Define light and dark tokens for type, colors, spacing, radii, elevation and motion. Share gauges, odometers, metric displays, charts, status indicators, selectors, timeline rows, numeric inputs, attachment controls and adaptive navigation. Use custom painters for instruments.
+
+Prototype Drift with SQLite in mobile browsers before committing to its web storage backend. Test persistence through reloads, storage failures, migrations, query performance and compatibility. Keep attachment bytes separate. Target native SQLite later.
+
+Candidate packages include flutter_riverpod, go_router, drift, dio, freezed, json_serializable, intl, Flutter localization, fl_chart, flutter_svg, image_picker, file_picker and uuid. Validate compatible versions during implementation.
+
+## Django
+
+One modular monolith and PostgreSQL database. Organize Django configuration in `backend/config/`, tests in `backend/tests/` and modules in `backend/apps/`.
+
+| Module | Responsibility |
+| --- | --- |
+| accounts | Authentication, identities and sessions |
+| garages | Membership, access and invitations |
+| vehicles | Profiles, ownership, specifications and reading history |
+| records | Common timeline and type-specific entries |
+| care | Schedules, occurrences, reminders and plans |
+| analytics | Reports, exports and calculations |
+| attachments | Private media storage and access |
+| notifications | Preferences and delivery |
+| sync | Authorized changes, versions and retry protection |
+| operations | Backups, restoration and health checks |
+
+Use explicit domain services for cross-model operations. Save maintenance details, work items, supplied readings, reminder completion, schedule advancement and resulting sync changes atomically. Keep transport validation in serializers and views. Avoid hidden business workflows in Django signals.
+
+Use a supported Django LTS with DRF, drf-spectacular, psycopg, boto3 and Pillow. Use uv, pytest, pytest-django, Ruff, mypy and django-stubs. Confirm Python, PostgreSQL and package versions before implementation.
+
+## Data and contracts
+
+Use a common record containing identity, vehicle, timestamp, description, applicable cost, author and sync metadata. Link typed energy, maintenance, expense, reading and note details with relational constraints. Distinguish fuel and charging fields. Maintenance can own several work items.
+
+Use PostgreSQL NUMERIC, Python Decimal and exact decimal strings over JSON. Use decimal arithmetic in Dart for precision-sensitive operations. Preserve original quantities, explicit units and currency codes. Test rounding across runtimes.
+
+Publish a versioned REST API under `/api/v1/` for auth, garages, vehicles, records, schedules, reminders, analytics, attachments, notifications, sync and system operations. Use consistent errors, explicit filters and cursor pagination. Generate the Flutter client from OpenAPI.
+
+## Offline and analytics
+
+Use an authorized incremental change feed with acknowledged server cursors, tombstones for deletions, stable client submission IDs and version checks for edits. Support full resync while preserving pending work. Start with foreground, post-mutation, reconnect and periodic polling. See [offline behavior](offline.md).
+
+Compute interactive metrics locally. Use Django for authoritative exports and reports. Run common [analytics](analytics.md) fixtures against Dart and Python for partial and missed fills, corrected readings, purchases and sales, mixed powertrains, expense categories, interpolation, rounding and missing measurements.

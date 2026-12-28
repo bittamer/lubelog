@@ -1,0 +1,17 @@
+.s3_secrets
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.dart_tool/
+build/
+deploy/media/
+deploy/postgres/
+deploy/backups/
+
+deploy/installation.local.md
+deploy/backup.env

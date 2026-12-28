@@ -1,0 +1,28 @@
+# Odometrix dashboards and analytics
+
+## Home
+
+Default to the current month. Label headline totals “Recorded spending” and “Recorded cost/km” or the equivalent per mile. Show covered dates and included categories. Avoid repeating the gauge total above the trend chart. Surface overdue work near the top with a link to Care. On All vehicles, center monthly spending in the main gauge. Label the outer scale as calendar progress and compare spending with the equivalent elapsed period last month. Include distance, total cost per distance, spending trend, vehicle comparison, upcoming work and recent activity.
+
+On a vehicle, prioritize overdue work, then the closest maintenance threshold. Show time or distance remaining and open Care on tap. Without a schedule, show the odometer and monthly distance without an artificial maximum. Include current odometer, monthly spending, distance, energy efficiency, total cost per distance, upcoming work and recent activity.
+
+## Stats
+
+Use Costs, Energy, Distance and Maintenance tabs. Show spending trends and breakdowns, efficiency and unit prices, usage and reading history, and maintenance frequency, cost and intervals. Support individual vehicles and meaningful garage comparisons.
+
+Default to the last six months and remember the preferred range. Offer this month, last month, last 3, 6 or 12 months, this year, all time and custom dates. Adjust chart granularity to the period.
+
+Include archived vehicles for their ownership periods in historical spending and distance. Offer an active-only filter. Exclude archived vehicles from active lists and reminders. Offline, use complete timestamped historical aggregates when available. Otherwise label partial results explicitly.
+
+## Calculation rules
+
+- Count each saved total once. Energy covers fuel and charging. Running costs add service, repairs and upgrades. Total costs add standalone expenses including taxes. Exclude vehicle purchases and sales throughout.
+- Divide the appropriate cost by distance for the same period. For 1,000 km with Rp300,000 fuel, Rp150,000 maintenance, Rp500,000 registration and Rp50,000 parking, energy, running and total costs per km are Rp300, Rp450 and Rp1,000 respectively.
+- Estimate boundary distances by linear interpolation between known cumulative readings. Never interpolate across unresolved meter discontinuities. Match cost and distance coverage or omit the rate. Mark estimates, show the last covered date and never extrapolate. Recalculate when readings change. Suppress rates with insufficient coverage or zero distance.
+- Measure fuel economy between full tanks. Include intervening partial fills and the closing fill, excluding the opening fill. A missed fill or unknown volume breaks the interval. Only confirmed full tanks establish boundaries. Aggregate valid distance and fuel volume before calculating the preferred ratio.
+- For plug-in hybrids show separate inputs and combined energy cost per distance. Avoid attributing all distance to either source. Report charging energy and consumption separately. Flag incomplete data. Compare efficiency only across compatible vehicles. Compare expenditure, energy cost per distance, total cost per distance, distance and maintenance spending across powertrains.
+- Make metrics traceable to the contributing records. Defer generated commentary.
+
+## Export
+
+Provide CSV for underlying records and filtered datasets plus a simple printable vehicle history. Defer customizable reports and elaborate PDF dashboards.
