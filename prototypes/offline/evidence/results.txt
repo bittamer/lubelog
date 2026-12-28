@@ -1,0 +1,92 @@
+passed   chromium  reading and receipt survive offline reload and restart, then replay once (9.3s)
+           backend: opfsLocks
+passed   firefox   reading and receipt survive offline reload and restart, then replay once (11.4s)
+           backend: opfsShared
+passed   webkit    reading and receipt survive offline reload and restart, then replay once (10.0s)
+           backend: opfsShared
+passed   chromium  entries confirmed just before the browser is killed are still there (11.1s)
+passed   firefox   entries confirmed just before the browser is killed are still there (15.1s)
+passed   webkit    entries confirmed just before the browser is killed are still there (13.9s)
+passed   chromium  browser killed between a lost response and the retry does not duplicate the entry (7.1s)
+passed   firefox   browser killed between a lost response and the retry does not duplicate the entry (9.2s)
+passed   webkit    browser killed between a lost response and the retry does not duplicate the entry (6.8s)
+passed   chromium  two tabs save and sync at the same time without loss or duplicates (6.2s)
+passed   firefox   two tabs save and sync at the same time without loss or duplicates (6.3s)
+passed   webkit    two tabs save and sync at the same time without loss or duplicates (6.0s)
+passed   chromium  file left behind by a crash before the row commit is removed at the next start (3.1s)
+passed   firefox   file left behind by a crash before the row commit is removed at the next start (4.5s)
+passed   webkit    file left behind by a crash before the row commit is removed at the next start (3.3s)
+passed   chromium  request the browser resends by itself is recognized by the server (4.0s)
+           after one lost response: {"app":"accepted","appFailures":0,"requests":["created","repeated"]}
+passed   firefox   request the browser resends by itself is recognized by the server (4.4s)
+           after one lost response: {"app":"accepted","appFailures":0,"requests":["created","repeated"]}
+passed   webkit    request the browser resends by itself is recognized by the server (4.0s)
+           after one lost response: {"app":"pending","appFailures":1,"requests":["created"]}
+passed   chromium  version 1 storage migrates with its unsent entry, and queries agree after restart (7.2s)
+           queries: {"latest":{"medianMs":2.77,"maxMs":5.995},"search":{"medianMs":4.51,"maxMs":7.935},"monthly":{"medianMs":7.695,"maxMs":10.6}}
+passed   firefox   version 1 storage migrates with its unsent entry, and queries agree after restart (9.3s)
+           queries: {"latest":{"medianMs":1.82,"maxMs":3.4},"search":{"medianMs":2.96,"maxMs":7.9},"monthly":{"medianMs":7.68,"maxMs":11.36}}
+passed   webkit    version 1 storage migrates with its unsent entry, and queries agree after restart (7.8s)
+           queries: {"latest":{"medianMs":1.8,"maxMs":3.06},"search":{"medianMs":3.1,"maxMs":5.7},"monthly":{"medianMs":5.9,"maxMs":16.9}}
+passed   chromium  interrupted migration rolls back and completes at the next start (3.2s)
+passed   firefox   interrupted migration rolls back and completes at the next start (5.3s)
+passed   webkit    interrupted migration rolls back and completes at the next start (4.4s)
+passed   chromium  full storage while writing the receipt shows no save confirmation and keeps the form (6.1s)
+           quota: browser quota (CDP)
+           estimate: {"quota":10763254190,"usage":25835950}
+           message: Not saved. This device could not store the entry. (QuotaExceededError: The operation failed because it would cause the application to exceed its storage quota.)
+passed   firefox   full storage while writing the receipt shows no save confirmation and keeps the form (14.2s)
+           quota: browser quota (preference)
+           estimate: {"quota":11565260,"usage":10478184}
+           message: Not saved. This device could not store the entry. (QuotaExceededError: Quota exceeded)
+passed   webkit    full storage while writing the receipt shows no save confirmation and keeps the form (5.5s)
+           quota: injected exception
+           estimate: {"quota":1048576000,"usage":20301930}
+           message: Not saved. This device could not store the entry. (QuotaExceededError: Injected by the test)
+passed   chromium  full storage while SQLite commits rolls back the entry and its receipt (7.0s)
+           quota: browser quota (CDP)
+           estimate: {"quota":10763254173,"usage":25835933}
+           message: Not saved. This device could not store the entry. (SqliteException(1): while executing statement, SQL logic error, SQL logic error (code 1))
+passed   firefox   full storage while SQLite commits rolls back the entry and its receipt (14.4s)
+           quota: browser quota (preference)
+           estimate: {"quota":10615398,"usage":10478184}
+           message: Not saved. This device could not store the entry. (CouldNotRollBackException: SqliteException(1): while executing, cannot rollback - no transaction is active, SQL logic error (code 1))
+skipped  webkit    full storage while SQLite commits rolls back the entry and its receipt (0.5s)
+           skip: No way to limit storage inside the WebKit worker
+passed   chromium  start with no space left is refused, and history returns once space is freed (4.1s)
+           message: Saving is unavailable in this browser. No durable SQLite storage. Available: inMemory, sharedIndexedDb, unsafeIndexedDb. Missing: dedicatedWorkersInSharedWorkers, fileSystemAccess.
+skipped  firefox   start with no space left is refused, and history returns once space is freed (2.2s)
+           skip: Needs a quota that changes while the page is open
+skipped  webkit    start with no space left is refused, and history returns once space is freed (0.5s)
+           skip: Needs a quota that changes while the page is open
+passed   chromium  save recovers without a page reload after reopening the database failed too (6.1s)
+passed   firefox   save recovers without a page reload after reopening the database failed too (9.2s)
+passed   webkit    save recovers without a page reload after reopening the database failed too (7.2s)
+passed   chromium  IndexedDB after a failed flush, reopening the database (6.7s)
+           observed: {"rowsShownAfterFailure":[100],"thirdSave":"confirmed","afterRestart":{"rows":[100,300],"integrity":"ok"}}
+passed   firefox   IndexedDB after a failed flush, reopening the database (9.1s)
+           observed: {"rowsShownAfterFailure":[100],"thirdSave":"confirmed","afterRestart":{"rows":[100,300],"integrity":"ok"}}
+passed   webkit    IndexedDB after a failed flush, reopening the database (6.9s)
+           observed: {"rowsShownAfterFailure":[100],"thirdSave":"confirmed","afterRestart":{"rows":[100,300],"integrity":"ok"}}
+passed   chromium  IndexedDB after a failed flush, without reopening the database (6.7s)
+           observed: {"rowsShownAfterFailure":[100,200],"thirdSave":"refused","afterRestart":{"rows":[100],"integrity":"ok"}}
+passed   firefox   IndexedDB after a failed flush, without reopening the database (9.1s)
+           observed: {"rowsShownAfterFailure":[100,200],"thirdSave":"refused","afterRestart":{"rows":[100],"integrity":"ok"}}
+passed   webkit    IndexedDB after a failed flush, without reopening the database (6.7s)
+           observed: {"rowsShownAfterFailure":[100,200],"thirdSave":"refused","afterRestart":{"rows":[100],"integrity":"ok"}}
+passed   chromium  without cross-origin isolation headers (1.3s)
+           result: Saving is unavailable in this browser. No durable SQLite storage. Available: inMemory, sharedIndexedDb, unsafeIndexedDb. Missing: dedicatedWorkersInSharedWorkers, sharedArrayBuffers.
+passed   firefox   without cross-origin isolation headers (4.1s)
+           result: opfsShared
+passed   webkit    without cross-origin isolation headers (2.0s)
+           result: opfsShared
+passed   chromium  losing the isolation headers later must not show an empty history (4.5s)
+           WasmDatabase.open: {"backend":"sharedIndexedDb","rows":0}
+           prototype: refused to open
+passed   firefox   losing the isolation headers later must not show an empty history (7.9s)
+           WasmDatabase.open: {"backend":"opfsShared","rows":1}
+           prototype: opfsShared
+passed   webkit    losing the isolation headers later must not show an empty history (5.0s)
+           WasmDatabase.open: {"backend":"opfsShared","rows":1}
+           prototype: opfsShared
+{"startTime":"2026-12-28T07:58:28.340Z","duration":66836.55500000001,"expected":45,"skipped":3,"unexpected":0,"flaky":0}

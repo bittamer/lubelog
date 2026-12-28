@@ -1,0 +1,13 @@
+{
+  "name": "odometrix-offline-prototype-tests",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  },
+  "scripts": {
+    "build": "tool/build.sh",
+    "test": "playwright test",
+    "summary": "node tool/summary.mjs"
+  }
+}
