@@ -432,7 +432,7 @@ class _ShellState extends State<Shell> {
               },
         leading: ArtView(iconStats, width: 22, color: Signal.of(context).action),
         title: 'Measure this device',
-        detail: 'Runs scrolling and transitions for about 25 seconds',
+        detail: 'Runs scrolling and transitions for about 35 seconds',
       ),
       if (load.isNotEmpty)
         Muted('Loaded in ${load['visibleMs']} ms · ${load['launch']} · ${load['renderer']} · ${load['source']} · ${load['transferKB']} KB'),

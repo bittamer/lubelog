@@ -35,7 +35,7 @@ function load(url) {
   if (f && !f.body) {
     f.body = readFileSync(f.path);
     f.etag = `"${createHash('sha1').update(f.body).digest('hex').slice(0, 16)}"`;
-    f.packed = f.type === 'image/png' ? null : packers[opt.encoding](f.body);
+    f.packed = {};
   }
   return f;
 }
@@ -63,10 +63,15 @@ const server = createServer((req, res) => {
   Object.assign(headers, { 'content-type': f.type, etag: f.etag, vary: 'accept-encoding',
     'cache-control': hashed.has(url) ? 'public, max-age=31536000, immutable' : 'no-cache' });
   if (req.headers['if-none-match'] === f.etag) return res.writeHead(304, headers).end();
-  const pack = f.packed && (req.headers['accept-encoding'] ?? '').includes(opt.encoding);
-  if (pack) headers['content-encoding'] = opt.encoding;
-  const body = pack ? f.packed : f.body;
+  // Safari only accepts Brotli over HTTPS, so gzip stays available as a fallback.
+  const accepted = req.headers['accept-encoding'] ?? '';
+  const encoding = f.type === 'image/png' ? undefined : [opt.encoding, 'gzip'].find(e => accepted.includes(e));
+  if (encoding) headers['content-encoding'] = encoding;
+  const body = encoding ? (f.packed[encoding] ??= packers[encoding](f.body)) : f.body;
   res.writeHead(200, { ...headers, 'content-length': body.length }).end(req.method === 'HEAD' ? undefined : body);
 });
-for (const url of files.keys()) if (!/\.symbols$|canvaskit\/(chromium|experimental|wimp)/.test(url)) load(url);
+for (const url of files.keys()) if (!/\.symbols$|canvaskit\/(experimental|wimp|webparagraph)/.test(url)) {
+  const f = load(url);
+  if (f.type !== 'image/png') for (const e of new Set([opt.encoding, 'gzip'])) f.packed[e] = packers[e](f.body);
+}
 server.listen(+opt.port, '127.0.0.1', () => console.log(`http://localhost:${opt.port}/`));

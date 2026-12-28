@@ -196,7 +196,15 @@ class Dashboard extends StatelessWidget {
         onTap: onCare,
         faceTop: .17 * ((width - 16) * .9 * 246 / 340 + 71),
         face: [
-          ArtView(v.art, width: (width - 16) * .36, label: v.fullName),
+          // The study drew only the XSR here. Longer bodies shrink to stay clear of
+          // the dial labels and keep the same ground line.
+          SizedBox(
+            height: (width - 16) * .36 * 122 / 250,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: ArtView(v.art, width: (width - 16) * (v.slot == 1 ? .36 : .29), label: v.fullName),
+            ),
+          ),
           const SizedBox(height: 5),
           _face('${number(next.remaining)} ${next.unit}', width),
           Muted('until ${_lower(next.title)}', size: 13),

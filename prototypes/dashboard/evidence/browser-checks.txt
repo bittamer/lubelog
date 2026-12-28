@@ -1,0 +1,30 @@
+chromium 155.0.8059.84
+pass  loads without errors or third-party requests (dart2wasm, Skwasm, threaded)
+pass  Back closes a sheet, then returns to All vehicles
+pass  month selection updates the total
+pass  theme choice survives a reload
+pass  system theme follows the device while open
+pass  reduced motion skips the vehicle transition (sheet positions drawn: 1 reduced, 13 normal)
+pass  the loading screen stays until the dashboard is visible
+pass  opens offline after one visit (visible after 4181 ms)
+pass  a failed download explains itself and offers a retry
+webkit 27.2
+pass  loads without errors or third-party requests (dart2js, CanvasKit)
+pass  Back closes a sheet, then returns to All vehicles
+pass  month selection updates the total
+pass  theme choice survives a reload
+pass  system theme follows the device while open
+pass  reduced motion skips the vehicle transition (sheet positions drawn: 1 reduced, 2 normal)
+pass  the loading screen stays until the dashboard is visible
+pass  opens offline after one visit (visible after 1129 ms)
+pass  a failed download explains itself and offers a retry
+firefox 162.0.1
+pass  loads without errors or third-party requests (dart2js, CanvasKit)
+pass  Back closes a sheet, then returns to All vehicles
+pass  month selection updates the total
+pass  theme choice survives a reload
+pass  system theme follows the device while open
+pass  reduced motion skips the vehicle transition (sheet positions drawn: 1 reduced, 2 normal)
+pass  the loading screen stays until the dashboard is visible
+pass  opens offline after one visit (visible after 898 ms)
+pass  a failed download explains itself and offers a retry
