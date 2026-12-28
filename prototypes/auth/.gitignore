@@ -1,0 +1,3 @@
+backend/.venv/
+backend/prototype.sqlite3
+__pycache__/
