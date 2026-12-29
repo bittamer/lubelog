@@ -1,0 +1,18 @@
+{
+  "about": "Odometer readings as entered and in kilometres. Python and Dart tests both read this file. 1 mi is 1.609344 km. Results round half away from zero to 0.1 km.",
+  "examples": [
+    { "value": "0", "unit": "km", "km": "0.0" },
+    { "value": "18742", "unit": "km", "km": "18742.0" },
+    { "value": "18742.5", "unit": "km", "km": "18742.5" },
+    { "value": "0", "unit": "mi", "km": "0.0" },
+    { "value": "0.1", "unit": "mi", "km": "0.2" },
+    { "value": "1", "unit": "mi", "km": "1.6" },
+    { "value": "15625", "unit": "mi", "km": "25146.0" },
+    { "value": "78.1", "unit": "mi", "km": "125.7" },
+    { "value": "781.3", "unit": "mi", "km": "1257.4" },
+    { "value": "11645.7", "unit": "mi", "km": "18741.9" },
+    { "value": "100000.1", "unit": "mi", "km": "160934.6" },
+    { "value": "9999999.9", "unit": "km", "km": "9999999.9" },
+    { "value": "9999999.9", "unit": "mi", "km": "16093439.8" }
+  ]
+}

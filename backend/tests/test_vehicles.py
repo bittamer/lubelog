@@ -392,6 +392,31 @@ def test_a_garage_with_vehicles_cannot_disappear(garage: Garage, vehicle: Vehicl
         garage.delete()
 
 
+def test_permanent_deletion_also_removes_the_vehicles_records(
+    mine: Browser, garage: Garage, vehicle: Vehicle
+) -> None:
+    from apps.records.models import ReadingDetail, Record
+
+    posted = mine.post(
+        f"garages/{garage.pk}/records/readings/",
+        {
+            "client_id": str(uuid4()),
+            "vehicle_id": str(vehicle.pk),
+            "occurred_at": "2026-12-29T07:05:00Z",
+            "entered_value": "18742.0",
+            "entered_unit": "km",
+        },
+    )
+    assert posted.status_code == 201
+    assert Record.objects.filter(vehicle=vehicle).count() == 1
+    assert ReadingDetail.objects.count() == 1
+
+    assert mine.delete(one(vehicle)).status_code == 204
+    assert not Vehicle.objects.filter(pk=vehicle.pk).exists()
+    assert not Record.objects.exists()
+    assert not ReadingDetail.objects.exists()
+
+
 # Photos
 
 

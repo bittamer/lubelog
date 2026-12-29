@@ -36,11 +36,9 @@ class Formats {
   /// A calendar date such as 14 Mar 2022, from the 2022-03-14 the API uses.
   String date(String iso) => DateFormat.yMMMd(language).format(DateTime.parse(iso));
 
-  /// A moment on this device's clock, such as 14 Mar 2022 14:05.
-  String moment(DateTime when) {
-    final local = when.toLocal();
-    return '${DateFormat.yMMMd(language).format(local)} ${DateFormat.Hm(language).format(local)}';
-  }
+  /// A date and time such as Dec 29, 2026 2:05 PM or 29 Des 2026 14.05, on this device's clock.
+  String moment(DateTime at) => _spaced(DateFormat.yMMMd(language).add_jm().format(at.toLocal()));
+  String month(DateTime at) => DateFormat.yMMMM(language).format(at.toLocal());
 
   /// A number for a text field. [read] turns it back into the same value.
   String write(Decimal value) => _number(value.toRational(), minPlaces: 0, places: value.scale);
@@ -63,6 +61,22 @@ class Formats {
         ? Decimal.parse(text.replaceFirst(point, '.'))
         : null;
   }
+
+  /// The largest reading the server keeps.
+  static final largestReading = Decimal.parse('9999999.9');
+
+  /// What an odometer showed, for this person. A number entered in the same unit comes back exactly.
+  /// Any other is converted from [km] and rounded to a tenth.
+  Decimal odometer(Decimal entered, DistanceUnit unit, Decimal km) =>
+      unit == units.distance ? entered : _tenths(_distance(km));
+
+  String odometerText(Decimal reading) => _measure(reading.toRational(), distanceUnit, places: 1);
+
+  /// Kilometres to a tenth from a reading in the chosen unit, exactly as the server converts it.
+  Decimal readingToKm(Decimal reading) =>
+      _tenths(units.distance == DistanceUnit.km ? reading.toRational() : reading.toRational() * _kmPerMile);
+
+  static Decimal _tenths(Rational value) => Decimal.fromBigInt((value * Rational.fromInt(10)).round()).shift(-1);
 
   /// Whole kilometres from a distance in the chosen unit, and litres from a volume in the chosen unit.
   int toKm(Decimal distance) =>
@@ -121,4 +135,7 @@ class Formats {
   }
 
   static const _space = '\u00a0';
+
+  /// Some languages separate the time with a narrow space that the bundled font does not have.
+  static String _spaced(String text) => text.replaceAll('\u202f', _space);
 }

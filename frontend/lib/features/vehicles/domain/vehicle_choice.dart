@@ -33,7 +33,9 @@ final chosenVehicleProvider = Provider.autoDispose<Vehicle?>((ref) {
 /// The last used vehicle stays in this browser, as a first suggestion for a new record.
 void rememberVehicle(String id) => savePreference('vehicle', id);
 
-Vehicle? lastUsedVehicle(List<Vehicle> active) {
-  final id = readPreference('vehicle');
-  return active.where((vehicle) => vehicle.id == id).firstOrNull ?? active.firstOrNull;
+/// The last vehicle chosen in this browser. After somebody else used it, that one is not in
+/// [active], and the vehicle this account [logged] last stands in.
+Vehicle? lastUsedVehicle(List<Vehicle> active, {String? logged}) {
+  Vehicle? find(String? id) => active.where((vehicle) => vehicle.id == id).firstOrNull;
+  return find(readPreference('vehicle')) ?? find(logged) ?? active.firstOrNull;
 }

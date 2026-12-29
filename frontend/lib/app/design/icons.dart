@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-/// Line icons on a 24 grid, copied as SVG path data from app-shell.html,
-/// vehicles.html and sessions-security.html in docs/design.
+/// Line icons on a 24 grid, copied from the mockups in docs/design as SVG path data.
 enum SignalIcons {
   home('M3.5 10.5L12 4l8.5 6.5V20h-17zM7.5 20v-6h9v6M7.5 17h9'),
   history('M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4.5v4h4M12 7.5V12l3 2'),
@@ -30,7 +29,11 @@ enum SignalIcons {
   lock('M5 10.5h14V20H5zM8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2'),
   date('M4 5.5h16V20H4zM4 10h16M8 3.5v4M16 3.5v4'),
   phone('M7 3h10v18H7zM10.5 18h3'),
-  screen('M3.5 5h17v11h-17zM9 20h6M12 16v4');
+  screen('M3.5 5h17v11h-17zM9 20h6M12 16v4'),
+  clock('M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0M12 7v5l3.5 2'),
+  alert('M12 4l9 16H3zM12 10v4.5M12 17v.1'),
+  sync('M4.5 11a7.5 7.5 0 0 1 13-4L20 9.5M20 4.5v5h-5M19.5 13a7.5 7.5 0 0 1-13 4L4 14.5M4 19.5v-5h5'),
+  offline('M4 4l16 16M9 6.5a5.5 5.5 0 0 1 8 4a4 4 0 0 1 2.8 6.3M6.5 9.7a4.2 4.2 0 0 0 .5 8.3h9.5');
 
   const SignalIcons(this._data);
   final String _data;

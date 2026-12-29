@@ -89,15 +89,16 @@ def remove_photo(vehicle: Vehicle, *, actor: User) -> Vehicle:
 
 
 def delete_vehicle(vehicle: Vehicle, *, actor: User, request: HttpRequest) -> None:
-    """Remove a vehicle and its photo for good. Without recent proof nothing changes.
+    """Remove a vehicle, its records and its photo for good. Without recent proof nothing changes.
 
-    Whatever later belongs to a vehicle, such as records and their files, has to go here too.
+    Whatever else later belongs to a vehicle, such as attachments and schedules, has to go here too.
     """
     require_owner(vehicle.garage_id, actor)
     require_recent_authentication(request)
     with transaction.atomic():
         current = _locked(vehicle, actor)
         photo = current.photo.name
+        current.records.all().delete()
         current.delete()
         _delete_after_commit(current, photo)
 

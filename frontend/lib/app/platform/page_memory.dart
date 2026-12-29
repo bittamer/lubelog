@@ -6,6 +6,9 @@ final openedLinks = <String>[];
 final visitedPages = <String>[];
 void Function()? browserBack;
 
+/// Who wants to know when the browser comes back online.
+final onlineListeners = <void Function()>{};
+
 /// What the owner picks the next time a photo is asked for. Null when they cancel.
 Uint8List? nextPhoto;
 
@@ -20,6 +23,11 @@ Future<({int size, Uint8List? bytes})?> pickPhoto({required int maxBytes}) async
   final photo = nextPhoto;
   if (photo == null) return null;
   return (size: photo.length, bytes: photo.length > maxBytes ? null : photo);
+}
+
+void Function() onOnline(void Function() listener) {
+  onlineListeners.add(listener);
+  return () => onlineListeners.remove(listener);
 }
 
 bool stepBack() {

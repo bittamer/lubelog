@@ -3,6 +3,7 @@
 !backend
 !frontend
 !tools/build-web.sh
+!tools/web-assets.sh
 !deploy/entrypoint.sh
 **/.env*
 **/.venv

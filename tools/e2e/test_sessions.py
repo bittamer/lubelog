@@ -55,6 +55,7 @@ def test_a_shared_device_and_ending_other_sessions(
     expect(phone.page.get_by_text("Shared device")).to_be_visible()
     phone.shot("sessions-dark")
     phone.button("Sign out other devices").click()
+    expect(said(phone.page, "Confirm it’s you")).to_be_visible()
     phone.shot("sessions-confirm-dark")
     phone.page.go_back()
     expect(said(phone.page, "You didn’t confirm")).to_be_visible()

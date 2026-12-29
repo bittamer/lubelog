@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../frontend"
 flutter pub get --enforce-lockfile
+../tools/web-assets.sh
 rm -rf build/web
 flutter build web --release --no-pub --wasm --csp --no-web-resources-cdn --no-source-maps --web-content-hash
 
@@ -13,6 +14,12 @@ engine=$(grep -o '"engineRevision":"[0-9a-f]\{40\}"' flutter_bootstrap.js | grep
 mv canvaskit "canvaskit-$engine"
 sed -i "s#'canvaskit/'#'canvaskit-$engine/'#" flutter_bootstrap.js
 grep -q "'canvaskit-$engine/'" flutter_bootstrap.js
+# SQLite and its worker, served from here like everything else. The app asks for these exact names.
+while read -r _ name; do
+  grep -q "'$name'" ../../lib/core/storage/open_storage_web.dart ||
+    { echo "open_storage_web.dart does not name $name" >&2; exit 1; }
+  cp "../../.dart_tool/web-assets/$name" .
+done <../../web-assets.sha256
 # Flutter's own list predates the rename above and cannot serve the worker below.
 rm -f precache_manifest.json flutter_service_worker.js
 find . -name '*.symbols' -delete

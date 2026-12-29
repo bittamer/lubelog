@@ -38,7 +38,7 @@ class Phone:
                 self.console.append(text)
 
         page.on("console", on_console)
-        page.on("pageerror", lambda error: self.console.append(str(error)))
+        page.on("pageerror", lambda error: self.console.append(f"{error}\n{error.stack}"))
 
     def on_request(self, request: Request) -> None:
         parts = urlsplit(request.url)

@@ -7,10 +7,10 @@ import '../../../app/design/icons.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/design/silhouette.dart';
 import '../../../app/design/well.dart';
+import '../../../app/form_frame.dart';
 import '../../../app/platform/page.dart';
 import '../../../app/preferences.dart';
 import '../../../app/router.dart';
-import '../../../app/sheet.dart';
 import '../../../core/api/api_failure.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/formats.dart';
@@ -42,77 +42,10 @@ class VehicleFormScreen extends ConsumerWidget {
     if (id == null) return _VehicleForm(state: state);
     final vehicle = list.value?.where((vehicle) => vehicle.id == id).firstOrNull;
     if (vehicle != null) return _VehicleForm(state: state, vehicle: vehicle);
-    return _FormFrame(
+    return FormFrame(
       title: Strings.of(context).editVehicle,
       onClose: () => closeForm(context, state, Routes.vehicles),
       children: [VehicleFinder(vehicleId: id, builder: (_) => const SizedBox.shrink())],
-    );
-  }
-}
-
-class _FormFrame extends StatelessWidget {
-  const _FormFrame({required this.title, required this.onClose, required this.children, this.action});
-  final String title;
-  final VoidCallback onClose;
-  final List<Widget> children;
-  final Widget? action;
-
-  static Widget _column(Widget child) => Center(
-    heightFactor: 1,
-    child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: child),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final signal = Signal.of(context);
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.xs, Space.xs),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        style: sans(20, weight: FontWeight.w600, height: 1.2, color: signal.ink),
-                      ),
-                    ),
-                  ),
-                  RoundButton(icon: SignalIcons.close, label: Strings.of(context).close, onPressed: onClose),
-                ],
-              ),
-            ),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  Space.lg,
-                  Space.xs,
-                  Space.lg,
-                  20 + (action == null ? MediaQuery.paddingOf(context).bottom : 0),
-                ),
-                child: _column(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
-              ),
-            ),
-            // Stays above the keyboard, so saving never needs a scroll.
-            if (action case final action?)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: signal.nav,
-                  border: Border(top: BorderSide(color: signal.line)),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(Space.lg, 10, Space.lg, Space.md + MediaQuery.paddingOf(context).bottom),
-                  child: _column(action),
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -319,7 +252,7 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
     String priced(String label) => currency == null ? label : strings.inUnit(label, currency);
     const gap = SizedBox(height: Space.lg);
 
-    return _FormFrame(
+    return FormFrame(
       title: _isNew ? strings.newVehicle : strings.editVehicle,
       onClose: _close,
       action: Column(

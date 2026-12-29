@@ -446,5 +446,66 @@
         "type": "String"
       }
     }
-  }
+  },
+  "odometerReading": "Odometer reading",
+  "reading": "Reading",
+  "readingMissing": "Enter the reading on the odometer.",
+  "readingTooLarge": "Enter at most {largest}.",
+  "@readingTooLarge": {
+    "placeholders": {
+      "largest": {
+        "type": "String"
+      }
+    }
+  },
+  "dateAndTime": "Date and time",
+  "inFuture": "Choose a time that has passed.",
+  "noteOptional": "Note (optional)",
+  "saveReading": "Save reading",
+  "vehicleMissing": "Choose a vehicle.",
+  "notSavedHere": "Not saved. This device couldn’t store the reading. Your entries are still here. Free some space, then try again.",
+  "storageUnavailable": "This browser can’t store records safely, so nothing can be saved here. Free some space, update the browser or leave private browsing, then try again.",
+  "savedHere": "Saved on this device",
+  "saved": "Saved",
+  "pending": "Pending",
+  "notAccepted": "Not accepted",
+  "refusedArchived": "This vehicle is archived. Restore it, then sync again.",
+  "refusedAccess": "You can no longer add records to this garage.",
+  "refusedConflict": "The server already has a different record under this one’s ID.",
+  "refusedOther": "The server didn’t accept this record. It’s still on this device.",
+  "historyUnreadable": "Can’t open the records on this device.",
+  "historyUnreachable": "Can’t reach Odometrix, so your earlier records aren’t here yet.",
+  "openingRecords": "Opening your records…",
+  "sync": "Sync",
+  "syncStatus": "Status",
+  "syncOffline": "Can’t reach Odometrix",
+  "syncStorage": "This device’s storage failed",
+  "syncDone": "Everything is synced",
+  "syncWaiting": "Not synced yet",
+  "syncing": "Syncing…",
+  "syncCount": "Waiting to sync",
+  "syncRefusedCount": "Not accepted",
+  "syncLast": "Last synced",
+  "never": "Never",
+  "syncNow": "Sync now",
+  "syncSafe": "Waiting records are safe on this device and go out by themselves once the connection returns.",
+  "syncRefusedHelp": "History shows why a record wasn’t accepted.",
+  "syncLabel": "Sync: {count} waiting",
+  "@syncLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncLabelRefused": "Sync: {count} not accepted",
+  "@syncLabelRefused": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncLabelStorage": "Sync: this device’s storage failed",
+  "syncLabelOffline": "Sync: can’t reach Odometrix"
 }

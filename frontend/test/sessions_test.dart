@@ -123,7 +123,7 @@ void main() {
       expect(find.text('Active now'), findsOneWidget);
       expect(find.text('This device'), findsOneWidget);
       expect(find.text('Shared device'), findsOneWidget);
-      expect(find.text('Last seen Dec 27, 2026 08:12'), findsOneWidget);
+      expect(find.text('Last seen Dec 27, 2026 8:12\u00a0AM'), findsOneWidget);
       expect(endOf('Chrome on Android'), findsNothing);
       expect(endOf('Firefox on Linux'), findsOneWidget);
     });

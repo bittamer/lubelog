@@ -10,7 +10,9 @@ Organize by feature under `lib/features/` with auth, garage, vehicles, dashboard
 
 Keep an internal design system for [Signal orange](mobile-experience.md). Define light and dark tokens for type, colors, spacing, radii, elevation and motion. Share gauges, odometers, metric displays, charts, status indicators, selectors, timeline rows, numeric inputs, attachment controls and adaptive navigation. Use custom painters for instruments.
 
-Prototype Drift with SQLite in mobile browsers before committing to its web storage backend. Test persistence through reloads, storage failures, migrations, query performance and compatibility. Keep attachment bytes separate. Target native SQLite later.
+Records live in Drift with SQLite on the browser's private file system, one database per account, as [ADR 16](adr/0016-browser-storage.md) explains. Use them only through `LocalStore` in `lib/core/storage/`. It returns from a save once storage has it, and replaces the connection after any failed write. After changing a table, raise the schema version, write a migration and run `dart run build_runner build`. Keep attachment bytes separate. Target native SQLite later.
+
+`SyncEngine` in `lib/core/sync/` sends waiting records oldest first, each with the `client_id` from its first save, and counts one as synced only after a complete answer naming that ID. `SyncController` decides when: at start, on resume, after a save, when the browser is back online, on request and at growing intervals after a failure. A refused record stays on the device with its reason and does not hold up the others. Fetching never touches a waiting record.
 
 Candidate packages include flutter_riverpod, go_router, drift, dio, freezed, json_serializable, intl, Flutter localization, fl_chart, flutter_svg, image_picker, file_picker and uuid. Validate compatible versions during implementation.
 
@@ -18,7 +20,7 @@ Keep user-visible text in `frontend/lib/core/l10n/arb/`, in English and Indonesi
 
 Ask for [recent proof](access.md#recent-proof) through `withRecentProof` for an action on a page, or put `ConfirmIdentity` in a sheet that already asks something. Never check the clock in the app. The server decides.
 
-Pages that belong to one address sit in the shell. Full-screen forms cover it and open through `openForm`, so Back and Close return to the page they came from. An unfinished vehicle form stays in memory until it is saved, started over or the owner signs out. It does not survive a reload. Reach the browser itself only through `lib/app/platform/`.
+Pages that belong to one address sit in the shell. Full-screen forms cover it and open through `openForm`, so Back and Close return to the page they came from. A form for a new record opens over any page, at that page's address plus its own segment, such as `/history/odometer`. An unfinished vehicle form stays in memory until it is saved, started over or the owner signs out. It does not survive a reload. Reach the browser itself only through `lib/app/platform/`.
 
 `frontend/web/sw.js` keeps the app shell for offline launches. `tools/build-web.sh` gives it the build id and the file list after renaming the renderer directory. It keeps one build at a time and only the renderer the browser uses, never API answers. Pages come from the server first, so a new release appears at the next online launch. Paths under `/api/`, `/admin/` and `/auth/`, and `/signed-out`, always go to the server. `/auth/recovery` is the app itself, sent by Django under that prefix so that no recovery link reaches the service worker. Add any other server-rendered path to `SERVER_PAGE` there.
 
@@ -46,6 +48,8 @@ Vehicle photos live under `MEDIA_ROOT`, with names the server chooses. No URL ma
 Permanent deletion removes the vehicle in one transaction and its photo after the commit. Whatever later belongs to a vehicle has to join `delete_vehicle` in `apps/vehicles/services.py`.
 
 Creating a vehicle accepts a `submission_id` chosen by the client. Repeating a request whose answer was lost returns the same vehicle.
+
+Creating a record requires a `client_id`. The first request answers 201 and a repeat 200 with the same record, even if the vehicle was archived in between. The same ID with different content gets 409 and changes nothing. A reading keeps the number and unit that were entered beside kilometres to one decimal. Python and Dart both check that conversion against `fixtures/calculations/odometer_km.json`. The record list is not paginated yet. The change feed in [#13](https://github.com/bittamer/lubelog/issues/13) should replace fetching it whole.
 
 Use a supported Django LTS with DRF, drf-spectacular, psycopg, boto3 and Pillow. Use uv, pytest, pytest-django, Ruff, mypy and django-stubs. Confirm Python, PostgreSQL and package versions before implementation.
 

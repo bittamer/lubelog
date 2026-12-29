@@ -103,6 +103,17 @@ The chronological history of one vehicle across all record types.
 **Record**:
 An entry describing something that happened or was observed. Its type is energy, maintenance, expense, reading or note.
 
+**Pending record**:
+A record that is safe on the device that made it but not yet confirmed by the server.
+_Avoid_: Draft, unsaved record
+
+**Synced record**:
+A record the server has confirmed.
+
+**Refused record**:
+A pending record the server turned down. It stays on its device with the reason.
+_Avoid_: Lost record, failed save
+
 **Energy record**:
 A fill-up or charging session.
 

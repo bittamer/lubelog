@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../core/l10n/generated/strings.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
+import '../features/sync/domain/sync_controller.dart';
+import '../features/sync/presentation/sync_indicator.dart';
 import '../features/vehicles/domain/vehicle_choice.dart';
 import '../features/vehicles/domain/vehicles.dart';
 import 'design/icons.dart';
@@ -37,9 +39,18 @@ class _AppShellState extends ConsumerState<AppShell> {
         if (ref.read(accountIdProvider) case final account?) {
           ref.read(garageVehiclesProvider(account).notifier).refresh();
         }
+        _sync();
       },
     );
-    WidgetsBinding.instance.addPostFrameCallback((_) => auth.refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      auth.refresh();
+      _sync();
+    });
+  }
+
+  void _sync() {
+    if (!mounted) return;
+    if (ref.read(accountIdProvider) case final account?) ref.read(syncProvider(account).notifier).sync();
   }
 
   @override
@@ -60,6 +71,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final header = _Header(
       inSettings: inSettings,
       onVehicles: () => openSheet(context, Sheet.vehicles, widget.location),
+      onSync: () => openSheet(context, Sheet.sync, widget.location),
       // Settings is no destination of its own. Its button leads in and back out.
       onSettings: () => context.go(inSettings ? last.path : Routes.settings),
     );
@@ -101,9 +113,9 @@ class _AppShellState extends ConsumerState<AppShell> {
 }
 
 class _Header extends ConsumerWidget {
-  const _Header({required this.inSettings, required this.onVehicles, required this.onSettings});
+  const _Header({required this.inSettings, required this.onVehicles, required this.onSync, required this.onSettings});
   final bool inSettings;
-  final VoidCallback onVehicles, onSettings;
+  final VoidCallback onVehicles, onSync, onSettings;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -112,6 +124,8 @@ class _Header extends ConsumerWidget {
     final width = MediaQuery.sizeOf(context).width;
     final chosen = ref.watch(chosenVehicleProvider);
     final wide = width >= railBreakpoint, slim = width < 340;
+    final sync = ref.watch(syncSignalProvider);
+    final indicator = sync == null ? null : SyncIndicator(sync, onPressed: onSync);
     return DecoratedBox(
       decoration: BoxDecoration(
         border: wide ? Border(bottom: BorderSide(color: signal.line)) : null,
@@ -120,13 +134,17 @@ class _Header extends ConsumerWidget {
         padding: EdgeInsets.fromLTRB(wide ? 20 : Space.lg, Space.xs, wide ? Space.md : Space.xs, Space.xs),
         child: Row(
           children: [
-            Wordmark(
-              width: wide
-                  ? 132
-                  : slim
-                  ? 88
-                  : 108,
-            ),
+            // The narrowest phones have no room for both.
+            if (slim && indicator != null)
+              Transform.translate(offset: const Offset(-Space.md, 0), child: indicator)
+            else
+              Wordmark(
+                width: wide
+                    ? 132
+                    : slim
+                    ? 88
+                    : 108,
+              ),
             Expanded(
               child: Align(
                 alignment: Alignment.centerRight,
@@ -143,7 +161,8 @@ class _Header extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     spacing: 6,
                     children: [
-                      if (!slim && chosen == null) SignalIcon(SignalIcons.garage, size: 17, color: signal.ink),
+                      if (chosen == null && width >= (indicator == null ? 340 : 400))
+                        SignalIcon(SignalIcons.garage, size: 17, color: signal.ink),
                       Flexible(
                         child: Text(
                           chosen?.name ?? strings.allVehicles,
@@ -158,6 +177,7 @@ class _Header extends ConsumerWidget {
                 ),
               ),
             ),
+            if (!slim) ?indicator,
             RoundButton(icon: SignalIcons.settings, label: strings.settings, on: inSettings, onPressed: onSettings),
           ],
         ),

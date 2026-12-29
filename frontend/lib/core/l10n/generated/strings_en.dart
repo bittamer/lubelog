@@ -769,4 +769,133 @@ class StringsEn extends Strings {
   String deleteUnconfirmed(String name) {
     return 'Can’t confirm that $name is deleted. Check your connection and try again.';
   }
+
+  @override
+  String get odometerReading => 'Odometer reading';
+
+  @override
+  String get reading => 'Reading';
+
+  @override
+  String get readingMissing => 'Enter the reading on the odometer.';
+
+  @override
+  String readingTooLarge(String largest) {
+    return 'Enter at most $largest.';
+  }
+
+  @override
+  String get dateAndTime => 'Date and time';
+
+  @override
+  String get inFuture => 'Choose a time that has passed.';
+
+  @override
+  String get noteOptional => 'Note (optional)';
+
+  @override
+  String get saveReading => 'Save reading';
+
+  @override
+  String get vehicleMissing => 'Choose a vehicle.';
+
+  @override
+  String get notSavedHere =>
+      'Not saved. This device couldn’t store the reading. Your entries are still here. Free some space, then try again.';
+
+  @override
+  String get storageUnavailable =>
+      'This browser can’t store records safely, so nothing can be saved here. Free some space, update the browser or leave private browsing, then try again.';
+
+  @override
+  String get savedHere => 'Saved on this device';
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get pending => 'Pending';
+
+  @override
+  String get notAccepted => 'Not accepted';
+
+  @override
+  String get refusedArchived => 'This vehicle is archived. Restore it, then sync again.';
+
+  @override
+  String get refusedAccess => 'You can no longer add records to this garage.';
+
+  @override
+  String get refusedConflict => 'The server already has a different record under this one’s ID.';
+
+  @override
+  String get refusedOther => 'The server didn’t accept this record. It’s still on this device.';
+
+  @override
+  String get historyUnreadable => 'Can’t open the records on this device.';
+
+  @override
+  String get historyUnreachable => 'Can’t reach Odometrix, so your earlier records aren’t here yet.';
+
+  @override
+  String get openingRecords => 'Opening your records…';
+
+  @override
+  String get sync => 'Sync';
+
+  @override
+  String get syncStatus => 'Status';
+
+  @override
+  String get syncOffline => 'Can’t reach Odometrix';
+
+  @override
+  String get syncStorage => 'This device’s storage failed';
+
+  @override
+  String get syncDone => 'Everything is synced';
+
+  @override
+  String get syncWaiting => 'Not synced yet';
+
+  @override
+  String get syncing => 'Syncing…';
+
+  @override
+  String get syncCount => 'Waiting to sync';
+
+  @override
+  String get syncRefusedCount => 'Not accepted';
+
+  @override
+  String get syncLast => 'Last synced';
+
+  @override
+  String get never => 'Never';
+
+  @override
+  String get syncNow => 'Sync now';
+
+  @override
+  String get syncSafe =>
+      'Waiting records are safe on this device and go out by themselves once the connection returns.';
+
+  @override
+  String get syncRefusedHelp => 'History shows why a record wasn’t accepted.';
+
+  @override
+  String syncLabel(int count) {
+    return 'Sync: $count waiting';
+  }
+
+  @override
+  String syncLabelRefused(int count) {
+    return 'Sync: $count not accepted';
+  }
+
+  @override
+  String get syncLabelStorage => 'Sync: this device’s storage failed';
+
+  @override
+  String get syncLabelOffline => 'Sync: can’t reach Odometrix';
 }
