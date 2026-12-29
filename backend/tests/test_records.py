@@ -16,6 +16,7 @@ from apps.accounts.models import User
 from apps.garages.models import Garage, Role
 from apps.garages.services import ensure_personal_garage
 from apps.records import services
+from apps.records.distance import vehicle_distance
 from apps.records.models import ReadingDetail, Record
 from apps.vehicles.models import Vehicle
 from apps.vehicles.services import set_archived
@@ -112,7 +113,13 @@ def test_a_reading_is_one_record_with_its_details(
         "version": 1,
         "created_at": saved["created_at"],
         "updated_at": saved["updated_at"],
-        "reading": {"entered_value": "18742.5", "entered_unit": "km", "odometer_km": "18742.5"},
+        "reading": {
+            "entered_value": "18742.5",
+            "entered_unit": "km",
+            "odometer_km": "18742.5",
+            "meter_change": "none",
+            "meter_end_value": None,
+        },
     }
     assert (record.author, record.garage, record.vehicle) == (sari, garage, vehicle)
     assert record.client_id == UUID(body["client_id"])
@@ -563,3 +570,221 @@ def test_an_unknown_unit_or_vehicle_reaches_no_table(
     with pytest.raises(NotFound):
         save(garage, sari, vehicle, vehicle_id=uuid4())
     assert not Record.objects.exists()
+
+
+# Vehicle distance and meter changes
+
+
+def distance(garage: Garage, vehicle: Vehicle) -> str:
+    return f"garages/{garage.pk}/vehicles/{vehicle.pk}/distance/"
+
+
+def day(number: int) -> str:
+    return f"2026-12-{number:02}T07:05:00Z"
+
+
+def test_a_replacement_backdated_between_readings_repairs_the_distance(
+    mine: Browser,
+    garage: Garage,
+    vehicle: Vehicle,
+) -> None:
+    def add(on: int, value: str, **changes: Any) -> dict[str, Any]:
+        body = reading(vehicle, occurred_at=day(on), entered_value=value, **changes)
+        response = mine.post(readings(garage), body)
+        assert response.status_code == 201
+        saved: dict[str, Any] = response.json()
+        return saved
+
+    assert mine.get(distance(garage, vehicle)).json() == {
+        "distance_km": None,
+        "complete": True,
+        "readings": [],
+    }
+    first, second, fallen = add(1, "48204"), add(5, "48612"), add(20, "312")
+    broken = mine.get(distance(garage, vehicle)).json()
+    assert broken == {
+        "distance_km": "48612.0",
+        "complete": False,
+        "readings": [
+            {
+                "client_id": first["client_id"],
+                "trip_km": None,
+                "distance_km": "48204.0",
+                "problem": "none",
+            },
+            {
+                "client_id": second["client_id"],
+                "trip_km": "408.0",
+                "distance_km": "48612.0",
+                "problem": "none",
+            },
+            {
+                "client_id": fallen["client_id"],
+                "trip_km": None,
+                "distance_km": "48612.0",
+                "problem": "unexplained_drop",
+            },
+        ],
+    }
+    change = add(10, "0", meter_change="replacement", meter_end_value="48700")
+    assert change["reading"]["meter_change"] == "replacement"
+    assert change["reading"]["meter_end_value"] == "48700.0"
+    repaired = mine.get(distance(garage, vehicle)).json()
+    assert (repaired["distance_km"], repaired["complete"]) == ("49012.0", True)
+    assert [row["trip_km"] for row in repaired["readings"]] == [None, "408.0", "88.0", "312.0"]
+    # What was recorded stays as it was entered.
+    stored = ReadingDetail.objects.order_by("record__occurred_at")
+    assert [detail.odometer_km for detail in stored] == [48204, 48612, 0, 312]
+
+
+def test_miles_are_rounded_once_at_the_end(
+    mine: Browser,
+    garage: Garage,
+    vehicle: Vehicle,
+    sari: User,
+) -> None:
+    for number, value in enumerate(["100.3", "101.3", "102.3"], start=1):
+        at = datetime(2026, 12, number, tzinfo=UTC)
+        save(
+            garage,
+            sari,
+            vehicle,
+            occurred_at=at,
+            entered_value=Decimal(value),
+            entered_unit="mi",
+        )
+    found = mine.get(distance(garage, vehicle)).json()
+    # 1.609344 km each. The readings themselves, rounded first, would be 1.6 and 1.6 or 1.7 apart.
+    assert [row["trip_km"] for row in found["readings"]] == [None, "1.6", "1.6"]
+    assert found["distance_km"] == "164.6"
+
+
+def test_deleted_readings_and_other_vehicles_do_not_count(
+    garage: Garage,
+    vehicle: Vehicle,
+    sari: User,
+) -> None:
+    save(garage, sari, vehicle, entered_value=Decimal(100))
+    save(garage, sari, add_vehicle(garage, "Avanza"), entered_value=Decimal(5))
+    gone, _ = save(garage, sari, vehicle, entered_value=Decimal(900))
+    Record.objects.filter(pk=gone.pk).update(deleted_at=datetime(2026, 1, 1, tzinfo=UTC))
+    assert vehicle_distance(vehicle).distance_km == 100
+
+
+def test_readings_are_ordered_as_finely_as_devices_keep_them(
+    garage: Garage,
+    vehicle: Vehicle,
+    sari: User,
+) -> None:
+    at = datetime(2026, 12, 29, 7, 5, 0, 125_100, tzinfo=UTC)
+    save(garage, sari, vehicle, occurred_at=at, entered_value=Decimal(200))
+    later = at.replace(microsecond=125_900)
+    save(garage, sari, vehicle, occurred_at=later, entered_value=Decimal(100))
+    result = vehicle_distance(vehicle)
+    assert result.complete
+    assert [row.reading.km for row in result.readings] == [100, 200]
+
+
+def test_distance_takes_one_query_however_long(
+    garage: Garage,
+    vehicle: Vehicle,
+    sari: User,
+    django_assert_num_queries: Callable[[int], Any],
+) -> None:
+    for value in range(5):
+        save(garage, sari, vehicle, entered_value=Decimal(value))
+    with django_assert_num_queries(1):
+        assert vehicle_distance(vehicle).distance_km == 4
+
+
+@pytest.mark.parametrize("create", [User.objects.create_user, User.objects.create_superuser])
+def test_strangers_and_administrators_learn_nothing(
+    garage: Garage,
+    vehicle: Vehicle,
+    sari: User,
+    sign_in: SignIn,
+    create: Callable[..., User],
+    browser: Browser,
+) -> None:
+    save(garage, sari, vehicle)
+    outsider_account = create("outsider", PASSWORD)
+    own = ensure_personal_garage(outsider_account)
+    outsider = sign_in(outsider_account)
+    for place in (garage, own, Garage(pk=uuid4())):
+        response = outsider.get(distance(place, vehicle))
+        assert (response.status_code, response.json()["code"]) == (404, "not_found")
+    browser.session()
+    assert browser.get(distance(garage, vehicle)).status_code == 401
+
+
+# What a change needs
+
+
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"meter_end_value": "5"}, "meter_end_value"),
+        ({"meter_change": "none", "meter_end_value": "5"}, "meter_end_value"),
+        ({"meter_change": "rollover"}, "meter_end_value"),
+        ({"meter_change": "rollover", "meter_end_value": None}, "meter_end_value"),
+        ({"meter_change": "rollover", "meter_end_value": "18742.5"}, "meter_end_value"),
+        ({"meter_change": "rollover", "meter_end_value": "10000000.1"}, "meter_end_value"),
+        ({"meter_change": "replacement", "meter_end_value": "-1"}, "meter_end_value"),
+        ({"meter_change": "replacement", "meter_end_value": "1.25"}, "meter_end_value"),
+        ({"meter_change": "reset"}, "meter_change"),
+        ({"meter_change": None}, "meter_change"),
+    ],
+)
+def test_impossible_changes_are_refused_and_named(
+    mine: Browser,
+    garage: Garage,
+    vehicle: Vehicle,
+    change: dict[str, Any],
+    field: str,
+) -> None:
+    response = mine.post(readings(garage), reading(vehicle, **change))
+    assert response.status_code == 400
+    assert list(response.json()["field_errors"]) == [field]
+    assert not Record.objects.exists()
+
+
+def test_a_repeated_change_is_the_same_record_and_another_change_a_conflict(
+    mine: Browser,
+    garage: Garage,
+    vehicle: Vehicle,
+) -> None:
+    body = reading(vehicle, meter_change="rollover", meter_end_value="100000", entered_value="40")
+    first = mine.post(readings(garage), body)
+    second = mine.post(readings(garage), {**body, "meter_end_value": 100000.0})
+    assert (first.status_code, second.status_code) == (201, 200)
+    assert second.json() == first.json()
+    for other in (
+        {"meter_end_value": "1000000"},
+        {"meter_change": "replacement"},
+        {"meter_change": "none", "meter_end_value": None},
+    ):
+        response = mine.post(readings(garage), {**body, **other})
+        assert (response.status_code, response.json()["code"]) == (409, "conflict")
+    assert Record.objects.count() == 1
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"meter_change": "reset"},
+        {"meter_end_value": Decimal(5)},
+        {"meter_change": "rollover"},
+        {"meter_change": "rollover", "meter_end_value": Decimal(18742)},
+        {"meter_change": "replacement", "meter_end_value": Decimal(-1)},
+    ],
+)
+def test_the_database_refuses_impossible_changes(
+    garage: Garage,
+    vehicle: Vehicle,
+    sari: User,
+    change: dict[str, Any],
+) -> None:
+    record, _ = save(garage, sari, vehicle)
+    refusal = pytest.raises(IntegrityError, match="records_reading_possible_change")
+    with refusal, transaction.atomic():
+        ReadingDetail.objects.filter(record=record).update(**change)

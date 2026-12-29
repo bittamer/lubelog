@@ -22,7 +22,7 @@ Add opens an action sheet for fuel, charging, maintenance, expense, odometer and
 
 Use full-screen forms for creation and editing, with an accessible save action, appropriate keyboards, sensible defaults, derived values and expandable details. Preserve drafts and support browser Back. Keep short interactions in sheets.
 
-Review changes to capture, the timeline and sync status against the [odometer reading mockup](design/capture-reading.html). The five-second target runs from tapping Add to the confirmed save, and `tools/e2e.sh` measures it.
+Review changes to capture, the timeline and sync status against the [odometer reading mockup](design/capture-reading.html), and warnings, replacements, rollovers and vehicle distance against the [meter changes mockup](design/meter-changes.html). The vehicle's dashboard shows its distance beside the odometer only once the two differ. The five-second target runs from tapping Add to the confirmed save, and `tools/e2e.sh` measures it.
 
 ## History and analysis
 

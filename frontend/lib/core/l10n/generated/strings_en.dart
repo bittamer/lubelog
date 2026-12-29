@@ -797,6 +797,107 @@ class StringsEn extends Strings {
   String get saveReading => 'Save reading';
 
   @override
+  String get meterQuestion => 'Odometer replaced or rolled over?';
+
+  @override
+  String get meterSame => 'No';
+
+  @override
+  String get meterReplaced => 'Replaced';
+
+  @override
+  String get meterRolledOver => 'Rolled over';
+
+  @override
+  String get readingNew => 'Reading on the new odometer';
+
+  @override
+  String oldEnd(String unit) {
+    return 'Last reading of the old odometer ($unit)';
+  }
+
+  @override
+  String get oldEndHelp => 'Leave it empty if nobody noted it. The distance up to the change then stays unknown.';
+
+  @override
+  String rollsOverAt(String unit) {
+    return 'Rolls over at ($unit)';
+  }
+
+  @override
+  String get rollsOverHelp => 'One more than the highest number it can show.';
+
+  @override
+  String get rollsOverMissing => 'Enter the number at which the odometer starts again.';
+
+  @override
+  String get rollsOverLow => 'Enter a number above the reading.';
+
+  @override
+  String readingBelow(String reading, String moment) {
+    return 'Lower than the $reading of $moment. Check the number and the date, or say below if the odometer was replaced or rolled over.';
+  }
+
+  @override
+  String readingAbove(String reading, String moment) {
+    return 'Higher than the $reading of $moment. Check the number and the date.';
+  }
+
+  @override
+  String changeBelow(String reading, String moment) {
+    return 'The odometer already showed $reading on $moment. Check the numbers and the date.';
+  }
+
+  @override
+  String get saveAnyway => 'Save anyway';
+
+  @override
+  String get vehicleDistance => 'Vehicle distance';
+
+  @override
+  String atLeast(String distance) {
+    return 'At least $distance';
+  }
+
+  @override
+  String get distanceUnknown => 'Some distance is unknown. History shows where.';
+
+  @override
+  String distanceThen(String distance) {
+    return 'Vehicle distance $distance';
+  }
+
+  @override
+  String distanceThenAtLeast(String distance) {
+    return 'Vehicle distance at least $distance';
+  }
+
+  @override
+  String replacedAt(String reading) {
+    return 'Odometer replaced. The old one ended at $reading.';
+  }
+
+  @override
+  String get replaced => 'Odometer replaced.';
+
+  @override
+  String rolledOverAt(String reading) {
+    return 'Rolled over at $reading.';
+  }
+
+  @override
+  String get problemOutOfLine => 'Doesn’t fit the readings around it, so it isn’t counted.';
+
+  @override
+  String get problemDrop => 'Lower than the reading before it. The distance in between is unknown.';
+
+  @override
+  String get problemChange => 'The odometer already showed more than that. The distance in between is unknown.';
+
+  @override
+  String get problemEnd => 'The old odometer’s last reading is missing, so the distance up to here is unknown.';
+
+  @override
   String get vehicleMissing => 'Choose a vehicle.';
 
   @override

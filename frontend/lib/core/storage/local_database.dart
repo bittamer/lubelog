@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../api/generated/records/models/meter_change.dart';
 import '../l10n/units.dart';
 
 part 'local_database.g.dart';
@@ -39,6 +40,10 @@ class LocalRecords extends Table {
   TextColumn get enteredUnit => textEnum<DistanceUnit>().nullable()();
   TextColumn get odometerKm => text().nullable()();
 
+  /// What happened to the odometer since the reading before, and where it stopped, in [enteredUnit].
+  TextColumn get meterChange => textEnum<MeterChange>().withDefault(const Constant('none'))();
+  TextColumn get meterEnd => text().nullable()();
+
   TextColumn get syncStatus => textEnum<SyncStatus>()();
 
   /// How often it was sent. Zero means the server cannot have it.
@@ -76,7 +81,7 @@ class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -85,6 +90,13 @@ class LocalDatabase extends _$LocalDatabase {
     onCreate: (migrator) => transaction(() async {
       await migrator.createAll();
       await customStatement('PRAGMA user_version = $schemaVersion');
+    }),
+    onUpgrade: (migrator, from, to) => transaction(() async {
+      if (from < 2) {
+        await migrator.addColumn(localRecords, localRecords.meterChange);
+        await migrator.addColumn(localRecords, localRecords.meterEnd);
+      }
+      await customStatement('PRAGMA user_version = $to');
     }),
     // Drift's file system flushes the marker that retires a journal only at this level. Without it a
     // power cut could undo the last confirmed save.

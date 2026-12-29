@@ -25,6 +25,8 @@ Offer insurance, registration and tax, parking, tolls, washing and detailing, ac
 
 Every supplied odometer reading contributes to chronological history. Validate adjacent readings and avoid duplicating the source entry in the timeline. Support standalone readings.
 
+A reading below an earlier one or above a later one gets a warning that names the neighbour. Saving again keeps it anyway. The device warns, because the server must accept what was confirmed offline. A backdated reading never replaces the latest one. The same form records a replacement, with the old odometer's last reading if known, or a rollover, with the number at which it starts again.
+
 Notes contain timestamped text and optional readings, tags and files. Allow turning a note into a reminder or linking it to subsequent work.
 
 ## Reuse, attachments and saving

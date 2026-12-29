@@ -1523,6 +1523,168 @@ abstract class Strings {
   /// **'Save reading'**
   String get saveReading;
 
+  /// No description provided for @meterQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer replaced or rolled over?'**
+  String get meterQuestion;
+
+  /// No description provided for @meterSame.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get meterSame;
+
+  /// No description provided for @meterReplaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced'**
+  String get meterReplaced;
+
+  /// No description provided for @meterRolledOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolled over'**
+  String get meterRolledOver;
+
+  /// No description provided for @readingNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading on the new odometer'**
+  String get readingNew;
+
+  /// No description provided for @oldEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Last reading of the old odometer ({unit})'**
+  String oldEnd(String unit);
+
+  /// No description provided for @oldEndHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty if nobody noted it. The distance up to the change then stays unknown.'**
+  String get oldEndHelp;
+
+  /// No description provided for @rollsOverAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolls over at ({unit})'**
+  String rollsOverAt(String unit);
+
+  /// No description provided for @rollsOverHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One more than the highest number it can show.'**
+  String get rollsOverHelp;
+
+  /// No description provided for @rollsOverMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the number at which the odometer starts again.'**
+  String get rollsOverMissing;
+
+  /// No description provided for @rollsOverLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number above the reading.'**
+  String get rollsOverLow;
+
+  /// No description provided for @readingBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower than the {reading} of {moment}. Check the number and the date, or say below if the odometer was replaced or rolled over.'**
+  String readingBelow(String reading, String moment);
+
+  /// No description provided for @readingAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'Higher than the {reading} of {moment}. Check the number and the date.'**
+  String readingAbove(String reading, String moment);
+
+  /// No description provided for @changeBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'The odometer already showed {reading} on {moment}. Check the numbers and the date.'**
+  String changeBelow(String reading, String moment);
+
+  /// No description provided for @saveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get saveAnyway;
+
+  /// No description provided for @vehicleDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle distance'**
+  String get vehicleDistance;
+
+  /// No description provided for @atLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'At least {distance}'**
+  String atLeast(String distance);
+
+  /// No description provided for @distanceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Some distance is unknown. History shows where.'**
+  String get distanceUnknown;
+
+  /// No description provided for @distanceThen.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle distance {distance}'**
+  String distanceThen(String distance);
+
+  /// No description provided for @distanceThenAtLeast.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle distance at least {distance}'**
+  String distanceThenAtLeast(String distance);
+
+  /// No description provided for @replacedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer replaced. The old one ended at {reading}.'**
+  String replacedAt(String reading);
+
+  /// No description provided for @replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer replaced.'**
+  String get replaced;
+
+  /// No description provided for @rolledOverAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolled over at {reading}.'**
+  String rolledOverAt(String reading);
+
+  /// No description provided for @problemOutOfLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn’t fit the readings around it, so it isn’t counted.'**
+  String get problemOutOfLine;
+
+  /// No description provided for @problemDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower than the reading before it. The distance in between is unknown.'**
+  String get problemDrop;
+
+  /// No description provided for @problemChange.
+  ///
+  /// In en, this message translates to:
+  /// **'The odometer already showed more than that. The distance in between is unknown.'**
+  String get problemChange;
+
+  /// No description provided for @problemEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'The old odometer’s last reading is missing, so the distance up to here is unknown.'**
+  String get problemEnd;
+
   /// No description provided for @vehicleMissing.
   ///
   /// In en, this message translates to:

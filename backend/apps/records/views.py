@@ -13,11 +13,13 @@ from apps.garages.models import Garage
 from config.errors import ApiErrorSerializer
 
 from . import services
+from .distance import vehicle_distance
 from .serializers import (
     NewReadingSerializer,
     RecordFilterSerializer,
     RecordListSerializer,
     RecordSerializer,
+    VehicleDistanceSerializer,
 )
 
 
@@ -60,7 +62,8 @@ class ReadingListView(APIView):
         operation_id="create_reading",
         tags=["records"],
         description="Add an odometer reading. Repeating a request returns the same record with "
-        "200 instead of 201. A client_id that already belongs to different content gets 409 with "
+        "200 instead of 201. A reading that contradicts others is saved and flagged in the "
+        "vehicle's distance. A client_id that already belongs to different content gets 409 with "
         "the code conflict, and an archived vehicle 409 with vehicle_archived. Viewers cannot "
         "add records.",
         request=NewReadingSerializer,
@@ -81,3 +84,20 @@ class ReadingListView(APIView):
             RecordSerializer(record).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+
+
+class DistanceView(APIView):
+    """What one vehicle covered, whichever odometer it had."""
+
+    @extend_schema(
+        operation_id="get_vehicle_distance",
+        tags=["records"],
+        description="Vehicle distance rebuilt from every reading, with the readings that keep it "
+        "from being complete. Devices compute the same by themselves, offline too.",
+        responses={200: VehicleDistanceSerializer, **_errors(401, 404)},
+    )
+    def get(self, request: Request, garage_id: UUID, vehicle_id: UUID) -> Response:
+        vehicle = _garage(request, garage_id).vehicles.filter(pk=vehicle_id).first()
+        if vehicle is None:
+            raise NotFound
+        return Response(VehicleDistanceSerializer(vehicle_distance(vehicle)).data)

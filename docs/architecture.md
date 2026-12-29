@@ -10,7 +10,7 @@ Organize by feature under `lib/features/` with auth, garage, vehicles, dashboard
 
 Keep an internal design system for [Signal orange](mobile-experience.md). Define light and dark tokens for type, colors, spacing, radii, elevation and motion. Share gauges, odometers, metric displays, charts, status indicators, selectors, timeline rows, numeric inputs, attachment controls and adaptive navigation. Use custom painters for instruments.
 
-Records live in Drift with SQLite on the browser's private file system, one database per account, as [ADR 16](adr/0016-browser-storage.md) explains. Use them only through `LocalStore` in `lib/core/storage/`. It returns from a save once storage has it, and replaces the connection after any failed write. After changing a table, raise the schema version, write a migration and run `dart run build_runner build`. Keep attachment bytes separate. Target native SQLite later.
+Records live in Drift with SQLite on the browser's private file system, one database per account, as [ADR 16](adr/0016-browser-storage.md) explains. Use them only through `LocalStore` in `lib/core/storage/`. It returns from a save once storage has it, and replaces the connection after any failed write. After changing a table, raise the schema version, write a migration and run `dart run build_runner build`. Name any new import of `local_database.dart` in `build.yaml` too, or the generated file comes out empty. Keep attachment bytes separate. Target native SQLite later.
 
 `SyncEngine` in `lib/core/sync/` sends waiting records oldest first, each with the `client_id` from its first save, and counts one as synced only after a complete answer naming that ID. `SyncController` decides when: at start, on resume, after a save, when the browser is back online, on request and at growing intervals after a failure. A refused record stays on the device with its reason and does not hold up the others. Fetching never touches a waiting record.
 
@@ -49,7 +49,11 @@ Permanent deletion removes the vehicle in one transaction and its photo after th
 
 Creating a vehicle accepts a `submission_id` chosen by the client. Repeating a request whose answer was lost returns the same vehicle.
 
-Creating a record requires a `client_id`. The first request answers 201 and a repeat 200 with the same record, even if the vehicle was archived in between. The same ID with different content gets 409 and changes nothing. A reading keeps the number and unit that were entered beside kilometres to one decimal. Python and Dart both check that conversion against `fixtures/calculations/odometer_km.json`. The record list is not paginated yet. The change feed in [#13](https://github.com/bittamer/lubelog/issues/13) should replace fetching it whole.
+Creating a record requires a `client_id`. The first request answers 201 and a repeat 200 with the same record, even if the vehicle was archived in between. The same ID with different content gets 409 and changes nothing. A reading keeps the number and unit that were entered beside kilometres to one decimal. Python and Dart both check that conversion against `fixtures/calculations/odometer_km.json`. A reading may also say that the odometer was replaced or rolled over, and where it stopped before.
+
+[Vehicle distance](adr/0019-vehicle-distance.md) is computed from readings and never stored. `apps/records/distance.py` and `lib/features/history/domain/vehicle_distance.dart` do the same work in exact kilometres and round only for display. Change them together, starting with `fixtures/calculations/vehicle_distance.json`, which both test suites read. `GET /garages/{garage}/vehicles/{vehicle}/distance/` gives the server's result with every trip and flag.
+
+The record list is not paginated yet. The change feed in [#13](https://github.com/bittamer/lubelog/issues/13) should replace fetching it whole.
 
 Use a supported Django LTS with DRF, drf-spectacular, psycopg, boto3 and Pillow. Use uv, pytest, pytest-django, Ruff, mypy and django-stubs. Confirm Python, PostgreSQL and package versions before implementation.
 

@@ -462,6 +462,112 @@
   "inFuture": "Choose a time that has passed.",
   "noteOptional": "Note (optional)",
   "saveReading": "Save reading",
+  "meterQuestion": "Odometer replaced or rolled over?",
+  "meterSame": "No",
+  "meterReplaced": "Replaced",
+  "meterRolledOver": "Rolled over",
+  "readingNew": "Reading on the new odometer",
+  "oldEnd": "Last reading of the old odometer ({unit})",
+  "@oldEnd": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "oldEndHelp": "Leave it empty if nobody noted it. The distance up to the change then stays unknown.",
+  "rollsOverAt": "Rolls over at ({unit})",
+  "@rollsOverAt": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "rollsOverHelp": "One more than the highest number it can show.",
+  "rollsOverMissing": "Enter the number at which the odometer starts again.",
+  "rollsOverLow": "Enter a number above the reading.",
+  "readingBelow": "Lower than the {reading} of {moment}. Check the number and the date, or say below if the odometer was replaced or rolled over.",
+  "@readingBelow": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      },
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "readingAbove": "Higher than the {reading} of {moment}. Check the number and the date.",
+  "@readingAbove": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      },
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "changeBelow": "The odometer already showed {reading} on {moment}. Check the numbers and the date.",
+  "@changeBelow": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      },
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "saveAnyway": "Save anyway",
+  "vehicleDistance": "Vehicle distance",
+  "atLeast": "At least {distance}",
+  "@atLeast": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "distanceUnknown": "Some distance is unknown. History shows where.",
+  "distanceThen": "Vehicle distance {distance}",
+  "@distanceThen": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "distanceThenAtLeast": "Vehicle distance at least {distance}",
+  "@distanceThenAtLeast": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "replacedAt": "Odometer replaced. The old one ended at {reading}.",
+  "@replacedAt": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
+  "replaced": "Odometer replaced.",
+  "rolledOverAt": "Rolled over at {reading}.",
+  "@rolledOverAt": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
+  "problemOutOfLine": "Doesn’t fit the readings around it, so it isn’t counted.",
+  "problemDrop": "Lower than the reading before it. The distance in between is unknown.",
+  "problemChange": "The odometer already showed more than that. The distance in between is unknown.",
+  "problemEnd": "The old odometer’s last reading is missing, so the distance up to here is unknown.",
   "vehicleMissing": "Choose a vehicle.",
   "notSavedHere": "Not saved. This device couldn’t store the reading. Your entries are still here. Free some space, then try again.",
   "storageUnavailable": "This browser can’t store records safely, so nothing can be saved here. Free some space, update the browser or leave private browsing, then try again.",

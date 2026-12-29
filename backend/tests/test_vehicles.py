@@ -405,6 +405,8 @@ def test_permanent_deletion_also_removes_the_vehicles_records(
             "occurred_at": "2026-12-29T07:05:00Z",
             "entered_value": "18742.0",
             "entered_unit": "km",
+            "meter_change": "replacement",
+            "meter_end_value": "48700",
         },
     )
     assert posted.status_code == 201

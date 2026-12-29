@@ -77,6 +77,8 @@ Map<String, Object?> readingRecord(
   String value = '18204.0',
   String unit = 'km',
   String? km,
+  String change = 'none',
+  String? end,
   String notes = '',
 }) => {
   'id': 'server-$clientId',
@@ -93,7 +95,13 @@ Map<String, Object?> readingRecord(
   'version': 1,
   'created_at': at,
   'updated_at': at,
-  'reading': {'entered_value': value, 'entered_unit': unit, 'odometer_km': km ?? value},
+  'reading': {
+    'entered_value': value,
+    'entered_unit': unit,
+    'odometer_km': km ?? value,
+    'meter_change': change,
+    'meter_end_value': end,
+  },
 };
 
 /// The API's way to write a time on this device's clock, so pages look the same in every time zone.
@@ -157,6 +165,9 @@ class FakeStorage {
   List<Map<String, Object?>> rows([String table = 'local_records']) => [
     for (final file in _files.values) ...file.select('SELECT * FROM $table').map((row) => {...row}),
   ];
+
+  /// The database [name] as an earlier release left it.
+  sqlite.Database earlier(String name) => _files[name] = sqlite.sqlite3.openInMemory();
 
   Future<QueryExecutor> open(String name) async {
     if (missing) throw const StorageUnavailable('test');
@@ -450,6 +461,8 @@ class FakeServer implements HttpClientAdapter {
       value: value.toStringAsFixed(1),
       unit: body['entered_unit']! as String,
       km: km.toStringAsFixed(1),
+      change: body['meter_change'] as String? ?? 'none',
+      end: body['meter_end_value'] as String?,
       notes: body['notes'] as String? ?? '',
     );
     records = [record, ...records];

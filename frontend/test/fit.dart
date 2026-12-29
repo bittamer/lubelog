@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odometrix/app/design/controls.dart';
 import 'package:odometrix/app/design/page_body.dart';
+import 'package:odometrix/core/api/generated/odometrix_api.dart' show MeterChange;
 
 import 'support.dart';
 
@@ -52,6 +53,16 @@ final _long = vehicle(
 
 final _records = [
   readingRecord('one', vehicle: 'l', value: '9999999.9', notes: 'Sebelum perjalanan panjang ke Yogyakarta lewat tol'),
+  readingRecord('drop', vehicle: 'l', at: '2026-12-13T01:20:00Z', value: '9999990.5'),
+  readingRecord('odd', vehicle: 'l', at: '2026-12-12T01:20:00Z', value: '5.0'),
+  readingRecord(
+    'new',
+    vehicle: 'l',
+    at: '2026-12-11T01:20:00Z',
+    value: '9999980.5',
+    change: 'replacement',
+    end: '9999999.9',
+  ),
   readingRecord('two', vehicle: 'v', at: '2026-09-14T01:20:00Z', value: '12345.6', unit: 'mi', km: '19868.3'),
 ];
 
@@ -116,7 +127,20 @@ void testFit(List<double> widths) {
                 await tapVisible(tester, find.byType(Disclosure).at(i));
               }
             }
-            if (at.endsWith('/odometer')) await tapVisible(tester, find.byType(ActionButton).last);
+            // The most a reading can ask: a warning, a further field and what is wrong with it.
+            if (at.endsWith('/odometer')) {
+              await tapVisible(tester, find.byType(ActionButton).last);
+              await tester.enterText(find.byType(TextField).first, '3');
+              await tapVisible(tester, find.byType(ActionButton).last);
+              expect(find.byType(Notice), findsWidgets);
+              final changes = find.descendant(
+                of: find.byType(SegmentedChoice<MeterChange>),
+                matching: find.byType(TextButton),
+              );
+              await tapVisible(tester, changes.last);
+              await tester.enterText(find.byType(TextField).at(1), '');
+              await tapVisible(tester, find.byType(ActionButton).last);
+            }
             // A choice adds a message to the Add sheet.
             if (at == '/add') await tapVisible(tester, find.byType(ActionRow).last);
             // Whatever can be tapped is tall enough for a thumb, and no wider than the window.

@@ -1,4 +1,14 @@
-enum DistanceUnit { km, mi }
+import 'package:decimal/decimal.dart';
+
+enum DistanceUnit {
+  km,
+  mi;
+
+  static final kmPerMile = Decimal.parse('1.609344');
+
+  /// Exact kilometres, not rounded.
+  Decimal toKm(Decimal distance) => this == km ? distance : distance * kmPerMile;
+}
 
 /// US gallons. Fuel is stored with the unit it was bought in, so this only affects display.
 enum VolumeUnit { litre, gallon }

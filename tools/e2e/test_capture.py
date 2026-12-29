@@ -3,12 +3,14 @@
 import sys
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from phone import HOME, ORIGIN, Phone, eventually, said
 from playwright.sync_api import Route, expect
-from test_vehicles import add_through_api, garage_id
+from test_vehicles import add_through_api, garage_id, vehicles
 
 NewOwner = Callable[..., Phone]
 READINGS = "**/api/v1/garages/*/records/readings/"
@@ -49,8 +51,8 @@ def rider(new_owner: NewOwner) -> Callable[..., Phone]:
 
 
 def records(phone: Phone) -> list[dict[str, Any]]:
-    url = f"{ORIGIN}/api/v1/garages/{garage_id(phone)}/records/"
-    found: list[dict[str, Any]] = phone.context.request.get(url).json()["records"]
+    path = f"/api/v1/garages/{garage_id(phone)}/records/"
+    found: list[dict[str, Any]] = phone.fetch(path)["records"]
     return found
 
 
@@ -103,6 +105,8 @@ def test_a_reading_is_saved_within_five_seconds(
         "entered_value": "18742.5",
         "entered_unit": "km",
         "odometer_km": "18742.5",
+        "meter_change": "none",
+        "meter_end_value": None,
     }
     expect(said(page, "Pending")).to_have_count(0)
     phone.shot(f"reading-saved{renderer[1:]}")
@@ -240,3 +244,133 @@ def test_without_private_storage_nothing_falls_back_or_pretends(rider: NewOwner)
     assert records(phone) == []
     assert page.evaluate("indexedDB.databases()") == []
     phone.console.clear()  # Playwright reports that it blocked the service worker.
+
+
+def seed(phone: Phone, value: str, *, days_ago: int) -> None:
+    """A reading from another device."""
+    token = phone.fetch("/api/v1/auth/session/")["csrf_token"]
+    answer = phone.context.request.post(
+        f"{ORIGIN}/api/v1/garages/{garage_id(phone)}/records/readings/",
+        data={
+            "client_id": str(uuid4()),
+            "vehicle_id": vehicles(phone)[0]["id"],
+            "occurred_at": (datetime.now(UTC) - timedelta(days=days_ago)).isoformat(),
+            "entered_value": value,
+            "entered_unit": "km",
+        },
+        headers={"X-CSRFToken": token},
+    )
+    assert answer.status == 201, answer.text()
+
+
+def distance(phone: Phone) -> dict[str, Any]:
+    """What the server makes of the same readings."""
+    vehicle = vehicles(phone)[0]["id"]
+    path = f"/api/v1/garages/{garage_id(phone)}/vehicles/{vehicle}/distance/"
+    found: dict[str, Any] = phone.fetch(path)
+    return found
+
+
+def backdate(phone: Phone, days: int) -> None:
+    page = phone.page
+    page.get_by_role("button", name="Date and time").click()
+    page.get_by_role("button", name="Switch to input").click()
+    day = datetime.now() - timedelta(days=days)
+    box = page.get_by_role("textbox", name="Enter Date")
+    box.click()
+    page.keyboard.press("ControlOrMeta+a")
+    page.keyboard.type(f"{day:%m/%d/%Y}", delay=30)
+    phone.button("OK").click()  # The day, and then the time it already is.
+    expect(page.get_by_role("button", name="Switch to text input mode")).to_be_visible()
+    phone.button("OK").click()
+    expect(page.get_by_role("button", name=f"{day:%b} {day.day}, {day.year}")).to_be_visible()
+
+
+def test_a_backdated_reading_warns_and_never_moves_the_odometer(rider: NewOwner) -> None:
+    phone = rider()
+    page = phone.page
+    seed(phone, "48204", days_ago=30)
+    seed(phone, "48612", days_ago=2)
+    phone.open("/")
+    expect(drums(phone, "48,612")).to_be_visible()
+
+    open_form(phone)
+    type_reading(phone, "4841")
+    backdate(phone, 15)
+    phone.button("Save reading").click()
+    expect(said(page, "Lower than the 48,204\u00a0km").first).to_be_visible()
+    phone.shot("meter-warning")
+    assert len(records(phone)) == 2
+    time.sleep(0.4)  # A double tap does not count as an answer.
+    phone.button("Save anyway").click()
+    eventually(lambda: len(records(phone)) == 3)
+    expect(drums(phone, "48,612")).to_be_visible()
+    expect(said(page, "Vehicle distance")).to_have_count(0)
+    phone.button("History").click()
+    expect(said(page, "it isn’t counted").first).to_be_visible()
+    expect(said(page, "+408\u00a0km").first).to_be_visible()
+    found = distance(phone)
+    assert (found["distance_km"], found["complete"]) == ("48612.0", False)
+    assert [row["problem"] for row in found["readings"]] == ["none", "out_of_line", "none"]
+
+    # Today's odometer fell and nobody says why. That is kept, flagged and never a negative trip.
+    log(phone, "12")
+    expect(said(page, "Lower than the 48,612\u00a0km").first).to_be_visible()
+    time.sleep(0.4)
+    phone.button("Save anyway").click()
+    expect(said(page, "Vehicle distance at least 48,612\u00a0km").first).to_be_visible()
+    expect(said(page, "Lower than the reading before it.").first).to_be_visible()
+    phone.shot("meter-history-unresolved")
+    phone.button("Home").click()
+    expect(drums(phone, "12")).to_be_visible()
+    expect(said(page, "At least 48,612\u00a0km").first).to_be_visible()
+    expect(said(page, "Some distance is unknown.").first).to_be_visible()
+    phone.shot("meter-home-unresolved")
+    eventually(lambda: len(records(phone)) == 4)
+    found = distance(phone)
+    assert (found["distance_km"], found["complete"]) == ("48612.0", False)
+    assert (found["readings"][-1]["trip_km"], found["readings"][-1]["problem"]) == (
+        None,
+        "unexplained_drop",
+    )
+
+
+def test_a_replacement_and_a_rollover_keep_the_vehicle_distance(rider: NewOwner) -> None:
+    phone = rider()
+    page = phone.page
+    seed(phone, "48612", days_ago=2)
+    phone.open("/")
+    expect(drums(phone, "48,612")).to_be_visible()
+
+    open_form(phone)
+    type_reading(phone, "0")
+    phone.button("Replaced").click()
+    phone.enter("Last reading of the old odometer (km)", "48700")
+    phone.shot("meter-replacement")
+    phone.button("Save reading").click()
+    expect(drums(phone, "0")).to_be_visible()
+    expect(said(page, "48,700\u00a0km").first).to_be_visible()
+
+    log(phone, "99688")
+    expect(drums(phone, "99,688")).to_be_visible()
+    open_form(phone)
+    type_reading(phone, "40")
+    phone.button("Rolled over").click()
+    limit = page.get_by_role("textbox", name="Rolls over at (km)")
+    limit.click()  # Flutter fills in the browser's own field only while it is in use.
+    expect(limit).to_have_value("100,000")
+    phone.shot("meter-rollover")
+    phone.button("Save reading").click()
+    expect(drums(phone, "40")).to_be_visible()
+    expect(said(page, "148,740\u00a0km").first).to_be_visible()
+    expect(said(page, "Some distance is unknown.")).to_have_count(0)
+    phone.shot("meter-home-resolved")
+    phone.button("History").click()
+    expect(said(page, "The old one ended at 48,700\u00a0km.").first).to_be_visible()
+    expect(said(page, "Rolled over at 100,000\u00a0km.").first).to_be_visible()
+    phone.shot("meter-history-resolved")
+
+    eventually(lambda: len(records(phone)) == 4)
+    found = distance(phone)
+    assert (found["distance_km"], found["complete"]) == ("148740.0", True)
+    assert [row["trip_km"] for row in found["readings"]] == [None, "88.0", "99688.0", "352.0"]

@@ -139,8 +139,29 @@ A recurring rule for when work is due, based on elapsed time, distance traveled 
 One instance of work or payment becoming due under a schedule. Several records can refer to the same occurrence, but it can be completed only once.
 
 **Vehicle distance**:
-The cumulative distance a vehicle has traveled across odometer replacements and rollovers.
+The cumulative distance a vehicle has traveled across odometer replacements and rollovers. It is a minimum while a discontinuity is unresolved.
 _Avoid_: Current odometer reading
+
+**Trip**:
+The vehicle distance between one counted reading and the next. It is never negative.
+
+**Meter change**:
+A replacement or rollover, noted on the first reading after it.
+_Avoid_: Reset, correction
+
+**Replacement**:
+A different odometer in the same vehicle. The old one's last reading may be unknown.
+
+**Rollover**:
+An odometer passing its highest number and starting again at zero.
+
+**Discontinuity**:
+A place in a vehicle's readings where the distance is unknown: the odometer fell without a meter change, or a replacement lacks the old reading. Noting what happened resolves it.
+_Avoid_: Negative trip
+
+**Set-aside reading**:
+A reading that contradicts the ones around it. It stays in the timeline and is not counted.
+_Avoid_: Invalid reading, deleted reading
 
 ## Costs and efficiency
 

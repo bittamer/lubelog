@@ -537,7 +537,8 @@ paths:
     post:
       operationId: create_reading
       description: Add an odometer reading. Repeating a request returns the same record
-        with 200 instead of 201. A client_id that already belongs to different content
+        with 200 instead of 201. A reading that contradicts others is saved and flagged
+        in the vehicle's distance. A client_id that already belongs to different content
         gets 409 with the code conflict, and an archived vehicle 409 with vehicle_archived.
         Viewers cannot add records.
       parameters:
@@ -868,6 +869,48 @@ paths:
                 $ref: '#/components/schemas/ApiError'
           description: ''
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/vehicles/{vehicle_id}/distance/:
+    get:
+      operationId: get_vehicle_distance
+      description: Vehicle distance rebuilt from every reading, with the readings
+        that keep it from being complete. Devices compute the same by themselves,
+        offline too.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: vehicle_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - records
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleDistance'
+          description: ''
+        '401':
           content:
             application/json:
               schema:
@@ -1329,6 +1372,18 @@ components:
       - host
       - name
       - port
+    DistanceProblem:
+      enum:
+      - none
+      - out_of_line
+      - unexplained_drop
+      - end_unknown
+      type: string
+      description: |-
+        * `none` - None
+        * `out_of_line` - Out Of Line
+        * `unexplained_drop` - Unexplained Drop
+        * `end_unknown` - End Unknown
     Garage:
       type: object
       properties:
@@ -1425,6 +1480,53 @@ components:
           type: boolean
           default: false
           description: Also end the session at the identity provider.
+    MeasuredReading:
+      type: object
+      properties:
+        client_id:
+          type: string
+          format: uuid
+          description: Names the record.
+        trip_km:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          description: Since the last counted reading. Null for the first one and
+            where nobody knows.
+        distance_km:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          description: The vehicle's total by then. Null when it is not counted.
+        problem:
+          allOf:
+          - $ref: '#/components/schemas/DistanceProblem'
+          description: |-
+            out_of_line contradicts the readings around it and is not counted. After unexplained_drop and end_unknown the distance since the reading before is unknown.
+
+            * `none` - None
+            * `out_of_line` - Out Of Line
+            * `unexplained_drop` - Unexplained Drop
+            * `end_unknown` - End Unknown
+      required:
+      - client_id
+      - distance_km
+      - problem
+      - trip_km
+    MeterChange:
+      enum:
+      - none
+      - replacement
+      - rollover
+      type: string
+      description: |-
+        * `none` - None
+        * `replacement` - Replacement
+        * `rollover` - Rollover
     NewReadingRequest:
       type: object
       properties:
@@ -1446,6 +1548,24 @@ components:
           pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
         entered_unit:
           $ref: '#/components/schemas/ReadingUnit'
+        meter_change:
+          allOf:
+          - $ref: '#/components/schemas/MeterChange'
+          description: |-
+            Whether the odometer was replaced or rolled over since the reading before.
+
+            * `none` - None
+            * `replacement` - Replacement
+            * `rollover` - Rollover
+        meter_end_value:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          description: In entered_unit. After a replacement the old odometer's last
+            reading, or null when nobody noted it. After a rollover the number at
+            which it starts again, such as 100000.
         notes:
           type: string
           maxLength: 5000
@@ -1728,9 +1848,29 @@ components:
           format: decimal
           pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
           description: The same in kilometres.
+        meter_change:
+          allOf:
+          - $ref: '#/components/schemas/MeterChange'
+          description: |-
+            Whether the odometer was replaced or rolled over since the reading before.
+
+            * `none` - None
+            * `replacement` - Replacement
+            * `rollover` - Rollover
+        meter_end_value:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          description: In entered_unit. After a replacement the old odometer's last
+            reading, or null when nobody noted it. After a rollover the number at
+            which it starts again, such as 100000.
       required:
       - entered_unit
       - entered_value
+      - meter_change
+      - meter_end_value
       - odometer_km
     ReadingUnit:
       enum:
@@ -2144,6 +2284,30 @@ components:
       description: |-
         * `car` - Car
         * `motorcycle` - Motorcycle
+    VehicleDistance:
+      type: object
+      properties:
+        distance_km:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          description: What the vehicle covered across replacements and rollovers.
+            Null without a reading.
+        complete:
+          type: boolean
+          description: False while a reading has a problem. The distance is then a
+            minimum.
+        readings:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeasuredReading'
+          description: Oldest first.
+      required:
+      - complete
+      - distance_km
+      - readings
     VehicleList:
       type: object
       properties:

@@ -31,6 +31,8 @@ class RecordApi {
         occurredAt: record.occurredAt,
         enteredValue: record.enteredValue!,
         enteredUnit: ReadingUnit.fromJson(record.enteredUnit!.name),
+        meterChange: record.meterChange,
+        meterEndValue: record.meterEnd,
         notes: record.notes,
       ).toJson(),
     );

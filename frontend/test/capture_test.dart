@@ -387,4 +387,171 @@ void main() {
     expect(find.bySemanticsLabel('Sync: 1 waiting'), findsOneWidget);
     semantics.dispose();
   });
+
+  group('meter changes', () {
+    // Everything is entered on December 10, between these two.
+    final now = DateTime(2026, 12, 10, 9);
+    final around = [
+      readingRecord('late', at: local(12, 14, 8, 20), value: '48612.0'),
+      readingRecord('early', at: local(12, 1, 8, 20), value: '48204.0'),
+    ];
+    Finder labelled(String label) => find.descendant(
+      of: find.byWidgetPredicate((widget) => widget is LabelledField && widget.label == label),
+      matching: find.byType(TextField),
+    );
+    final warning = find.byWidgetPredicate((widget) => widget is Notice && widget.tone == NoticeTone.warning);
+
+    testWidgets('a backdated reading that fits splits the trip and leaves the wheels alone', (tester) async {
+      final server = FakeServer(signedIn: true, vehicles: [xsr], records: around);
+      await launch(tester, server, now: now);
+      await log(tester, '48300');
+      expect(warning, findsNothing);
+      expect(wheels(tester), '048612');
+      await tapVisible(tester, button('History'));
+      expect(find.text('+96\u00a0km'), findsOneWidget);
+      expect(find.text('+312\u00a0km'), findsOneWidget);
+      expect(find.byType(Caution), findsNothing);
+      expect(find.textContaining('Vehicle distance'), findsNothing);
+    });
+
+    for (final (typed, other, message) in [
+      ('4841', '4842', 'Lower than the 48,204\u00a0km of Dec 1, 2026'),
+      ('484100', '484200', 'Higher than the 48,612\u00a0km of Dec 14, 2026'),
+    ]) {
+      testWidgets('backdating $typed warns first, and saved anyway it changes nothing else', (tester) async {
+        final server = FakeServer(signedIn: true, vehicles: [xsr], records: around), storage = FakeStorage();
+        await launch(tester, server, storage: storage, now: now);
+        await log(tester, typed);
+        expect(find.textContaining(message), findsOneWidget);
+        expect(button('Save reading'), findsNothing);
+        // The second tap of a double tap is not an answer.
+        await tester.tap(button('Save anyway'));
+        await settle(tester);
+        expect(storage.rows(), hasLength(2));
+
+        // Changing the number asks again.
+        await tester.enterText(numberField, other);
+        await tester.pump(const Duration(seconds: 1));
+        expect(warning, findsNothing);
+        await tapVisible(tester, button('Save reading'));
+        expect(warning, findsOneWidget);
+        await tester.pump(const Duration(seconds: 1));
+        await tapVisible(tester, button('Save anyway'));
+        expect(find.text('Saved'), findsOneWidget);
+        expect(server.records, hasLength(3));
+        expect(wheels(tester), '048612');
+        expect(find.byType(Caution), findsNothing);
+
+        await tapVisible(tester, button('History'));
+        expect(find.text('Doesn’t fit the readings around it, so it isn’t counted.'), findsOneWidget);
+        expect(find.text('+408\u00a0km'), findsOneWidget);
+        expect(find.textContaining('+'), findsOneWidget, reason: 'no other trip was made up');
+      });
+    }
+
+    testWidgets('a replacement keeps the vehicle distance and shows the new odometer', (tester) async {
+      final server = FakeServer(signedIn: true, vehicles: [xsr], records: around);
+      await launch(tester, server, now: DateTime(2026, 12, 20, 9));
+      await openForm(tester);
+      await tester.enterText(numberField, '0');
+      await tapVisible(tester, button('Save reading'));
+      expect(find.textContaining('say below if the odometer was replaced'), findsOneWidget);
+      await tapVisible(tester, button('Replaced'));
+      expect(warning, findsNothing);
+      expect(find.text('Reading on the new odometer'), findsOneWidget);
+
+      await tester.enterText(labelled('Last reading of the old odometer (km)'), '4870');
+      await tapVisible(tester, button('Save reading'));
+      expect(find.textContaining('The odometer already showed 48,612\u00a0km on Dec 14, 2026'), findsOneWidget);
+      await tester.enterText(labelled('Last reading of the old odometer (km)'), '48,700');
+      await tester.pump(const Duration(seconds: 1));
+      await tapVisible(tester, button('Save reading'));
+      expect(server.readings.single, containsPair('meter_change', 'replacement'));
+      expect(server.readings.single, containsPair('meter_end_value', '48700'));
+      expect(wheels(tester), '000000');
+      expect(find.text('Vehicle distance'), findsOneWidget);
+      expect(find.text('48,700\u00a0km'), findsOneWidget);
+      expect(find.byType(Caution), findsNothing);
+
+      await tapVisible(tester, button('History'));
+      expect(find.text('Odometer replaced. The old one ended at 48,700\u00a0km.'), findsOneWidget);
+      expect(find.text('Vehicle distance 48,700\u00a0km'), findsOneWidget);
+      expect(find.text('+88\u00a0km'), findsOneWidget);
+    });
+
+    testWidgets('without the old reading the distance is a minimum and says so', (tester) async {
+      final server = FakeServer(signedIn: true, vehicles: [xsr], records: around);
+      await launch(tester, server, now: DateTime(2026, 12, 20, 9));
+      await openForm(tester);
+      await tester.enterText(numberField, '12');
+      await tapVisible(tester, button('Replaced'));
+      await tapVisible(tester, button('Save reading'));
+      expect(server.readings.single['meter_end_value'], isNull);
+      expect(find.text('At least 48,612\u00a0km'), findsOneWidget);
+      expect(find.text('Some distance is unknown. History shows where.'), findsOneWidget);
+      await tapVisible(tester, button('History'));
+      expect(find.textContaining('The old odometer’s last reading is missing'), findsOneWidget);
+      expect(find.text('Vehicle distance at least 48,612\u00a0km'), findsOneWidget);
+    });
+
+    testWidgets('a rollover suggests where, and needs a number above the reading', (tester) async {
+      final server = FakeServer(
+        signedIn: true,
+        vehicles: [xsr],
+        records: [readingRecord('early', at: local(12, 1, 8, 20), value: '99688.0')],
+      );
+      await launch(tester, server, now: now);
+      await openForm(tester);
+      await tester.enterText(numberField, '40');
+      await tapVisible(tester, button('Rolled over'));
+      final limit = labelled('Rolls over at (km)');
+      expect(tester.widget<TextField>(limit).controller!.text, '100,000');
+      for (final (typed, message) in [
+        ('', 'Enter the number at which the odometer starts again.'),
+        ('40', 'Enter a number above the reading.'),
+        ('10000001', 'Enter at most 10,000,000.'),
+      ]) {
+        await tester.enterText(limit, typed);
+        await tapVisible(tester, button('Save reading'));
+        expect(find.text(message), findsOneWidget);
+      }
+      expect(server.readings, isEmpty);
+      await tester.enterText(limit, '100000');
+      await tapVisible(tester, button('Save reading'));
+      expect(wheels(tester), '000040');
+      expect(find.text('100,040\u00a0km'), findsOneWidget);
+      await tapVisible(tester, button('History'));
+      expect(find.text('Rolled over at 100,000\u00a0km.'), findsOneWidget);
+      expect(find.text('+352\u00a0km'), findsOneWidget);
+    });
+
+    testWidgets('an odometer past 100,000 mi is suggested the next round number', (tester) async {
+      final server = FakeServer(
+        signedIn: true,
+        vehicles: [xsr],
+        records: [readingRecord('early', at: local(12, 1, 8, 20), value: '100000.5', unit: 'mi', km: '160935.2')],
+      );
+      await launch(tester, server, now: now, saved: {'distance': 'mi'}, at: '/odometer');
+      await tapVisible(tester, button('Rolled over'));
+      expect(tester.widget<TextField>(labelled('Rolls over at (mi)')).controller!.text, '1,000,000');
+    });
+
+    testWidgets('an unexplained drop is flagged where it happened, for that vehicle only', (tester) async {
+      final server = FakeServer(
+        signedIn: true,
+        vehicles: [avanza, xsr],
+        records: [
+          readingRecord('fallen', at: local(12, 9, 8, 20), value: '312.0'),
+          readingRecord('b', at: local(12, 5, 8, 20), value: '48612.0'),
+          readingRecord('other', vehicle: 'a', at: local(12, 4, 8, 20), value: '5.0'),
+          readingRecord('a', at: local(12, 1, 8, 20), value: '48204.0'),
+        ],
+      );
+      await launch(tester, server, now: now, at: '/history');
+      expect(find.byType(Caution), findsOneWidget);
+      expect(find.textContaining('Lower than the reading before it.'), findsOneWidget);
+      expect(find.text('Vehicle distance at least 48,612\u00a0km'), findsOneWidget);
+      expect(find.textContaining('−'), findsNothing, reason: 'no trip is negative');
+    });
+  });
 }

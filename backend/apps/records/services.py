@@ -12,7 +12,7 @@ from rest_framework.exceptions import APIException, NotFound, PermissionDenied
 from apps.accounts.models import User
 from apps.garages.models import Garage, GarageMembership, Role
 
-from .models import ReadingDetail, ReadingUnit, Record, RecordType
+from .models import MeterChange, ReadingDetail, ReadingUnit, Record, RecordType
 
 
 class SubmissionConflict(APIException):
@@ -44,15 +44,23 @@ def create_reading(
     occurred_at: datetime,
     entered_value: Decimal,
     entered_unit: str,
+    meter_change: str = MeterChange.NONE.value,
+    meter_end_value: Decimal | None = None,
     notes: str = "",
 ) -> tuple[Record, bool]:
-    """Save an odometer reading. Returns it, and whether this call is the one that added it."""
+    """Save an odometer reading. Returns it, and whether this call is the one that added it.
+
+    One that contradicts its neighbours is saved too. Refusing it here would strand a record that
+    a device confirmed offline. Vehicle distance flags it instead.
+    """
     require_writer(garage.pk, actor)
     unit = ReadingUnit(entered_unit)
     details = {
         "entered_value": entered_value,
         "entered_unit": unit.value,
         "odometer_km": unit.to_km(entered_value),
+        "meter_change": meter_change,
+        "meter_end_value": meter_end_value,
     }
     common = {
         "vehicle_id": vehicle_id,

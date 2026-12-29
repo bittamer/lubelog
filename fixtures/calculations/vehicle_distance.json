@@ -1,0 +1,495 @@
+{
+  "about": "Vehicle distance rebuilt from odometer readings. Python and Dart tests both read this file. Readings arrive in any order. end is where the odometer stopped before a change: the old one's last reading, or the number at which it rolls over. Expected rows are oldest first, in exact kilometres. trip is the distance since the last counted reading and distance the vehicle's total. complete is false when any row has a problem, and distance is then a minimum. odometer names the reading the vehicle shows now.",
+  "cases": [
+    {
+      "name": "no readings",
+      "readings": [],
+      "expected": [],
+      "odometer": null, "distance": null, "complete": true
+    },
+    {
+      "name": "one reading says how far, and nothing about a trip",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"}
+      ],
+      "odometer": "a", "distance": "48204", "complete": true
+    },
+    {
+      "name": "readings in order",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "48612.5", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "48612.5", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": "408.5", "distance": "48612.5", "problem": "none"},
+        {"id": "c", "trip": "0", "distance": "48612.5", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "48612.5", "complete": true
+    },
+    {
+      "name": "a backdated reading splits a trip and leaves the end alone",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "48300", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": "96", "distance": "48300", "problem": "none"},
+        {"id": "c", "trip": "312", "distance": "48612", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "48612", "complete": true
+    },
+    {
+      "name": "backdated and too low: set aside",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "4841", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": null, "distance": null, "problem": "out_of_line"},
+        {"id": "c", "trip": "408", "distance": "48612", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "48612", "complete": false
+    },
+    {
+      "name": "backdated and too high: set aside",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "484100", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": null, "distance": null, "problem": "out_of_line"},
+        {"id": "c", "trip": "408", "distance": "48612", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "48612", "complete": false
+    },
+    {
+      "name": "backdated before everything and too high: set aside",
+      "readings": [
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "482040", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": null, "problem": "out_of_line"},
+        {"id": "b", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "c", "trip": "408", "distance": "48612", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "48612", "complete": false
+    },
+    {
+      "name": "one tenth too low is still too low",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "100", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "99.9", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "100", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "100", "problem": "none"},
+        {"id": "b", "trip": null, "distance": null, "problem": "out_of_line"},
+        {"id": "c", "trip": "0", "distance": "100", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "100", "complete": false
+    },
+    {
+      "name": "an unexplained restart adds no trip, and no negative one",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "12", "unit": "km"},
+        {"id": "d", "at": "2026-04-01T08:00:00Z", "value": "312", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": "408", "distance": "48612", "problem": "none"},
+        {"id": "c", "trip": null, "distance": "48612", "problem": "unexplained_drop"},
+        {"id": "d", "trip": "300", "distance": "48912", "problem": "none"}
+      ],
+      "odometer": "d", "distance": "48912", "complete": false
+    },
+    {
+      "name": "only the last reading is lower: it is what the odometer shows now",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "12", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": "408", "distance": "48612", "problem": "none"},
+        {"id": "c", "trip": null, "distance": "48612", "problem": "unexplained_drop"}
+      ],
+      "odometer": "c", "distance": "48612", "complete": false
+    },
+    {
+      "name": "two readings that disagree count the smaller distance",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "12", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": null, "problem": "out_of_line"},
+        {"id": "b", "trip": null, "distance": "12", "problem": "none"}
+      ],
+      "odometer": "b", "distance": "12", "complete": false
+    },
+    {
+      "name": "a replacement with both readings",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "0", "unit": "km", "change": "replacement", "end": "48700"},
+        {"id": "d", "at": "2026-04-01T08:00:00Z", "value": "312", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": "408", "distance": "48612", "problem": "none"},
+        {"id": "c", "trip": "88", "distance": "48700", "problem": "none"},
+        {"id": "d", "trip": "312", "distance": "49012", "problem": "none"}
+      ],
+      "odometer": "d", "distance": "49012", "complete": true
+    },
+    {
+      "name": "a used replacement starts above the old one",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "60000", "unit": "km", "change": "replacement", "end": "48700"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "60100.5", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48612", "problem": "none"},
+        {"id": "b", "trip": "88", "distance": "48700", "problem": "none"},
+        {"id": "c", "trip": "100.5", "distance": "48800.5", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "48800.5", "complete": true
+    },
+    {
+      "name": "a replacement whose old reading nobody noted",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "0", "unit": "km", "change": "replacement", "end": null},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "312", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48612", "problem": "none"},
+        {"id": "b", "trip": null, "distance": "48612", "problem": "end_unknown"},
+        {"id": "c", "trip": "312", "distance": "48924", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "48924", "complete": false
+    },
+    {
+      "name": "a replacement as the first record",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "5", "unit": "km", "change": "replacement", "end": "48700"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "105", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48700", "problem": "none"},
+        {"id": "b", "trip": "100", "distance": "48800", "problem": "none"}
+      ],
+      "odometer": "b", "distance": "48800", "complete": true
+    },
+    {
+      "name": "a first replacement without its old reading",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "5", "unit": "km", "change": "replacement", "end": null},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "105", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "0", "problem": "end_unknown"},
+        {"id": "b", "trip": "100", "distance": "100", "problem": "none"}
+      ],
+      "odometer": "b", "distance": "100", "complete": false
+    },
+    {
+      "name": "an old reading below the one before it",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "0", "unit": "km", "change": "replacement", "end": "4870"},
+        {"id": "d", "at": "2026-04-01T08:00:00Z", "value": "312", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": "408", "distance": "48612", "problem": "none"},
+        {"id": "c", "trip": null, "distance": "48612", "problem": "unexplained_drop"},
+        {"id": "d", "trip": "312", "distance": "48924", "problem": "none"}
+      ],
+      "odometer": "d", "distance": "48924", "complete": false
+    },
+    {
+      "name": "recording the replacement later resolves the restart",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "d", "at": "2026-04-01T08:00:00Z", "value": "12", "unit": "km"},
+        {"id": "e", "at": "2026-05-01T08:00:00Z", "value": "312", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "0", "unit": "km", "change": "replacement", "end": "48700"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": "408", "distance": "48612", "problem": "none"},
+        {"id": "c", "trip": "88", "distance": "48700", "problem": "none"},
+        {"id": "d", "trip": "12", "distance": "48712", "problem": "none"},
+        {"id": "e", "trip": "300", "distance": "49012", "problem": "none"}
+      ],
+      "odometer": "e", "distance": "49012", "complete": true
+    },
+    {
+      "name": "a rollover",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "99688", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "40", "unit": "km", "change": "rollover", "end": "100000"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "140", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "99688", "problem": "none"},
+        {"id": "b", "trip": "352", "distance": "100040", "problem": "none"},
+        {"id": "c", "trip": "100", "distance": "100140", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "100140", "complete": true
+    },
+    {
+      "name": "a rollover as the first record",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "40", "unit": "km", "change": "rollover", "end": "100000"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "100040", "problem": "none"}
+      ],
+      "odometer": "a", "distance": "100040", "complete": true
+    },
+    {
+      "name": "a rollover from its very last number",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "99999.9", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "0", "unit": "km", "change": "rollover", "end": "100000"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "99999.9", "problem": "none"},
+        {"id": "b", "trip": "0.1", "distance": "100000", "problem": "none"}
+      ],
+      "odometer": "b", "distance": "100000", "complete": true
+    },
+    {
+      "name": "two rollovers",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "99000", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "500", "unit": "km", "change": "rollover", "end": "100000"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "200", "unit": "km", "change": "rollover", "end": "100000"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "99000", "problem": "none"},
+        {"id": "b", "trip": "1500", "distance": "100500", "problem": "none"},
+        {"id": "c", "trip": "99700", "distance": "200200", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "200200", "complete": true
+    },
+    {
+      "name": "a rollover below a number the odometer already passed",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "119000", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "120000", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "40", "unit": "km", "change": "rollover", "end": "100000"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "119000", "problem": "none"},
+        {"id": "b", "trip": "1000", "distance": "120000", "problem": "none"},
+        {"id": "c", "trip": null, "distance": "120000", "problem": "unexplained_drop"}
+      ],
+      "odometer": "c", "distance": "120000", "complete": false
+    },
+    {
+      "name": "a reading taken before the rollover was noticed",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "99000", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "120", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "300", "unit": "km", "change": "rollover", "end": "100000"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "99000", "problem": "none"},
+        {"id": "b", "trip": null, "distance": null, "problem": "out_of_line"},
+        {"id": "c", "trip": "1300", "distance": "100300", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "100300", "complete": false
+    },
+    {
+      "name": "a replacement and then a rollover",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "0", "unit": "km", "change": "replacement", "end": "48700"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "99688", "unit": "km"},
+        {"id": "d", "at": "2026-04-01T08:00:00Z", "value": "40", "unit": "km", "change": "rollover", "end": "100000"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48612", "problem": "none"},
+        {"id": "b", "trip": "88", "distance": "48700", "problem": "none"},
+        {"id": "c", "trip": "99688", "distance": "148388", "problem": "none"},
+        {"id": "d", "trip": "352", "distance": "148740", "problem": "none"}
+      ],
+      "odometer": "d", "distance": "148740", "complete": true
+    },
+    {
+      "name": "a reading below the new odometer's own start",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "50", "unit": "km", "change": "replacement", "end": "48700"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "30", "unit": "km"},
+        {"id": "d", "at": "2026-04-01T08:00:00Z", "value": "90", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48612", "problem": "none"},
+        {"id": "b", "trip": "88", "distance": "48700", "problem": "none"},
+        {"id": "c", "trip": null, "distance": null, "problem": "out_of_line"},
+        {"id": "d", "trip": "40", "distance": "48740", "problem": "none"}
+      ],
+      "odometer": "d", "distance": "48740", "complete": false
+    },
+    {
+      "name": "backdated and too high right after a replacement",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48612", "unit": "km"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "0", "unit": "km", "change": "replacement", "end": "48700"},
+        {"id": "d", "at": "2026-04-01T08:00:00Z", "value": "312", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "48900", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48612", "problem": "none"},
+        {"id": "b", "trip": "88", "distance": "48700", "problem": "none"},
+        {"id": "c", "trip": null, "distance": null, "problem": "out_of_line"},
+        {"id": "d", "trip": "312", "distance": "49012", "problem": "none"}
+      ],
+      "odometer": "d", "distance": "49012", "complete": false
+    },
+    {
+      "name": "miles add up without rounding each reading",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "100.3", "unit": "mi"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "101.3", "unit": "mi"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "0.1", "unit": "mi", "change": "replacement", "end": "102.4"},
+        {"id": "d", "at": "2026-04-01T08:00:00Z", "value": "0.3", "unit": "mi"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "161.4172032", "problem": "none"},
+        {"id": "b", "trip": "1.609344", "distance": "163.0265472", "problem": "none"},
+        {"id": "c", "trip": "1.7702784", "distance": "164.7968256", "problem": "none"},
+        {"id": "d", "trip": "0.3218688", "distance": "165.1186944", "problem": "none"}
+      ],
+      "odometer": "d", "distance": "165.1186944", "complete": true
+    },
+    {
+      "name": "miles roll over",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "99999.9", "unit": "mi"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "0.4", "unit": "mi", "change": "rollover", "end": "100000"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "160934.2390656", "problem": "none"},
+        {"id": "b", "trip": "0.804672", "distance": "160935.0437376", "problem": "none"}
+      ],
+      "odometer": "b", "distance": "160935.0437376", "complete": true
+    },
+    {
+      "name": "the same distance in miles and in kilometres is no step back",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "100", "unit": "mi"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "160.9", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "161", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "160.9344", "problem": "none"},
+        {"id": "b", "trip": "0", "distance": "160.9344", "problem": "none"},
+        {"id": "c", "trip": "0.1", "distance": "161.0344", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "161.0344", "complete": true
+    },
+    {
+      "name": "a tenth of a kilometre below a reading in miles is a step back",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "100", "unit": "mi"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "160.8", "unit": "km"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "161", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "160.9344", "problem": "none"},
+        {"id": "b", "trip": null, "distance": null, "problem": "out_of_line"},
+        {"id": "c", "trip": "0.0656", "distance": "161", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "161", "complete": false
+    },
+    {
+      "name": "at the same moment the lower reading comes first",
+      "readings": [
+        {"id": "b", "at": "2026-01-01T08:00:00Z", "value": "48300", "unit": "km"},
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "c", "at": "2026-02-01T08:00:00Z", "value": "48612", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": "96", "distance": "48300", "problem": "none"},
+        {"id": "c", "trip": "312", "distance": "48612", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "48612", "complete": true
+    },
+    {
+      "name": "at the same moment the old odometer comes before the new one",
+      "readings": [
+        {"id": "b", "at": "2026-01-01T08:00:00Z", "value": "0", "unit": "km", "change": "replacement", "end": "48700"},
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48612", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48612", "problem": "none"},
+        {"id": "b", "trip": "88", "distance": "48700", "problem": "none"}
+      ],
+      "odometer": "b", "distance": "48700", "complete": true
+    },
+    {
+      "name": "a twin at the same moment changes nothing",
+      "readings": [
+        {"id": "b", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"},
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "48204", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": "0", "distance": "48204", "problem": "none"}
+      ],
+      "odometer": "b", "distance": "48204", "complete": true
+    },
+    {
+      "name": "time zones do not decide the order",
+      "readings": [
+        {"id": "b", "at": "2026-01-01T07:00:00Z", "value": "48300", "unit": "km"},
+        {"id": "a", "at": "2026-01-01T13:30:00+07:00", "value": "48204", "unit": "km"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "48204", "problem": "none"},
+        {"id": "b", "trip": "96", "distance": "48300", "problem": "none"}
+      ],
+      "odometer": "b", "distance": "48300", "complete": true
+    },
+    {
+      "name": "the largest readings stay exact",
+      "readings": [
+        {"id": "a", "at": "2026-01-01T08:00:00Z", "value": "9999999.8", "unit": "mi"},
+        {"id": "b", "at": "2026-02-01T08:00:00Z", "value": "0", "unit": "mi", "change": "replacement", "end": "9999999.9"},
+        {"id": "c", "at": "2026-03-01T08:00:00Z", "value": "9999999.9", "unit": "mi"}
+      ],
+      "expected": [
+        {"id": "a", "trip": null, "distance": "16093439.6781312", "problem": "none"},
+        {"id": "b", "trip": "0.1609344", "distance": "16093439.8390656", "problem": "none"},
+        {"id": "c", "trip": "16093439.8390656", "distance": "32186879.6781312", "problem": "none"}
+      ],
+      "odometer": "c", "distance": "32186879.6781312", "complete": true
+    }
+  ]
+}
