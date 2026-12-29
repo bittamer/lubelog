@@ -1,9 +1,18 @@
-String? _theme;
+/// What a browser would have kept. Tests clear and inspect these.
+final savedPreferences = <String, String>{};
+final openedLinks = <String>[];
+void Function()? browserBack;
 
-String? readSavedTheme() => _theme;
-void saveTheme(String value) => _theme = value;
-void paintPage({required bool light}) {}
+String? readPreference(String name) => savedPreferences[name];
+void savePreference(String name, String value) => savedPreferences[name] = value;
+void paintPage({required bool light, required String language}) {}
 void usePathUrls() {}
+void openLink(String url) => openedLinks.add(url);
+
+bool stepBack() {
+  browserBack?.call();
+  return browserBack != null;
+}
 
 /// The origin that serves both this app and its API.
 String get pageOrigin => 'http://localhost';

@@ -8,14 +8,19 @@ environment:
   flutter: 3.50.2
 
 dependencies:
+  decimal: ^3.3.0
   dio: ^5.12.0
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   flutter_web_plugins:
     sdk: flutter
   go_router: ^18.2.1
+  intl: ^0.20.3
   material_ui: ^1.14.0
+  rational: ^2.3.0
   web: ^1.1.2
 
 dev_dependencies:
@@ -26,6 +31,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: false
+  # Lets tools/l10n.sh write the strings. Without an l10n.yaml, builds leave them alone.
+  generate: true
   assets:
     - assets/fonts/OFL.txt
   fonts:

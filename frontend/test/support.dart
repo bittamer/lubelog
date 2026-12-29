@@ -1,15 +1,19 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odometrix/app/app.dart';
 import 'package:odometrix/app/appearance.dart';
+import 'package:odometrix/app/design/icons.dart';
+import 'package:odometrix/app/platform/page_memory.dart' as page;
+import 'package:odometrix/app/sheet.dart';
 import 'package:odometrix/core/api/transport.dart';
 import 'package:odometrix/features/auth/presentation/auth_controller.dart';
+import 'package:odometrix/features/garage/domain/vehicle_choice.dart';
 
 const password = 'synthetic-Passphrase-42';
 
@@ -89,11 +93,21 @@ Future<ProviderContainer> launch(
   ThemeMode theme = ThemeMode.dark,
   double textScale = 1,
   bool reducedMotion = false,
+  String at = '/',
+  List<Locale> device = const [Locale('en', 'US')],
+  Map<String, String> saved = const {},
+  List<VehicleSummary> vehicles = const [],
 }) async {
   tester.view
     ..devicePixelRatio = 1
     ..physicalSize = size;
+  page.savedPreferences
+    ..clear()
+    ..addAll(saved);
+  page.openedLinks.clear();
   tester.platformDispatcher
+    ..defaultRouteNameTestValue = at
+    ..localesTestValue = device
     ..textScaleFactorTestValue = textScale
     ..accessibilityFeaturesTestValue = FakeAccessibilityFeatures(disableAnimations: reducedMotion);
   addTearDown(tester.view.reset);
@@ -103,10 +117,11 @@ Future<ProviderContainer> launch(
     retry: (_, _) => null,
     overrides: [
       dioProvider.overrideWithValue(Dio(BaseOptions(baseUrl: 'http://localhost'))..httpClientAdapter = server),
+      vehiclesProvider.overrideWithValue(vehicles),
     ],
   );
   addTearDown(container.dispose);
-  container.read(appearanceProvider.notifier).choose(theme);
+  if (!saved.containsKey('theme')) container.read(appearanceProvider.notifier).choose(theme);
   await tester.runAsync(container.read(authControllerProvider.notifier).restore);
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const OdometrixApp()));
   await settle(tester);
@@ -130,4 +145,66 @@ Future<void> enterCredentials(WidgetTester tester, {String name = 'sari', String
   await tester.enterText(usernameField, name);
   await tester.enterText(passwordField, secret);
   await tester.pump();
+}
+
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await settle(tester);
+}
+
+Finder iconButton(SignalIcons icon) =>
+    find.byWidgetPredicate((widget) => widget is RoundButton && widget.icon == icon, description: '$icon button');
+
+Future<void> openSettings(WidgetTester tester) => tapVisible(tester, iconButton(SignalIcons.settings));
+
+/// The browser's session history, driven by the same messages the web engine sends and receives.
+class FakeBrowser {
+  FakeBrowser(this.tester) {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.navigation, (call) async {
+      if (call.method != 'routeInformationUpdated') return null;
+      final arguments = call.arguments as Map<Object?, Object?>;
+      final entry = (arguments['uri']! as String, arguments['state']);
+      if (arguments['replace'] == true) {
+        _entries[_at] = entry;
+      } else {
+        _entries.replaceRange(++_at, _entries.length, [entry]);
+      }
+      return null;
+    });
+    page.browserBack = () => unawaited(_go(-1));
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.navigation, null);
+      page.browserBack = null;
+    });
+  }
+
+  final WidgetTester tester;
+  final List<(String, Object?)> _entries = [('about:blank', null), ('/', null)];
+  int _at = 1;
+
+  String get address => _entries[_at].$1;
+  int get length => _entries.length - 1;
+  bool get left => _at == 0;
+
+  Future<void> back() => _step(-1);
+  Future<void> forward() => _step(1);
+
+  Future<void> _step(int by) async {
+    unawaited(_go(by));
+    await settle(tester);
+  }
+
+  Future<void> _go(int by) async {
+    _at += by;
+    if (left) return;
+    final (uri, state) = _entries[_at];
+    const codec = JSONMethodCodec();
+    await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+      SystemChannels.navigation.name,
+      codec.encodeMethodCall(MethodCall('pushRouteInformation', {'location': uri, 'state': state})),
+      null,
+    );
+  }
 }

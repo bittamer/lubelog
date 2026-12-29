@@ -17,6 +17,12 @@ Before the first start, open `.env` and check two settings:
 
 The web process migrates the database, then serves the app and its API at `ODX_PUBLIC_ORIGIN`, by default <http://localhost:8080>. PostgreSQL has no published port.
 
+## Install on a phone
+
+Open the app in Chrome on Android or Safari on iOS and add it to the home screen. Browsers allow this only over HTTPS or on `localhost`. After one complete visit the app also opens without a connection. Until offline records arrive it then shows that Odometrix can't be reached.
+
+Language, units and appearance are kept in each browser. Account settings come later.
+
 ## Create the first administrator
 
 No sign-up page or endpoint exists in any mode. Create the first account with an operator command:
@@ -68,10 +74,10 @@ Development also needs Flutter 3.50.2 and [uv](https://docs.astral.sh/uv/). All 
 | --- | --- |
 | `tools/check-backend.sh` | Ruff, mypy, and pytest against a disposable PostgreSQL |
 | `tools/api.sh --check` | The OpenAPI schema is valid, and the committed schema and Dart client match Django |
-| `tools/check-frontend.sh` | Dart formatting, analysis, widget tests and goldens |
+| `tools/check-frontend.sh` | Dart formatting, translations, analysis, widget tests and goldens |
 | `tools/e2e.sh` | Builds the image, starts a disposable installation, bootstraps it and drives it with a phone-sized Chromium |
 | `tools/check.sh` | All of the above |
 
-After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [mockup](design/auth-signin.html).
+After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html) and [app shell](design/app-shell.html) mockups.
 
 The browser test needs Chromium. Run `uv run --project backend --group e2e playwright install chromium` once, or set `CHROMIUM_PATH`.

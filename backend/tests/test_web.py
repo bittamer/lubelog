@@ -26,6 +26,8 @@ def web(tmp_path: Path, settings: Any) -> Client:
     files = {
         "index.html": "<title>shell</title>",
         "flutter_bootstrap.js": "boot",
+        "manifest.json": "{}",
+        "sw.js": "worker",
         "main.dart.0123456789abcdef.js": "app",
         f"canvaskit-{ENGINE}/skwasm.wasm": "wasm",
     }
@@ -42,6 +44,8 @@ def web(tmp_path: Path, settings: Any) -> Client:
         ("/", "no-cache"),
         ("/sign-in", "no-cache"),
         ("/flutter_bootstrap.js", "no-cache"),
+        ("/manifest.json", "no-cache"),
+        ("/sw.js", "no-cache"),
         ("/main.dart.0123456789abcdef.js", "max-age=315360000, public, immutable"),
         (f"/canvaskit-{ENGINE}/skwasm.wasm", "max-age=315360000, public, immutable"),
     ],

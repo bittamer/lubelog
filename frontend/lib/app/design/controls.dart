@@ -1,14 +1,23 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/generated/strings.dart';
+import 'icons.dart';
 import 'signal.dart';
 
 enum ActionStyle { filled, outlined }
 
 /// A full-width action. A null [onPressed] keeps its colors, so a busy label stays readable.
 class ActionButton extends StatelessWidget {
-  const ActionButton({super.key, required this.label, required this.onPressed, this.style = ActionStyle.filled});
+  const ActionButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.style = ActionStyle.filled,
+    this.icon,
+  });
   final String label;
+  final SignalIcons? icon;
   final VoidCallback? onPressed;
   final ActionStyle style;
 
@@ -37,7 +46,13 @@ class ActionButton extends StatelessWidget {
           ),
         ),
       ),
-      child: Text(label, textAlign: TextAlign.center),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(child: Text(label, textAlign: TextAlign.center)),
+          if (icon case final icon?) ...[const SizedBox(width: 9), SignalIcon(icon, size: 18, color: ink)],
+        ],
+      ),
     );
   }
 }
@@ -77,6 +92,7 @@ class _LabelledFieldState extends State<LabelledField> {
       borderRadius: Radii.control,
       borderSide: BorderSide(color: color, width: width),
     );
+    final strings = Strings.of(context);
     final submit = widget.onSubmitted;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -123,8 +139,8 @@ class _LabelledFieldState extends State<LabelledField> {
                           textStyle: sans(14, weight: FontWeight.w600),
                         ),
                         child: Text(
-                          _hidden ? 'Show' : 'Hide',
-                          semanticsLabel: _hidden ? 'Show password' : 'Hide password',
+                          _hidden ? strings.show : strings.hide,
+                          semanticsLabel: _hidden ? strings.showPassword : strings.hidePassword,
                         ),
                       ),
                     )

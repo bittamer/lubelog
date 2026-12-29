@@ -1,0 +1,184 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'icons.dart';
+import 'signal.dart';
+
+/// The scrolling content of a page inside the shell. The bar floats over its end, so the padding
+/// below clears whatever the shell reports as covered.
+class PageBody extends StatelessWidget {
+  const PageBody({super.key, required this.children, this.inset = Space.lg});
+  final List<Widget> children;
+
+  /// Space on both sides on phones.
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= railBreakpoint;
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        wide ? Space.xl : inset,
+        wide ? 20 : 0,
+        wide ? Space.xl : inset,
+        MediaQuery.paddingOf(context).bottom + 28,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 592),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        ),
+      ),
+    );
+  }
+}
+
+class PageTitle extends StatelessWidget {
+  const PageTitle(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.md),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: sans(24, weight: FontWeight.w600, height: 1.2, color: Signal.of(context).ink),
+      ),
+    ),
+  );
+}
+
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 26),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: sans(16, weight: FontWeight.w600, height: 1.25, color: Signal.of(context).ink),
+      ),
+    ),
+  );
+}
+
+/// A destination with no records behind it yet. It says what will appear, without asking for more.
+class EmptyDestination extends StatelessWidget {
+  const EmptyDestination({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.heading,
+    required this.text,
+  });
+  final String title, heading, text;
+  final SignalIcons icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final signal = Signal.of(context);
+    return PageBody(
+      children: [
+        PageTitle(title),
+        const SizedBox(height: 20),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SignalIcon(icon, size: 30, color: signal.action),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    heading,
+                    style: sans(17, weight: FontWeight.w600, height: 1.25, color: signal.ink),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(text, style: sans(15, color: signal.muted)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// A full-width row that leads somewhere or chooses something.
+class ActionRow extends StatelessWidget {
+  const ActionRow({
+    super.key,
+    this.leading,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.selected,
+    required this.onPressed,
+  });
+  final SignalIcons? leading, trailing;
+  final String title;
+  final String? subtitle;
+
+  /// Null when the row is not one of several choices.
+  final bool? selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final signal = Signal.of(context);
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        child: TextButton(
+          onPressed: onPressed,
+          style: ButtonStyle(
+            minimumSize: const WidgetStatePropertyAll(Size(double.infinity, 60)),
+            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: 7)),
+            overlayColor: WidgetStatePropertyAll(signal.ink.withValues(alpha: .06)),
+            shape: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.focused)
+                  ? RoundedRectangleBorder(
+                      borderRadius: Radii.control,
+                      side: BorderSide(color: signal.ink, width: 2),
+                    )
+                  : LinearBorder.top(side: BorderSide(color: signal.line)),
+            ),
+          ),
+          child: Row(
+            children: [
+              if (leading case final icon?) ...[
+                SizedBox(
+                  width: 34,
+                  child: Center(child: SignalIcon(icon, size: 26, color: signal.action)),
+                ),
+                const SizedBox(width: Space.md),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: sans(15, weight: FontWeight.w600, height: 1.25, color: signal.ink),
+                    ),
+                    if (subtitle case final subtitle?) Text(subtitle, style: sans(13, color: signal.muted)),
+                  ],
+                ),
+              ),
+              if (trailing case final icon?) ...[
+                const SizedBox(width: Space.md),
+                SignalIcon(icon, color: signal.action),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
