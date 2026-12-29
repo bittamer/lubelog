@@ -21,11 +21,43 @@ The iPhone is the main risk. Safari gets Flutter's slower path by default, dart2
 
 | Target | Result |
 | --- | --- |
-| Android emulator | `T3_Pixel` failed to boot twice and `Medium_Phone_API_37.0` once through the T3 device tool, with "Failed while waiting for … to come online". The tool also reported that Java is missing. The cause is unconfirmed. |
-| Physical Android | None connected. |
-| iOS Simulator | Unavailable. It needs macOS with Xcode. |
+| iOS Simulator (iPhone 18 Pro, iOS 27.2, Safari 27.2) | **Validated (2026-12-29).** Cold/warm browser and installed Home Screen Web App launches, offline launch in both modes, rendering benchmark (`?check=1`), both themes, safe areas, reduced motion, sparse and error fixtures. |
+| Android Emulator (`T3_Pixel`, Android 17 / API 37, Chrome 158, headless `lavapipe`) | **Validated (2026-12-29), except `?check=1` FPS benchmark.** Cold/warm browser and installed standalone WebAPK launches, offline launch in both modes, both themes, safe areas, reduced motion, sparse and error fixtures. Required disabling `chrome://flags/#enable-vulkan` (`GaneshGL` over SwiftShader) on headless `lavapipe`; continuous `?check=1` WebGL rendering saturated QEMU CPU and terminated the emulator before posting a `render` record. |
+| Physical Android / iPhone | None connected yet. |
 | Desktop Chromium 155 | Loads, rendering, a real PWA install, behaviour and layout. |
 | WebKit 27.2 and Firefox 162 | Playwright's Linux builds. Behaviour and appearance only. Neither is a substitute for Safari on iOS. |
+
+## Emulator validation (2026-12-29)
+
+### Load times on iOS Simulator and Android Emulator
+
+| Device & browser | Renderer / app | Launch | Source | First frame | Visible | Transfer | Viewport |
+| --- | --- | --- | --- | ---: | ---: | ---: | --- |
+| iPhone 18 Pro (iOS 27.2 Safari) | CanvasKit, dart2js | Browser (cold) | Network | 9989 ms | 9991 ms | 3728 KB | 402×714 @3x |
+| iPhone 18 Pro (iOS 27.2 Safari) | CanvasKit, dart2js | Browser (warm reload) | Service worker | 387 ms | 388 ms | 1 KB | 402×714 @3x |
+| iPhone 18 Pro (iOS 27.2 Safari) | CanvasKit, dart2js | Installed PWA (cold) | Network | 2730 ms | 2730 ms | 3726 KB | 402×812 @3x |
+| iPhone 18 Pro (iOS 27.2 Safari) | CanvasKit, dart2js | Installed PWA (warm, 2 runs) | Service worker | 657–659 ms | 657–660 ms | 0 KB | 402×812 @3x |
+| `T3_Pixel` (Android 17 Chrome 158) | Skwasm, threaded, dart2wasm | Browser (cold) | Network | 3719 ms | 4193 ms | 2126 KB | 411×728 @2.625x |
+| `T3_Pixel` (Android 17 Chrome 158) | Skwasm, threaded, dart2wasm | Browser (warm reload) | Service worker | 1017 ms | 1086 ms | 0 KB | 411×728 @2.625x |
+| `T3_Pixel` (Android 17 Chrome 158) | Skwasm, threaded, dart2wasm | Installed WebAPK (warm, 2 runs) | Service worker | 2638–2892 ms | 2677–2939 ms | 0–2 KB | 411×840 @2.625x |
+
+- Both Safari (iOS 27.2) and Chrome (Android 17) reported `otherOrigins: []`.
+- **iOS WebClip storage isolation**: The installed Home Screen Web App uses isolated WebKit storage separate from Safari, so its first launch downloaded from the network before subsequent launches served `0 KB` from the service worker.
+- **Android WebAPK**: Chrome installed a genuine standalone WebAPK (`Dash M0`) opening full-screen at `411×840` with clean status-bar, camera-cutout, and gesture-bar clearance.
+- **Offline launch**: After stopping the local server, both the browser tab and the installed PWA/WebAPK launched cleanly offline on both iOS Simulator and Android Emulator.
+
+### Rendering benchmark on iOS Simulator (`?check=1`, CanvasKit, 402×714 @3x)
+
+| Interaction | FPS | Late / browser frames | Build p50 / p99 / max (ms) | Raster p50 / p99 / max (ms) | Gap p50 / p99 / max (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Scroll overview | 52.9 | 5 / 258 | 0.58 / 1.04 / 1.44 | 1.70 / 21.58 / 241.66 | 16.66 / 39.40 / 264.32 |
+| Switch vehicle | 51.0 | 6 / 145 | 0.40 / 21.32 / 27.90 | 2.58 / 14.14 / 371.30 | 16.66 / 42.98 / 402.30 |
+| Scroll vehicle | 59.6 | 2 / 291 | 0.50 / 1.50 / 1.66 | 1.16 / 3.04 / 20.78 | 16.66 / 17.88 / 42.42 |
+| Change month | 59.1 | 2 / 106 | 1.18 / 12.28 / 13.98 | 1.78 / 2.98 / 3.04 | 16.68 / 27.92 / 33.08 |
+| Open sheet | 59.4 | 1 / 143 | 0.54 / 9.84 / 11.40 | 2.58 / 4.38 / 5.64 | 16.66 / 24.16 / 33.06 |
+| Change theme | 59.0 | 2 / 71 | 10.08 / 16.04 / 16.04 | 2.66 / 7.64 / 7.64 | 16.68 / 30.88 / 33.38 |
+
+*Emulator caveats:* iOS Simulator runs on Apple Silicon host CPU/GPU, and the Android Emulator used software rendering (`lavapipe` / SwiftShader), where sustained `?check=1` animation crashed QEMU twice before reporting FPS. Opening 5+ simultaneous Skwasm tabs on the software-rendered emulator also exhausted WebGL memory until older tabs were closed. Physical Android and iPhone checks remain needed for real thermal, battery, and hardware-GPU performance.
 
 ## Load time
 

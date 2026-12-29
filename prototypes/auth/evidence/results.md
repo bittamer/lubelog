@@ -47,3 +47,17 @@ the other owner’s draft. Drafts use separate local storage keys. They are
 plaintext on the device. This prototype does not protect them from someone
 with access to browser storage. PostgreSQL and the other engines were not
 rerun after these changes.
+
+## Emulator validation (2026-12-29)
+
+Validated against a live isolated Pocket ID v3.5.0 + Django + Flutter Web stack (`app.localhost` / `id.localhost` over loopback) on both mobile emulators:
+
+| Check | iOS 27.2 Safari (iPhone 18 Pro Simulator) | Android 17 Chrome 158 (`T3_Pixel` Emulator) |
+| --- | --- | --- |
+| Deep-link sign-in (`/settings?tab=devices`) & consent | Passed — returned to `/settings` as `Alice Example` (`Session: personal`) | Passed — returned to `/settings` as `Alice Example` (`Session: personal`) |
+| Garage edit & save | Passed (`iOS Safari Garage`) | Passed (`Android Chrome Garage`) |
+| Reload & browser force-close/restart cookie persistence | Passed — Django HttpOnly session survived reload and browser relaunch | Passed — Django HttpOnly session survived reload and browser relaunch |
+| Local sign-out & instant SSO re-sign-in | Passed after confirming Pocket ID's "Stay signed in?" prompt | Passed after confirming Pocket ID's "Stay signed in?" prompt |
+| Provider sign-out ("Sign out of Pocket ID too") | Passed — redirected to `/signed-out` (`You are signed out.`) | Passed — redirected to `/signed-out` (`You are signed out.`) |
+
+**Interoperability note:** Pocket ID v3.5.0 displays a `"Stay signed in?"` interstitial after one-time login-code authentication; dismissing/navigating away before confirming it makes the IdP session non-persistent across browser restarts (while Django's persistent HttpOnly session still survives). Confirming `"Stay signed in"` preserves instant re-sign-in after local sign-out. Physical-device passkey ceremonies and HTTPS/reverse-proxy cookie behavior remain to be verified on real phones.

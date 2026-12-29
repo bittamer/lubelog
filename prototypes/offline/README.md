@@ -110,10 +110,23 @@ Adopt Drift on OPFS, with receipts as separate OPFS files, subject to the phone 
 
 Settle before M2: minimum browser versions, a persistent-storage request (`navigator.storage.persist()`), the update flow for the cached app, and a draft that survives while the camera is open.
 
+## Emulator validation (2026-12-29)
+
+Validated end-to-end on both an **iOS Simulator** (iPhone 18 Pro, iOS 27.2 Safari) and an **Android Emulator** (`T3_Pixel`, Android 17 / API 37, Chrome 158, COOP/COEP over loopback `adb reverse`):
+
+| Check | iOS 27.2 Safari (iOS Simulator) | Android 17 Chrome 158 (Android Emulator) |
+| --- | --- | --- |
+| Storage backend | `opfsLocks` (OPFS + Web Locks) | `opfsLocks` (OPFS + Web Locks) |
+| Offline startup after stopping server | Passed | Passed |
+| Receipt photo attachment | Photo Library picker (`39,536` bytes, exact SHA-256); Simulator has no camera so "Take receipt photo" falls back to `Photo Library` / `Choose File` | Real emulated `com.android.camera2` shutter capture (`67,747` bytes, exact SHA-256); page did **not** reload and form inputs survived |
+| Offline save & browser force-close/restart while offline | Passed (`45678 km · pending`, receipt thumbnail intact) | Passed (`54321 km · pending`, camera receipt thumbnail intact) |
+| Lost-response replay (`LOSE_FILES=1 LOSE_RECORDS=1`) | Passed: 1 record, 1 file, exact SHA-256, 4 idempotent requests (`created/lost` → `repeated/sent` for file and record) | Passed: 1 record, 1 file, exact SHA-256, 4 idempotent requests (`created/lost` → `repeated/sent` for file and record) |
+
+**Android camera resume caveat observed on emulator:** Returning from `com.android.camera2` to Chrome left the Flutter Web canvas visually blank white (WebGL surface lost / not repainted on activity resume under software `ANGLE_OPENGLES`/SwiftShader), although the Dart app, DOM semantics tree, form state, attached photo, and OPFS save remained live underneath and visual rendering recovered cleanly after reload/restart. Recheck this on a physical Android phone with a hardware GPU before M2 and ensure production handles WebGL context-loss / visibility resume cleanly.
+
 ## Limits
 
-- **No real device was used.** The Android emulator did not boot: the device host has no `JAVA_HOME`. No iOS device or simulator was available on this host.
-- **The camera was not exercised.** Tests confirm that the button asks for the rear camera and accept a synthetic image through the file chooser. Mobile browsers may close the page while the camera is open, which would lose this prototype's draft.
+- **Physical phones are still untested.** Emulator validation above proves iOS 27.2 Safari and Android 17 Chrome OPFS persistence, offline restart, and idempotent replay, but real-phone memory pressure (OS killing the browser tab while the camera is open), hardware GPU resume, battery, and long-term Safari eviction still need physical-device checks.
 - Playwright's WebKit on Linux is not Safari. Its storage backend, quota and eviction can differ, including Safari's removal of data from sites left unused.
 - Eviction, private browsing, installed PWAs, background sync, power loss and long-term storage are untested. Persistent storage was never requested. In an early probe, Firefox waited on a permission prompt for it.
 - Chromium did not apply its test quota to IndexedDB, so the IndexedDB failures are injected into Drift's worker.
