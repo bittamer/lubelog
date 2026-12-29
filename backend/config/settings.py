@@ -5,6 +5,8 @@ import tomllib
 from pathlib import Path
 from urllib.parse import urlsplit
 
+import django
+
 from . import env, web
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -39,11 +41,18 @@ SHARED_SESSION_IDLE_SECONDS = env.positive_int("ODX_SHARED_SESSION_IDLE_MINUTES"
 SHARED_SESSION_ABSOLUTE_SECONDS = env.positive_int("ODX_SHARED_SESSION_ABSOLUTE_HOURS", 12) * 3600
 # How long a sign-in or a confirmation counts as recent for a sensitive action.
 REAUTH_SECONDS = env.positive_int("ODX_REAUTH_MINUTES", 10) * 60
+# Administrators choose the ntfy server at /admin/. Its access token stays out of the database.
+NTFY_TOKEN = os.environ.get("ODX_NTFY_TOKEN", "")
 
 INSTALLED_APPS = [
+    # The plain configuration looks for no admin modules, so only what
+    # apps/operations/administration.py names has a page.
+    "django.contrib.admin.apps.SimpleAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
+    "django.contrib.messages",
     "django.contrib.sessions",
+    "django.contrib.staticfiles",
     "rest_framework",
     "drf_spectacular",
     "apps.accounts",
@@ -62,11 +71,28 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ]
+        },
+    }
+]
+# In the session, because a cookie would carry account names.
+MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
 USE_TZ = True
 TIME_ZONE = "UTC"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -129,7 +155,11 @@ CONTENT_SECURITY_POLICY = "; ".join(
 
 # The built Flutter app, served from the same origin as the API.
 WEB_ROOT = Path(os.environ.get("ODX_WEB_ROOT") or BASE_DIR.parent / "frontend" / "build" / "web")
+# The administration's own files. WhiteNoise reads them in place, so nothing collects them.
 STATIC_URL = "/django-static/"
+STATICFILES_DIRS = [Path(django.__file__).parent / "contrib/admin/static", BASE_DIR / "static"]
+STATICFILES_FINDERS = ["django.contrib.staticfiles.finders.FileSystemFinder"]
+WHITENOISE_USE_FINDERS = True
 WHITENOISE_ROOT = WEB_ROOT if WEB_ROOT.is_dir() else None
 WHITENOISE_ALLOW_ALL_ORIGINS = False
 WHITENOISE_IMMUTABLE_FILE_TEST = web.is_immutable

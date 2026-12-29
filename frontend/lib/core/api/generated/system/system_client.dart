@@ -3,6 +3,7 @@
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/health.dart' as models show Health;
+import 'models/installation.dart' as models show Installation;
 import 'models/readiness.dart' as models show Readiness;
 
 class SystemClient {
@@ -25,6 +26,28 @@ class SystemClient {
     );
     final response = await _transport.request<dynamic>("/api/v1/health/", options: _options, cancelToken: cancelToken);
     return models.Health.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// What administrators decided for every client. The sign-in screen needs it too, so anybody
+  /// may ask.
+  Future<models.Installation> getInstallation({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/installation/",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.Installation.fromJson(response.data as Map<String, Object?>);
   }
 
   /// The web process answers. Says nothing about PostgreSQL or the worker.

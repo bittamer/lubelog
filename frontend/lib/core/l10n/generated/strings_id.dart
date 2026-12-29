@@ -161,6 +161,12 @@ class StringsId extends Strings {
   String get exampleNote => 'Angka contoh. Pilihan ini tersimpan di browser ini.';
 
   @override
+  String get administration => 'Administrasi';
+
+  @override
+  String get administrationHint => 'Pengguna, pengaturan instalasi, dan kondisi sistem';
+
+  @override
   String get about => 'Tentang Odometrix';
 
   @override
@@ -280,6 +286,9 @@ class StringsId extends Strings {
 
   @override
   String get accountDisabled => 'Akun ini dinonaktifkan. Tanyakan kepada pengelola Odometrix.';
+
+  @override
+  String get registrationClosed => 'Akun baru ditutup di sini. Minta pengelola Odometrix menambahkan Anda.';
 
   @override
   String providerDown(String provider) {
@@ -425,7 +434,9 @@ class StringsId extends Strings {
   String get photo => 'Foto';
 
   @override
-  String get photoHint => 'JPEG, PNG, atau WebP, maksimal 15 MB. Data lokasi dihapus.';
+  String photoHint(int limit) {
+    return 'JPEG, PNG, atau WebP, maksimal $limit MB. Data lokasi dihapus.';
+  }
 
   @override
   String get addPhoto => 'Tambah foto';
@@ -437,7 +448,9 @@ class StringsId extends Strings {
   String get removePhoto => 'Hapus foto';
 
   @override
-  String get photoTooLarge => 'Foto itu terlalu besar. Pilih yang maksimal 15 MB dan 64 megapiksel.';
+  String photoTooLarge(int limit) {
+    return 'Foto itu terlalu besar. Pilih yang maksimal $limit MB dan 64 megapiksel.';
+  }
 
   @override
   String get photoInvalid => 'Berkas itu tidak bisa dipakai. Pilih foto JPEG, PNG, atau WebP.';

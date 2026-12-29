@@ -15,11 +15,12 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import User
 from apps.garages.models import Garage
+from apps.operations import installation
 from config.errors import ApiErrorSerializer
 
 from . import services
 from .models import Vehicle
-from .photos import MAX_BYTES, InvalidPhoto, PhotoTooLarge
+from .photos import InvalidPhoto, PhotoTooLarge
 from .serializers import (
     NewVehicleSerializer,
     PhotoUploadSerializer,
@@ -211,7 +212,8 @@ class PhotoView(APIView):
         services.require_owner(garage_id, _actor(request))
         # Refuse before parsing, which would store the whole body first. This is a PUT because
         # Django's CSRF check already parses the body of a POST.
-        if int(request.META.get("CONTENT_LENGTH") or 0) > MAX_BYTES + MULTIPART_OVERHEAD:
+        limit = installation.max_upload_bytes() + MULTIPART_OVERHEAD
+        if int(request.META.get("CONTENT_LENGTH") or 0) > limit:
             raise PhotoTooLarge
         data = PhotoUploadSerializer(data=request.data)
         if not data.is_valid():

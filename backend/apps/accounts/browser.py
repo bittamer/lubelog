@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 FLOW_SECONDS = 60 * 60  # As long as Authlib accepts an unfinished sign-in.
 _LOGOUT_HINT = "odx.provider_logout"
 _LOGOUT_SECONDS = 5 * 60
-_NOT_THE_APP = ("/api/", "/auth/", "/admin", "/signed-out", "/sign-in")
+_NOT_A_PAGE = ("/api/", "/auth/", "/signed-out", "/sign-in")
 
 
 @require_GET
@@ -90,12 +90,12 @@ def expire_anonymous(request: HttpRequest, seconds: int) -> None:
 
 
 def safe_path(value: str) -> str:
-    """Keep a path and query inside the app. Anything else becomes Home."""
+    """Keep a path and query inside the app or its administration. Anything else becomes Home."""
     if (
         len(value) > 512
         or not value.isprintable()
         or not value.startswith("/")
-        or value.startswith(_NOT_THE_APP)
+        or value.startswith(_NOT_A_PAGE)
         or not url_has_allowed_host_and_scheme(value, allowed_hosts=None)
     ):
         return "/"

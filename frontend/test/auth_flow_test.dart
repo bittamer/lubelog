@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:odometrix/app/platform/page_memory.dart' as page;
 import 'package:odometrix/features/auth/presentation/ignition_dial.dart';
 import 'package:odometrix/features/auth/presentation/sign_in_screen.dart';
 import 'package:odometrix/features/dashboard/presentation/home_screen.dart';
@@ -45,6 +46,44 @@ void main() {
     await openSettings(tester);
     expect(find.text('sari'), findsNWidgets(2));
     expect(find.text('Installation administrator'), findsNothing);
+  });
+
+  testWidgets('only an administrator finds the way to the administration', (tester) async {
+    final server = FakeServer(signedIn: true);
+    await launch(tester, server);
+    await openSettings(tester);
+    await tapVisible(tester, find.text('Administration'));
+    expect(page.visitedPages, ['/admin/']);
+    await tester.pumpWidget(const SizedBox());
+
+    server.user = {...server.user, 'is_administrator': false};
+    await launch(tester, server);
+    await openSettings(tester);
+    expect(find.text('Administration'), findsNothing);
+  });
+
+  testWidgets('a visitor from the administration returns there after signing in', (tester) async {
+    await launch(tester, FakeServer(), at: '/sign-in?next=%2Fadmin%2Faccounts%2Fuser%2F');
+    expect(page.visitedPages, isEmpty);
+    await enterCredentials(tester);
+    await tester.tap(signInButton);
+    await settle(tester);
+    expect(page.visitedPages, ['/admin/accounts/user/']);
+    expect(find.byType(HomeScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    // Signed in since, for example in another tab.
+    await launch(tester, FakeServer(signedIn: true), at: '/sign-in?next=%2Fadmin%2F');
+    expect(page.visitedPages.toSet(), {'/admin/'});
+    await tester.pumpWidget(const SizedBox());
+
+    for (final elsewhere in ['https://evil.example/admin/', '//evil.example', '/vehicles', '/administrator']) {
+      final address = '/sign-in?next=${Uri.encodeQueryComponent(elsewhere)}';
+      await launch(tester, FakeServer(signedIn: true), at: address);
+      expect(page.visitedPages, isEmpty, reason: elsewhere);
+      expect(find.byType(HomeScreen), findsOneWidget, reason: elsewhere);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('a wrong password explains itself and keeps the entries', (tester) async {

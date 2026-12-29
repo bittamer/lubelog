@@ -56,6 +56,8 @@
   "chargingEfficiency": "Charging efficiency",
   "spending": "Spending",
   "exampleNote": "Example figures. These choices stay in this browser.",
+  "administration": "Administration",
+  "administrationHint": "Users, installation settings and health",
   "about": "About Odometrix",
   "aboutHint": "Version, origins and license",
   "version": "Version {number}",
@@ -134,6 +136,7 @@
     }
   },
   "accountDisabled": "This account is turned off. Ask the person who runs Odometrix.",
+  "registrationClosed": "New accounts are closed here. Ask the person who runs Odometrix to add you.",
   "providerDown": "Can’t reach {provider} right now. Try again in a few minutes.",
   "@providerDown": {
     "placeholders": {
@@ -213,11 +216,25 @@
   "powertrain": "Powertrain",
   "powertrainMissing": "Choose a powertrain.",
   "photo": "Photo",
-  "photoHint": "JPEG, PNG or WebP, up to 15 MB. Location data is removed.",
+  "photoHint": "JPEG, PNG or WebP, up to {limit} MB. Location data is removed.",
+  "@photoHint": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
   "addPhoto": "Add photo",
   "replacePhoto": "Replace photo",
   "removePhoto": "Remove photo",
-  "photoTooLarge": "That photo is too large. Choose one up to 15 MB and 64 megapixels.",
+  "photoTooLarge": "That photo is too large. Choose one up to {limit} MB and 64 megapixels.",
+  "@photoTooLarge": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
   "photoInvalid": "That file can’t be used. Choose a JPEG, PNG or WebP photo.",
   "specifications": "Specifications",
   "specificationsHint": "Make, model, plate and capacity",

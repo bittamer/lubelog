@@ -8,6 +8,7 @@ import '../../../app/design/signal.dart';
 import '../../../app/design/silhouette.dart';
 import '../../../app/design/well.dart';
 import '../../../app/form_frame.dart';
+import '../../../app/installation.dart';
 import '../../../app/platform/page.dart';
 import '../../../app/preferences.dart';
 import '../../../app/router.dart';
@@ -21,8 +22,6 @@ import '../domain/vehicle_draft.dart';
 import '../domain/vehicles.dart';
 import 'vehicle_art.dart';
 import 'vehicles_state.dart';
-
-const _maxPhotoBytes = 15 * 1024 * 1024;
 
 /// Adds or edits a vehicle on the full screen, without the bar. Three answers are enough to save.
 class VehicleFormScreen extends ConsumerWidget {
@@ -156,7 +155,7 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
       if (!mounted) return;
       _busy = false;
       final photoProblem = switch (failure.code) {
-        ApiFailure.photoTooLarge => (Strings strings) => strings.photoTooLarge,
+        ApiFailure.photoTooLarge => (Strings strings) => strings.photoTooLarge(_maxPhotoMb),
         ApiFailure.invalidPhoto => (Strings strings) => strings.photoInvalid,
         _ => null,
       };
@@ -210,15 +209,17 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
     if (_problems.isEmpty) _message = null;
   });
 
+  int get _maxPhotoMb => ref.read(installationProvider).attachmentMaxMb;
+
   Future<void> _pickPhoto() async {
     try {
-      final picked = await pickPhoto(maxBytes: _maxPhotoBytes);
+      final picked = await pickPhoto(maxBytes: _maxPhotoMb * 1024 * 1024);
       if (!mounted || picked == null) return;
       setState(() {
         final bytes = picked.bytes;
         _problems = {..._problems}..remove('photo');
         if (bytes == null) {
-          _problems['photo'] = (strings) => strings.photoTooLarge;
+          _problems['photo'] = (strings) => strings.photoTooLarge(_maxPhotoMb);
         } else {
           _draft
             ..photo = bytes
@@ -334,7 +335,7 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
           ),
         ),
         const SizedBox(height: Space.xl),
-        _section(_Section.photo, strings.photo, strings.photoHint, () => [_photo(strings)]),
+        _section(_Section.photo, strings.photo, strings.photoHint(_maxPhotoMb), () => [_photo(strings)]),
         _section(
           _Section.specifications,
           strings.specifications,

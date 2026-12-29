@@ -30,27 +30,38 @@ def positive_int(name: str, default: int) -> int:
 
 def public_origin(name: str) -> str:
     """The one web and API origin. Plain HTTP is accepted only on this computer."""
-    value = _web_address(name)
+    try:
+        return origin(required(name))
+    except ValueError as error:
+        raise ImproperlyConfigured(f"{name} {error}") from error
+
+
+def origin(value: str) -> str:
+    """Return a server's address without a trailing slash. The ValueError ends a sentence."""
+    value = _web_address(value)
     parts = urlsplit(value)
     if value != f"{parts.scheme}://{parts.netloc}":
-        raise ImproperlyConfigured(f"{name} must hold only a scheme, host and optional port.")
+        raise ValueError("must hold only a scheme, host and optional port.")
     return value
 
 
 def issuer(name: str) -> str:
     """The identity provider's address, which may include a path."""
-    value = _web_address(name)
+    try:
+        value = _web_address(required(name))
+    except ValueError as error:
+        raise ImproperlyConfigured(f"{name} {error}") from error
     if any(mark in value for mark in "?#") or "/.well-known/" in value or len(value) > 255:
         raise ImproperlyConfigured(f"{name} must be the issuer itself, without a query.")
     return value
 
 
-def _web_address(name: str) -> str:
-    value = required(name).rstrip("/")
+def _web_address(value: str) -> str:
+    value = value.rstrip("/")
     parts = urlsplit(value)
     if parts.scheme not in {"http", "https"} or not parts.hostname or "@" in parts.netloc:
-        raise ImproperlyConfigured(f"{name} must look like https://garage.example.com.")
+        raise ValueError("must look like https://garage.example.com.")
     loopback = parts.hostname in {"localhost", "127.0.0.1"} or parts.hostname.endswith(".localhost")
     if parts.scheme == "http" and not loopback:
-        raise ImproperlyConfigured(f"{name} must use https unless the host is localhost.")
+        raise ValueError("must use https unless the host is localhost.")
     return value

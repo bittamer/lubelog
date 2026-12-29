@@ -106,13 +106,17 @@ def is_recent(record: UserSession) -> bool:
     return timezone.now() - record.reauthenticated_at <= timedelta(seconds=settings.REAUTH_SECONDS)
 
 
+def has_recent_proof(request: HttpRequest) -> bool:
+    record = current(request)
+    return record is not None and is_recent(record)
+
+
 def require_recent_authentication(request: HttpRequest) -> None:
     """Call this first in every sensitive action, before anything changes.
 
     It raises an APIException that clients answer by asking for proof and trying again.
     """
-    record = current(request)
-    if record is None or not is_recent(record):
+    if not has_recent_proof(request):
         raise ReauthenticationRequired
 
 

@@ -2,7 +2,7 @@
 
 ## Device access
 
-After an online sign-in, support offline launch and cached access for 30 days from the last successful server authentication by default. Administrators can change the duration. Offer a shared-device option to disable offline access. Keep data isolated by account and installation.
+After an online sign-in, support offline launch and cached access for 30 days from the last successful server authentication by default. Administrators can change the duration at `/admin/`, and clients read it as `offline_days` from `GET /api/v1/installation/`. Offer a shared-device option to disable offline access. Keep data isolated by account and installation.
 
 Cache profiles, thumbnails, complete structured history for accessible active vehicles, schedules, reminders, plans, analytics inputs, preferences and form suggestions. Support switching vehicles, search, dashboards and analytics offline. Fetch archived vehicles on demand. Cache complete historical aggregates with a timestamp when possible. Flag incomplete offline periods.
 

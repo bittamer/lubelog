@@ -4,15 +4,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/l10n/formats.dart';
 import '../core/l10n/generated/strings.dart';
 import '../core/l10n/units.dart';
+import 'installation.dart';
 import 'platform/page.dart';
 
 /// Language and units, kept in this browser until account settings exist. Appearance sits beside
-/// them in appearance.dart. Anything unreadable in storage falls back to the default.
+/// them in appearance.dart. Anything unreadable in storage falls back to the default. For the
+/// language that is the installation's, then the device's.
 final languageProvider = NotifierProvider<LanguageController, Locale>(LanguageController.new);
 
 class LanguageController extends Notifier<Locale> {
   @override
-  Locale build() => _supported(readPreference('language')) ?? _device() ?? const Locale('en');
+  Locale build() =>
+      _supported(readPreference('language')) ??
+      _supported(ref.watch(installationProvider.select((installation) => installation.defaultLanguage))) ??
+      _device() ??
+      const Locale('en');
 
   void choose(Locale locale) {
     savePreference('language', locale.languageCode);

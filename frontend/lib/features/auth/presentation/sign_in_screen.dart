@@ -14,10 +14,13 @@ import 'auth_controller.dart';
 import 'ignition_dial.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key, this.notice});
+  const SignInScreen({super.key, this.notice, this.administrationPage});
 
   /// Why the last visit to the identity provider ended here, as browser.py and oidc.py name it.
   final String? notice;
+
+  /// Where to go afterwards instead of the app.
+  final String? administrationPage;
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
@@ -89,7 +92,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       // Stay busy afterwards. The browser is on its way to another page.
       await ref
           .read(authControllerProvider.notifier)
-          .openProvider(ref.read(requestedPageProvider).address, sharedDevice: _sharedDevice);
+          .openProvider(
+            widget.administrationPage ?? ref.read(requestedPageProvider).address,
+            sharedDevice: _sharedDevice,
+          );
     } on ApiFailure catch (failure) {
       if (!mounted) return;
       _leaving = false;
@@ -119,7 +125,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final options = auth is SignedOut ? auth.options : null;
     final provider = options?.provider;
     final allowsPassword = options?.allowsPassword ?? true;
-    final busy = _signingIn || _leaving;
+    // Somebody signed in is on the way to another page.
+    final busy = _signingIn || _leaving || auth is SignedIn;
     final (String, NoticeTone)? notice = switch (_problem) {
       final problem? => (problem(strings), NoticeTone.problem),
       null when busy => null,
@@ -237,6 +244,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       'access_denied' => (strings.providerCancelled(provider), information),
       'not_allowed' => (strings.providerRefused(provider), problem),
       'account_disabled' => (strings.accountDisabled, problem),
+      'registration_closed' => (strings.registrationClosed, problem),
       'provider_unavailable' => (strings.providerDown(provider), problem),
       'invalid_state' => (strings.signInExpired, problem),
       'invalid_response' => (strings.providerUnverified(provider), problem),

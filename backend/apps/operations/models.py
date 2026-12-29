@@ -1,7 +1,102 @@
 from typing import ClassVar
 
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
+
+from config import env
+
+
+class Registration(models.TextChoices):
+    """How somebody without an account gets one. No mode has a public sign-up page."""
+
+    CLOSED = "closed", "Only accounts an administrator creates"
+    PROVIDER = "provider", "Whoever the identity provider lets in"
+
+
+class DefaultLanguage(models.TextChoices):
+    DEVICE = "device", "Each person’s device"
+    ENGLISH = "en", "English"
+    INDONESIAN = "id", "Bahasa Indonesia"
+
+
+class BackupSchedule(models.TextChoices):
+    OFF = "off", "Off"
+    DAILY = "daily", "Daily"
+    WEEKLY = "weekly", "Weekly"
+
+
+def validate_server(value: str) -> None:
+    try:
+        env.origin(value)
+    except ValueError as error:
+        raise ValidationError(f"The address {error}") from error
+
+
+def _between(low: int, high: int) -> list[MinValueValidator | MaxValueValidator]:
+    return [MinValueValidator(low), MaxValueValidator(high)]
+
+
+class InstallationSettings(models.Model):
+    """What administrators decide for everybody at /admin/. Read it through installation.current().
+
+    There is one row at most. Secrets do not belong here, because backups contain this table.
+    """
+
+    ONLY = 1
+
+    id = models.PositiveSmallIntegerField(primary_key=True, default=ONLY, editable=False)
+    registration = models.CharField(
+        "new accounts",
+        max_length=10,
+        choices=Registration.choices,
+        default=Registration.PROVIDER,
+        help_text="There is no sign-up page. In local mode only administrators create accounts, "
+        "whatever this says.",
+    )
+    offline_days = models.PositiveSmallIntegerField(
+        "days of offline access",
+        default=30,
+        validators=_between(1, 365),
+        help_text="How long a device may be used since it last reached this server.",
+    )
+    default_language = models.CharField(
+        max_length=6,
+        choices=DefaultLanguage.choices,
+        default=DefaultLanguage.DEVICE,
+        help_text="Used in each browser until somebody chooses a language in Settings.",
+    )
+    attachment_max_mb = models.PositiveSmallIntegerField(
+        "largest upload in MB",
+        default=15,
+        validators=_between(1, 50),
+        help_text="For each photo or file. The reverse proxy has to accept slightly more.",
+    )
+    ntfy_enabled = models.BooleanField("offer ntfy notifications", default=False)
+    ntfy_server = models.CharField(
+        "ntfy server", max_length=255, blank=True, validators=[validate_server]
+    )
+    backup_schedule = models.CharField(
+        max_length=6, choices=BackupSchedule.choices, default=BackupSchedule.OFF
+    )
+    backup_keep = models.PositiveSmallIntegerField(
+        "backups to keep", default=7, validators=_between(1, 365)
+    )
+
+    class Meta:
+        verbose_name = verbose_name_plural = "installation settings"
+        constraints: ClassVar = [
+            models.CheckConstraint(condition=Q(id=1), name="operations_one_installation"),
+        ]
+
+    def __str__(self) -> str:
+        return "Installation settings"
+
+    def clean(self) -> None:
+        self.ntfy_server = self.ntfy_server.rstrip("/")
+        if self.ntfy_enabled and not self.ntfy_server:
+            raise ValidationError({"ntfy_server": "Enter the server that sends them."})
 
 
 class JobStatus(models.TextChoices):

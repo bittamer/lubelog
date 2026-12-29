@@ -32,6 +32,30 @@ void main() {
     expect(container.read(unitsProvider), const Units(distance: DistanceUnit.mi, volume: VolumeUnit.gallon));
   });
 
+  testWidgets('the installation can name a language for everybody who chose none', (tester) async {
+    final server = FakeServer()..installation['default_language'] = 'id';
+    await launch(tester, server);
+    expect(find.widgetWithText(TextButton, 'Masuk'), findsOneWidget);
+    final saved = {...page.savedPreferences};
+    await tester.pumpWidget(const SizedBox());
+
+    // The next start knows it without an answer, and forgets it once the server says so.
+    server.reachable = false;
+    await launch(tester, server, saved: saved);
+    expect(find.text('Coba lagi'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    server
+      ..reachable = true
+      ..installation['default_language'] = null;
+    await launch(tester, server, saved: saved);
+    expect(find.widgetWithText(TextButton, 'Sign in'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    server.installation['default_language'] = 'id';
+    await launch(tester, server, saved: {'language': 'en'});
+    expect(find.widgetWithText(TextButton, 'Sign in'), findsOneWidget, reason: 'a person’s own choice wins');
+  });
+
   testWidgets('unreadable saved values fall back instead of breaking the start', (tester) async {
     final container = await launch(
       tester,

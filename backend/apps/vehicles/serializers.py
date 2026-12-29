@@ -79,4 +79,6 @@ class NewVehicleSerializer(VehicleDetailsSerializer):
 
 
 class PhotoUploadSerializer(serializers.Serializer[Any]):
-    photo = serializers.FileField(help_text="JPEG, PNG or WebP, up to 15 MB and 64 megapixels.")
+    photo = serializers.FileField(
+        help_text="JPEG, PNG or WebP, up to 64 megapixels and the installation's attachment_max_mb."
+    )

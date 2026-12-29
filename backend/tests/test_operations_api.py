@@ -74,7 +74,7 @@ def test_an_administrator_sees_settings_and_masked_secrets(
 def test_no_real_secret_appears_in_the_response(browser: Browser, owner: User) -> None:
     browser.login("owner")
     text = browser.get(CONFIG).content.decode()
-    names = {"ODX_SECRET_KEY", "ODX_DB_PASSWORD", "ODX_OIDC_CLIENT_SECRET"}
+    names = {"ODX_SECRET_KEY", "ODX_DB_PASSWORD", "ODX_OIDC_CLIENT_SECRET", "ODX_NTFY_TOKEN"}
     assert set(configuration.SECRETS) == names
     for name in names:
         secret = str(configuration.SECRETS[name]())

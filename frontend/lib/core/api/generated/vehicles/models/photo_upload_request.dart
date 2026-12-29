@@ -2,7 +2,7 @@
 
 class PhotoUploadRequest {
   const PhotoUploadRequest({
-    /// JPEG, PNG or WebP, up to 15 MB and 64 megapixels.
+    /// JPEG, PNG or WebP, up to 64 megapixels and the installation's attachment_max_mb.
     required this.photo,
     this.additionalProperties = const {},
   });
@@ -15,7 +15,7 @@ class PhotoUploadRequest {
     },
   );
 
-  /// JPEG, PNG or WebP, up to 15 MB and 64 megapixels.
+  /// JPEG, PNG or WebP, up to 64 megapixels and the installation's attachment_max_mb.
   final String photo;
 
   static const _knownKeys = <String>{"photo"};

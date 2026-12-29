@@ -33,6 +33,7 @@ class Reason(StrEnum):
     ACCESS_DENIED = "access_denied"
     NOT_ALLOWED = "not_allowed"
     ACCOUNT_DISABLED = "account_disabled"
+    REGISTRATION_CLOSED = "registration_closed"
     PROVIDER_UNAVAILABLE = "provider_unavailable"
     INVALID_STATE = "invalid_state"
     INVALID_RESPONSE = "invalid_response"

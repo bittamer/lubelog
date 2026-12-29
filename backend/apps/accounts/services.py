@@ -1,7 +1,9 @@
 """Account operations shared by the API and operator commands."""
 
+import logging
 import re
 import secrets
+from collections.abc import Collection
 from contextlib import suppress
 
 from django.conf import settings
@@ -13,8 +15,9 @@ from django.http import HttpRequest
 from rest_framework.exceptions import ValidationError as InvalidField
 
 from apps.garages.services import ensure_personal_garage
+from apps.operations import installation
 
-from . import modes, oidc, sessions
+from . import modes, oidc, recovery, sessions
 from .authentication import (
     InvalidCredentials,
     NoPassword,
@@ -23,6 +26,8 @@ from .authentication import (
     ProviderNotLinked,
 )
 from .models import OidcIdentity, SessionMethod, User
+
+logger = logging.getLogger(__name__)
 
 _ACCOUNT_LOCK = 0x4F4458  # "ODX"
 
@@ -135,6 +140,8 @@ def _account_for(claims: oidc.Claims) -> User:
         # A parallel first sign-in may have finished while this one waited.
         if user := _linked_user(claims):
             return user
+        if not installation.provider_may_add_people():
+            raise oidc.Refused(oidc.Reason.REGISTRATION_CLOSED)
         user = User.objects.create_user(_free_username(claims.username))
         OidcIdentity.objects.create(user=user, issuer=claims.issuer, subject=claims.subject)
         ensure_personal_garage(user)
@@ -200,14 +207,55 @@ def bootstrap_administrator(
             is_staff=True,
             is_superuser=True,
         )
-        if password is not None:
-            password_validation.validate_password(password, user)
-        user.set_password(password)
-        user.full_clean()
-        user.save()
-        if oidc_subject:
-            identity = OidcIdentity(user=user, issuer=settings.OIDC_ISSUER, subject=oidc_subject)
-            identity.full_clean()  # Refuses a subject that already opens another account.
-            identity.save()
+        _open_account(user, password, oidc_subject)
         ensure_personal_garage(user)
         return user
+
+
+def _open_account(user: User, password: str | None, oidc_subject: str) -> None:
+    """Save a new account with the ways to sign in it starts with."""
+    if password is not None:
+        password_validation.validate_password(password, user)
+    user.set_password(password)
+    user.full_clean()
+    user.save()
+    if oidc_subject:
+        identity = OidcIdentity(user=user, issuer=settings.OIDC_ISSUER, subject=oidc_subject)
+        identity.full_clean()  # Refuses a subject that already opens another account.
+        identity.save()
+
+
+# What administrators do at /admin/. Nothing here gives an existing account another way in, because
+# that would open its garage to them.
+
+
+@transaction.atomic
+def add_account(user: User, *, password: str | None, oidc_subject: str = "") -> None:
+    """Save an account an administrator filled in. Its garage follows at the first sign-in."""
+    _lock_account_creation()
+    user.is_staff = user.is_superuser
+    _open_account(user, password, oidc_subject)
+    logger.info("account.added user=%s administrator=%s", user.pk, user.is_administrator)
+
+
+@transaction.atomic
+def change_account(user: User, changed: Collection[str]) -> None:
+    """Save the named fields. Turning an account off ends its sessions and recovery links."""
+    fields = set(changed)
+    if "is_superuser" in fields:
+        user.is_staff = user.is_superuser
+        fields.add("is_staff")
+    user.save(update_fields=fields)
+    if "is_active" in fields and not user.is_active:
+        recovery.revoke_sessions(user)
+    logger.info("account.changed user=%s fields=%s", user.pk, ",".join(sorted(fields)))
+
+
+def is_last_administrator(user: User) -> bool:
+    """Whether no other account administers the installation. A temporary one does not count.
+
+    Call it in the transaction that changes the account. Another change then waits for that one.
+    """
+    _lock_account_creation()
+    permanent = User.objects.filter(is_superuser=True, is_active=True, expires_at=None)
+    return permanent.filter(pk=user.pk).exists() and not permanent.exclude(pk=user.pk).exists()

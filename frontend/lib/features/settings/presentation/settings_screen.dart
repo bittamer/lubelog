@@ -9,6 +9,7 @@ import '../../../app/design/icons.dart';
 import '../../../app/design/page_body.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/design/well.dart';
+import '../../../app/platform/page.dart';
 import '../../../app/preferences.dart';
 import '../../../app/router.dart';
 import '../../../core/api/api_failure.dart';
@@ -75,6 +76,13 @@ class SettingsScreen extends ConsumerWidget {
           trailing: SignalIcons.right,
           onPressed: () => context.go(Routes.sessions),
         ),
+        if (auth is SignedIn && auth.user.isAdministrator)
+          ActionRow(
+            title: strings.administration,
+            subtitle: strings.administrationHint,
+            trailing: SignalIcons.right,
+            onPressed: () => visitPage(Routes.administration),
+          ),
         ActionRow(
           title: strings.about,
           subtitle: strings.aboutHint,

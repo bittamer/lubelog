@@ -7,6 +7,7 @@ os.environ.update(
     ODX_PUBLIC_ORIGIN="http://localhost:8080",
     ODX_AUTH_MODE="local",
     ODX_OIDC_CLIENT_SECRET="tests-only-client-credential",
+    ODX_NTFY_TOKEN="tk_tests-only-notification-credential",
 )
 for _name, _value in {
     "ODX_DB_HOST": "127.0.0.1",

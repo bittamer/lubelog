@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:odometrix/app/app.dart';
 import 'package:odometrix/app/appearance.dart';
 import 'package:odometrix/app/design/icons.dart';
+import 'package:odometrix/app/installation.dart';
 import 'package:odometrix/app/platform/page_memory.dart' as page;
 import 'package:odometrix/app/sheet.dart';
 import 'package:odometrix/core/api/transport.dart';
@@ -277,6 +278,9 @@ class FakeServer implements HttpClientAdapter {
   String providerName = 'Pocket ID';
   bool providerReachable = true;
 
+  /// What the administrator decided for everybody.
+  Map<String, Object?> installation = {'default_language': null, 'offline_days': 30, 'attachment_max_mb': 15};
+
   /// Where the last provider sign-in should end.
   String? returnTo;
   int _token = 0;
@@ -330,6 +334,8 @@ class FakeServer implements HttpClientAdapter {
     switch (options.path) {
       case '/api/v1/auth/session/':
         return _session();
+      case '/api/v1/installation/':
+        return _json(200, installation);
       case '/api/v1/auth/login/':
         if (mode == 'oidc') return _error(403, 'password_sign_in_disabled');
         final {'username': name, 'password': secret, 'shared_device': shared} =
@@ -594,7 +600,12 @@ Future<ProviderContainer> launch(
   );
   addTearDown(container.dispose);
   if (!saved.containsKey('theme')) container.read(appearanceProvider.notifier).choose(theme);
-  await tester.runAsync(container.read(authControllerProvider.notifier).restore);
+  await tester.runAsync(
+    () => Future.wait([
+      container.read(authControllerProvider.notifier).restore(),
+      container.read(installationProvider.notifier).load(),
+    ]),
+  );
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const OdometrixApp()));
   await settle(tester);
   return container;

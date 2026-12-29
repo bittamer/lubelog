@@ -41,6 +41,7 @@ export 'records/models/timeline_record.dart';
 export 'records/records_client.dart';
 export 'system/models/health.dart';
 export 'system/models/health_status.dart';
+export 'system/models/installation.dart';
 export 'system/models/readiness.dart';
 export 'system/system_client.dart';
 export 'vehicles/models/new_vehicle_request.dart';

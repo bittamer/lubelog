@@ -18,6 +18,7 @@ void paintPage({required bool light, required String language}) {}
 void usePathUrls() {}
 void openLink(String url) => openedLinks.add(url);
 void visitPage(String url) => visitedPages.add(url);
+void replacePage(String url) => visitedPages.add(url);
 
 Future<({int size, Uint8List? bytes})?> pickPhoto({required int maxBytes}) async {
   final photo = nextPhoto;

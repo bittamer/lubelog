@@ -160,6 +160,12 @@ class StringsEn extends Strings {
   String get exampleNote => 'Example figures. These choices stay in this browser.';
 
   @override
+  String get administration => 'Administration';
+
+  @override
+  String get administrationHint => 'Users, installation settings and health';
+
+  @override
   String get about => 'About Odometrix';
 
   @override
@@ -279,6 +285,9 @@ class StringsEn extends Strings {
 
   @override
   String get accountDisabled => 'This account is turned off. Ask the person who runs Odometrix.';
+
+  @override
+  String get registrationClosed => 'New accounts are closed here. Ask the person who runs Odometrix to add you.';
 
   @override
   String providerDown(String provider) {
@@ -424,7 +433,9 @@ class StringsEn extends Strings {
   String get photo => 'Photo';
 
   @override
-  String get photoHint => 'JPEG, PNG or WebP, up to 15 MB. Location data is removed.';
+  String photoHint(int limit) {
+    return 'JPEG, PNG or WebP, up to $limit MB. Location data is removed.';
+  }
 
   @override
   String get addPhoto => 'Add photo';
@@ -436,7 +447,9 @@ class StringsEn extends Strings {
   String get removePhoto => 'Remove photo';
 
   @override
-  String get photoTooLarge => 'That photo is too large. Choose one up to 15 MB and 64 megapixels.';
+  String photoTooLarge(int limit) {
+    return 'That photo is too large. Choose one up to $limit MB and 64 megapixels.';
+  }
 
   @override
   String get photoInvalid => 'That file can’t be used. Choose a JPEG, PNG or WebP photo.';

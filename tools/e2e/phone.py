@@ -35,7 +35,8 @@ class Phone:
             if getattr(message, "type", "") not in {"error", "warning"}:
                 return
             if not (self.refusals_expected and REFUSAL.search(text)):
-                self.console.append(text)
+                address = (getattr(message, "location", None) or {}).get("url", "")
+                self.console.append(f"{text} {address}".rstrip())
 
         page.on("console", on_console)
         page.on("pageerror", lambda error: self.console.append(f"{error}\n{error.stack}"))
