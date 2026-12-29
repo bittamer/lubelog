@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 import pytest
@@ -135,6 +136,10 @@ def status(phone: Phone, path: str) -> int:
     return phone.context.request.get(ORIGIN + path).status
 
 
+def garages(phone: Phone) -> Any:
+    return phone.context.request.get(f"{ORIGIN}/api/v1/garages/").json()
+
+
 @pytest.mark.parametrize("theme", ["dark", "light"])
 def test_an_owner_signs_in_reloads_and_signs_out(new_phone: NewPhone, theme: str) -> None:
     phone = new_phone(theme)
@@ -152,19 +157,31 @@ def test_an_owner_signs_in_reloads_and_signs_out(new_phone: NewPhone, theme: str
     expect(page.get_by_text("Installation administrator")).to_be_visible()
     assert status(phone, "/api/v1/me/") == 200
     assert page.evaluate("document.cookie") == ""
+    expect(page.get_by_text("My garage")).to_be_visible()
+    expect(page.get_by_text("IDR")).to_be_visible()
+    garage = garages(phone)
+    assert garage["personal_garage"]["role"] == "owner"
+    assert garage["garages"] == [garage["personal_garage"]]
     phone.shot(f"home-{theme}")
 
     page.reload()
     phone.ready()
     expect(page).to_have_url(HOME)
     expect(page.get_by_text("Sari Wulandari")).to_be_visible()
+    expect(page.get_by_text("My garage")).to_be_visible()
+    assert garages(phone) == garage
 
     page.get_by_role("button", name="Sign out").click()
     expect(page).to_have_url(SIGN_IN)
     assert status(phone, "/api/v1/me/") == 401
+    assert status(phone, "/api/v1/garages/") == 401
     page.reload()
     phone.ready()
     expect(page).to_have_url(SIGN_IN)
+
+    phone.sign_in()
+    expect(page.get_by_text("My garage")).to_be_visible()
+    assert garages(phone) == garage
 
 
 def test_a_wrong_password_is_explained_and_can_be_corrected(new_phone: NewPhone) -> None:

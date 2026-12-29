@@ -11,6 +11,7 @@ void main() {
       testWidgets('fits ${width.toInt()} px at ${scale}x text', (tester) async {
         final server = FakeServer();
         server.user = {...server.user, 'display_name': 'Raden Ajeng Maharani Kusumawardhani-Prawirodirdjo'};
+        server.garage = {...server.garage, 'name': 'Garasi Keluarga Besar Kusumawardhani-Prawirodirdjo di Yogyakarta'};
         await launch(tester, server, size: Size(width, 720), textScale: scale);
         await enterCredentials(tester, secret: 'wrong');
         await tester.ensureVisible(signInButton);

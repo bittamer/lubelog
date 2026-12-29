@@ -19,6 +19,15 @@ class ApiFailure implements Exception {
     return const ApiFailure(unreachable);
   }
 
+  /// Run an API call and turn any error into an [ApiFailure].
+  static Future<T> guard<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on Object catch (error) {
+      throw ApiFailure.from(error);
+    }
+  }
+
   /// No usable answer: offline, timed out, or not from Odometrix.
   static const unreachable = 'unreachable';
   static const invalidCredentials = 'invalid_credentials';

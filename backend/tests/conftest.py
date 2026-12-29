@@ -35,6 +35,14 @@ class Browser:
             self.token = response.json()["csrf_token"]
         return response
 
+    def patch(self, path: str, body: Any) -> Any:
+        return self.http.patch(
+            f"/api/v1/{path}",
+            data=body,
+            content_type="application/json",
+            headers={"X-CSRFToken": self.token},
+        )
+
     def login(self, username: str = "sari", password: str = PASSWORD) -> Any:
         self.session()
         return self.post("auth/login/", {"username": username, "password": password})

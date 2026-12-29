@@ -11,20 +11,12 @@ class AuthRepository {
   const AuthRepository(this._api);
   final OdometrixApi _api;
 
-  Future<Session> session() => _guard(_api.auth.getSession);
-  Future<Session> signIn(String username, String password) => _guard(
+  Future<Session> session() => ApiFailure.guard(_api.auth.getSession);
+  Future<Session> signIn(String username, String password) => ApiFailure.guard(
     () => _api.auth.login(
       body: LoginRequest(username: username, password: password),
     ),
   );
-  Future<Session> signOut() => _guard(_api.auth.logout);
-  Future<User> me() => _guard(_api.accounts.getMe);
-
-  static Future<T> _guard<T>(Future<T> Function() call) async {
-    try {
-      return await call();
-    } on Object catch (error) {
-      throw ApiFailure.from(error);
-    }
-  }
+  Future<Session> signOut() => ApiFailure.guard(_api.auth.logout);
+  Future<User> me() => ApiFailure.guard(_api.accounts.getMe);
 }

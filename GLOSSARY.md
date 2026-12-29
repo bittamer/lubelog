@@ -28,10 +28,16 @@ A collection of vehicles owned as a group by a person or household. Each vehicle
 _Avoid_: Vehicle list
 
 **Personal garage**:
-The garage each user receives when joining.
+The garage each user receives when joining. A user has exactly one.
+
+**Owner**:
+The one member responsible for a garage, its vehicles and its settings.
 
 **Member**:
 A user who belongs to a garage. The Member role grants record and reminder management within that garage.
+
+**Viewer**:
+A user who can see a garage without changing anything in it.
 
 **Administrator**:
 A user who runs the installation and its accounts. The role grants no access to garages.

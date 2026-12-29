@@ -74,6 +74,117 @@ paths:
               schema:
                 $ref: '#/components/schemas/Session'
           description: ''
+  /api/v1/garages/:
+    get:
+      operationId: list_garages
+      description: The garages the signed-in account belongs to.
+      tags:
+      - garages
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GarageList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/:
+    get:
+      operationId: get_garage
+      description: One garage the signed-in account belongs to.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - garages
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Garage'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+    patch:
+      operationId: update_garage
+      description: Change the name or currency. Only the owner can.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - garages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGarageSettingsRequest'
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Garage'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/health/:
     get:
       operationId: get_health
@@ -146,6 +257,62 @@ components:
         * `local` - Local
         * `hybrid` - Hybrid
         * `oidc` - Oidc
+    Garage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        currency:
+          type: string
+        currency_locked:
+          type: boolean
+        is_personal:
+          type: boolean
+          description: The garage its owner received on joining.
+        role:
+          allOf:
+          - $ref: '#/components/schemas/GarageRole'
+          description: |-
+            What the signed-in account may do here.
+
+            * `owner` - Owner
+            * `member` - Member
+            * `viewer` - Viewer
+      required:
+      - currency
+      - currency_locked
+      - id
+      - is_personal
+      - name
+      - role
+    GarageList:
+      type: object
+      properties:
+        personal_garage:
+          allOf:
+          - $ref: '#/components/schemas/Garage'
+          description: The signed-in account's own. Open this first.
+        garages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Garage'
+          description: Every garage the account belongs to.
+      required:
+      - garages
+      - personal_garage
+    GarageRole:
+      enum:
+      - owner
+      - member
+      - viewer
+      type: string
+      description: |-
+        * `owner` - Owner
+        * `member` - Member
+        * `viewer` - Viewer
     Health:
       type: object
       properties:
@@ -175,6 +342,17 @@ components:
       required:
       - password
       - username
+    PatchedGarageSettingsRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        currency:
+          type: string
+          minLength: 1
+          maxLength: 3
     Session:
       type: object
       properties:

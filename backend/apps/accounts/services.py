@@ -4,6 +4,8 @@ from django.contrib.auth import authenticate, password_validation
 from django.db import connection, transaction
 from django.http import HttpRequest
 
+from apps.garages.services import ensure_personal_garage
+
 from . import modes, sessions
 from .authentication import InvalidCredentials, PasswordSignInDisabled
 from .models import User
@@ -23,6 +25,7 @@ def sign_in_with_password(request: HttpRequest, username: str, password: str) ->
     user = authenticate(request, username=username, password=password)
     if user is None:
         raise InvalidCredentials
+    ensure_personal_garage(user)
     sessions.establish(request, user, sessions.Method.PASSWORD)
     return user
 
@@ -53,4 +56,5 @@ def bootstrap_administrator(
         user.set_password(password)
         user.full_clean()
         user.save()
+        ensure_personal_garage(user)
         return user

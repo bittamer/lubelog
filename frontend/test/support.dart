@@ -27,6 +27,17 @@ class FakeServer implements HttpClientAdapter {
     'email': '',
     'is_administrator': true,
   };
+  Map<String, Object?> garage = {
+    'id': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0002',
+    'name': 'My garage',
+    'currency': 'IDR',
+    'currency_locked': false,
+    'is_personal': true,
+    'role': 'owner',
+  };
+
+  /// Only the garage call fails, as when the connection drops just after the session answer.
+  bool garageReachable = true;
   final requests = <String>[];
 
   /// Holds the next answers back, to look at a screen while it waits.
@@ -59,6 +70,13 @@ class FakeServer implements HttpClientAdapter {
         return _session();
       case '/api/v1/me/':
         return signedIn ? _json(200, user) : _error(401, 'not_authenticated');
+      case '/api/v1/garages/':
+        if (!garageReachable) throw DioException.connectionError(requestOptions: options, reason: 'offline');
+        if (!signedIn) return _error(401, 'not_authenticated');
+        return _json(200, {
+          'personal_garage': garage,
+          'garages': [garage],
+        });
     }
     return _error(404, 'not_found');
   }
