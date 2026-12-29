@@ -36,10 +36,27 @@ class SignedOut extends AuthState {
 }
 
 class SignedIn extends AuthState {
-  const SignedIn(this.user, this.options, {this.throughProvider = false});
+  const SignedIn(
+    this.user,
+    this.options, {
+    this.throughProvider = false,
+    this.canUsePassword = false,
+    this.canUseProvider = false,
+  });
   final User user;
   final SignInOptions options;
 
   /// The identity provider may still have a session of its own.
   final bool throughProvider;
+
+  /// How this account can prove again who it is. After a recovery link perhaps neither.
+  final bool canUsePassword, canUseProvider;
+
+  SignedIn withUser(User user) => SignedIn(
+    user,
+    options,
+    throughProvider: throughProvider,
+    canUsePassword: canUsePassword,
+    canUseProvider: canUseProvider,
+  );
 }

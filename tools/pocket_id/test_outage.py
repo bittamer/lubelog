@@ -50,3 +50,39 @@ def test_an_outage_stays_inside_the_app_and_passes(person: NewPerson, stack: Sta
     sari.leave_for_pocket_id()
     sari.at("/")
     assert sari.session()["user"] is not None
+
+
+def test_an_operator_gets_in_while_pocket_id_is_down(person: NewPerson, stack: Stack) -> None:
+    rescue, stranger = person(), person()
+    stack.pocket_id.stop()
+    try:
+        output = stack.app.manage("recover_admin", "--temporary", "rescue", "--hours", "1")
+        link = output.strip().splitlines()[-1]
+        assert link.startswith(f"{stack.app.url}/auth/recovery?token=")
+        path = link.removeprefix(stack.app.url)
+        # A preview opens the link first, which uses nothing up.
+        assert rescue.context.request.get(link).ok
+        rescue.open(path)
+        rescue.sees("Recover access")
+        rescue.shot("recovery")
+        assert rescue.session()["user"] is None
+        rescue.button("Use recovery link").click()
+        rescue.at("/")
+        session = rescue.session()
+        assert session["user"]["is_administrator"] is True
+        assert (session["auth_mode"], session["session_method"]) == ("oidc", "recovery")
+
+        # The same link again, and the ordinary screen, let nobody in.
+        stranger.open(path)
+        stranger.button("Use recovery link").click()
+        stranger.sees("expired or was already used")
+        stranger.button("Go to sign in").click()
+        stranger.at("/sign-in")
+        expect(stranger.page.get_by_role("textbox")).to_have_count(0)
+        assert stranger.session()["user"] is None
+
+        # The operator can end it before its time.
+        stack.app.manage("revoke_sessions", "--username", "rescue")
+        assert rescue.session()["user"] is None
+    finally:
+        stack.pocket_id.start()

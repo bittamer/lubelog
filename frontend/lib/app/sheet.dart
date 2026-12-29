@@ -56,6 +56,10 @@ class _SheetFrameState extends State<SheetFrame> {
     Router.neglect(context, () => context.go(beneathSheet(widget.state)));
   }
 
+  /// The keyboard would otherwise hide a field and its button.
+  static double _covered(BuildContext context) =>
+      MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom;
+
   @override
   Widget build(BuildContext context) {
     final signal = Signal.of(context);
@@ -75,7 +79,7 @@ class _SheetFrameState extends State<SheetFrame> {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
           clipBehavior: Clip.antiAlias,
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, 20 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(Space.lg, Space.sm, Space.lg, 20 + _covered(context)),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

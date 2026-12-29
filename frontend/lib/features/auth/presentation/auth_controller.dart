@@ -29,11 +29,23 @@ class AuthController extends Notifier<AuthState> {
   }
 
   /// Throws [ApiFailure] and leaves the state alone when the server refuses.
-  Future<void> signIn(String username, String password) async => _apply(await _repository.signIn(username, password));
+  Future<void> signIn(String username, String password, {bool sharedDevice = false}) async =>
+      _apply(await _repository.signIn(username, password, sharedDevice: sharedDevice));
+
+  /// Sign in with an operator's link, which works once. Throws [ApiFailure] when it is spent.
+  Future<void> recover(String token) async => _apply(await _repository.recover(token));
+
+  /// Prove again who is signed in. Throws [ApiFailure] when the password is wrong.
+  Future<void> confirm(String password) => _repository.confirm(password);
+
+  /// The same at the identity provider, which returns the browser to [returnTo] with the outcome.
+  Future<void> openProviderToConfirm(String returnTo) async =>
+      visitPage(await _repository.startProviderConfirmation(returnTo));
 
   /// Leave for the identity provider, which returns the browser to [returnTo]. Throws [ApiFailure]
   /// and stays here when the provider does not answer.
-  Future<void> openProvider(String returnTo) async => visitPage(await _repository.startProviderSignIn(returnTo));
+  Future<void> openProvider(String returnTo, {bool sharedDevice = false}) async =>
+      visitPage(await _repository.startProviderSignIn(returnTo, sharedDevice: sharedDevice));
 
   /// Throws [ApiFailure] when the server cannot confirm, because the session is then still alive.
   Future<void> signOut({bool includeProvider = false}) async {
@@ -51,9 +63,7 @@ class AuthController extends Notifier<AuthState> {
     if (state is! SignedIn) return;
     try {
       final user = await _repository.me();
-      if (state case SignedIn(:final options, :final throughProvider)) {
-        state = SignedIn(user, options, throughProvider: throughProvider);
-      }
+      if (state case final SignedIn current) state = current.withUser(user);
     } on ApiFailure {
       // An ended session arrives through _sessionEnded. Being offline changes nothing here.
     }
@@ -62,7 +72,13 @@ class AuthController extends Notifier<AuthState> {
   void _apply(Session session) {
     final options = SignInOptions(session.authMode, provider: session.oidcProviderName);
     state = switch (session.user) {
-      final user? => SignedIn(user, options, throughProvider: session.sessionMethod == SessionMethod.oidc),
+      final user? => SignedIn(
+        user,
+        options,
+        throughProvider: session.sessionMethod == SessionMethod.oidc,
+        canUsePassword: session.canUsePassword,
+        canUseProvider: session.canUseProvider,
+      ),
       null => SignedOut(options),
     };
   }

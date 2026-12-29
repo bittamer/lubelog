@@ -578,7 +578,7 @@ class StringsEn extends Strings {
 
   @override
   String get permanentDeletionHelp =>
-      'Not available yet. Deleting a vehicle for good will first ask you to confirm who you are, and this version can’t do that. Archive it instead.';
+      'Removes this vehicle and everything it holds. Archive it instead to keep its history.';
 
   @override
   String activeCount(int count) {
@@ -588,5 +588,185 @@ class StringsEn extends Strings {
   @override
   String archivedCount(int count) {
     return '$count archived';
+  }
+
+  @override
+  String get sharedDeviceChoice => 'This is a shared device';
+
+  @override
+  String get sharedDeviceHint => 'Signs you out sooner when nobody is using it.';
+
+  @override
+  String get recoverTitle => 'Recover access';
+
+  @override
+  String get recoverHelp =>
+      'This link signs you in once as an administrator. It’s used up when you continue, and that session ends sooner than usual.';
+
+  @override
+  String get recoverUse => 'Use recovery link';
+
+  @override
+  String get recoverUsing => 'Opening Odometrix…';
+
+  @override
+  String get recoverInvalid =>
+      'This recovery link has expired or was already used. Ask the person who runs Odometrix for a new one.';
+
+  @override
+  String get goToSignIn => 'Go to sign in';
+
+  @override
+  String get sessions => 'Sessions and security';
+
+  @override
+  String get sessionsHint => 'Signed-in devices and your password';
+
+  @override
+  String get signedInDevices => 'Signed-in devices';
+
+  @override
+  String get openingSessions => 'Opening your devices…';
+
+  @override
+  String get sessionsUnreachable => 'Can’t open your devices. Check your connection.';
+
+  @override
+  String get thisDevice => 'This device';
+
+  @override
+  String get sharedDevice => 'Shared device';
+
+  @override
+  String get unknownDevice => 'Unknown device';
+
+  @override
+  String browserOn(String browser, String system) {
+    return '$browser on $system';
+  }
+
+  @override
+  String get recoveryLink => 'Recovery link';
+
+  @override
+  String get activeNow => 'Active now';
+
+  @override
+  String lastSeen(String when) {
+    return 'Last seen $when';
+  }
+
+  @override
+  String get endSession => 'Sign out';
+
+  @override
+  String endSessionOf(String device) {
+    return 'Sign out $device';
+  }
+
+  @override
+  String sessionEndedThere(String device) {
+    return '$device is signed out.';
+  }
+
+  @override
+  String get endOtherSessions => 'Sign out other devices';
+
+  @override
+  String get otherSessionsEnded => 'Your other devices are signed out.';
+
+  @override
+  String get onlyThisDevice => 'You’re signed in on this device only.';
+
+  @override
+  String get changePassword => 'Change password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get newPasswordHint => 'At least 12 characters. Avoid your name and common passwords.';
+
+  @override
+  String get newPasswordRefused => 'Choose a longer, less common password.';
+
+  @override
+  String get alsoEndOthers => 'Sign out other devices too';
+
+  @override
+  String get passwordChanged => 'Your password is changed.';
+
+  @override
+  String get confirmTitle => 'Confirm it’s you';
+
+  @override
+  String get confirmPasswordHelp => 'Enter your password again to continue. Nothing changes until you do.';
+
+  @override
+  String get confirmContinue => 'Continue';
+
+  @override
+  String get confirming => 'Confirming…';
+
+  @override
+  String get confirmWrong => 'That password isn’t right. Try again.';
+
+  @override
+  String confirmWith(String provider) {
+    return 'Confirm with $provider';
+  }
+
+  @override
+  String confirmWithHelp(String provider) {
+    return '$provider asks you to sign in again, then brings you back here.';
+  }
+
+  @override
+  String get confirmImpossible =>
+      'This session can’t be confirmed again. Ask the person who runs Odometrix for a new recovery link.';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get confirmed => 'You’re confirmed. Choose what you wanted to do again.';
+
+  @override
+  String get confirmCancelled => 'You didn’t confirm, so nothing changed.';
+
+  @override
+  String confirmDifferent(String provider) {
+    return 'That was a different $provider account. You’re still signed in here, and nothing changed.';
+  }
+
+  @override
+  String get deletePermanently => 'Delete permanently';
+
+  @override
+  String deleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String deleteWarning(String name) {
+    return '$name, its details and its photo are removed for good. This can’t be undone.';
+  }
+
+  @override
+  String deleteVehicle(String name) {
+    return 'Delete $name permanently';
+  }
+
+  @override
+  String get deleting => 'Deleting…';
+
+  @override
+  String keepVehicle(String name) {
+    return 'Keep $name';
+  }
+
+  @override
+  String deleteUnconfirmed(String name) {
+    return 'Can’t confirm that $name is deleted. Check your connection and try again.';
   }
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Odometrix · Vehicles</title>
-<!-- Design mockup for issue #10. Tokens, icons, shell and embedded font subsets come from app-shell.html (Barlow, SIL OFL 1.1). -->
+<!-- Design mockup for issue #10. The deletion sheets are in sessions-security.html. Tokens, icons, shell and embedded font subsets come from app-shell.html (Barlow, SIL OFL 1.1). -->
 <style>
 @font-face {
   font-family: 'Barlow Condensed';
@@ -142,7 +142,6 @@ h2{font-size:24px;line-height:1.2;padding:12px 0 0}
 .link>span:not(.th){flex:1;min-width:0}.link>.ic{color:var(--act)}.link b{display:block;line-height:1.25;overflow-wrap:anywhere}
 .it.v{grid-template-columns:auto 1fr auto}.it.v .g{width:76px;display:grid;place-items:center;color:var(--act)}.slim .it.v .g{width:62px}
 .it b{overflow-wrap:anywhere}
-.gone{margin-top:26px;padding:14px 16px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);display:grid;grid-template-columns:22px 1fr;gap:12px;color:var(--mut)}.gone h3{font-size:15px;margin:0 0 3px;color:var(--ink)}
 
 /* full-screen form */
 .form{grid-template:auto 1fr auto/minmax(0,1fr)!important}
@@ -245,7 +244,7 @@ en:{home:'Home',history:'History',add:'Add',care:'Care',stats:'Stats',all:'All v
  spec:'Specifications',specB:'Make, model, plate and capacity',own:'Ownership',ownB:'Purchase and sale details',notes:'Notes',notesB:'Anything worth remembering',
  make:'Make',model:'Model',year:'Year',plate:'License plate',vin:'VIN or frame number',tank:'Fuel tank (L)',batt:'Battery capacity (kWh)',bought:'Purchase date',price:'Purchase price (IDR)',bOdo:'Odometer at purchase (km)',sold:'Sale date',sPrice:'Sale price (IDR)',sOdo:'Odometer at sale (km)',unset:'Not set',
  save:'Save vehicle',saveE:'Save changes',edit:'Edit',archive:'Archive vehicle',archiveB:'Hides it from Home, the selector and Add. Its history is kept.',un:'Restore vehicle',arch:'Archived',archN:'Archived on 29 Dec 2026. Its history is kept, and nothing new can be logged until you restore it.',
- del:'Permanent deletion',delB:'Not available yet. Deleting a vehicle for good will first ask you to confirm who you are, and this version can’t do that. Archive it instead.',details:'Details'},
+ del:'Permanent deletion',delB:'Removes this vehicle and everything it holds. Archive it instead to keep its history.',delGo:'Delete permanently',details:'Details'},
 id:{home:'Beranda',history:'Riwayat',add:'Tambah',care:'Perawatan',stats:'Statistik',all:'Semua kendaraan',none:'Belum ada kendaraan',noneB:'Nama, jenis, dan tenaga penggerak sudah cukup untuk mulai. Sisanya bisa menyusul.',
  addV:'Tambah kendaraan',veh:'Kendaraan',manage:'Kelola kendaraan',manageB:n=>`${n} aktif, 1 diarsipkan`,pick:'Pilih kendaraan',car:'Mobil',motorcycle:'Sepeda motor',
  combustion:'Bensin/diesel',hybrid:'Hybrid',plug_in:'Plug-in hybrid',electric:'Listrik baterai',odo:'Belum ada angka odometer',
@@ -257,7 +256,7 @@ id:{home:'Beranda',history:'Riwayat',add:'Tambah',care:'Perawatan',stats:'Statis
  spec:'Spesifikasi',specB:'Merek, model, pelat, dan kapasitas',own:'Kepemilikan',ownB:'Detail pembelian dan penjualan',notes:'Catatan',notesB:'Apa pun yang perlu diingat',
  make:'Merek',model:'Model',year:'Tahun',plate:'Pelat nomor',vin:'VIN atau nomor rangka',tank:'Tangki BBM (L)',batt:'Kapasitas baterai (kWh)',bought:'Tanggal beli',price:'Harga beli (IDR)',bOdo:'Odometer saat beli (km)',sold:'Tanggal jual',sPrice:'Harga jual (IDR)',sOdo:'Odometer saat jual (km)',unset:'Belum diisi',
  save:'Simpan kendaraan',saveE:'Simpan perubahan',edit:'Ubah',archive:'Arsipkan kendaraan',archiveB:'Disembunyikan dari Beranda, pilihan kendaraan, dan Tambah. Riwayatnya tetap ada.',un:'Pulihkan kendaraan',arch:'Diarsipkan',archN:'Diarsipkan pada 29 Des 2026. Riwayatnya tetap ada, dan catatan baru bisa ditambahkan setelah dipulihkan.',
- del:'Penghapusan permanen',delB:'Belum tersedia. Menghapus kendaraan selamanya akan meminta konfirmasi identitas, dan versi ini belum bisa melakukannya. Arsipkan saja.',details:'Detail'}};
+ del:'Penghapusan permanen',delB:'Menghapus kendaraan ini beserta seluruh isinya. Arsipkan saja jika riwayatnya ingin disimpan.',delGo:'Hapus permanen',details:'Detail'}};
 /* Made-up vehicles. */
 const V={avanza:{n:'Avanza',c:'car',p:'combustion',y:2022,photo:1},xsr:{n:'XSR 155',c:'motorcycle',p:'combustion',y:2021},ioniq:{n:'Ioniq 5',c:'car',p:'electric',y:2024},outlander:{n:'Outlander PHEV',c:'car',p:'plug_in',y:2023},vario:{n:'Vario 125',c:'motorcycle',p:'combustion',y:2014}};
 const wm=`<svg class="wm" viewBox="0 0 224 28" role="img" aria-label="Odometrix"><use href="#wm"/></svg>`;
@@ -284,10 +283,10 @@ const PAGE={
  <h3>${t.own}</h3>${facts([[t.bought,v('l')=='id'?'14 Mar 2022':'Mar 14, 2022'],[t.price.replace(' (IDR)',''),v('l')=='id'?'Rp 251.900.000':'Rp 251,900,000'],[t.bOdo.replace(' (km)',''),'12 km']])}
  <h3>${t.notes}</h3><p style="margin-top:4px">Spare key with Ibu.</p>
  <h3>${t.archive}</h3><p class="mut" style="margin:3px 0 12px">${t.archiveB}</p><button class="btn o" data-s="archived">${t.archive}${ic('archive')}</button>
- <div class="gone">${ic('lock')}<div><h3>${t.del}</h3>${t.delB}</div></div></div>`,
+ <h3>${t.del}</h3><p class="mut" style="margin:3px 0 12px">${t.delB}</p><button class="btn o" style="color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)">${t.delGo}</button></div>`,
  archived:t=>`<div class="pad"><button class="bk" data-s="manage">${ic('right')}${t.veh}</button></div><div class="well id" style="margin-top:8px"><div class="pic">${sil('motorcycle')}</div><div class="txt"><div class="nm">Vario 125</div>${badge(t,V.vario)}</div></div>
  <div class="pad"><div class="msg gap" style="background:var(--pan)"><span class="lamp">${ic('archive')}</span><span>${t.archN}</span></div><button class="btn" data-s="bare">${t.un}</button><button class="btn o" style="margin-top:10px" data-s="edit">${t.edit}${ic('edit')}</button>
- <div class="gone">${ic('lock')}<div><h3>${t.del}</h3>${t.delB}</div></div></div>`};
+ <h3>${t.del}</h3><p class="mut" style="margin:3px 0 12px">${t.delB}</p><button class="btn o" style="color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)">${t.delGo}</button></div>`};
 const field=(l,x,o='')=>`<div><div class="lab">${l}</div><div class="in ${o}"><span class="${x?'':'mut'}">${x||'&nbsp;'}</span></div></div>`;
 const day=(t,l,x)=>`<div><div class="lab">${l}</div><button class="in"><span class="${x?'':'mut'}">${x||t.unset}</span>${ic('date')}</button></div>`;
 const FORM={

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Odometrix · Sign in and first Home</title>
-<!-- Design mockup for issues #5, #6 and #8. Tokens and embedded font subsets come from odometrix-signal.html (Barlow, SIL OFL 1.1). -->
+<!-- Design mockup for issues #5, #6, #7 and #8. Tokens and embedded font subsets come from odometrix-signal.html (Barlow, SIL OFL 1.1). -->
 <style>
 @font-face {
   font-family: 'Barlow Condensed';
@@ -100,6 +100,10 @@ label.f{display:block;margin-top:16px;font-weight:500;font-size:15px}
 .or+form label.f:first-child{margin-top:12px}
 .go.idp{margin-top:16px}.go.two{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--mut);font-size:16px}
 .typing .idp,.typing .or{display:none}
+.tick{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:center;width:100%;min-height:48px;margin-top:14px;text-align:left}.tick b{display:block;font-weight:500;line-height:1.25}
+.tick i{width:24px;height:24px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--mut);background:var(--pan);display:grid;place-items:center;color:var(--on)}.tick .ic{width:18px;height:18px;stroke-width:2.4;display:none}
+.tick[aria-checked=true] i{background:var(--act);box-shadow:none}.tick[aria-checked=true] .ic{display:block}
+.tick+.go,.tick+.go.idp{margin-top:12px}.typing .tick.top{display:none}
 .hint{margin-top:12px;font-size:14px;line-height:1.4;color:var(--mut)}
 .foot{margin-top:auto;padding-top:28px}.tight .foot{display:none}
 .ap{display:grid;grid-template-columns:repeat(3,1fr);border-radius:10px;background:var(--well);box-shadow:inset 0 0 0 1px var(--edge),var(--sink);padding:3px;margin-top:7px}
@@ -133,6 +137,7 @@ label.f{display:block;margin-top:16px;font-weight:500;font-size:15px}
 </symbol>
 <symbol id="alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4.500M12 17v.1"/></symbol>
 <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
 <symbol id="garage" viewBox="0 0 24 24"><path d="M3 9l9-5 9 5v11H3zM7 20v-8h10v8M7 15h10"/></symbol>
 <symbol id="ticks" viewBox="0 0 320 158"><path d="M43.0 150.0L28.0 150.0" stroke-width="2.6"/><path d="M34.4 140.1L28.4 139.6" stroke-width="1.4"/><path d="M35.6 130.3L29.6 129.4" stroke-width="1.4"/><path d="M37.5 120.6L31.6 119.2" stroke-width="1.4"/><path d="M40.2 111.1L34.5 109.2" stroke-width="1.4"/><path d="M48.2 103.7L38.0 99.5" stroke-width="1.4"/><path d="M47.7 92.8L42.4 90.1" stroke-width="1.4"/><path d="M52.6 84.2L47.5 81.0" stroke-width="1.4"/><path d="M58.1 75.9L53.2 72.4" stroke-width="1.4"/><path d="M64.2 68.2L59.6 64.3" stroke-width="1.4"/><path d="M77.3 67.3L66.7 56.7" stroke-width="2.6"/><path d="M78.2 54.2L74.3 49.6" stroke-width="1.4"/><path d="M85.9 48.1L82.4 43.2" stroke-width="1.4"/><path d="M94.2 42.6L91.0 37.5" stroke-width="1.4"/><path d="M102.8 37.7L100.1 32.4" stroke-width="1.4"/><path d="M113.7 38.2L109.5 28.0" stroke-width="1.4"/><path d="M121.1 30.2L119.2 24.5" stroke-width="1.4"/><path d="M130.6 27.5L129.2 21.6" stroke-width="1.4"/><path d="M140.3 25.6L139.4 19.6" stroke-width="1.4"/><path d="M150.1 24.4L149.6 18.4" stroke-width="1.4"/><path d="M160.0 33.0L160.0 18.0" stroke-width="2.6"/><path d="M169.9 24.4L170.4 18.4" stroke-width="1.4"/><path d="M179.7 25.6L180.6 19.6" stroke-width="1.4"/><path d="M189.4 27.5L190.8 21.6" stroke-width="1.4"/><path d="M198.9 30.2L200.8 24.5" stroke-width="1.4"/><path d="M206.3 38.2L210.5 28.0" stroke-width="1.4"/><path d="M217.2 37.7L219.9 32.4" stroke-width="1.4"/><path d="M225.8 42.6L229.0 37.5" stroke-width="1.4"/><path d="M234.1 48.1L237.6 43.2" stroke-width="1.4"/><path d="M241.8 54.2L245.7 49.6" stroke-width="1.4"/><path d="M242.7 67.3L253.3 56.7" stroke-width="2.6"/><path d="M255.8 68.2L260.4 64.3" stroke-width="1.4"/><path d="M261.9 75.9L266.8 72.4" stroke-width="1.4"/><path d="M267.4 84.2L272.5 81.0" stroke-width="1.4"/><path d="M272.3 92.8L277.6 90.1" stroke-width="1.4"/><path d="M271.8 103.7L282.0 99.5" stroke-width="1.4"/><path d="M279.8 111.1L285.5 109.2" stroke-width="1.4"/><path d="M282.5 120.6L288.4 119.2" stroke-width="1.4"/><path d="M284.4 130.3L290.4 129.4" stroke-width="1.4"/><path d="M285.6 140.1L291.6 139.6" stroke-width="1.4"/><path d="M277.0 150.0L292.0 150.0" stroke-width="2.6"/></symbol>
 </defs></svg>
@@ -146,7 +151,7 @@ label.f{display:block;margin-top:16px;font-weight:500;font-size:15px}
 <script>
 const O={
  a:{local:'local',hybrid:'hybrid',oidc:'oidc'},
- s:{signin:'Sign in',keyboard:'Focus and keyboard',wrong:'Wrong password',offline:'No connection',ended:'Session ended',busy:'Signing in',leaving:'Opening provider',cancelled:'Cancelled',refused:'Not allowed',disabled:'Account off',down:'Provider down',stale:'Expired',unverified:'Unverified',signedout:'Signed out',stillin:'Provider sign-out failed',account:'Settings, provider session',home:'Home',opening:'Garage opening',nogarage:'Garage unavailable',stuck:'Sign-out failed'},
+ s:{signin:'Sign in',keyboard:'Focus and keyboard',wrong:'Wrong password',offline:'No connection',ended:'Session ended',busy:'Signing in',shared:'Shared device',recover:'Recovery link',spent:'Recovery link spent',leaving:'Opening provider',cancelled:'Cancelled',refused:'Not allowed',disabled:'Account off',down:'Provider down',stale:'Expired',unverified:'Unverified',signedout:'Signed out',stillin:'Provider sign-out failed',account:'Settings, provider session',home:'Home',opening:'Garage opening',nogarage:'Garage unavailable',stuck:'Sign-out failed'},
  w:{430:'430',412:'412',360:'360',320:'320',280:'280'},t:{both:'Both',dark:'Dark',light:'Light'},m:{full:'Motion',still:'Reduced motion'}};
 const S=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 const v=k=>O[k][S[k]]?S[k]:({a:'local',s:'signin',w:'412',t:'both',m:'full'})[k];
@@ -154,6 +159,12 @@ const wm=c=>`<svg class="wm ${c||''}" viewBox="0 0 224 28" role="img" aria-label
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#${n}"/></svg>`;
 const msg=(k,i,t)=>`<div class="msg ${k}" role="alert"><span class="lamp ${k}">${ic(i)}</span><span>${t}</span></div>`;
 const look=th=>`<div class="lab" id="ap-${th}">Appearance</div><div class="ap" role="group" aria-labelledby="ap-${th}">${['System','Light','Dark'].map(n=>`<button class="${n.toLowerCase()==th?'on':''}" aria-pressed="${n.toLowerCase()==th}">${n}</button>`).join('')}</div>`;
+const tick=(on,c='')=>`<button type="button" class="tick ${c}" role="checkbox" aria-checked="${on}"><i>${ic('check')}</i><span><b>This is a shared device</b><small class="mut">Signs you out sooner when nobody is using it.</small></span></button>`;
+// Only a link made by the operator's command opens this page. Nothing in the app leads here.
+const recover=(s,th)=>`<div class="scr"><div class="dial"><svg class="g" viewBox="0 0 320 158" aria-hidden="true"><use class="t" href="#ticks"/><path class="n" d="M52 150H28"/></svg>${wm()}</div>
+ <h2>Recover access</h2>${s=='spent'?msg('over','alert','This recovery link has expired or was already used. Ask the person who runs Odometrix for a new one.')+'<button class="out">Go to sign in</button>'
+ :'<p class="mut" style="margin-top:6px">This link signs you in once as an administrator. It’s used up when you continue, and that session ends sooner than usual.</p><button class="go" style="margin-top:16px">Use recovery link</button>'}
+ <div class="foot">${look(th)}</div></div>`;
 const NOTE={wrong:['over','alert','That username and password don’t match. Check both and try again.'],offline:['over','alert','Can’t reach Odometrix. Check your connection and try again.'],ended:['soon','clock','Your session ended. Sign in again to continue.'],
  // Reasons a provider sign-in did not finish. The provider's name comes from ODX_OIDC_PROVIDER_NAME.
  cancelled:['soon','clock','You cancelled signing in with Pocket ID. Nothing changed.'],
@@ -168,11 +179,12 @@ const PROVIDER=['leaving','cancelled','refused','disabled','down','stale','unver
 function signin(s,th){
  // A provider notice cannot appear in local mode, nor a password problem in oidc mode.
  const m=v('a')=='local'&&PROVIDER.includes(s)?'hybrid':v('a')=='oidc'&&['keyboard','wrong','busy'].includes(s)?'hybrid':v('a');
- const tight=s=='keyboard',busy=s=='busy',leaving=s=='leaving',wrong=s=='wrong',empty=['signin','ended',...PROVIDER].includes(s);
- const idp=`<button class="go idp" ${busy||leaving?'disabled':''}>${leaving?'Opening Pocket ID…':'Sign in with Pocket ID'}</button>`;
+ const tight=s=='keyboard',busy=s=='busy',leaving=s=='leaving',wrong=s=='wrong',shared=s=='shared',empty=['signin','shared','ended',...PROVIDER].includes(s);
+ const idp=`${tick(shared,'top')}<button class="go idp" ${busy||leaving?'disabled':''}>${leaving?'Opening Pocket ID…':'Sign in with Pocket ID'}</button>`;
  const form=`<form class="${wrong?'wrong':''}" onsubmit="return false">
  <label class="f">Username<div class="box"><input autocomplete="username" autocapitalize="none" spellcheck="false" value="${tight||(empty&&s!='ended')?'':'sari'}"></div></label>
  <label class="f">Password<div class="box ${tight?'on':''}"><input type="password" autocomplete="current-password" value="${empty?'':'synthetic-pw'}"><button type="button">Show</button></div></label>
+ ${m=='local'&&!tight?tick(shared):''}
  <button class="go ${m=='hybrid'?'two':''}" ${busy||leaving?'disabled':''}>${busy?'Signing in…':'Sign in'}</button></form>`;
  return `<div class="scr ${tight?'tight typing':''} ${busy||leaving?'busy':''}">
  <div class="dial"><svg class="g" viewBox="0 0 320 158" aria-hidden="true"><use class="t" href="#ticks"/><path class="n" d="M52 150H28"/></svg>${wm()}</div>${wm('bare')}
@@ -196,7 +208,7 @@ function home(s,th){
 function draw(){
  document.querySelectorAll('[data-k]').forEach(g=>{const k=g.dataset.k;g.innerHTML=Object.entries(O[k]).sort((a,b)=>k=='w'?b[0]-a[0]:0).map(([i,n])=>`<button data-v="${i}" aria-pressed="${v(k)==i}">${n}</button>`).join('')});
  const b=document.getElementById('board');b.className='board solo-'+v('t')+(v('m')=='still'?' still':'');b.style.setProperty('--w',v('w')+'px');
- b.innerHTML=['dark','light'].map(th=>`<section class="ph ${th}" aria-label="${th} theme">${v('s')=='account'?account(th):['home','opening','nogarage','stuck'].includes(v('s'))?home(v('s'),th):signin(v('s'),th)}</section>`).join('');}
+ b.innerHTML=['dark','light'].map(th=>`<section class="ph ${th}" aria-label="${th} theme">${['recover','spent'].includes(v('s'))?recover(v('s'),th):v('s')=='account'?account(th):['home','opening','nogarage','stuck'].includes(v('s'))?home(v('s'),th):signin(v('s'),th)}</section>`).join('');}
 document.querySelector('.ctl').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S[b.parentNode.dataset.k]=b.dataset.v;history.replaceState(0,'','#'+new URLSearchParams(S));draw()};
 draw();
 </script>

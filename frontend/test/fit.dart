@@ -12,11 +12,14 @@ const everyPage = [
   '/stats',
   '/settings',
   '/settings/about',
+  '/settings/sessions',
+  '/settings/sessions/confirm',
   '/add',
   '/history/choose-vehicle',
   '/vehicles',
   '/vehicles/l',
   '/vehicles/l/edit',
+  '/vehicles/l/delete',
   '/vehicles/new',
 ];
 
@@ -46,6 +49,36 @@ final _long = vehicle(
 
 /// Test every page and sheet at [widths]. The files that call this run side by side.
 void testFit(List<double> widths) {
+  final signIn = [
+    for (final mode in ['local', 'hybrid', 'oidc']) (mode, '/sign-in'),
+    ('oidc', '/auth/recovery?token=t'),
+    ('oidc', '/auth/recovery'),
+  ];
+  for (final width in widths) {
+    testWidgets('signing in and recovering fit ${width.toInt()} px', (tester) async {
+      for (final language in ['en', 'id']) {
+        for (final (mode, at) in signIn) {
+          for (final scale in [1.0, 2.0]) {
+            final saved = {'language': language, 'theme': 'light'};
+            await launch(
+              tester,
+              FakeServer(mode: mode),
+              size: Size(width, 640),
+              textScale: scale,
+              at: at,
+              saved: saved,
+            );
+            for (final button in find.byType(TextButton).evaluate()) {
+              expect(button.size!.height, greaterThanOrEqualTo(46), reason: '$at in $language');
+              expect(button.size!.width, lessThanOrEqualTo(width));
+            }
+            await tester.pumpWidget(const SizedBox());
+          }
+        }
+      }
+    });
+  }
+
   // Every page and sheet, in both languages. An overflow throws here too.
   for (final width in widths) {
     for (final scale in [1.0, 2.0]) {

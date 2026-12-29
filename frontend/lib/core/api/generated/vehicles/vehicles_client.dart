@@ -140,7 +140,7 @@ class VehiclesClient {
     return models.Vehicle.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Permanent deletion is unavailable. The owner always gets 403 with the code permanent_deletion_unavailable and nothing changes. Archive the vehicle instead.
+  /// Delete the vehicle and its photo for good. Only the owner can, and only with recent proof. Without it the answer is 403 with the code reauthentication_required and nothing changes.
   Future<void> deleteVehicle({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -171,6 +171,7 @@ class VehiclesClient {
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
       headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
     );
     await _transport.request<dynamic>(
       "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/vehicles/" + Uri.encodeComponent(vehicleId) + "/",

@@ -56,6 +56,26 @@ final vario = vehicle('v', 'Vario 125', type: 'motorcycle', archived: true);
 
 const password = 'synthetic-Passphrase-42';
 
+/// A signed-in device as the server lists it. Times without a zone are local, so that goldens look
+/// the same everywhere.
+Map<String, Object?> device(
+  String id,
+  String label, {
+  String method = 'password',
+  bool current = false,
+  bool shared = false,
+  String seen = '2026-12-29T14:05:00',
+}) => {
+  'id': id,
+  'method': method,
+  'device_label': label,
+  'is_shared_device': shared,
+  'is_current': current,
+  'established_at': '2026-12-01T09:00:00',
+  'last_seen_at': seen,
+  'expires_at': '2027-01-28T14:05:00',
+};
+
 /// Behaves like the Django endpoints, including the CSRF token that changes at sign-in.
 class FakeServer implements HttpClientAdapter {
   FakeServer({
@@ -70,6 +90,22 @@ class FakeServer implements HttpClientAdapter {
 
   /// How the current session began.
   String method;
+
+  /// Whether the last proof of who is there is recent enough, and how to give a new one.
+  bool proven = true;
+  bool? hasPassword;
+  bool linked = false;
+
+  /// What the last sign-in said about the device.
+  bool? sharedDevice;
+
+  /// The one recovery link that works.
+  String? recoveryToken;
+  List<Map<String, Object?>> sessions = [
+    device('s1', 'Chrome on Android', current: true),
+    device('s2', 'Firefox on Linux', shared: true),
+    device('s3', 'Safari on iPhone', seen: '2026-12-27T08:12:00'),
+  ];
   String providerName = 'Pocket ID';
   bool providerReachable = true;
 
@@ -128,8 +164,10 @@ class FakeServer implements HttpClientAdapter {
         return _session();
       case '/api/v1/auth/login/':
         if (mode == 'oidc') return _error(403, 'password_sign_in_disabled');
-        final {'username': name, 'password': secret} = jsonDecode(sent) as Map<String, Object?>;
+        final {'username': name, 'password': secret, 'shared_device': shared} =
+            jsonDecode(sent) as Map<String, Object?>;
         if (name != user['username'] || secret != password) return _error(401, 'invalid_credentials');
+        sharedDevice = shared as bool?;
         signedIn = true;
         method = 'password';
         _token++;
@@ -137,8 +175,50 @@ class FakeServer implements HttpClientAdapter {
       case '/api/v1/auth/oidc/login/':
         if (mode == 'local') return _error(403, 'oidc_sign_in_disabled');
         if (!providerReachable) return _error(503, 'provider_unavailable');
-        returnTo = (jsonDecode(sent) as Map<String, Object?>)['return_to'] as String?;
+        final body = jsonDecode(sent) as Map<String, Object?>;
+        returnTo = body['return_to'] as String?;
+        sharedDevice = body['shared_device'] as bool?;
         return _json(200, {'authorization_url': 'https://id.example/authorize?state=s'});
+      case '/api/v1/auth/oidc/reauthenticate/':
+        if (!providerReachable) return _error(503, 'provider_unavailable');
+        returnTo = (jsonDecode(sent) as Map<String, Object?>)['return_to'] as String?;
+        return _json(200, {'authorization_url': 'https://id.example/authorize?prompt=login'});
+      case '/api/v1/auth/reauthenticate/':
+        if ((jsonDecode(sent) as Map<String, Object?>)['password'] != password) {
+          return _error(401, 'invalid_credentials');
+        }
+        proven = true;
+        return _session();
+      case '/api/v1/auth/recovery/':
+        final offered = (jsonDecode(sent) as Map<String, Object?>)['token'];
+        if (recoveryToken == null || offered != recoveryToken) return _error(403, 'recovery_link_invalid');
+        recoveryToken = null;
+        signedIn = true;
+        method = 'recovery';
+        _token++;
+        return _session();
+      case '/api/v1/auth/password/':
+        if (!proven) return _error(403, 'reauthentication_required');
+        final body = jsonDecode(sent) as Map<String, Object?>;
+        bodies['password'] = body;
+        if (body['new_password'].toString().length < 12) {
+          return _json(400, {
+            'code': 'invalid',
+            'detail': 'Some fields need attention.',
+            'field_errors': {
+              'new_password': ['This password is too short.'],
+            },
+          });
+        }
+        if (body['revoke_others'] == true) sessions = [sessions.first];
+        _token++;
+        return _session();
+      case '/api/v1/auth/sessions/':
+        return signedIn ? _json(200, {'sessions': sessions}) : _error(401, 'not_authenticated');
+      case '/api/v1/auth/sessions/revoke-others/':
+        if (!proven) return _error(403, 'reauthentication_required');
+        sessions = [sessions.first];
+        return _json(204, null);
       case '/api/v1/auth/logout/':
         final both = (jsonDecode(sent) as Map<String, Object?>)['include_provider'] == true;
         final leaves = signedIn && method == 'oidc' && both;
@@ -165,6 +245,12 @@ class FakeServer implements HttpClientAdapter {
         throw DioException.connectionError(requestOptions: options, reason: 'the answer was lost');
       }
       return answer;
+    }
+    if (options.uri.pathSegments case ['api', 'v1', 'auth', 'sessions', final id, '']) {
+      if (!proven) return _error(403, 'reauthentication_required');
+      if (!sessions.any((session) => session['id'] == id)) return _error(404, 'not_found');
+      sessions = [...sessions.where((session) => session['id'] != id)];
+      return _json(204, null);
     }
     return _error(404, 'not_found');
   }
@@ -222,7 +308,9 @@ class FakeServer implements HttpClientAdapter {
       case ('POST', 'unarchive'):
         return change({'archived_at': null});
     }
-    return _error(403, 'permanent_deletion_unavailable');
+    if (!proven) return _error(403, 'reauthentication_required');
+    vehicles = [...vehicles]..removeAt(at);
+    return _json(204, null);
   }
 
   ResponseBody _session([Map<String, Object?> more = const {}]) => _json(200, {
@@ -230,6 +318,11 @@ class FakeServer implements HttpClientAdapter {
     'csrf_token': 'token-$_token',
     'user': signedIn ? user : null,
     'session_method': signedIn ? method : null,
+    'is_shared_device': signedIn && sharedDevice == true,
+    'reauthenticated_at': signedIn ? '2026-12-29T07:00:00Z' : null,
+    'recently_authenticated': signedIn && proven,
+    'can_use_password': signedIn && (hasPassword ?? (method == 'password' && mode != 'oidc')),
+    'can_use_provider': signedIn && mode != 'local' && (linked || method == 'oidc'),
     'oidc_provider_name': mode == 'local' ? null : providerName,
     ...more,
   });

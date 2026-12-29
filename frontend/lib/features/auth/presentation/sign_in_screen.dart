@@ -28,7 +28,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _password = TextEditingController();
   final _usernameFocus = FocusNode();
   final _passwordFocus = FocusNode();
-  bool _signingIn = false, _leaving = false;
+  bool _signingIn = false, _leaving = false, _sharedDevice = false;
   String Function(Strings)? _problem;
 
   /// The fields themselves are at fault, rather than the connection.
@@ -56,7 +56,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       _wrong = false;
     });
     try {
-      await ref.read(authControllerProvider.notifier).signIn(_username.text.trim(), _password.text);
+      await ref
+          .read(authControllerProvider.notifier)
+          .signIn(_username.text.trim(), _password.text, sharedDevice: _sharedDevice);
       TextInput.finishAutofillContext(); // Lets the browser offer to save the password.
     } on ApiFailure catch (failure) {
       if (!mounted) return;
@@ -85,7 +87,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     });
     try {
       // Stay busy afterwards. The browser is on its way to another page.
-      await ref.read(authControllerProvider.notifier).openProvider(ref.read(requestedPageProvider).address);
+      await ref
+          .read(authControllerProvider.notifier)
+          .openProvider(ref.read(requestedPageProvider).address, sharedDevice: _sharedDevice);
     } on ApiFailure catch (failure) {
       if (!mounted) return;
       _leaving = false;
@@ -128,7 +132,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final tight = MediaQuery.sizeOf(context).height - keyboard < 600;
     // Whoever is typing has chosen the password, so the other way in makes room for the fields.
-    final showProvider = provider != null && !(tight && keyboard > 0);
+    final typing = tight && keyboard > 0;
+    final showProvider = provider != null && !typing;
+
+    // It counts for both ways in, so it stands before the first one on the screen. While somebody
+    // types, both fields and the button need that room. The choice is kept.
+    final shared = TickRow(
+      label: strings.sharedDeviceChoice,
+      hint: strings.sharedDeviceHint,
+      value: _sharedDevice,
+      onChanged: (value) => setState(() => _sharedDevice = value),
+    );
 
     return PageColumn(
       footer: const [AppearancePicker()],
@@ -153,7 +167,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             child: Notice(text, tone: tone),
           ),
         if (showProvider) ...[
-          const SizedBox(height: Space.lg),
+          const SizedBox(height: 14),
+          shared,
+          const SizedBox(height: Space.md),
           ActionButton(
             label: _leaving ? strings.openingProvider(provider) : strings.signInWith(provider),
             onPressed: busy ? null : _openProvider,
@@ -194,7 +210,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   wrong: _wrong,
                   onSubmitted: _submit,
                 ),
-                const SizedBox(height: 22),
+                if (showProvider || typing)
+                  const SizedBox(height: 22)
+                else ...[
+                  const SizedBox(height: 14),
+                  shared,
+                  const SizedBox(height: Space.md),
+                ],
                 ActionButton(
                   label: _signingIn ? strings.signingIn : strings.signIn,
                   style: provider == null ? ActionStyle.filled : ActionStyle.outlined,

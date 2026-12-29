@@ -70,6 +70,12 @@ class SettingsScreen extends ConsumerWidget {
         Text(strings.exampleNote, style: sans(13, color: Signal.of(context).muted)),
         const SizedBox(height: 26),
         ActionRow(
+          title: strings.sessions,
+          subtitle: strings.sessionsHint,
+          trailing: SignalIcons.right,
+          onPressed: () => context.go(Routes.sessions),
+        ),
+        ActionRow(
           title: strings.about,
           subtitle: strings.aboutHint,
           trailing: SignalIcons.right,

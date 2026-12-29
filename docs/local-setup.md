@@ -57,7 +57,41 @@ Set up the provider with the [Pocket ID guide](pocket-id.md). To change mode, ed
 
 ## Sessions
 
-The browser holds an opaque HttpOnly cookie. Sessions live in PostgreSQL. One ends after 30 days without use, and after 180 days in any case. Change these with `ODX_SESSION_IDLE_DAYS` and `ODX_SESSION_ABSOLUTE_DAYS`.
+The browser holds an opaque HttpOnly cookie. Sessions live in PostgreSQL.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `ODX_SESSION_IDLE_DAYS` | 30 | A session ends after this many days without use. |
+| `ODX_SESSION_ABSOLUTE_DAYS` | 180 | It ends after this many days in any case. |
+| `ODX_SHARED_SESSION_IDLE_MINUTES` | 60 | The same without use, for a device marked as shared at sign-in and for a recovery link. |
+| `ODX_SHARED_SESSION_ABSOLUTE_HOURS` | 12 | The same in any case, for those sessions. |
+| `ODX_REAUTH_MINUTES` | 10 | How long a sign-in or confirmation counts as recent. |
+
+A shorter limit also reaches sessions that are already open. **Settings > Sessions and security** lists where an account is signed in, signs out other devices and changes the password. Those changes, and deleting a vehicle for good, ask again who you are when the last proof is not recent.
+
+The first start of a version with this list signs everybody out once.
+
+## Recover access
+
+These commands need a shell on the server. They work in every sign-in mode and while the identity provider is down.
+
+| Situation | Command after `docker compose exec web python manage.py` |
+| --- | --- |
+| The provider is down, or an administrator lost their password | `recover_admin --username owner` |
+| No administrator can be used | `recover_admin --temporary rescue --hours 4` |
+| See accounts and what opens them | `identity list` |
+| Somebody's provider account changed | `identity link --username sari --subject <user-id> --move` |
+| Stop a provider account from opening an account | `identity unlink --username sari --subject <user-id>` |
+| A device was lost | `revoke_sessions --username sari` |
+| Sign everybody out | `revoke_sessions --all` |
+
+`recover_admin` prints a link. Open it within 15 minutes and choose **Use recovery link**. It works once and a new link replaces the old one. Whoever holds the link gets the account, so do not send it or keep it. Only its hash is stored. If the reverse proxy logs addresses, the link appears there, but it is worthless after use.
+
+The session ends like one on a shared device. Within the first 10 minutes it can change a forgotten password, in the modes that have passwords. After that it needs a password, the provider or a new link for sensitive actions.
+
+A temporary administrator has no password. Nothing opens it once its time is up, and its sessions end then too. Run the command again with the same name to renew it. The account and its empty garage stay in the list. It does not count as the first administrator, so `bootstrap_admin` still works beside it.
+
+If an administrator has no password but the mode now needs one, set it with `docker compose exec web python manage.py changepassword owner`.
 
 ## Health and configuration
 
@@ -68,7 +102,7 @@ The browser holds an opaque HttpOnly cookie. Sessions live in PostgreSQL. One en
 | `ready/` | Web, PostgreSQL and a worker seen in the last minute. Returns 503 otherwise. |
 | `operations/config/` | Deployment settings, for signed-in administrators only. Secrets appear as the same fixed mask. |
 
-`docker compose ps` shows the health of each container. `docker compose logs worker` shows each job. A failed job is tried three times, and its last error stays in the `operations_backgroundjob` table. So far the only scheduled job removes expired sessions once a day.
+`docker compose ps` shows the health of each container. `docker compose logs worker` shows each job. A failed job is tried three times, and its last error stays in the `operations_backgroundjob` table. So far the only scheduled job removes expired sessions and recovery links once a day.
 
 ## Back up the database
 
@@ -97,7 +131,7 @@ docker compose up --detach --wait
 
 If the database already has tables, the command stops and asks for `--yes`. After losing the database, run `docker compose up --detach --wait db` first instead of stopping web and worker.
 
-An older backup is migrated to the current version. One from a newer version is refused. Sessions from the backup work again, including any that were signed out since. A new `ODX_SECRET_KEY` ends them all.
+An older backup is migrated to the current version. One from a newer version is refused. Sessions from the backup work again, including any that were signed out since. Run `revoke_sessions --all` to end them. A new `ODX_SECRET_KEY` ends them all.
 
 To rehearse without touching the live database, restore into another one:
 
@@ -128,11 +162,11 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 | `tools/check-frontend.sh` | Dart formatting, translations, analysis, widget tests and goldens |
 | `tools/e2e.sh` | Builds the image, starts a disposable installation, bootstraps it and drives it with a phone-sized Chromium. Then backs it up, deletes it, restores it and signs in again |
 | `tools/check.sh` | All of the above |
-| `tools/pocket-id.sh` | Builds the web app and signs in through a disposable Pocket ID, including refusals, an outage and sign-out from its side |
+| `tools/pocket-id.sh` | Builds the web app and signs in through a disposable Pocket ID, including refusals, confirming with a passkey, recovery during an outage and sign-out from its side |
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
 
-After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html) and [vehicles](design/vehicles.html) mockups.
+After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html), [sessions](design/sessions-security.html) and [vehicles](design/vehicles.html) mockups.
 
 The browser test uses the image `odometrix:local`. To test two checkouts at once, give one another image name for web and worker in an extra file and name both files in `COMPOSE_FILE`.
 

@@ -1154,7 +1154,7 @@ abstract class Strings {
   /// No description provided for @permanentDeletionHelp.
   ///
   /// In en, this message translates to:
-  /// **'Not available yet. Deleting a vehicle for good will first ask you to confirm who you are, and this version can’t do that. Archive it instead.'**
+  /// **'Removes this vehicle and everything it holds. Archive it instead to keep its history.'**
   String get permanentDeletionHelp;
 
   /// No description provided for @activeCount.
@@ -1168,6 +1168,312 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'{count} archived'**
   String archivedCount(int count);
+
+  /// No description provided for @sharedDeviceChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a shared device'**
+  String get sharedDeviceChoice;
+
+  /// No description provided for @sharedDeviceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Signs you out sooner when nobody is using it.'**
+  String get sharedDeviceHint;
+
+  /// No description provided for @recoverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover access'**
+  String get recoverTitle;
+
+  /// No description provided for @recoverHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This link signs you in once as an administrator. It’s used up when you continue, and that session ends sooner than usual.'**
+  String get recoverHelp;
+
+  /// No description provided for @recoverUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use recovery link'**
+  String get recoverUse;
+
+  /// No description provided for @recoverUsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening Odometrix…'**
+  String get recoverUsing;
+
+  /// No description provided for @recoverInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This recovery link has expired or was already used. Ask the person who runs Odometrix for a new one.'**
+  String get recoverInvalid;
+
+  /// No description provided for @goToSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to sign in'**
+  String get goToSignIn;
+
+  /// No description provided for @sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions and security'**
+  String get sessions;
+
+  /// No description provided for @sessionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed-in devices and your password'**
+  String get sessionsHint;
+
+  /// No description provided for @signedInDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed-in devices'**
+  String get signedInDevices;
+
+  /// No description provided for @openingSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening your devices…'**
+  String get openingSessions;
+
+  /// No description provided for @sessionsUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t open your devices. Check your connection.'**
+  String get sessionsUnreachable;
+
+  /// No description provided for @thisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get thisDevice;
+
+  /// No description provided for @sharedDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared device'**
+  String get sharedDevice;
+
+  /// No description provided for @unknownDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown device'**
+  String get unknownDevice;
+
+  /// No description provided for @browserOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{browser} on {system}'**
+  String browserOn(String browser, String system);
+
+  /// No description provided for @recoveryLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery link'**
+  String get recoveryLink;
+
+  /// No description provided for @activeNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Active now'**
+  String get activeNow;
+
+  /// No description provided for @lastSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {when}'**
+  String lastSeen(String when);
+
+  /// No description provided for @endSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get endSession;
+
+  /// No description provided for @endSessionOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out {device}'**
+  String endSessionOf(String device);
+
+  /// No description provided for @sessionEndedThere.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} is signed out.'**
+  String sessionEndedThere(String device);
+
+  /// No description provided for @endOtherSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out other devices'**
+  String get endOtherSessions;
+
+  /// No description provided for @otherSessionsEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other devices are signed out.'**
+  String get otherSessionsEnded;
+
+  /// No description provided for @onlyThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re signed in on this device only.'**
+  String get onlyThisDevice;
+
+  /// No description provided for @changePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get changePassword;
+
+  /// No description provided for @newPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newPassword;
+
+  /// No description provided for @newPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 12 characters. Avoid your name and common passwords.'**
+  String get newPasswordHint;
+
+  /// No description provided for @newPasswordRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a longer, less common password.'**
+  String get newPasswordRefused;
+
+  /// No description provided for @alsoEndOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out other devices too'**
+  String get alsoEndOthers;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password is changed.'**
+  String get passwordChanged;
+
+  /// No description provided for @confirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it’s you'**
+  String get confirmTitle;
+
+  /// No description provided for @confirmPasswordHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password again to continue. Nothing changes until you do.'**
+  String get confirmPasswordHelp;
+
+  /// No description provided for @confirmContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get confirmContinue;
+
+  /// No description provided for @confirming.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirming…'**
+  String get confirming;
+
+  /// No description provided for @confirmWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That password isn’t right. Try again.'**
+  String get confirmWrong;
+
+  /// No description provided for @confirmWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with {provider}'**
+  String confirmWith(String provider);
+
+  /// No description provided for @confirmWithHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} asks you to sign in again, then brings you back here.'**
+  String confirmWithHelp(String provider);
+
+  /// No description provided for @confirmImpossible.
+  ///
+  /// In en, this message translates to:
+  /// **'This session can’t be confirmed again. Ask the person who runs Odometrix for a new recovery link.'**
+  String get confirmImpossible;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re confirmed. Choose what you wanted to do again.'**
+  String get confirmed;
+
+  /// No description provided for @confirmCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'You didn’t confirm, so nothing changed.'**
+  String get confirmCancelled;
+
+  /// No description provided for @confirmDifferent.
+  ///
+  /// In en, this message translates to:
+  /// **'That was a different {provider} account. You’re still signed in here, and nothing changed.'**
+  String confirmDifferent(String provider);
+
+  /// No description provided for @deletePermanently.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get deletePermanently;
+
+  /// No description provided for @deleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String deleteTitle(String name);
+
+  /// No description provided for @deleteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, its details and its photo are removed for good. This can’t be undone.'**
+  String deleteWarning(String name);
+
+  /// No description provided for @deleteVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name} permanently'**
+  String deleteVehicle(String name);
+
+  /// No description provided for @deleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get deleting;
+
+  /// No description provided for @keepVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep {name}'**
+  String keepVehicle(String name);
+
+  /// No description provided for @deleteUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t confirm that {name} is deleted. Check your connection and try again.'**
+  String deleteUnconfirmed(String name);
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

@@ -292,7 +292,7 @@
   },
   "changeFailed": "Can’t reach Odometrix, so nothing changed. Try again.",
   "permanentDeletion": "Permanent deletion",
-  "permanentDeletionHelp": "Not available yet. Deleting a vehicle for good will first ask you to confirm who you are, and this version can’t do that. Archive it instead.",
+  "permanentDeletionHelp": "Removes this vehicle and everything it holds. Archive it instead to keep its history.",
   "activeCount": "{count} active",
   "@activeCount": {
     "placeholders": {
@@ -306,6 +306,144 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "sharedDeviceChoice": "This is a shared device",
+  "sharedDeviceHint": "Signs you out sooner when nobody is using it.",
+  "recoverTitle": "Recover access",
+  "recoverHelp": "This link signs you in once as an administrator. It’s used up when you continue, and that session ends sooner than usual.",
+  "recoverUse": "Use recovery link",
+  "recoverUsing": "Opening Odometrix…",
+  "recoverInvalid": "This recovery link has expired or was already used. Ask the person who runs Odometrix for a new one.",
+  "goToSignIn": "Go to sign in",
+  "sessions": "Sessions and security",
+  "sessionsHint": "Signed-in devices and your password",
+  "signedInDevices": "Signed-in devices",
+  "openingSessions": "Opening your devices…",
+  "sessionsUnreachable": "Can’t open your devices. Check your connection.",
+  "thisDevice": "This device",
+  "sharedDevice": "Shared device",
+  "unknownDevice": "Unknown device",
+  "browserOn": "{browser} on {system}",
+  "@browserOn": {
+    "placeholders": {
+      "browser": {
+        "type": "String"
+      },
+      "system": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryLink": "Recovery link",
+  "activeNow": "Active now",
+  "lastSeen": "Last seen {when}",
+  "@lastSeen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "endSession": "Sign out",
+  "endSessionOf": "Sign out {device}",
+  "@endSessionOf": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionEndedThere": "{device} is signed out.",
+  "@sessionEndedThere": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "endOtherSessions": "Sign out other devices",
+  "otherSessionsEnded": "Your other devices are signed out.",
+  "onlyThisDevice": "You’re signed in on this device only.",
+  "changePassword": "Change password",
+  "newPassword": "New password",
+  "newPasswordHint": "At least 12 characters. Avoid your name and common passwords.",
+  "newPasswordRefused": "Choose a longer, less common password.",
+  "alsoEndOthers": "Sign out other devices too",
+  "passwordChanged": "Your password is changed.",
+  "confirmTitle": "Confirm it’s you",
+  "confirmPasswordHelp": "Enter your password again to continue. Nothing changes until you do.",
+  "confirmContinue": "Continue",
+  "confirming": "Confirming…",
+  "confirmWrong": "That password isn’t right. Try again.",
+  "confirmWith": "Confirm with {provider}",
+  "@confirmWith": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmWithHelp": "{provider} asks you to sign in again, then brings you back here.",
+  "@confirmWithHelp": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmImpossible": "This session can’t be confirmed again. Ask the person who runs Odometrix for a new recovery link.",
+  "cancel": "Cancel",
+  "confirmed": "You’re confirmed. Choose what you wanted to do again.",
+  "confirmCancelled": "You didn’t confirm, so nothing changed.",
+  "confirmDifferent": "That was a different {provider} account. You’re still signed in here, and nothing changed.",
+  "@confirmDifferent": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "deletePermanently": "Delete permanently",
+  "deleteTitle": "Delete {name}?",
+  "@deleteTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteWarning": "{name}, its details and its photo are removed for good. This can’t be undone.",
+  "@deleteWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteVehicle": "Delete {name} permanently",
+  "@deleteVehicle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleting": "Deleting…",
+  "keepVehicle": "Keep {name}",
+  "@keepVehicle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteUnconfirmed": "Can’t confirm that {name} is deleted. Check your connection and try again.",
+  "@deleteUnconfirmed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
       }
     }
   }

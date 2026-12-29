@@ -58,11 +58,21 @@ class Phone:
         # Flutter paints a canvas. This hidden button turns on the tree assistive tools use.
         page.locator("flt-semantics-placeholder").dispatch_event("click")
 
+    def enter(self, label: str, text: str) -> None:
+        """Replace what a field holds. On a busy computer, keys pressed while Flutter still opens
+        its text input get lost, so look at what arrived."""
+        box = self.page.get_by_role("textbox", name=label, exact=True)
+        for _ in range(3):
+            box.click()
+            self.page.keyboard.press("ControlOrMeta+a")
+            self.page.keyboard.type(text, delay=15)
+            if box.input_value() == text:
+                return
+        raise AssertionError(f"{label} holds {box.input_value()!r}")
+
     def type_credentials(self, password: str = PASSWORD) -> None:
         """Use the phone keyboard's own path: fill, Next, fill, Done."""
-        self.page.get_by_role("textbox", name="Username").click()
-        self.page.keyboard.press("ControlOrMeta+a")
-        self.page.keyboard.type(self.username, delay=15)
+        self.enter("Username", self.username)
         self.page.keyboard.press("Enter")
         expect(self.page.get_by_role("textbox", name="Password")).to_be_focused()
         self.page.keyboard.press("ControlOrMeta+a")
@@ -106,6 +116,17 @@ def add_account(username: str) -> None:
     )
     environment = f"PASSWORD={PASSWORD}"
     compose("exec", "-T", "--env", environment, "web", "python", "manage.py", "shell", "-c", script)
+
+
+def make_proof_old(username: str) -> None:
+    """Let the account's sessions need a confirmation again, without waiting ten minutes."""
+    script = (
+        "from datetime import timedelta; from django.utils import timezone;"
+        "from apps.accounts.models import UserSession;"
+        f"UserSession.objects.filter(user__username={username!r})"
+        ".update(reauthenticated_at=timezone.now() - timedelta(minutes=11))"
+    )
+    compose("exec", "-T", "web", "python", "manage.py", "shell", "-c", script)
 
 
 def said(page: Page, text: str) -> Locator:

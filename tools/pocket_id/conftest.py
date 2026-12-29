@@ -80,6 +80,23 @@ class Person:
                 self.page.wait_for_url(done)
             self.page.wait_for_timeout(100)
 
+    def add_passkey(self) -> None:
+        """Give this browser a passkey. Pocket ID asks for one to confirm who is there."""
+        devices = self.context.new_cdp_session(self.page)
+        devices.send("WebAuthn.enable")
+        options = {
+            "protocol": "ctap2",
+            "transport": "internal",
+            "hasResidentKey": True,
+            "hasUserVerification": True,
+            "isUserVerified": True,
+            "automaticPresenceSimulation": True,
+        }
+        devices.send("WebAuthn.addVirtualAuthenticator", {"options": options})
+        self.page.goto(f"{self.stack.pocket_id.url}/signup/add-passkey")
+        self.button("Add passkey").click()
+        self.page.wait_for_url(re.compile(r"/settings/"))
+
     def leave_for_pocket_id(self) -> None:
         self.button("Sign in with Pocket ID").click()
 
@@ -94,6 +111,15 @@ class Person:
         self.leave_for_pocket_id()
         self.consent()
         self.at(path)
+
+    def recall_proof(self) -> None:
+        """Let the session's proof grow old, without waiting ten minutes."""
+        name = self.session()["user"]["username"]
+        self.stack.app.execute(
+            "UPDATE accounts_usersession SET reauthenticated_at = now() - interval '11 minutes' "
+            "WHERE user_id = (SELECT id FROM accounts_user WHERE username = %s)",
+            name,
+        )
 
     def session(self) -> Any:
         return self.context.request.get(f"{self.stack.app.url}/api/v1/auth/session/").json()

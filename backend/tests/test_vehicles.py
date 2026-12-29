@@ -10,6 +10,7 @@ import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
+from django.http import HttpRequest
 from PIL import Image
 from rest_framework.exceptions import PermissionDenied
 
@@ -330,21 +331,60 @@ def test_archiving_keeps_everything_and_hides_the_vehicle(mine: Browser, garage:
     assert len(mine.get(path(garage)).json()["vehicles"]) == 2
 
 
+@pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("archived", [False, True])
-def test_permanent_deletion_is_refused_and_leaves_the_vehicle_intact(
-    mine: Browser, vehicle: Vehicle, media: Path, archived: bool
+def test_permanent_deletion_waits_for_recent_proof(
+    mine: Browser, garage: Garage, vehicle: Vehicle, media: Path, archived: bool
 ) -> None:
+    other = mine.post(path(garage), {**AVANZA, "name": "Vario 125"}).json()
     mine.upload(f"{one(vehicle)}photo/", photo=file(picture()))
     if archived:
         mine.post(f"{one(vehicle)}archive/")
     before, files = snapshot(vehicle), stored(media)
+
+    mine.age(reauthenticated_at=11 * 60)
     response = mine.delete(one(vehicle))
-    assert (response.status_code, response.json()["code"]) == (
-        403,
-        "permanent_deletion_unavailable",
-    )
+    assert (response.status_code, response.json()["code"]) == (403, "reauthentication_required")
+    # A wrong password is no proof either.
+    assert mine.post("auth/reauthenticate/", {"password": "wrong"}).status_code == 401
+    assert mine.delete(one(vehicle)).status_code == 403
     assert snapshot(vehicle) == before
     assert stored(media) == files != []
+
+    assert mine.post("auth/reauthenticate/", {"password": PASSWORD}).status_code == 200
+    assert mine.delete(one(vehicle)).status_code == 204
+    assert stored(media) == []
+    assert mine.get(one(vehicle)).status_code == 404
+    assert mine.delete(one(vehicle)).status_code == 404
+    left = mine.get(f"{path(garage)}?include_archived=true").json()["vehicles"]
+    assert [entry["id"] for entry in left] == [other["id"]]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_failed_deletion_keeps_the_vehicle_and_its_photo(
+    mine: Browser, vehicle: Vehicle, media: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mine.upload(f"{one(vehicle)}photo/", photo=file(picture()))
+    before, files = snapshot(vehicle), stored(media)
+
+    def fail(*_: object) -> None:
+        raise IntegrityError("late")
+
+    monkeypatch.setattr(services, "_delete_after_commit", fail)
+    with pytest.raises(IntegrityError):
+        mine.delete(one(vehicle))
+    assert snapshot(vehicle) == before
+    assert stored(media) == files != []
+
+
+@pytest.mark.parametrize("role", [Role.MEMBER, Role.VIEWER])
+def test_recent_proof_does_not_let_anybody_else_delete(
+    vehicle: Vehicle, budi: User, sign_in: SignIn, role: Role
+) -> None:
+    vehicle.garage.memberships.create(user=budi, role=role)
+    response = sign_in(budi).delete(one(vehicle))
+    assert (response.status_code, response.json()["code"]) == (403, "permission_denied")
+    assert Vehicle.objects.filter(pk=vehicle.pk).exists()
 
 
 def test_a_garage_with_vehicles_cannot_disappear(garage: Garage, vehicle: Vehicle) -> None:
@@ -647,7 +687,7 @@ def test_the_services_check_the_owner_themselves(vehicle: Vehicle, budi: User) -
         lambda: services.set_archived(vehicle, actor=budi, archived=True),
         lambda: services.replace_photo(vehicle, actor=budi, upload=file(picture())),
         lambda: services.remove_photo(vehicle, actor=budi),
-        lambda: services.delete_vehicle(vehicle, actor=budi),
+        lambda: services.delete_vehicle(vehicle, actor=budi, request=HttpRequest()),
     ):
         with pytest.raises(PermissionDenied):
             call()

@@ -38,6 +38,10 @@ class VehicleRepository {
         : _api.vehicles.unarchiveVehicle(garageId: vehicle.garageId, vehicleId: vehicle.id),
   );
 
+  /// For good. The server may ask for recent proof first, and then deletes nothing.
+  Future<void> delete(Vehicle vehicle) =>
+      ApiFailure.guard(() => _api.vehicles.deleteVehicle(garageId: vehicle.garageId, vehicleId: vehicle.id));
+
   Future<Uint8List> photo(String garageId, String vehicleId) => ApiFailure.guard(
     () async => Uint8List.fromList(await _api.vehicles.getVehiclePhoto(garageId: garageId, vehicleId: vehicleId)),
   );

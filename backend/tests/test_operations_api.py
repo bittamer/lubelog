@@ -52,6 +52,9 @@ def test_an_administrator_sees_settings_and_masked_secrets(
         "public_origin": "http://localhost:8080",
         "session_idle_days": 30,
         "session_absolute_days": 180,
+        "shared_session_idle_minutes": 60,
+        "shared_session_absolute_hours": 12,
+        "reauth_minutes": 10,
         "database": {
             "host": database["HOST"],
             "port": int(str(database["PORT"])),

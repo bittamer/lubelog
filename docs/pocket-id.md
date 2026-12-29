@@ -52,7 +52,7 @@ docker compose exec web python manage.py bootstrap_admin --username owner --oidc
 
 In `oidc` mode this account has no password. In `hybrid` mode the command also asks for one.
 
-The command cannot link an existing account. If the person has already signed in through Pocket ID, it creates nothing. Commands to link and repair accounts come with [issue #7](https://github.com/bittamer/lubelog/issues/7).
+The command cannot link an existing account. If the person has already signed in through Pocket ID, it creates nothing. Use the commands below instead.
 
 ## Accounts
 
@@ -61,6 +61,26 @@ The first sign-in creates an account and its personal garage. Later sign-ins ret
 Odometrix recognizes a person by issuer and subject only. A new name or email at Pocket ID updates the account and never splits it. An equal email never joins two accounts, so somebody with a local account who signs in through Pocket ID gets a second, separate one.
 
 The name shown is the first and last name from Pocket ID. The username is copied once. If it is taken, the new account gets a random ending.
+
+## Link and repair accounts
+
+Nothing is linked automatically. An operator does it by user ID, with these commands after `docker compose exec web python manage.py`:
+
+```sh
+identity list
+identity link --username sari --subject <user-id>
+identity unlink --username sari --subject <user-id>
+```
+
+After Pocket ID was set up again, everybody has a new user ID. Whoever signs in then gets a second, empty account. Add `--move` to take the new ID from that account and give it to the old one. Sessions of the second account that began through Pocket ID end, and it keeps its garage. `--issuer` names an issuer other than `ODX_OIDC_ISSUER`.
+
+## Confirm who you are
+
+Sensitive actions ask Pocket ID to check again. It asks for a passkey even while it remembers the person, so **everybody needs a passkey**, not only a login code. Confirming with another Pocket ID account is refused and leaves the session here as it was.
+
+## When Pocket ID is down
+
+Open sessions go on. An administrator without one gets in with a [recovery link](local-setup.md#recover-access) from the server. No password or permanent second sign-in is needed.
 
 ## Limit who may sign in
 
@@ -89,6 +109,7 @@ The sign-in screen says what happened. `docker compose logs web` has the detail,
 | --- | --- |
 | Can't reach Pocket ID | It is down, the web container cannot resolve or trust its address, or `ODX_OIDC_ISSUER` differs from the issuer it announces. |
 | Couldn't verify the answer | The client secret is wrong, or the clocks differ by more than two minutes. |
+| That was a different account | Somebody else is signed in at Pocket ID in this browser. |
 | That sign-in expired | It took over an hour, or finished in another browser. |
 | Isn't allowed in here | The group rule refused the person. |
 | Pocket ID shows its own error | The callback URL does not match, or the client's allowed groups refused the person. |

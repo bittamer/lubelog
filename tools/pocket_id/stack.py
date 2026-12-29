@@ -206,6 +206,10 @@ class App:
         assert row
         return int(row[0])
 
+    def execute(self, statement: str, *values: str) -> None:
+        with self._connect(self._database) as connection:
+            connection.execute(statement, values)
+
     def manage(self, *args: str) -> str:
         return subprocess.run(
             [sys.executable, "manage.py", *args],

@@ -21,7 +21,23 @@ class Session {
     ///
     /// * `password` - Password
     /// * `oidc` - Oidc
+    /// * `recovery` - Recovery
     required this.sessionMethod,
+
+    /// Whether this session ends sooner because the device is shared.
+    required this.isSharedDevice,
+
+    /// When this person last proved who they are. Null if unknown.
+    required this.reauthenticatedAt,
+
+    /// Whether that is recent enough for a sensitive action now.
+    required this.recentlyAuthenticated,
+
+    /// Whether the account can confirm with a password, and change it.
+    required this.canUsePassword,
+
+    /// Whether the account can confirm at the identity provider.
+    required this.canUseProvider,
 
     /// Label for the provider's button. Null in local mode.
     required this.oidcProviderName,
@@ -35,6 +51,9 @@ class Session {
     if (!json.containsKey("session_method")) {
       throw ArgumentError("Missing required property: session_method");
     }
+    if (!json.containsKey("reauthenticated_at")) {
+      throw ArgumentError("Missing required property: reauthenticated_at");
+    }
     if (!json.containsKey("oidc_provider_name")) {
       throw ArgumentError("Missing required property: oidc_provider_name");
     }
@@ -43,6 +62,13 @@ class Session {
       csrfToken: json["csrf_token"] as String,
       user: json["user"] == null ? null : User.fromJson(json["user"] as Map<String, Object?>),
       sessionMethod: json["session_method"] == null ? null : SessionMethod.fromJson(json["session_method"]),
+      isSharedDevice: json["is_shared_device"] as bool,
+      reauthenticatedAt: json["reauthenticated_at"] == null
+          ? null
+          : DateTime.parse(json["reauthenticated_at"] as String).toUtc(),
+      recentlyAuthenticated: json["recently_authenticated"] as bool,
+      canUsePassword: json["can_use_password"] as bool,
+      canUseProvider: json["can_use_provider"] as bool,
       oidcProviderName: json["oidc_provider_name"] as String?,
       additionalProperties: {
         for (final entry in json.entries)
@@ -66,12 +92,39 @@ class Session {
   ///
   /// * `password` - Password
   /// * `oidc` - Oidc
+  /// * `recovery` - Recovery
   final SessionMethod? sessionMethod;
+
+  /// Whether this session ends sooner because the device is shared.
+  final bool isSharedDevice;
+
+  /// When this person last proved who they are. Null if unknown.
+  final DateTime? reauthenticatedAt;
+
+  /// Whether that is recent enough for a sensitive action now.
+  final bool recentlyAuthenticated;
+
+  /// Whether the account can confirm with a password, and change it.
+  final bool canUsePassword;
+
+  /// Whether the account can confirm at the identity provider.
+  final bool canUseProvider;
 
   /// Label for the provider's button. Null in local mode.
   final String? oidcProviderName;
 
-  static const _knownKeys = <String>{"auth_mode", "csrf_token", "user", "session_method", "oidc_provider_name"};
+  static const _knownKeys = <String>{
+    "auth_mode",
+    "csrf_token",
+    "user",
+    "session_method",
+    "is_shared_device",
+    "reauthenticated_at",
+    "recently_authenticated",
+    "can_use_password",
+    "can_use_provider",
+    "oidc_provider_name",
+  };
 
   final Map<String, Object?> additionalProperties;
 
@@ -82,6 +135,11 @@ class Session {
     "csrf_token": this.csrfToken,
     "user": this.user?.toJson(),
     "session_method": this.sessionMethod?.toJson(),
+    "is_shared_device": this.isSharedDevice,
+    "reauthenticated_at": this.reauthenticatedAt?.toUtc().toIso8601String(),
+    "recently_authenticated": this.recentlyAuthenticated,
+    "can_use_password": this.canUsePassword,
+    "can_use_provider": this.canUseProvider,
     "oidc_provider_name": this.oidcProviderName,
   };
 }

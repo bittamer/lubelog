@@ -6,21 +6,16 @@ from uuid import UUID
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
+from django.http import HttpRequest
 from django.utils import timezone
-from rest_framework import status
-from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 
 from apps.accounts.models import User
+from apps.accounts.sessions import require_recent_authentication
 from apps.garages.models import Garage, GarageMembership, Role
 
 from .models import Vehicle
 from .photos import clean_photo
-
-
-class PermanentDeletionUnavailable(APIException):
-    status_code = status.HTTP_403_FORBIDDEN
-    default_code = "permanent_deletion_unavailable"
-    default_detail = "Vehicles cannot be deleted permanently yet. Archive the vehicle instead."
 
 
 def require_owner(garage_id: UUID, actor: User) -> None:
@@ -93,22 +88,27 @@ def remove_photo(vehicle: Vehicle, *, actor: User) -> Vehicle:
     return current
 
 
-def delete_vehicle(vehicle: Vehicle, *, actor: User) -> None:
-    """Always refuse, for now.
+def delete_vehicle(vehicle: Vehicle, *, actor: User, request: HttpRequest) -> None:
+    """Remove a vehicle and its photo for good. Without recent proof nothing changes.
 
-    Issue #7 brings the reusable recent-authentication check. Call it here, after require_owner
-    and before anything is removed, and only then delete the vehicle, its records and its files.
-    Cancelled or expired proof must leave the vehicle intact. Issue #52 verifies that.
+    Whatever later belongs to a vehicle, such as records and their files, has to go here too.
     """
     require_owner(vehicle.garage_id, actor)
-    raise PermanentDeletionUnavailable
+    require_recent_authentication(request)
+    with transaction.atomic():
+        current = _locked(vehicle, actor)
+        photo = current.photo.name
+        current.delete()
+        _delete_after_commit(current, photo)
 
 
 def _locked(vehicle: Vehicle, actor: User) -> Vehicle:
     require_owner(vehicle.garage_id, actor)
-    return (
-        Vehicle.objects.select_for_update(of=("self",)).select_related("garage").get(pk=vehicle.pk)
-    )
+    rows = Vehicle.objects.select_for_update(of=("self",)).select_related("garage")
+    current = rows.filter(pk=vehicle.pk).first()
+    if current is None:  # Deleted since the request found it.
+        raise NotFound
+    return current
 
 
 def _apply(vehicle: Vehicle, garage: Garage, fields: dict[str, Any]) -> None:

@@ -5,6 +5,7 @@ sign-in starts with a fresh discovery request. That request also shows whether t
 before anyone is sent there, and no replaced signing key stays in memory.
 """
 
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -35,6 +36,9 @@ class Reason(StrEnum):
     PROVIDER_UNAVAILABLE = "provider_unavailable"
     INVALID_STATE = "invalid_state"
     INVALID_RESPONSE = "invalid_response"
+    # Only when somebody signed in confirms who they are. Their session goes on.
+    DIFFERENT_ACCOUNT = "different_account"
+    NOT_REAUTHENTICATED = "not_reauthenticated"
 
 
 class Refused(Exception):
@@ -55,6 +59,20 @@ class Claims:
     display_name: str = ""
     email: str = ""
     groups: frozenset[str] = frozenset()
+    # When the provider last checked who this is, in its own clock. Not every provider says.
+    auth_time: int | None = None
+
+
+@dataclass(frozen=True)
+class Visit:
+    """What this browser left for the provider to do, kept in its session meanwhile."""
+
+    state: str
+    return_to: str
+    started_at: int
+    shared_device: bool = False
+    # The account that confirms who it is, or empty for a sign-in.
+    confirms: str = ""
 
 
 @dataclass(frozen=True)
@@ -67,31 +85,67 @@ class EndedSession:
     issued_at: int
 
 
-def start(request: HttpRequest, return_to: str) -> str:
-    """Return the authorization URL. State, nonce, verifier and return path stay in the session."""
+def start(
+    request: HttpRequest, return_to: str, *, shared_device: bool = False, confirms: str = ""
+) -> str:
+    """Return the authorization URL. State, nonce, verifier and return path stay in the session.
+
+    With [confirms], the provider has to ask who is there even if it remembers.
+    """
     app = _client()
     redirect_uri = f"{settings.PUBLIC_ORIGIN}/auth/callback"
     with _refusing(malformed=Reason.PROVIDER_UNAVAILABLE):
-        flow = app.create_authorization_url(redirect_uri)
-    app.save_authorize_data(request, redirect_uri=redirect_uri, return_to=return_to, **flow)
+        ask_again = {"prompt": "login", "max_age": 0} if confirms else {}
+        flow = app.create_authorization_url(redirect_uri, **ask_again)
+    app.save_authorize_data(
+        request,
+        redirect_uri=redirect_uri,
+        return_to=return_to,
+        started_at=int(time.time()),
+        shared_device=shared_device,
+        confirms=confirms,
+        **flow,
+    )
     return str(flow["url"])
 
 
-def finish(request: HttpRequest) -> tuple[Claims, str]:
-    """Validate the provider's answer. Return who signed in and where they were going."""
-    app = _client()
-    session, state = request.session, request.GET.get("state", "")
-    flow = app.framework.get_state_data(session, state)
-    if not flow or flow.get("flow") != "authorize":
+def resume(request: HttpRequest) -> Visit:
+    """Find the visit this answer belongs to. It must have begun in the same browser."""
+    state = request.GET.get("state", "")
+    flow = _client().framework.get_state_data(request.session, state)
+    # A visit that an older version began has no start time.
+    if not flow or flow.get("flow") != "authorize" or "started_at" not in flow:
         raise Refused(Reason.INVALID_STATE)
+    return Visit(
+        state=state,
+        return_to=flow["return_to"],
+        started_at=flow["started_at"],
+        shared_device=flow["shared_device"],
+        confirms=flow["confirms"],
+    )
+
+
+def finish(request: HttpRequest, visit: Visit) -> Claims:
+    """Validate the provider's answer and return who it vouches for."""
+    app = _client()
     try:
         with _refusing():
             metadata = app.load_server_metadata()
             _check_response(request, metadata)
             token = app.authorize_access_token(request, leeway=CLOCK_SKEW_SECONDS)
-            return _claims(app, token, metadata), flow["return_to"]
+            claims = _claims(app, token, metadata)
     finally:
-        app.framework.clear_state_data(session, state)  # One attempt, whatever came of it.
+        # One attempt, whatever came of it.
+        app.framework.clear_state_data(request.session, visit.state)
+    if visit.confirms and not _checked_since(visit.started_at, claims.auth_time):
+        raise Refused(Reason.NOT_REAUTHENTICATED, f"auth_time {claims.auth_time}")
+    return claims
+
+
+def _checked_since(started_at: int, auth_time: int | None) -> bool:
+    """A provider may ignore the wish to ask again. Its own time of the last check tells."""
+    earliest, latest = started_at - CLOCK_SKEW_SECONDS, time.time() + CLOCK_SKEW_SECONDS
+    return auth_time is not None and earliest <= auth_time <= latest
 
 
 def end_session_url(id_token: str) -> str:
@@ -199,7 +253,7 @@ def _claims(app: DjangoOAuth2App, token: Any, metadata: dict[str, Any]) -> Claim
     if not wanted <= claims.keys() and metadata.get("userinfo_endpoint"):
         # Some providers keep these out of the ID token. Authlib checks that the subject matches.
         claims = {**app.userinfo(token=token), **claims}
-    groups = claims.get("groups")
+    groups, auth_time = claims.get("groups"), verified.get("auth_time")
     return Claims(
         issuer=settings.OIDC_ISSUER,
         subject=subject,
@@ -212,9 +266,13 @@ def _claims(app: DjangoOAuth2App, token: Any, metadata: dict[str, Any]) -> Claim
         groups=frozenset(name for name in groups if isinstance(name, str))
         if isinstance(groups, list)
         else frozenset(),
+        auth_time=int(auth_time) if auth_time else None,
     )
 
 
 def _text(claims: dict[str, Any], name: str) -> str:
     value = claims.get(name)
-    return value.strip() if isinstance(value, str) and value.isprintable() else ""
+    # Longer values are left out like missing ones, because the columns hold 255 characters.
+    if not isinstance(value, str) or not value.isprintable() or len(value) > 255:
+        return ""
+    return value.strip()

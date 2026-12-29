@@ -6,15 +6,23 @@ from contextlib import suppress
 
 from django.conf import settings
 from django.contrib.auth import authenticate, password_validation
+from django.contrib.auth.hashers import check_password
 from django.core.exceptions import ValidationError
 from django.db import connection, transaction
 from django.http import HttpRequest
+from rest_framework.exceptions import ValidationError as InvalidField
 
 from apps.garages.services import ensure_personal_garage
 
 from . import modes, oidc, sessions
-from .authentication import InvalidCredentials, PasswordSignInDisabled
-from .models import OidcIdentity, User
+from .authentication import (
+    InvalidCredentials,
+    NoPassword,
+    OidcSignInDisabled,
+    PasswordSignInDisabled,
+    ProviderNotLinked,
+)
+from .models import OidcIdentity, SessionMethod, User
 
 _ACCOUNT_LOCK = 0x4F4458  # "ODX"
 
@@ -25,32 +33,97 @@ class AdministratorExists(Exception):
         self.username = username
 
 
-def sign_in_with_password(request: HttpRequest, username: str, password: str) -> User:
+def sign_in_with_password(
+    request: HttpRequest, username: str, password: str, *, shared_device: bool = False
+) -> User:
     if not modes.allows_passwords():
         raise PasswordSignInDisabled
     user = authenticate(request, username=username, password=password)
     if user is None:
         raise InvalidCredentials
     ensure_personal_garage(user)
-    sessions.establish(request, user, sessions.Method.PASSWORD)
+    sessions.establish(request, user, SessionMethod.PASSWORD, shared_device=shared_device)
     return user
 
 
-def sign_in_with_provider(request: HttpRequest) -> str:
-    """Finish a provider sign-in. Return where the person was going, or raise oidc.Refused."""
-    if not modes.allows_oidc():
-        raise oidc.Refused(oidc.Reason.INVALID_STATE, "the installation switched to local mode")
-    claims, return_to = oidc.finish(request)
-    if (group := settings.OIDC_ALLOWED_GROUP) and group not in claims.groups:
-        # Groups the person kept back at the consent screen are missing too, so this refuses them.
-        raise oidc.Refused(oidc.Reason.NOT_ALLOWED)
+def sign_in_with_provider(request: HttpRequest, visit: oidc.Visit) -> User:
+    """Finish a provider sign-in, or raise oidc.Refused."""
+    claims = oidc.finish(request, visit)
+    _check_group(claims)
     user = _account_for(claims)
-    if not user.is_active:
+    if not user.can_sign_in:
         raise oidc.Refused(oidc.Reason.ACCOUNT_DISABLED)
     _refresh_profile(user, claims)
     ensure_personal_garage(user)
-    sessions.establish(request, user, sessions.Method.OIDC, claims)
-    return return_to
+    sessions.establish(
+        request, user, SessionMethod.OIDC, shared_device=visit.shared_device, claims=claims
+    )
+    return user
+
+
+def _check_group(claims: oidc.Claims) -> None:
+    if (group := settings.OIDC_ALLOWED_GROUP) and group not in claims.groups:
+        # Groups the person kept back at the consent screen are missing too, so this refuses them.
+        raise oidc.Refused(oidc.Reason.NOT_ALLOWED)
+
+
+# Proving again who is signed in
+
+
+def has_password(user: User) -> bool:
+    """Whether this account can use a password on this installation."""
+    return modes.allows_passwords() and user.has_usable_password()
+
+
+def has_provider(user: User) -> bool:
+    """Whether the installation's identity provider opens this account."""
+    return modes.allows_oidc() and user.oidc_identities.filter(issuer=settings.OIDC_ISSUER).exists()
+
+
+def confirm_with_password(request: HttpRequest, user: User, password: str) -> None:
+    if not modes.allows_passwords():
+        raise PasswordSignInDisabled
+    # Not user.check_password(), which may store a stronger hash and so end every session.
+    if not check_password(password, user.password):
+        raise InvalidCredentials
+    sessions.record_proof(request)
+
+
+def start_confirmation(request: HttpRequest, user: User, return_to: str) -> str:
+    """Return the provider's address, where the person has to sign in again."""
+    if not modes.allows_oidc():
+        raise OidcSignInDisabled
+    if not has_provider(user):
+        raise ProviderNotLinked
+    return oidc.start(request, return_to, confirms=str(user.pk))
+
+
+def confirm_with_provider(request: HttpRequest, visit: oidc.Visit) -> None:
+    """Accept proof from the signed-in account only. It never signs in or creates another one."""
+    if visit.confirms != str(request.user.pk):
+        raise oidc.Refused(oidc.Reason.INVALID_STATE, "somebody else is signed in now")
+    claims = oidc.finish(request, visit)
+    user = _linked_user(claims)
+    if user is None or user.pk != request.user.pk:
+        raise oidc.Refused(oidc.Reason.DIFFERENT_ACCOUNT)
+    _check_group(claims)
+    sessions.record_proof(request, claims)
+
+
+def change_password(request: HttpRequest, user: User, new: str, *, revoke_others: bool) -> None:
+    if not modes.allows_passwords():
+        raise PasswordSignInDisabled
+    if not user.has_usable_password():
+        raise NoPassword
+    sessions.require_recent_authentication(request)
+    try:
+        password_validation.validate_password(new, user)
+    except ValidationError as error:
+        raise InvalidField({"new_password": error.messages}) from error
+    with transaction.atomic():
+        user.set_password(new)
+        user.save(update_fields=["password"])
+        sessions.password_changed(request, user, revoke_others=revoke_others)
 
 
 def _account_for(claims: oidc.Claims) -> User:
@@ -102,7 +175,9 @@ def _lock_account_creation() -> None:
 
 
 def refuse_second_administrator() -> None:
-    if existing := User.objects.filter(is_superuser=True).order_by("created_at").first():
+    """A temporary administrator does not count. It only helps to get back in."""
+    permanent = User.objects.filter(is_superuser=True, expires_at=None)
+    if existing := permanent.order_by("created_at").first():
         raise AdministratorExists(existing.username)
 
 

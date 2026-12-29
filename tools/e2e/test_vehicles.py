@@ -6,7 +6,17 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from phone import HOME, ORIGIN, Phone, compose, eventually, said, status
+from phone import (
+    HOME,
+    ORIGIN,
+    PASSWORD,
+    Phone,
+    compose,
+    eventually,
+    make_proof_old,
+    said,
+    status,
+)
 from playwright.sync_api import expect
 
 NewOwner = Callable[..., Phone]
@@ -207,7 +217,7 @@ def test_nobody_else_can_reach_a_vehicle(new_owner: NewOwner) -> None:
         assert status(stranger, path) == 404
 
 
-def test_archive_restore_and_the_missing_delete(new_owner: NewOwner) -> None:
+def test_archive_restore_and_permanent_deletion(new_owner: NewOwner) -> None:
     phone = new_owner()
     page = phone.page
     avanza = add_through_api(phone, "Avanza", "car", "combustion")
@@ -219,8 +229,6 @@ def test_archive_restore_and_the_missing_delete(new_owner: NewOwner) -> None:
     at(phone, "/vehicles")
     row(phone, "Vario 125").click()
     at(phone, f"/vehicles/{vario}")
-    expect(page.get_by_text("Not available yet.")).to_be_visible()
-    expect(page.get_by_role("button", name=re.compile("delet", re.IGNORECASE))).to_have_count(0)
     phone.button("Archive vehicle").click()
     expect(said(page, "Archived on")).to_be_visible()
     phone.shot("vehicle-archived")
@@ -233,20 +241,29 @@ def test_archive_restore_and_the_missing_delete(new_owner: NewOwner) -> None:
     expect(phone.button("Avanza")).to_be_visible()
     assert [v["archived_at"] is None for v in vehicles(phone)] == [True, False]
 
-    api = phone.context.request
-    token = api.get(f"{ORIGIN}/api/v1/auth/session/").json()["csrf_token"]
-    for vehicle in (avanza, vario):
-        refused = api.delete(
-            f"{ORIGIN}/api/v1/garages/{garage_id(phone)}/vehicles/{vehicle}/",
-            headers={"X-CSRFToken": token},
-        )
-        assert (refused.status, refused.json()["code"]) == (403, "permanent_deletion_unavailable")
-    assert len(vehicles(phone)) == 2
-
     phone.open(f"/vehicles/{vario}")
     phone.button("Restore vehicle").click()
     expect(phone.button("Archive vehicle")).to_be_visible()
     assert all(v["archived_at"] is None for v in vehicles(phone))
+
+    # Old proof stops the deletion, and turning back keeps the vehicle.
+    make_proof_old(phone.username)
+    phone.refusals_expected = True
+    phone.button("Delete permanently").click()
+    at(phone, f"/vehicles/{vario}/delete")
+    phone.button("Delete Vario 125 permanently").click()
+    expect(page.get_by_role("textbox", name="Password")).to_be_visible()
+    phone.shot("vehicle-delete-confirm")
+    page.go_back()
+    at(phone, f"/vehicles/{vario}")
+    assert len(vehicles(phone)) == 2
+
+    phone.button("Delete permanently").click()
+    phone.button("Delete Vario 125 permanently").click()
+    phone.enter("Password", PASSWORD)
+    phone.button("Delete Vario 125 permanently").click()
+    at(phone, "/vehicles")
+    assert [v["id"] for v in vehicles(phone)] == [avanza]
 
 
 def test_details_survive_and_back_keeps_a_draft(new_owner: NewOwner) -> None:

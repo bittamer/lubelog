@@ -37,6 +37,11 @@ class ApiFailure implements Exception {
   static const passwordSignInDisabled = 'password_sign_in_disabled';
   static const providerUnavailable = 'provider_unavailable';
 
+  /// The person has to prove again who they are. Nothing was changed.
+  static const reauthenticationRequired = 'reauthentication_required';
+  static const recoveryLinkInvalid = 'recovery_link_invalid';
+  static const notFound = 'not_found';
+
   static const photoTooLarge = 'photo_too_large';
   static const invalidPhoto = 'invalid_photo';
 

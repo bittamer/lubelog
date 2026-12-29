@@ -579,7 +579,7 @@ class StringsId extends Strings {
 
   @override
   String get permanentDeletionHelp =>
-      'Belum tersedia. Menghapus kendaraan selamanya akan meminta konfirmasi identitas, dan versi ini belum bisa melakukannya. Arsipkan saja.';
+      'Menghapus kendaraan ini beserta seluruh isinya. Arsipkan saja jika riwayatnya ingin disimpan.';
 
   @override
   String activeCount(int count) {
@@ -589,5 +589,185 @@ class StringsId extends Strings {
   @override
   String archivedCount(int count) {
     return '$count diarsipkan';
+  }
+
+  @override
+  String get sharedDeviceChoice => 'Ini perangkat bersama';
+
+  @override
+  String get sharedDeviceHint => 'Lebih cepat keluar saat tidak digunakan.';
+
+  @override
+  String get recoverTitle => 'Pulihkan akses';
+
+  @override
+  String get recoverHelp =>
+      'Tautan ini memasukkan Anda sekali sebagai administrator. Tautan habis dipakai saat Anda melanjutkan, dan sesinya berakhir lebih cepat dari biasanya.';
+
+  @override
+  String get recoverUse => 'Gunakan tautan pemulihan';
+
+  @override
+  String get recoverUsing => 'Membuka Odometrix…';
+
+  @override
+  String get recoverInvalid =>
+      'Tautan pemulihan ini kedaluwarsa atau sudah dipakai. Minta yang baru kepada pengelola Odometrix.';
+
+  @override
+  String get goToSignIn => 'Ke halaman masuk';
+
+  @override
+  String get sessions => 'Sesi dan keamanan';
+
+  @override
+  String get sessionsHint => 'Perangkat yang masuk dan kata sandi Anda';
+
+  @override
+  String get signedInDevices => 'Perangkat yang masuk';
+
+  @override
+  String get openingSessions => 'Membuka daftar perangkat…';
+
+  @override
+  String get sessionsUnreachable => 'Daftar perangkat tidak dapat dibuka. Periksa koneksi Anda.';
+
+  @override
+  String get thisDevice => 'Perangkat ini';
+
+  @override
+  String get sharedDevice => 'Perangkat bersama';
+
+  @override
+  String get unknownDevice => 'Perangkat tidak dikenal';
+
+  @override
+  String browserOn(String browser, String system) {
+    return '$browser di $system';
+  }
+
+  @override
+  String get recoveryLink => 'Tautan pemulihan';
+
+  @override
+  String get activeNow => 'Sedang aktif';
+
+  @override
+  String lastSeen(String when) {
+    return 'Terakhir aktif $when';
+  }
+
+  @override
+  String get endSession => 'Keluarkan';
+
+  @override
+  String endSessionOf(String device) {
+    return 'Keluarkan $device';
+  }
+
+  @override
+  String sessionEndedThere(String device) {
+    return '$device sudah dikeluarkan.';
+  }
+
+  @override
+  String get endOtherSessions => 'Keluarkan perangkat lain';
+
+  @override
+  String get otherSessionsEnded => 'Perangkat lain sudah dikeluarkan.';
+
+  @override
+  String get onlyThisDevice => 'Anda hanya masuk di perangkat ini.';
+
+  @override
+  String get changePassword => 'Ganti kata sandi';
+
+  @override
+  String get newPassword => 'Kata sandi baru';
+
+  @override
+  String get newPasswordHint => 'Minimal 12 karakter. Hindari nama Anda dan kata sandi umum.';
+
+  @override
+  String get newPasswordRefused => 'Pilih kata sandi yang lebih panjang dan tidak umum.';
+
+  @override
+  String get alsoEndOthers => 'Keluarkan juga perangkat lain';
+
+  @override
+  String get passwordChanged => 'Kata sandi Anda sudah diganti.';
+
+  @override
+  String get confirmTitle => 'Pastikan ini Anda';
+
+  @override
+  String get confirmPasswordHelp => 'Masukkan lagi kata sandi untuk melanjutkan. Belum ada yang berubah.';
+
+  @override
+  String get confirmContinue => 'Lanjutkan';
+
+  @override
+  String get confirming => 'Mengonfirmasi…';
+
+  @override
+  String get confirmWrong => 'Kata sandi salah. Coba lagi.';
+
+  @override
+  String confirmWith(String provider) {
+    return 'Konfirmasi dengan $provider';
+  }
+
+  @override
+  String confirmWithHelp(String provider) {
+    return '$provider meminta Anda masuk lagi, lalu membawa Anda kembali ke sini.';
+  }
+
+  @override
+  String get confirmImpossible =>
+      'Sesi ini tidak bisa dikonfirmasi lagi. Minta tautan pemulihan baru kepada pengelola Odometrix.';
+
+  @override
+  String get cancel => 'Batal';
+
+  @override
+  String get confirmed => 'Identitas Anda sudah dikonfirmasi. Pilih lagi tindakan yang Anda inginkan.';
+
+  @override
+  String get confirmCancelled => 'Anda tidak mengonfirmasi, jadi tidak ada yang berubah.';
+
+  @override
+  String confirmDifferent(String provider) {
+    return 'Itu akun $provider yang berbeda. Anda masih masuk di sini, dan tidak ada yang berubah.';
+  }
+
+  @override
+  String get deletePermanently => 'Hapus permanen';
+
+  @override
+  String deleteTitle(String name) {
+    return 'Hapus $name?';
+  }
+
+  @override
+  String deleteWarning(String name) {
+    return '$name, detail, dan fotonya dihapus selamanya. Tindakan ini tidak bisa dibatalkan.';
+  }
+
+  @override
+  String deleteVehicle(String name) {
+    return 'Hapus $name selamanya';
+  }
+
+  @override
+  String get deleting => 'Menghapus…';
+
+  @override
+  String keepVehicle(String name) {
+    return 'Simpan $name';
+  }
+
+  @override
+  String deleteUnconfirmed(String name) {
+    return 'Belum pasti $name sudah dihapus. Periksa koneksi Anda dan coba lagi.';
   }
 }
