@@ -4,6 +4,10 @@ Use the [mobile capture flow](mobile-experience.md). Show the target vehicle and
 
 ## Fuel and charging
 
+Review the [fuel form](design/fuel.html) in both Signal themes. The ten-second target runs from Add to confirmation of the local save. In History, tap a grade to show purchases of that grade. Tap it again to clear the filter.
+
+`POST /api/v1/garages/{garage}/records/fuel/` takes the same client ID, vehicle ID, timestamp and optional notes as a reading. Put `total_amount` and `currency` on the record, with currency required for a total including a calculated one. Send `reading` with `entered_value` and `entered_unit` only when known. The nested `fuel` holds `unit` (litre or gallon), optional volume, unit price, grade, station, fill level and missed flag. See [fuel amounts](adr/0022-fuel-amounts.md) for precision and the calculation marker. The first total locks the garage currency, including an explicit zero.
+
 - Accept a fill-up with volume or total cost. Keep odometer visible and optional. Any two of volume, unit price and total calculate the third. Label calculated fields. Suggest the previous price for that fuel type without confirming it automatically.
 - Offer Full, Partial and Unknown. Default to Unknown even on Repeat. Remember the last fuel type. Allow missed fills, receipts and notes. Suggest recent fuel types and stations, accept free text and support filtering by fuel type. Skip external prices and automatic location tracking.
 - Use one charging form for home, public, workplace and other locations. Require energy delivered in kWh or a known cost, including explicitly free sessions. Support reusable tariffs, calculated cost, odometer, start and end battery percentages, duration, power in kW and AC/DC.

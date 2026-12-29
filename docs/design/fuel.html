@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odometrix · Fuel capture</title>
+<style>
+@font-face{font-family:Barlow;src:url(../../frontend/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:Condensed;src:url(../../frontend/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#bec2c5;display:flex;flex-wrap:wrap;justify-content:center;gap:16px;font:16px Barlow,sans-serif}
+article{--ac:#ff7433;--on:#1c0a02;--bg:#161616;--pan:#212121;--line:#343434;--ink:#f5f4f2;--mut:#aaa8a5;
+background:var(--bg);color:var(--ink);width:min(100%,360px);padding:18px;display:grid;gap:14px}
+.light{--ac:#c04405;--on:white;--bg:#eef0f1;--pan:white;--line:#d0d4d7;--ink:#141618;--mut:#565c61}
+header,div,nav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header{font:26px Condensed}small{color:var(--mut);font-size:14px}
+section,nav,footer{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px}
+section{flex:1;font:24px Condensed}
+small{display:block;font:14px Barlow;margin-bottom:3px}
+b{color:var(--ac);font:16px Barlow}
+nav{padding:3px 10px 3px 3px}
+span,footer{padding:13px;background:var(--ac);color:var(--on);text-align:center;border-radius:10px}
+footer{font-size:18px}
+</style>
+<article>
+<header>×　 Log fuel <b>AVANZA</b></header>
+<div>Today · 14:25 <b>Change</b></div>
+<section><small>Total · IDR</small>250000</section>
+<div><section><small>Volume · L</small>25</section><section><small>Price / L</small>10000</section></div>
+<b>Calculated · IDR 10,000 / L</b>
+<section><small>Fuel grade</small>Pertalite</section>
+<section><small>Odometer · km</small>48 201</section>
+<nav><span>Unknown</span> Partial　 Full</nav>
+<div>Missed a previous fill-up <small>□</small></div>
+<section><small>Station</small>SPBU Senayan</section>
+<div><small>Notes</small><b>＋ Add files</b></div>
+<footer>Save fuel</footer>
+</article>
+<script>
+const phone = document.querySelector('article').cloneNode(true);
+phone.className='light';
+phone.querySelectorAll('section')[1].innerHTML='<small>Volume · L</small>—';
+phone.querySelectorAll('section')[2].innerHTML='<small>Price / L</small>—';
+phone.querySelector(':scope > b').textContent='Use previous price · IDR 10,000 / L';
+document.body.append(phone);
+</script></html>

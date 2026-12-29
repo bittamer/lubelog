@@ -2200,6 +2200,120 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'This record isn’t on this device.'**
   String get recordGone;
+
+  /// No description provided for @logFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Log fuel'**
+  String get logFuel;
+
+  /// No description provided for @saveFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Save fuel'**
+  String get saveFuel;
+
+  /// No description provided for @fuelGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel grade'**
+  String get fuelGrade;
+
+  /// No description provided for @fuelTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get fuelTotal;
+
+  /// No description provided for @fuelVolume.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume'**
+  String get fuelVolume;
+
+  /// No description provided for @fuelPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get fuelPrice;
+
+  /// No description provided for @fuelStation.
+  ///
+  /// In en, this message translates to:
+  /// **'Station'**
+  String get fuelStation;
+
+  /// No description provided for @fuelLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Tank after filling'**
+  String get fuelLevel;
+
+  /// No description provided for @fillUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get fillUnknown;
+
+  /// No description provided for @fillFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get fillFull;
+
+  /// No description provided for @fillPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial'**
+  String get fillPartial;
+
+  /// No description provided for @fuelMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed a previous fill-up'**
+  String get fuelMissed;
+
+  /// No description provided for @fuelCalculated.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculated'**
+  String get fuelCalculated;
+
+  /// No description provided for @previousPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Use previous price'**
+  String get previousPrice;
+
+  /// No description provided for @fuelRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a volume or total.'**
+  String get fuelRequired;
+
+  /// No description provided for @fuelInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the amounts. Use a positive volume, up to six decimal places for volume and price, and three for total.'**
+  String get fuelInvalid;
+
+  /// No description provided for @fuelTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Use up to 100 characters for grade and 200 for station.'**
+  String get fuelTooLong;
+
+  /// No description provided for @fuelReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer (optional)'**
+  String get fuelReading;
+
+  /// No description provided for @fuelUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a vehicle that takes fuel.'**
+  String get fuelUnavailable;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

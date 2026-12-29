@@ -49,6 +49,7 @@ abstract final class Routes {
 
   /// The form for an odometer reading, over the page at [location].
   static String reading(String location) => _over(location, 'odometer');
+  static String fuel(String location) => _over(location, 'fuel');
 }
 
 /// Sheets open at the address of the page under them plus one of these.
@@ -168,6 +169,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     for (final sheet in Sheet.values)
       if (sheet.everywhere) sheetRoute(sheet),
     form('odometer', (state) => ReadingFormScreen(state: state), routes: [file()]),
+    form('fuel', (state) => ReadingFormScreen(state: state, fuel: true), routes: [file()]),
   ];
 
   StatefulShellBranch branch(String path, Widget screen, {List<RouteBase> routes = const []}) => StatefulShellBranch(

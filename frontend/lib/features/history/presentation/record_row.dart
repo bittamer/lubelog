@@ -10,9 +10,11 @@ import '../../../core/api/generated/odometrix_api.dart' show DistanceProblem, Me
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/local_database.dart';
+import '../../../core/storage/local_store.dart';
 import '../../attachments/domain/attachments.dart';
 import '../domain/timeline.dart';
 import '../domain/vehicle_distance.dart';
+import 'fuel_summary.dart';
 
 /// Marks what the server has not confirmed. Null for what it has.
 Widget? syncTag(SyncStatus status, Strings strings) => switch (status) {
@@ -56,6 +58,7 @@ class RecordRow extends ConsumerWidget {
     final strings = Strings.of(context);
     final formats = ref.watch(formatsProvider);
     final odometer = record.odometer(formats);
+    final fuel = record.fuel;
     final refused = record.syncStatus == SyncStatus.failed;
     final files = ref.watch(
       filesOfProvider((garageId: record.garageId, vehicleId: record.vehicleId, recordClientId: record.clientId)),
@@ -87,25 +90,37 @@ class RecordRow extends ConsumerWidget {
           children: [
             SizedBox(
               width: 34,
-              child: Center(child: SignalIcon(SignalIcons.odometer, size: 26, color: signal.action)),
+              child: Center(
+                child: SignalIcon(
+                  fuel == null ? SignalIcons.odometer : SignalIcons.fuel,
+                  size: 26,
+                  color: signal.action,
+                ),
+              ),
             ),
             const SizedBox(width: Space.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 9,
-                    children: [
-                      Text(
-                        odometer == null ? strings.odometerReading : formats.odometerText(odometer),
-                        style: reading(22, height: 1.15, color: signal.ink),
-                      ),
-                      if (measured?.trip case final trip?)
-                        Text('+${formats.travelled(trip)}', style: sans(14, color: signal.muted)),
-                    ],
-                  ),
+                  if (fuel != null)
+                    Text(
+                      '${strings.fuel} · ${fuelSummary(record, fuel, strings, formats)}',
+                      style: reading(22, height: 1.15, color: signal.ink),
+                    ),
+                  if (odometer != null || fuel == null)
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 9,
+                      children: [
+                        Text(
+                          odometer == null ? strings.odometerReading : formats.odometerText(odometer),
+                          style: reading(22, height: 1.15, color: signal.ink),
+                        ),
+                        if (measured?.trip case final trip?)
+                          Text('+${formats.travelled(trip)}', style: sans(14, color: signal.muted)),
+                      ],
+                    ),
                   Text(
                     [?vehicleName, formats.moment(record.occurredAt)].join(' · '),
                     style: sans(13, color: signal.muted),

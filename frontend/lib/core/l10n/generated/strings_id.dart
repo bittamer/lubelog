@@ -1208,4 +1208,62 @@ class StringsId extends Strings {
 
   @override
   String get recordGone => 'Catatan ini tidak ada di perangkat ini.';
+
+  @override
+  String get logFuel => 'Catat BBM';
+
+  @override
+  String get saveFuel => 'Simpan BBM';
+
+  @override
+  String get fuelGrade => 'Jenis BBM';
+
+  @override
+  String get fuelTotal => 'Total';
+
+  @override
+  String get fuelVolume => 'Volume';
+
+  @override
+  String get fuelPrice => 'Harga';
+
+  @override
+  String get fuelStation => 'SPBU';
+
+  @override
+  String get fuelLevel => 'Tangki setelah diisi';
+
+  @override
+  String get fillUnknown => 'Tidak tahu';
+
+  @override
+  String get fillFull => 'Penuh';
+
+  @override
+  String get fillPartial => 'Sebagian';
+
+  @override
+  String get fuelMissed => 'Ada pengisian yang belum dicatat';
+
+  @override
+  String get fuelCalculated => 'Hasil hitung';
+
+  @override
+  String get previousPrice => 'Gunakan harga terakhir';
+
+  @override
+  String get fuelRequired => 'Masukkan volume atau total.';
+
+  @override
+  String get fuelInvalid =>
+      'Periksa angka. Gunakan volume positif, maksimal enam desimal untuk volume dan harga, dan tiga untuk total.';
+
+  @override
+  String get fuelTooLong => 'Gunakan maksimal 100 karakter untuk jenis BBM dan 200 untuk SPBU.';
+
+  @override
+  String get fuelReading => 'Odometer (opsional)';
+
+  @override
+  String get fuelUnavailable => 'Pilih kendaraan yang menggunakan BBM.';
 }

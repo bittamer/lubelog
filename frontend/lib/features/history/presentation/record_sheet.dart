@@ -8,9 +8,11 @@ import '../../../app/preferences.dart';
 import '../../../app/router.dart';
 import '../../../app/sheet.dart';
 import '../../../core/api/generated/odometrix_api.dart';
+import '../../../core/storage/local_store.dart';
 import '../../attachments/presentation/attached_files.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../domain/timeline.dart';
+import 'fuel_summary.dart';
 
 /// One record and the files kept with it.
 class RecordSheet extends ConsumerWidget {
@@ -31,7 +33,7 @@ class RecordSheet extends ConsumerWidget {
         .firstOrNull;
     return SheetFrame(
       state: state,
-      title: (strings) => strings.odometerReading,
+      title: (strings) => record?.fuelJson == null ? strings.odometerReading : strings.fuel,
       builder: (context, strings, close) {
         if (record == null) {
           return [
@@ -42,6 +44,8 @@ class RecordSheet extends ConsumerWidget {
         }
         final odometer = record.odometer(formats);
         return [
+          if (record.fuel case final fuel?)
+            Text(fuelSummary(record, fuel, strings, formats, detailed: true), style: sans(17, color: signal.ink)),
           if (odometer != null) Text(formats.odometerText(odometer), style: reading(30, color: signal.ink)),
           Text([?vehicle?.name, formats.moment(record.occurredAt)].join(' · '), style: sans(13, color: signal.muted)),
           if (record.notes.isNotEmpty)

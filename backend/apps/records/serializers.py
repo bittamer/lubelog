@@ -5,6 +5,7 @@ from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from .distance import DistanceProblem
+from .fuel import Exact, FuelSerializer, complete_purchase
 from .models import MeterChange, ReadingDetail, ReadingUnit, Record, tenths
 
 # Seven digits hold any real odometer, and their conversion always fits the columns.
@@ -54,8 +55,9 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
         read_only=True, help_text="Chosen by the device that saved the record first."
     )
     currency = serializers.CharField(read_only=True, help_text="Empty without an amount.")
+    fuel = FuelSerializer(required=False, allow_null=True)
     reading = ReadingSerializer(
-        read_only=True, allow_null=True, help_text="Present when record_type is reading."
+        read_only=True, allow_null=True, help_text="Present for any record with a reading."
     )
 
     class Meta:
@@ -76,6 +78,7 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
             "created_at",
             "updated_at",
             "reading",
+            "fuel",
         )
         read_only_fields = fields
 
@@ -122,6 +125,30 @@ class NewReadingSerializer(serializers.Serializer[Any]):
             problem = "An odometer rolls over above what it shows afterwards."
         if problem:
             raise serializers.ValidationError({"meter_end_value": [problem]})
+        return attrs
+
+
+class LinkedReadingSerializer(serializers.Serializer[Any]):
+    entered_value = serializers.DecimalField(
+        max_digits=12, decimal_places=1, min_value=Decimal(0), max_value=LARGEST_READING
+    )
+    entered_unit = serializers.ChoiceField(choices=ReadingUnit.choices)
+
+
+class NewFuelSerializer(serializers.Serializer[Any]):
+    client_id = serializers.UUIDField()
+    vehicle_id = serializers.UUIDField()
+    occurred_at = serializers.DateTimeField()
+    notes = serializers.CharField(max_length=5000, required=False, allow_blank=True)
+    total_amount = Exact(
+        max_digits=17, decimal_places=3, min_value=Decimal(0), allow_null=True, default=None
+    )
+    currency = serializers.CharField(max_length=3, allow_blank=True, default="")
+    fuel = FuelSerializer()
+    reading = LinkedReadingSerializer(required=False, allow_null=True)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        complete_purchase(attrs)
         return attrs
 
 

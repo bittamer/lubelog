@@ -16,6 +16,7 @@ from . import services
 from .distance import vehicle_distance
 from .serializers import (
     HistorySummarySerializer,
+    NewFuelSerializer,
     NewReadingSerializer,
     RecordFilterSerializer,
     RecordListSerializer,
@@ -56,7 +57,7 @@ class RecordListView(APIView):
         filters = wanted.validated_data
         if filters.pop("active_only"):
             records = records.filter(vehicle__archived_at=None)
-        records = records.filter(**filters).select_related("reading")
+        records = records.filter(**filters).select_related("reading", "fuel")
         newest_first = records.order_by("-occurred_at", "-id")
         return Response(RecordListSerializer({"records": newest_first}).data)
 
@@ -105,6 +106,37 @@ class ReadingListView(APIView):
         data = NewReadingSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         record, created = services.create_reading(garage, actor=actor, **data.validated_data)
+        return Response(
+            RecordSerializer(record).data,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
+
+
+class FuelListView(APIView):
+    """A fill-up with an optional reading."""
+
+    @extend_schema(
+        operation_id="create_fuel",
+        tags=["records"],
+        description="Add a fill-up. Repeating a request returns the same record with "
+        "200 instead of 201. A reading that contradicts others is saved and flagged in the "
+        "vehicle's distance. A client_id that already belongs to different content gets 409 with "
+        "the code conflict, and an archived vehicle 409 with vehicle_archived. Viewers cannot "
+        "add records.",
+        request=NewFuelSerializer,
+        responses={
+            200: RecordSerializer,
+            201: RecordSerializer,
+            **_errors(400, 401, 403, 404, 409),
+        },
+    )
+    def post(self, request: Request, garage_id: UUID) -> Response:
+        garage = _garage(request, garage_id)
+        actor = cast(User, request.user)
+        services.require_writer(garage.pk, actor)
+        data = NewFuelSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        record, created = services.create_fuel(garage, actor=actor, **data.validated_data)
         return Response(
             RecordSerializer(record).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,

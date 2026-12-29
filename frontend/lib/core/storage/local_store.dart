@@ -24,9 +24,32 @@ class StorageUnavailable implements Exception {
   String toString() => 'StorageUnavailable($reason)';
 }
 
-/// A reading as the owner entered it, before the server has seen it.
-class NewReading {
+/// A standalone reading always has a value.
+class NewReading extends NewRecord {
   NewReading({
+    required super.clientId,
+    required super.garageId,
+    required super.vehicleId,
+    required super.occurredAt,
+    required Decimal value,
+    required DistanceUnit unit,
+    required Decimal km,
+    super.change,
+    super.end,
+    super.notes,
+  }) : super(value: value, unit: unit, km: km);
+}
+
+extension FuelRecord on LocalRecord {
+  Fuel? get fuel => fuelJson == null ? null : Fuel.fromJson(jsonDecode(fuelJson!) as Map<String, Object?>);
+}
+
+/// One submission with optional measurements, before the server has seen it.
+class NewRecord {
+  NewRecord({
+    this.fuel,
+    this.totalAmount,
+    this.currency = '',
     required this.clientId,
     required this.garageId,
     required this.vehicleId,
@@ -41,8 +64,11 @@ class NewReading {
 
   final String clientId, garageId, vehicleId, notes;
   final DateTime occurredAt;
-  final Decimal value, km;
-  final DistanceUnit unit;
+  final Decimal? value, km, totalAmount;
+  final DistanceUnit? unit;
+  final Fuel? fuel;
+  final String currency;
+  String? get fuelJson => fuel == null ? null : jsonEncode(fuel!.toJson());
 
   /// What happened to the odometer since the reading before, and where it stopped, in [unit].
   final MeterChange change;
@@ -51,7 +77,10 @@ class NewReading {
   bool matches(LocalRecord record) =>
       record.vehicleId == vehicleId &&
       record.occurredAt == occurredAt &&
-      record.enteredValue == '$value' &&
+      record.fuelJson == fuelJson &&
+      record.totalAmount == totalAmount?.toString() &&
+      record.currency == currency &&
+      record.enteredValue == value?.toString() &&
       record.enteredUnit == unit &&
       record.meterChange == change &&
       record.meterEnd == end?.toString() &&
@@ -329,13 +358,13 @@ class LocalStore {
     database.localRecords,
   )..where((record) => record.garageId.equals(garageId) & record.clientId.equals(clientId))).getSingleOrNull();
 
-  /// Store a reading that waits for the server, and return the id it waits under. Returns only once
-  /// it is in storage. Throws otherwise, and trying again with the same [NewReading.clientId] is safe.
+  /// Store a record that waits for the server, and return the id it waits under. Returns only once
+  /// it is in storage. Throws otherwise, and trying again with the same [NewRecord.clientId] is safe.
   ///
-  /// [alongside] saves what belongs to the reading in the same transaction, and [complete] tells
+  /// [alongside] saves what belongs to the record in the same transaction, and [complete] tells
   /// whether storage already holds all of that.
   Future<String> addReading(
-    NewReading reading, {
+    NewRecord reading, {
     Future<void> Function(LocalDatabase database, String clientId)? alongside,
     Future<bool> Function(LocalDatabase database, String clientId)? complete,
   }) async {
@@ -360,7 +389,7 @@ class LocalStore {
     }
   }
 
-  Future<String> _add(LocalDatabase database, NewReading reading) async {
+  Future<String> _add(LocalDatabase database, NewRecord reading) async {
     var clientId = reading.clientId;
     final before = await _find(database, reading.garageId, clientId);
     if (before != null && before.attempts > 0) {
@@ -375,12 +404,15 @@ class LocalStore {
             garageId: reading.garageId,
             clientId: clientId,
             vehicleId: reading.vehicleId,
-            recordType: RecordType.reading.value,
+            recordType: (reading.fuel == null ? RecordType.reading : RecordType.fuel).value,
+            fuelJson: Value(reading.fuelJson),
+            totalAmount: Value(reading.totalAmount?.toString()),
+            currency: Value(reading.currency),
             occurredAt: reading.occurredAt,
             notes: Value(reading.notes),
-            enteredValue: Value('${reading.value}'),
+            enteredValue: Value(reading.value?.toString()),
             enteredUnit: Value(reading.unit),
-            odometerKm: Value('${reading.km}'),
+            odometerKm: Value(reading.km?.toString()),
             meterChange: Value(reading.change),
             meterEnd: Value(reading.end?.toString()),
             syncStatus: SyncStatus.pending,
@@ -461,6 +493,7 @@ class LocalStore {
     description: record.description,
     notes: record.notes,
     totalAmount: record.totalAmount,
+    fuelJson: record.fuel == null ? null : jsonEncode(record.fuel!.toJson()),
     currency: record.currency,
     authorId: record.authorId,
     version: record.version,
