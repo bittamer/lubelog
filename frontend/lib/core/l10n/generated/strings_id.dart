@@ -252,6 +252,64 @@ class StringsId extends Strings {
   String get passwordOff => 'Masuk dengan kata sandi dinonaktifkan di instalasi ini.';
 
   @override
-  String get passwordOffHelp =>
-      'Masuk dengan kata sandi dinonaktifkan di instalasi ini. Tanyakan cara masuk kepada pengelolanya.';
+  String signInWith(String provider) {
+    return 'Masuk dengan $provider';
+  }
+
+  @override
+  String openingProvider(String provider) {
+    return 'Membuka $provider…';
+  }
+
+  @override
+  String get orPassword => 'atau gunakan kata sandi';
+
+  @override
+  String providerHelp(String provider) {
+    return '$provider memastikan identitas Anda, lalu membawa Anda kembali ke sini.';
+  }
+
+  @override
+  String providerCancelled(String provider) {
+    return 'Anda membatalkan masuk dengan $provider. Tidak ada yang berubah.';
+  }
+
+  @override
+  String providerRefused(String provider) {
+    return 'Akun $provider Anda tidak diizinkan masuk ke sini. Jika diminta membagikan grup Anda, coba lagi dan izinkan. Jika tidak, tanyakan kepada pengelola Odometrix.';
+  }
+
+  @override
+  String get accountDisabled => 'Akun ini dinonaktifkan. Tanyakan kepada pengelola Odometrix.';
+
+  @override
+  String providerDown(String provider) {
+    return '$provider sedang tidak dapat dihubungi. Coba lagi beberapa menit lagi.';
+  }
+
+  @override
+  String get signInExpired => 'Proses masuk itu sudah kedaluwarsa atau sudah dipakai. Coba lagi.';
+
+  @override
+  String providerUnverified(String provider) {
+    return 'Odometrix tidak dapat memverifikasi jawaban dari $provider. Coba lagi.';
+  }
+
+  @override
+  String get signedOut => 'Anda sudah keluar.';
+
+  @override
+  String providerStillSignedIn(String provider) {
+    return 'Anda sudah keluar di sini. $provider tidak merespons, jadi Anda masih masuk di sana.';
+  }
+
+  @override
+  String signOutProvider(String provider) {
+    return 'Keluar dari $provider juga';
+  }
+
+  @override
+  String signOutProviderHelp(String provider) {
+    return 'Di perangkat bersama, keluar juga dari $provider. Jika tidak, orang berikutnya dapat membuka akun Anda tanpa masuk.';
+  }
 }

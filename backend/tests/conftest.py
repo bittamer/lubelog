@@ -1,10 +1,12 @@
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
 from django.test import Client
 
 from apps.accounts.models import User
+
+from .fake_provider import FakeProvider
 
 PASSWORD = "synthetic-Passphrase-42"
 
@@ -31,7 +33,7 @@ class Browser:
             content_type="application/json",
             headers={"X-CSRFToken": self.token, **headers},
         )
-        if response.status_code == 200:
+        if response.status_code == 200 and "csrf_token" in response.json():
             self.token = response.json()["csrf_token"]
         return response
 
@@ -47,6 +49,25 @@ class Browser:
         self.session()
         return self.post("auth/login/", {"username": username, "password": password})
 
+    def start_oidc(self, return_to: str = "/") -> str:
+        """Press the provider's button. Returns the address the browser would open."""
+        self.session()
+        response = self.post("auth/oidc/login/", {"return_to": return_to})
+        assert response.status_code == 200, response.content
+        url: str = response.json()["authorization_url"]
+        return url
+
+    def callback(self, answer: dict[str, str]) -> str:
+        """Come back from the provider. Returns the page Django opens next."""
+        response = self.http.get("/auth/callback", answer)
+        assert response.status_code == 302
+        assert response["Cache-Control"] == "no-store"
+        self.session()  # The page that opens next asks who is signed in.
+        return str(response["Location"])
+
+    def oidc(self, provider: "FakeProvider", return_to: str = "/", **claims: Any) -> str:
+        return self.callback(provider.approve(self.start_oidc(return_to), **claims))
+
 
 @pytest.fixture
 def browser() -> Browser:
@@ -56,6 +77,16 @@ def browser() -> Browser:
 @pytest.fixture
 def new_browser() -> Callable[[], Browser]:
     return Browser
+
+
+@pytest.fixture
+def provider(settings: Any) -> Iterator[FakeProvider]:
+    """A hybrid installation beside a provider that can misbehave."""
+    with FakeProvider() as fake:
+        settings.AUTH_MODE = "hybrid"
+        settings.OIDC_ISSUER = fake.issuer
+        settings.OIDC_CLIENT_ID = fake.client_id
+        yield fake
 
 
 @pytest.fixture

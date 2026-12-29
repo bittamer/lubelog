@@ -77,7 +77,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         SizedBox(height: 1, child: ColoredBox(color: Signal.of(context).line)),
         const SizedBox(height: Space.xl),
-        const _SignOut(),
+        _SignOut(provider: auth is SignedIn && auth.throughProvider ? auth.options.provider : null),
       ],
     );
   }
@@ -153,7 +153,10 @@ class _Examples extends ConsumerWidget {
 }
 
 class _SignOut extends ConsumerStatefulWidget {
-  const _SignOut();
+  const _SignOut({required this.provider});
+
+  /// The identity provider that opened this session, if one did.
+  final String? provider;
 
   @override
   ConsumerState<_SignOut> createState() => _SignOutState();
@@ -163,13 +166,13 @@ class _SignOutState extends ConsumerState<_SignOut> {
   bool _busy = false;
   bool _failed = false;
 
-  Future<void> _signOut() async {
+  Future<void> _signOut({bool includeProvider = false}) async {
     setState(() {
       _busy = true;
       _failed = false;
     });
     try {
-      await ref.read(authControllerProvider.notifier).signOut();
+      await ref.read(authControllerProvider.notifier).signOut(includeProvider: includeProvider);
     } on ApiFailure {
       if (!mounted) return;
       setState(() {
@@ -195,6 +198,16 @@ class _SignOutState extends ConsumerState<_SignOut> {
           style: ActionStyle.outlined,
           onPressed: _busy ? null : _signOut,
         ),
+        if (widget.provider case final provider?) ...[
+          const SizedBox(height: Space.md),
+          ActionButton(
+            label: strings.signOutProvider(provider),
+            style: ActionStyle.outlined,
+            onPressed: _busy ? null : () => _signOut(includeProvider: true),
+          ),
+          const SizedBox(height: Space.md),
+          Text(strings.signOutProviderHelp(provider), style: sans(14, color: Signal.of(context).muted)),
+        ],
       ],
     );
   }

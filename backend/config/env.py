@@ -30,12 +30,26 @@ def positive_int(name: str, default: int) -> int:
 
 def public_origin(name: str) -> str:
     """The one web and API origin. Plain HTTP is accepted only on this computer."""
+    value = _web_address(name)
+    parts = urlsplit(value)
+    if value != f"{parts.scheme}://{parts.netloc}":
+        raise ImproperlyConfigured(f"{name} must hold only a scheme, host and optional port.")
+    return value
+
+
+def issuer(name: str) -> str:
+    """The identity provider's address, which may include a path."""
+    value = _web_address(name)
+    if any(mark in value for mark in "?#") or "/.well-known/" in value or len(value) > 255:
+        raise ImproperlyConfigured(f"{name} must be the issuer itself, without a query.")
+    return value
+
+
+def _web_address(name: str) -> str:
     value = required(name).rstrip("/")
     parts = urlsplit(value)
-    if parts.scheme not in {"http", "https"} or not parts.hostname:
+    if parts.scheme not in {"http", "https"} or not parts.hostname or "@" in parts.netloc:
         raise ImproperlyConfigured(f"{name} must look like https://garage.example.com.")
-    if value != f"{parts.scheme}://{parts.netloc}" or "@" in parts.netloc:
-        raise ImproperlyConfigured(f"{name} must hold only a scheme, host and optional port.")
     loopback = parts.hostname in {"localhost", "127.0.0.1"} or parts.hostname.endswith(".localhost")
     if parts.scheme == "http" and not loopback:
         raise ImproperlyConfigured(f"{name} must use https unless the host is localhost.")

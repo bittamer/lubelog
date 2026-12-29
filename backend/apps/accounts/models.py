@@ -56,3 +56,26 @@ class User(AbstractBaseUser, PermissionsMixin):
     @property
     def is_administrator(self) -> bool:
         return self.is_superuser
+
+
+class OidcIdentity(models.Model):
+    """The provider account that opens a user's account.
+
+    Issuer and subject never change for a person. Names and email addresses do, and can pass to
+    somebody else, so they stay out of this table and never link anything.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="oidc_identities")
+    issuer = models.CharField(max_length=255)
+    subject = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=("issuer", "subject"), name="accounts_oidcidentity_issuer_subject"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.subject} at {self.issuer}"

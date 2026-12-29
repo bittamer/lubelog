@@ -13,7 +13,7 @@ docker compose up --detach --wait
 Before the first start, open `.env` and check two settings:
 
 - `ODX_PUBLIC_ORIGIN` is the exact address people open. It must use HTTPS unless the host is `localhost`. Every other host name is refused.
-- `ODX_AUTH_MODE` is `local`, `hybrid` or `oidc`.
+- `ODX_AUTH_MODE` is `local`, `hybrid` or `oidc`. The last two need a provider, as the [Pocket ID guide](pocket-id.md) explains.
 
 The web process migrates the database, then serves the app and its API at `ODX_PUBLIC_ORIGIN`, by default <http://localhost:8080>. The worker then starts from the same image and runs scheduled jobs. Neither it nor PostgreSQL has a published port or a route to the internet.
 
@@ -48,10 +48,10 @@ An administrator runs the installation. That role gives no access to another per
 | Mode | Passwords | First administrator |
 | --- | --- | --- |
 | `local` | Accepted | `bootstrap_admin` asks for a password. |
-| `hybrid` | Accepted, beside one OIDC provider | The same as `local`. |
-| `oidc` | Refused | `bootstrap_admin` creates the account without a password and refuses one if supplied. |
+| `hybrid` | Accepted, beside one OIDC provider | The same as `local`. Add `--oidc-subject` to open it through the provider too. |
+| `oidc` | Refused | `bootstrap_admin --oidc-subject` creates the account without a password and refuses one if supplied. |
 
-**OIDC sign-in is not built yet.** [Issue #6](https://github.com/bittamer/lubelog/issues/6) adds it. Until then `hybrid` behaves like `local`, and nobody can sign in to an `oidc` installation. To change mode, edit `.env` and run `docker compose up --detach --wait`. Moving to `oidc` ends every session that began with a password.
+Set up the provider with the [Pocket ID guide](pocket-id.md). To change mode, edit `.env` and run `docker compose up --detach --wait`. Moving to `oidc` ends every session that began with a password. Moving to `local` ends every session that began through the provider.
 
 ## Sessions
 
@@ -80,7 +80,7 @@ mkdir -p deploy/backups
 
 The first command writes to the `backups` volume, which `docker compose down --volumes` deletes. The last one makes a copy outside Docker. Git and the image build ignore `deploy/backups/`. Keep another copy on a different machine.
 
-The archive holds password hashes and personal data, so treat it as private. It holds no deployment secrets. Keep a copy of `.env` separately.
+The archive holds password hashes, sessions with their ID tokens and personal data, so treat it as private. It holds no deployment secrets. Keep a copy of `.env` separately.
 
 ## Restore a backup
 
@@ -126,6 +126,7 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 | `tools/check-frontend.sh` | Dart formatting, translations, analysis, widget tests and goldens |
 | `tools/e2e.sh` | Builds the image, starts a disposable installation, bootstraps it and drives it with a phone-sized Chromium. Then backs it up, deletes it, restores it and signs in again |
 | `tools/check.sh` | All of the above |
+| `tools/pocket-id.sh` | Builds the web app and signs in through a disposable Pocket ID, including refusals, an outage and sign-out from its side |
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
 

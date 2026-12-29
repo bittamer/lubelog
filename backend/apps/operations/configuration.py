@@ -15,6 +15,7 @@ MASK = "********"
 SECRETS: dict[str, Callable[[], object]] = {
     "ODX_SECRET_KEY": lambda: settings.SECRET_KEY,
     "ODX_DB_PASSWORD": lambda: settings.DATABASES["default"]["PASSWORD"],
+    "ODX_OIDC_CLIENT_SECRET": lambda: settings.OIDC_CLIENT_SECRET,
 }
 
 

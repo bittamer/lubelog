@@ -14,3 +14,7 @@ def current() -> AuthMode:
 
 def allows_passwords() -> bool:
     return current() is not AuthMode.OIDC
+
+
+def allows_oidc() -> bool:
+    return current() is not AuthMode.LOCAL

@@ -17,6 +17,6 @@ class ResponseHeadersMiddleware:
         # later, SQLite in the origin private file system.
         response["Cross-Origin-Embedder-Policy"] = "require-corp"
         response["Cross-Origin-Resource-Policy"] = "same-origin"
-        if request.path.startswith("/api/"):
+        if request.path.startswith(("/api/", "/auth/")):
             response["Cache-Control"] = "no-store"
         return response

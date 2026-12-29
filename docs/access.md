@@ -2,7 +2,7 @@
 
 ## Sign-in
 
-Support local, hybrid and OIDC-only modes. Use OIDC only for ordinary users on the application host, with Pocket ID v3 as the primary provider. Support one OIDC provider per installation through discovery. Include a Pocket ID guide and interoperability tests.
+Support local, hybrid and OIDC-only modes. Use OIDC only for ordinary users on the application host, with Pocket ID v3 as the primary provider. Support one OIDC provider per installation through discovery. Follow the [Pocket ID guide](pocket-id.md), whose steps `tools/pocket-id.sh` tests against a real Pocket ID.
 
 Provision authorized users with a personal garage on first sign-in. Use issuer and subject for identity, never automatic email matching. Populate display name and email when available. Allow optional group restriction. Disable public local registration by default.
 

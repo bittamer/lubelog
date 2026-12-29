@@ -5,7 +5,11 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/login_request.dart' as models show LoginRequest;
+import 'models/logout_request.dart' as models show LogoutRequest;
+import 'models/oidc_authorization.dart' as models show OidcAuthorization;
+import 'models/oidc_login_request.dart' as models show OidcLoginRequest;
 import 'models/session.dart' as models show Session;
+import 'models/signed_out_session.dart' as models show SignedOutSession;
 
 class AuthClient {
   AuthClient(this._transport);
@@ -41,24 +45,63 @@ class AuthClient {
   }
 
   /// End this browser's session. Repeating it is harmless.
-  Future<models.Session> logout({
+  ///
+  /// The session here always ends first. Ending the provider's session is a second, optional step.
+  Future<models.SignedOutSession> logout({
     Map<String, Object?> extra = const {},
     CancelToken? cancelToken,
     Options? options,
+    models.LogoutRequest? body,
   }) async {
     final _options = (options ?? Options()).copyWith(
       method: "POST",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
       validateStatus: (status) => status != null && (status == 200),
     );
     final response = await _transport.request<dynamic>(
       "/api/v1/auth/logout/",
       options: _options,
+      data: body == null ? null : convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
-    return models.Session.fromJson(response.data as Map<String, Object?>);
+    return models.SignedOutSession.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Begin a sign-in through the identity provider. Refused in local mode.
+  ///
+  /// The provider has to answer first, so an outage shows in the app instead of on a dead page.
+  Future<models.OidcAuthorization> startOidcLogin({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    models.OidcLoginRequest? body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/oidc/login/",
+      options: _options,
+      data: body == null ? null : convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.OidcAuthorization.fromJson(response.data as Map<String, Object?>);
   }
 
   /// The browser's own session. Clients start here.

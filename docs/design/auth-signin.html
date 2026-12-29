@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Odometrix · Sign in and first Home</title>
-<!-- Design mockup for issues #5 and #8. Tokens and embedded font subsets come from odometrix-signal.html (Barlow, SIL OFL 1.1). -->
+<!-- Design mockup for issues #5, #6 and #8. Tokens and embedded font subsets come from odometrix-signal.html (Barlow, SIL OFL 1.1). -->
 <style>
 @font-face {
   font-family: 'Barlow Condensed';
@@ -95,6 +95,12 @@ label.f{display:block;margin-top:16px;font-weight:500;font-size:15px}
 .busy .go{cursor:default}
 .out{margin-top:20px;width:100%;min-height:52px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--mut);font-weight:600;font-size:16px;display:flex;gap:9px;align-items:center;justify-content:center}
 .ph button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.or{display:flex;align-items:center;gap:12px;margin-top:20px;color:var(--mut);font-size:14px;font-weight:500;white-space:nowrap}
+.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}
+.or+form label.f:first-child{margin-top:12px}
+.go.idp{margin-top:16px}.go.two{background:none;color:var(--ink);box-shadow:inset 0 0 0 1px var(--mut);font-size:16px}
+.typing .idp,.typing .or{display:none}
+.hint{margin-top:12px;font-size:14px;line-height:1.4;color:var(--mut)}
 .foot{margin-top:auto;padding-top:28px}.tight .foot{display:none}
 .ap{display:grid;grid-template-columns:repeat(3,1fr);border-radius:10px;background:var(--well);box-shadow:inset 0 0 0 1px var(--edge),var(--sink);padding:3px;margin-top:7px}
 .ap button{min-height:44px;border-radius:8px;font-weight:500;font-size:14px;color:var(--mut)}
@@ -131,6 +137,7 @@ label.f{display:block;margin-top:16px;font-weight:500;font-size:15px}
 <symbol id="ticks" viewBox="0 0 320 158"><path d="M43.0 150.0L28.0 150.0" stroke-width="2.6"/><path d="M34.4 140.1L28.4 139.6" stroke-width="1.4"/><path d="M35.6 130.3L29.6 129.4" stroke-width="1.4"/><path d="M37.5 120.6L31.6 119.2" stroke-width="1.4"/><path d="M40.2 111.1L34.5 109.2" stroke-width="1.4"/><path d="M48.2 103.7L38.0 99.5" stroke-width="1.4"/><path d="M47.7 92.8L42.4 90.1" stroke-width="1.4"/><path d="M52.6 84.2L47.5 81.0" stroke-width="1.4"/><path d="M58.1 75.9L53.2 72.4" stroke-width="1.4"/><path d="M64.2 68.2L59.6 64.3" stroke-width="1.4"/><path d="M77.3 67.3L66.7 56.7" stroke-width="2.6"/><path d="M78.2 54.2L74.3 49.6" stroke-width="1.4"/><path d="M85.9 48.1L82.4 43.2" stroke-width="1.4"/><path d="M94.2 42.6L91.0 37.5" stroke-width="1.4"/><path d="M102.8 37.7L100.1 32.4" stroke-width="1.4"/><path d="M113.7 38.2L109.5 28.0" stroke-width="1.4"/><path d="M121.1 30.2L119.2 24.5" stroke-width="1.4"/><path d="M130.6 27.5L129.2 21.6" stroke-width="1.4"/><path d="M140.3 25.6L139.4 19.6" stroke-width="1.4"/><path d="M150.1 24.4L149.6 18.4" stroke-width="1.4"/><path d="M160.0 33.0L160.0 18.0" stroke-width="2.6"/><path d="M169.9 24.4L170.4 18.4" stroke-width="1.4"/><path d="M179.7 25.6L180.6 19.6" stroke-width="1.4"/><path d="M189.4 27.5L190.8 21.6" stroke-width="1.4"/><path d="M198.9 30.2L200.8 24.5" stroke-width="1.4"/><path d="M206.3 38.2L210.5 28.0" stroke-width="1.4"/><path d="M217.2 37.7L219.9 32.4" stroke-width="1.4"/><path d="M225.8 42.6L229.0 37.5" stroke-width="1.4"/><path d="M234.1 48.1L237.6 43.2" stroke-width="1.4"/><path d="M241.8 54.2L245.7 49.6" stroke-width="1.4"/><path d="M242.7 67.3L253.3 56.7" stroke-width="2.6"/><path d="M255.8 68.2L260.4 64.3" stroke-width="1.4"/><path d="M261.9 75.9L266.8 72.4" stroke-width="1.4"/><path d="M267.4 84.2L272.5 81.0" stroke-width="1.4"/><path d="M272.3 92.8L277.6 90.1" stroke-width="1.4"/><path d="M271.8 103.7L282.0 99.5" stroke-width="1.4"/><path d="M279.8 111.1L285.5 109.2" stroke-width="1.4"/><path d="M282.5 120.6L288.4 119.2" stroke-width="1.4"/><path d="M284.4 130.3L290.4 129.4" stroke-width="1.4"/><path d="M285.6 140.1L291.6 139.6" stroke-width="1.4"/><path d="M277.0 150.0L292.0 150.0" stroke-width="2.6"/></symbol>
 </defs></svg>
 <header class="ctl"><h1>Odometrix · Sign in and first Home</h1>
+<div class="pick" role="group" aria-label="Sign-in mode" data-k="a"></div>
 <div class="pick" role="group" aria-label="State" data-k="s"></div>
 <div class="pick" role="group" aria-label="Width" data-k="w"></div>
 <div class="pick" role="group" aria-label="Theme" data-k="t"></div>
@@ -138,26 +145,45 @@ label.f{display:block;margin-top:16px;font-weight:500;font-size:15px}
 <main class="board" id="board"></main>
 <script>
 const O={
- s:{signin:'Sign in',keyboard:'Focus and keyboard',wrong:'Wrong password',offline:'No connection',ended:'Session ended',busy:'Signing in',oidc:'Password off',home:'Home',opening:'Garage opening',nogarage:'Garage unavailable',stuck:'Sign-out failed'},
- w:{412:'412',360:'360',320:'320',280:'280'},t:{both:'Both',dark:'Dark',light:'Light'},m:{full:'Motion',still:'Reduced motion'}};
+ a:{local:'local',hybrid:'hybrid',oidc:'oidc'},
+ s:{signin:'Sign in',keyboard:'Focus and keyboard',wrong:'Wrong password',offline:'No connection',ended:'Session ended',busy:'Signing in',leaving:'Opening provider',cancelled:'Cancelled',refused:'Not allowed',disabled:'Account off',down:'Provider down',stale:'Expired',unverified:'Unverified',signedout:'Signed out',stillin:'Provider sign-out failed',account:'Settings, provider session',home:'Home',opening:'Garage opening',nogarage:'Garage unavailable',stuck:'Sign-out failed'},
+ w:{430:'430',412:'412',360:'360',320:'320',280:'280'},t:{both:'Both',dark:'Dark',light:'Light'},m:{full:'Motion',still:'Reduced motion'}};
 const S=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
-const v=k=>O[k][S[k]]?S[k]:({s:'signin',w:'412',t:'both',m:'full'})[k];
+const v=k=>O[k][S[k]]?S[k]:({a:'local',s:'signin',w:'412',t:'both',m:'full'})[k];
 const wm=c=>`<svg class="wm ${c||''}" viewBox="0 0 224 28" role="img" aria-label="Odometrix"><use href="#wm"/></svg>`;
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#${n}"/></svg>`;
 const msg=(k,i,t)=>`<div class="msg ${k}" role="alert"><span class="lamp ${k}">${ic(i)}</span><span>${t}</span></div>`;
 const look=th=>`<div class="lab" id="ap-${th}">Appearance</div><div class="ap" role="group" aria-labelledby="ap-${th}">${['System','Light','Dark'].map(n=>`<button class="${n.toLowerCase()==th?'on':''}" aria-pressed="${n.toLowerCase()==th}">${n}</button>`).join('')}</div>`;
-const NOTE={wrong:['over','alert','That username and password don’t match. Check both and try again.'],offline:['over','alert','Can’t reach Odometrix. Check your connection and try again.'],ended:['soon','clock','Your session ended. Sign in again to continue.']};
+const NOTE={wrong:['over','alert','That username and password don’t match. Check both and try again.'],offline:['over','alert','Can’t reach Odometrix. Check your connection and try again.'],ended:['soon','clock','Your session ended. Sign in again to continue.'],
+ // Reasons a provider sign-in did not finish. The provider's name comes from ODX_OIDC_PROVIDER_NAME.
+ cancelled:['soon','clock','You cancelled signing in with Pocket ID. Nothing changed.'],
+ refused:['over','alert','Your Pocket ID account isn’t allowed in here. If it asked to share your groups, try again and allow that. Otherwise ask the person who runs Odometrix.'],
+ disabled:['over','alert','This account is turned off. Ask the person who runs Odometrix.'],
+ down:['over','alert','Can’t reach Pocket ID right now. Try again in a few minutes.'],
+ stale:['over','alert','That sign-in expired or was already used. Try again.'],
+ unverified:['over','alert','Odometrix couldn’t verify the answer from Pocket ID. Try again.'],
+ signedout:['soon','clock','You’re signed out.'],
+ stillin:['over','alert','You’re signed out here. Pocket ID didn’t respond, so you’re still signed in there.']};
+const PROVIDER=['leaving','cancelled','refused','disabled','down','stale','unverified','signedout','stillin'];
 function signin(s,th){
- const tight=s=='keyboard',busy=s=='busy',wrong=s=='wrong';
- return `<div class="scr ${tight?'tight':''} ${busy?'busy':''}">
+ // A provider notice cannot appear in local mode, nor a password problem in oidc mode.
+ const m=v('a')=='local'&&PROVIDER.includes(s)?'hybrid':v('a')=='oidc'&&['keyboard','wrong','busy'].includes(s)?'hybrid':v('a');
+ const tight=s=='keyboard',busy=s=='busy',leaving=s=='leaving',wrong=s=='wrong',empty=['signin','ended',...PROVIDER].includes(s);
+ const idp=`<button class="go idp" ${busy||leaving?'disabled':''}>${leaving?'Opening Pocket ID…':'Sign in with Pocket ID'}</button>`;
+ const form=`<form class="${wrong?'wrong':''}" onsubmit="return false">
+ <label class="f">Username<div class="box"><input autocomplete="username" autocapitalize="none" spellcheck="false" value="${tight||(empty&&s!='ended')?'':'sari'}"></div></label>
+ <label class="f">Password<div class="box ${tight?'on':''}"><input type="password" autocomplete="current-password" value="${empty?'':'synthetic-pw'}"><button type="button">Show</button></div></label>
+ <button class="go ${m=='hybrid'?'two':''}" ${busy||leaving?'disabled':''}>${busy?'Signing in…':'Sign in'}</button></form>`;
+ return `<div class="scr ${tight?'tight typing':''} ${busy||leaving?'busy':''}">
  <div class="dial"><svg class="g" viewBox="0 0 320 158" aria-hidden="true"><use class="t" href="#ticks"/><path class="n" d="M52 150H28"/></svg>${wm()}</div>${wm('bare')}
  <h2>Sign in</h2>${NOTE[s]?msg(...NOTE[s]):''}
- ${s=='oidc'?`<p style="margin-top:10px">Password sign-in is off on this installation. Ask the person who runs it how to sign in.</p>`:
- `<form class="${wrong?'wrong':''}" onsubmit="return false">
- <label class="f">Username<div class="box"><input autocomplete="username" autocapitalize="none" spellcheck="false" value="${tight||s=='signin'?'':'sari'}"></div></label>
- <label class="f">Password<div class="box ${tight?'on':''}"><input type="password" autocomplete="current-password" value="${s=='signin'||s=='ended'?'':'synthetic-pw'}"><button type="button">Show</button></div></label>
- <button class="go" ${busy?'disabled':''}>${busy?'Signing in…':'Sign in'}</button></form>`}
+ ${m=='local'?form:m=='hybrid'?idp+'<div class="or">or use a password</div>'+form:idp+'<p class="hint">Pocket ID confirms who you are, then brings you back here.</p>'}
  <div class="foot">${look(th)}</div></div>${tight?'<div class="kb">Phone keyboard. Next moves to the password, Done signs in.</div>':''}`;}
+// The end of Settings while signed in through the provider. The rest is in app-shell.html.
+const account=th=>`<div class="scr"><h2>Settings</h2>${card('Signed in as','Sari Wulandari',[['Username','sari']])}
+ <div style="margin-top:20px">${look(th)}</div>
+ <button class="out" style="margin-top:24px">Sign out</button><button class="out" style="margin-top:12px">Sign out of Pocket ID too</button>
+ <p class="hint">On a shared device, sign out of Pocket ID too. Otherwise the next person can open your account without signing in.</p></div>`;
 const card=(k,t,r)=>`<div class="card"><small class="mut">${k}</small><div class="who">${t}</div>${r.map(([a,b])=>`<div class="row"><span class="mut">${a}</span><b>${b}</b></div>`).join('')}</div>`;
 const garage=s=>s=='nogarage'?msg('over','alert','Can’t open your garage. Check your connection.')+'<button class="out" style="margin-top:12px">Try again</button>':
  s=='opening'?card('Your garage','Opening…',[['Currency','&nbsp;'],['Your role','&nbsp;']]):card('Your garage','My garage',[['Currency','IDR'],['Your role','Owner']]);
@@ -170,7 +196,7 @@ function home(s,th){
 function draw(){
  document.querySelectorAll('[data-k]').forEach(g=>{const k=g.dataset.k;g.innerHTML=Object.entries(O[k]).sort((a,b)=>k=='w'?b[0]-a[0]:0).map(([i,n])=>`<button data-v="${i}" aria-pressed="${v(k)==i}">${n}</button>`).join('')});
  const b=document.getElementById('board');b.className='board solo-'+v('t')+(v('m')=='still'?' still':'');b.style.setProperty('--w',v('w')+'px');
- b.innerHTML=['dark','light'].map(th=>`<section class="ph ${th}" aria-label="${th} theme">${['home','opening','nogarage','stuck'].includes(v('s'))?home(v('s'),th):signin(v('s'),th)}</section>`).join('');}
+ b.innerHTML=['dark','light'].map(th=>`<section class="ph ${th}" aria-label="${th} theme">${v('s')=='account'?account(th):['home','opening','nogarage','stuck'].includes(v('s'))?home(v('s'),th):signin(v('s'),th)}</section>`).join('');}
 document.querySelector('.ctl').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S[b.parentNode.dataset.k]=b.dataset.v;history.replaceState(0,'','#'+new URLSearchParams(S));draw()};
 draw();
 </script>

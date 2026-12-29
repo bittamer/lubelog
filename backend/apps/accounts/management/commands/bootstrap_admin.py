@@ -22,6 +22,12 @@ class Command(BaseCommand):
         parser.add_argument("--display-name", default="")
         parser.add_argument("--email", default="")
         parser.add_argument(
+            "--oidc-subject",
+            default="",
+            help="Let this person sign in through the provider as well. Pocket ID shows the "
+            "subject as the user's ID.",
+        )
+        parser.add_argument(
             "--password-stdin", action="store_true", help="Read the password from standard input."
         )
         parser.add_argument(
@@ -34,6 +40,9 @@ class Command(BaseCommand):
         username = options["username"].strip()
         if not username:
             raise CommandError("Pass --username or set ODX_BOOTSTRAP_USERNAME.")
+        subject = options["oidc_subject"].strip()
+        if subject and not modes.allows_oidc():
+            raise CommandError("ODX_AUTH_MODE is local, so --oidc-subject has no provider.")
         try:
             services.refuse_second_administrator()  # Before asking for a password.
             user = services.bootstrap_administrator(
@@ -41,6 +50,7 @@ class Command(BaseCommand):
                 password=self._password(options["password_stdin"]),
                 display_name=options["display_name"].strip(),
                 email=options["email"].strip(),
+                oidc_subject=subject,
             )
         except services.AdministratorExists as error:
             message = f"Administrator “{error.username}” already exists. Nothing was changed."
@@ -51,7 +61,7 @@ class Command(BaseCommand):
         except ValidationError as error:
             raise CommandError(["Nothing was created.", *error.messages]) from error
         self.stdout.write(self.style.SUCCESS(f"Created administrator “{user.username}”."))
-        if not user.has_usable_password():
+        if not user.has_usable_password() and not subject:
             self.stdout.write(
                 "OIDC-only mode: the account has no password and cannot sign in until it is "
                 "linked to a provider identity."

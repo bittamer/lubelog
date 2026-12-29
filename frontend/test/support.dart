@@ -19,10 +19,18 @@ const password = 'synthetic-Passphrase-42';
 
 /// Behaves like the Django endpoints, including the CSRF token that changes at sign-in.
 class FakeServer implements HttpClientAdapter {
-  FakeServer({this.signedIn = false, this.mode = 'local'});
+  FakeServer({this.signedIn = false, this.mode = 'local', this.method = 'password'});
 
   bool signedIn, reachable = true;
   String mode;
+
+  /// How the current session began.
+  String method;
+  String providerName = 'Pocket ID';
+  bool providerReachable = true;
+
+  /// Where the last provider sign-in should end.
+  String? returnTo;
   int _token = 0;
   Map<String, Object?> user = {
     'id': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0001',
@@ -67,11 +75,19 @@ class FakeServer implements HttpClientAdapter {
         final {'username': name, 'password': secret} = jsonDecode(sent) as Map<String, Object?>;
         if (name != user['username'] || secret != password) return _error(401, 'invalid_credentials');
         signedIn = true;
+        method = 'password';
         _token++;
         return _session();
+      case '/api/v1/auth/oidc/login/':
+        if (mode == 'local') return _error(403, 'oidc_sign_in_disabled');
+        if (!providerReachable) return _error(503, 'provider_unavailable');
+        returnTo = (jsonDecode(sent) as Map<String, Object?>)['return_to'] as String?;
+        return _json(200, {'authorization_url': 'https://id.example/authorize?state=s'});
       case '/api/v1/auth/logout/':
+        final both = (jsonDecode(sent) as Map<String, Object?>)['include_provider'] == true;
+        final leaves = signedIn && method == 'oidc' && both;
         signedIn = false;
-        return _session();
+        return _session({'logout_url': leaves ? 'http://localhost/auth/provider-logout' : null});
       case '/api/v1/me/':
         return signedIn ? _json(200, user) : _error(401, 'not_authenticated');
       case '/api/v1/garages/':
@@ -85,8 +101,14 @@ class FakeServer implements HttpClientAdapter {
     return _error(404, 'not_found');
   }
 
-  ResponseBody _session() =>
-      _json(200, {'auth_mode': mode, 'csrf_token': 'token-$_token', 'user': signedIn ? user : null});
+  ResponseBody _session([Map<String, Object?> more = const {}]) => _json(200, {
+    'auth_mode': mode,
+    'csrf_token': 'token-$_token',
+    'user': signedIn ? user : null,
+    'session_method': signedIn ? method : null,
+    'oidc_provider_name': mode == 'local' ? null : providerName,
+    ...more,
+  });
 
   ResponseBody _error(int status, String code) =>
       _json(status, {'code': code, 'detail': code, 'field_errors': <String, Object?>{}});
@@ -123,6 +145,7 @@ Future<ProviderContainer> launch(
     ..clear()
     ..addAll(saved);
   page.openedLinks.clear();
+  page.visitedPages.clear();
   tester.platformDispatcher
     ..defaultRouteNameTestValue = at
     ..localesTestValue = device
@@ -158,6 +181,8 @@ Future<void> settle(WidgetTester tester) async {
 Finder get usernameField => find.byType(TextField).first;
 Finder get passwordField => find.byType(TextField).last;
 Finder get signInButton => find.widgetWithText(TextButton, 'Sign in');
+
+Finder get providerButton => find.widgetWithText(TextButton, 'Sign in with Pocket ID');
 
 Future<void> enterCredentials(WidgetTester tester, {String name = 'sari', String secret = password}) async {
   await tester.enterText(usernameField, name);

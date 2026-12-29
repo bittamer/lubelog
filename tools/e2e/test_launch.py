@@ -212,7 +212,10 @@ def test_the_installation_is_ready_and_its_configuration_is_masked(new_phone: Ne
     assert body["database"] == {"host": "db", "port": 5432, "name": "odometrix"}
     assert body["worker"]["status"] == "ok"
     assert body["backup"]["scope"] == "database-only"
-    assert {secret["value"] for secret in body["secrets"]} == {"********"}
+    # This installation uses local mode, so it has no client secret.
+    secrets = {secret["name"]: secret["value"] for secret in body["secrets"]}
+    assert secrets.pop("ODX_OIDC_CLIENT_SECRET") == ""
+    assert set(secrets.values()) == {"********"}
     env = dict(
         line.split("=", 1)
         for line in Path(os.environ["COMPOSE_ENV_FILES"]).read_text().splitlines()

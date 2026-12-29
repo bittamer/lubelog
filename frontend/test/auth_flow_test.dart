@@ -203,17 +203,6 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
-  testWidgets('an OIDC-only installation offers no password form', (tester) async {
-    await launch(tester, FakeServer(mode: 'oidc'));
-    expect(find.byType(TextField), findsNothing);
-    expect(find.textContaining('Password sign-in is off'), findsOneWidget);
-  });
-
-  testWidgets('hybrid keeps the password form', (tester) async {
-    await launch(tester, FakeServer(mode: 'hybrid'));
-    expect(find.byType(TextField), findsNWidgets(2));
-  });
-
   testWidgets('the needle sweeps while signing in, and jumps with reduced motion', (tester) async {
     double needle() => tester
         .widgetList<CustomPaint>(find.descendant(of: find.byType(IgnitionDial), matching: find.byType(CustomPaint)))

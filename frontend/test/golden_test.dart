@@ -16,6 +16,30 @@ void main() {
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/sign-in-wrong-${theme.name}.png'));
     });
 
+    for (final (name, mode, at, size) in const [
+      ('sign-in-hybrid', 'hybrid', '/', Size(412, 844)),
+      ('sign-in-oidc', 'oidc', '/', Size(412, 844)),
+      ('sign-in-cancelled', 'oidc', '/sign-in?notice=access_denied', Size(412, 844)),
+      ('sign-in-refused-280', 'hybrid', '/sign-in?notice=not_allowed', Size(280, 844)),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        await launch(
+          tester,
+          FakeServer(mode: mode),
+          theme: theme,
+          at: at,
+          size: size,
+        );
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
+
+    testWidgets('settings in a provider session, ${theme.name}', (tester) async {
+      final server = FakeServer(signedIn: true, mode: 'hybrid', method: 'oidc');
+      await launch(tester, server, theme: theme, at: '/settings', size: const Size(412, 1240));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings-provider-${theme.name}.png'));
+    });
+
     for (final (name, at, size) in const [
       ('home', '/', Size(412, 844)),
       ('history', '/history', Size(412, 844)),

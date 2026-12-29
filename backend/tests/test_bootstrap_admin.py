@@ -10,6 +10,7 @@ from apps.accounts import services
 from apps.accounts.models import User
 
 from .conftest import PASSWORD, Browser
+from .fake_provider import FakeProvider
 
 pytestmark = pytest.mark.django_db
 
@@ -135,3 +136,29 @@ def test_simultaneous_runs_create_one_administrator() -> None:
         thread.join()
     assert sorted(results) == ["created", "refused", "refused", "refused"]
     assert User.objects.count() == 1
+
+
+def test_an_administrator_can_be_tied_to_a_provider_account(
+    monkeypatch: pytest.MonkeyPatch, browser: Browser, provider: FakeProvider, settings: Any
+) -> None:
+    settings.AUTH_MODE = "oidc"
+    subject = ("--oidc-subject", "subject-sari")
+    out = bootstrap(monkeypatch, "--username", "owner", *subject, password=None)
+    assert "cannot sign in" not in out
+    assert browser.oidc(provider) == "/"
+    user = browser.session()["user"]
+    assert (user["username"], user["is_administrator"]) == ("owner", True)
+    assert User.objects.count() == 1
+
+
+def test_a_provider_account_in_use_is_not_taken_over(
+    monkeypatch: pytest.MonkeyPatch, browser: Browser, provider: FakeProvider, settings: Any
+) -> None:
+    browser.oidc(provider)
+    subject = ("--oidc-subject", "subject-sari")
+    with pytest.raises(CommandError, match="Nothing was created"):
+        bootstrap(monkeypatch, "--username", "owner", *subject)
+    settings.AUTH_MODE = "local"
+    with pytest.raises(CommandError, match="no provider"):
+        bootstrap(monkeypatch, "--username", "owner", *subject)
+    assert not User.objects.get().is_superuser

@@ -34,6 +34,7 @@ class ApiFailure implements Exception {
   static const notAuthenticated = 'not_authenticated';
   static const csrfFailed = 'csrf_failed';
   static const passwordSignInDisabled = 'password_sign_in_disabled';
+  static const providerUnavailable = 'provider_unavailable';
 
   final String code;
 

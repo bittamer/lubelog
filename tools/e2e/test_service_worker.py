@@ -170,10 +170,13 @@ def test_a_server_that_hangs_does_not_hold_up_the_app(browser: Browser, site: Si
 
 def test_server_pages_and_api_answers_pass_through(browser: Browser, site: Site) -> None:
     page = browser.new_context().new_page()
-    site.files = release(1) | {"admin/": "<title>admin</title>", "api/v1/me.json": "{}"}
+    pages = ["admin/", "auth/callback?code=c&state=s", "auth/provider-logout", "signed-out?state=s"]
+    site.files = release(1) | {name: f"<title>{name}</title>" for name in pages}
+    site.files["api/v1/me.json"] = "{}"
     page.goto(site.origin)
     settled(page, 1)
-    page.goto(f"{site.origin}/admin/")
-    expect(page).to_have_title("admin")
+    for name in pages:
+        page.goto(f"{site.origin}/{name}")
+        expect(page).to_have_title(name)
     assert page.evaluate("fetch('/api/v1/me.json').then(r => r.text())") == "{}"
     assert not any("/api/" in file for file in page.evaluate(FILES, "odx-shell-1"))

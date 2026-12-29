@@ -10,7 +10,7 @@ work=$(mktemp -d)
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 export COMPOSE_PROJECT_NAME="odometrix-e2e-$$" COMPOSE_ENV_FILES="$work/env"
 # Values from the caller's shell would win over the file.
-unset "${!ODX_DB@}" ODX_SECRET_KEY ODX_AUTH_MODE ODX_BIND_ADDRESS
+unset "${!ODX_DB@}" "${!ODX_OIDC@}" ODX_SECRET_KEY ODX_AUTH_MODE ODX_BIND_ADDRESS
 export ODX_PORT=$port ODX_PUBLIC_ORIGIN="http://localhost:$port"
 
 tools/init-env.sh "$work/env"
@@ -27,9 +27,12 @@ docker compose up --detach --wait --wait-timeout 120
 
 fail() { echo "$*" >&2; exit 1; }
 inspect() { docker inspect --format "$2" "$(docker compose ps --quiet "$1")"; }
+# A caller may use another tag through COMPOSE_FILE, for instance to leave odometrix:local alone.
+image=$(docker compose config --format json |
+  python3 -c 'import json, sys; print(json.load(sys.stdin)["services"]["web"]["image"])')
 for service in web worker; do
   [ "$(inspect "$service" '{{.State.Health.Status}}')" = healthy ] || fail "$service is not healthy"
-  [ "$(inspect "$service" '{{.Config.Image}}')" = odometrix:local ] || fail "$service runs another image"
+  [ "$(inspect "$service" '{{.Config.Image}}')" = "$image" ] || fail "$service runs another image"
 done
 [ "$(inspect web '{{.Image}}')" = "$(inspect worker '{{.Image}}')" ] || fail "The images differ"
 private="${COMPOSE_PROJECT_NAME}_private"
