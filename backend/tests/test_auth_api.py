@@ -14,6 +14,7 @@ from .conftest import PASSWORD, Browser
 DAY = 24 * 60 * 60
 PUBLIC = {
     "health/",
+    "installation/",
     "live/",
     "ready/",
     "auth/session/",

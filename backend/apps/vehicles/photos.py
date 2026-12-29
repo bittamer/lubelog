@@ -8,7 +8,8 @@ from PIL import Image, ImageCms, ImageOps
 from rest_framework import status
 from rest_framework.exceptions import APIException
 
-MAX_BYTES = 15 * 1024 * 1024
+from apps.operations import installation
+
 MAX_PIXELS = 64_000_000  # Decoding costs memory by the pixel, however small the file is.
 LONGEST_EDGE = 1600
 FORMATS = ("JPEG", "PNG", "WEBP")
@@ -17,7 +18,7 @@ FORMATS = ("JPEG", "PNG", "WEBP")
 class PhotoTooLarge(APIException):
     status_code = status.HTTP_413_REQUEST_ENTITY_TOO_LARGE
     default_code = "photo_too_large"
-    default_detail = "Photos can be up to 15 MB and 64 megapixels."
+    default_detail = "That photo is over the size limit or 64 megapixels."
 
 
 class InvalidPhoto(APIException):
@@ -28,7 +29,7 @@ class InvalidPhoto(APIException):
 
 def clean_photo(upload: "UploadedFile[Any]") -> bytes:
     """Decode the pixels and encode them again, which drops location and other metadata."""
-    if (upload.size or 0) > MAX_BYTES:
+    if (upload.size or 0) > installation.max_upload_bytes():
         raise PhotoTooLarge
     try:
         with Image.open(upload, formats=FORMATS) as image:

@@ -1,0 +1,59 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+{% url 'admin:operations_installationsettings_changelist' as settings_url %}
+<div id="content-main" class="overview">
+  <section class="module">
+    <h2>Health</h2>
+    <dl>
+      <dt>Web</dt><dd>Running version {{ configuration.version }}</dd>
+      <dt>Database</dt><dd>Answers</dd>
+      <dt>Worker</dt>
+      <dd>{% if configuration.worker.status == "ok" %}Running{% elif configuration.worker.status == "stale" %}<strong class="problem">Not answering</strong>{% else %}<strong class="problem">Never seen</strong>{% endif %}{% if configuration.worker.last_seen_at %}, last seen {{ configuration.worker.last_seen_at|date:"M j, H:i" }} UTC{% endif %}</dd>
+      {% for name, job in jobs %}
+      <dt>Job {{ name }}</dt>
+      <dd>{% if not job %}Has not run yet{% elif job.status == "failed" %}<strong class="problem">Failed</strong>. The worker’s log says why.{% else %}{{ job.get_status_display }}{% endif %}{% if job.finished_at %} {{ job.finished_at|date:"M j, H:i" }} UTC{% endif %}</dd>
+      {% endfor %}
+    </dl>
+  </section>
+  <section class="module">
+    <h2>Installation settings <a href="{{ settings_url }}">Change</a></h2>
+    <dl>
+      <dt>New accounts</dt>
+      <dd>{% if not provider_name %}Only accounts an administrator creates{% elif installation.registration == "provider" %}Whoever {{ provider_name }} lets in{% else %}{{ installation.get_registration_display }}{% endif %}</dd>
+      <dt>Offline access</dt><dd>{{ installation.offline_days }} day{{ installation.offline_days|pluralize }}</dd>
+      <dt>Default language</dt><dd>{{ installation.get_default_language_display }}</dd>
+      <dt>Largest upload</dt><dd>{{ installation.attachment_max_mb }} MB</dd>
+      <dt>ntfy</dt><dd>{% if installation.ntfy_enabled %}{{ installation.ntfy_server }}. Nothing is sent yet.{% else %}Off{% endif %}</dd>
+    </dl>
+  </section>
+  <section class="module">
+    <h2>Users <a href="{% url 'admin:accounts_user_changelist' %}">Open</a></h2>
+    <dl>
+      <dt>Accounts</dt><dd>{{ accounts }}{% if accounts_off %}, {{ accounts_off }} turned off{% endif %}</dd>
+      <dt>Administrators</dt><dd>{{ administrators }}</dd>
+    </dl>
+  </section>
+  <section class="module">
+    <h2>Backups <a href="{{ settings_url }}">Change</a></h2>
+    <dl>
+      <dt>What a backup holds</dt><dd>{% if configuration.backup.includes_media %}Database and files{% else %}The database only, no photos{% endif %}</dd>
+      <dt>Copied off this server</dt><dd>{{ configuration.backup.replicated|yesno:"Yes,No" }}</dd>
+      <dt>Schedule</dt>
+      <dd>{{ installation.get_backup_schedule_display }}{% if installation.backup_schedule != "off" %}, keeping {{ installation.backup_keep }}{% endif %}. <strong class="problem">No backup runs by itself yet.</strong></dd>
+    </dl>
+  </section>
+  <section class="module">
+    <h2>Deployment <span>Set on the server</span></h2>
+    <dl>
+      <dt>Address</dt><dd>{{ configuration.public_origin }}</dd>
+      <dt>Sign-in mode</dt><dd>{{ configuration.auth_mode }}</dd>
+      <dt>Sessions</dt><dd>{{ configuration.session_idle_days }} days without use, {{ configuration.session_absolute_days }} at most</dd>
+      <dt>Shared devices</dt><dd>{{ configuration.shared_session_idle_minutes }} minutes without use, {{ configuration.shared_session_absolute_hours }} hours at most</dd>
+      {% for secret in configuration.secrets %}
+      <dt>{{ secret.name }}</dt><dd>{{ secret.value|default:"Not set" }}</dd>
+      {% endfor %}
+    </dl>
+  </section>
+</div>
+{% endblock %}

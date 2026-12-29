@@ -1,0 +1,23 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">{% endblock %}
+
+{% block content %}
+<div id="content-main" class="confirm">
+  <p>Changes here need a sign-in from the last {{ minutes }} minutes.</p>
+  {% if problem %}<p class="errornote">{{ problem }}</p>{% endif %}
+  {% if can_use_password %}
+  <form method="post">{% csrf_token %}
+    <div class="module aligned">
+      <div class="form-row">{{ form.password.errors }}{{ form.password.label_tag }} {{ form.password }}</div>
+    </div>
+    <div class="submit-row"><input type="submit" class="default" value="Continue"></div>
+  </form>
+  {% endif %}
+  {% if provider %}<p><a class="button" href="{% url 'admin:confirm_with_provider' %}?{{ provider_query }}">Confirm with {{ provider }}</a></p>{% endif %}
+  {% if not can_use_password and not provider %}
+  <p>This account has neither a password nor an identity provider that works here. Make a new recovery link on the server with <code>recover_admin</code> and sign in with that.</p>
+  {% endif %}
+</div>
+{% endblock %}

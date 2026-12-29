@@ -32,6 +32,9 @@ abstract final class Routes {
   static const sessions = '/settings/sessions';
   static const signIn = '/sign-in';
 
+  /// Django serves these pages, so only the browser itself can open them.
+  static const administration = '/admin/';
+
   /// Only an operator's link leads here. Django serves the app at this address too.
   static const recovery = '/auth/recovery';
   static const vehicles = '/vehicles', newVehicle = '/vehicles/new';
@@ -100,6 +103,12 @@ class RequestedPage {
 
 final requestedPageProvider = Provider((ref) => RequestedPage());
 
+/// The administration page that sent a visitor to sign in, as administration.py names it.
+String? _administrationPage(GoRouterState state) => switch (state.uri.queryParameters['next']) {
+  final page? when page.startsWith(Routes.administration) => page,
+  _ => null,
+};
+
 final routerProvider = Provider<GoRouter>((ref) {
   final navigator = GlobalKey<NavigatorState>();
 
@@ -152,7 +161,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           ref.read(requestedPageProvider).address = chosen ? Routes.home : state.uri.toString();
           return Routes.signIn;
         case SignedIn() when signingIn:
-          return Routes.home;
+          final page = _administrationPage(state);
+          if (page == null) return Routes.home;
+          replacePage(page);
+          return null;
         default:
           return null;
       }
@@ -208,8 +220,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.signIn,
         // The server adds a notice after a provider sign-in that did not work out.
-        pageBuilder: (context, state) =>
-            NoTransitionPage(child: SignInScreen(notice: state.uri.queryParameters['notice'])),
+        pageBuilder: (context, state) => NoTransitionPage(
+          child: SignInScreen(
+            notice: state.uri.queryParameters['notice'],
+            administrationPage: _administrationPage(state),
+          ),
+        ),
       ),
       GoRoute(
         path: Routes.recovery,

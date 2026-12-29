@@ -588,13 +588,13 @@ void main() {
       expect(server.requests.where((request) => request.startsWith('POST')), hasLength(1));
     });
 
-    testWidgets('a photo over 15 MB is refused before it is sent', (tester) async {
-      final server = FakeServer(signedIn: true, vehicles: [avanza]);
+    testWidgets('a photo over the installation’s limit is refused before it is sent', (tester) async {
+      final server = FakeServer(signedIn: true, vehicles: [avanza])..installation['attachment_max_mb'] = 2;
       await launch(tester, server, at: '/vehicles/a/edit', size: tall);
       await tapVisible(tester, button('Photo'));
-      page.nextPhoto = Uint8List(15 * 1024 * 1024 + 1);
+      page.nextPhoto = Uint8List(2 * 1024 * 1024 + 1);
       await tapVisible(tester, button('Add photo'));
-      expect(find.textContaining('too large'), findsOneWidget);
+      expect(find.textContaining('too large. Choose one up to 2 MB'), findsOneWidget);
       expect(find.byType(Image), findsNothing);
     });
   });

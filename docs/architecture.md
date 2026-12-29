@@ -22,7 +22,7 @@ Ask for [recent proof](access.md#recent-proof) through `withRecentProof` for an 
 
 Pages that belong to one address sit in the shell. Full-screen forms cover it and open through `openForm`, so Back and Close return to the page they came from. A form for a new record opens over any page, at that page's address plus its own segment, such as `/history/odometer`. An unfinished vehicle form stays in memory until it is saved, started over or the owner signs out. It does not survive a reload. Reach the browser itself only through `lib/app/platform/`.
 
-`frontend/web/sw.js` keeps the app shell for offline launches. `tools/build-web.sh` gives it the build id and the file list after renaming the renderer directory. It keeps one build at a time and only the renderer the browser uses, never API answers. Pages come from the server first, so a new release appears at the next online launch. Paths under `/api/`, `/admin/` and `/auth/`, and `/signed-out`, always go to the server. `/auth/recovery` is the app itself, sent by Django under that prefix so that no recovery link reaches the service worker. Add any other server-rendered path to `SERVER_PAGE` there.
+`frontend/web/sw.js` keeps the app shell for offline launches. `tools/build-web.sh` gives it the build id and the file list after renaming the renderer directory. It keeps one build at a time and only the renderer the browser uses, never API answers. Pages come from the server first, so a new release appears at the next online launch. Paths under `/api/`, `/admin/` and `/auth/`, and `/signed-out`, always go to the server. The administration is server-rendered, in `backend/templates/` and `backend/static/`, and nothing of it is kept. `/auth/recovery` is the app itself, sent by Django under that prefix so that no recovery link reaches the service worker. Add any other server-rendered path to `SERVER_PAGE` there.
 
 ## Django
 
@@ -39,11 +39,11 @@ One modular monolith and PostgreSQL database. Organize Django configuration in `
 | attachments | Private media storage and access |
 | notifications | Preferences and delivery |
 | sync | Authorized changes, versions and retry protection |
-| operations | Background jobs, backups, restoration, health checks and masked configuration |
+| operations | Background jobs, backups, restoration, health checks, masked configuration, installation settings and their [administration](access.md#installation-administration) |
 
 Use explicit domain services for cross-model operations. Save maintenance details, work items, supplied readings, reminder completion, schedule advancement and resulting sync changes atomically. Keep transport validation in serializers and views. Avoid hidden business workflows in Django signals.
 
-Vehicle photos live under `MEDIA_ROOT`, with names the server chooses. No URL maps to that directory. The photo endpoint checks garage membership on every request and tells browsers to ask again before showing a stored copy. An upload is decoded, limited to 1600 pixels and encoded again as JPEG, which removes its location and other metadata. The uploaded file itself is not kept. Receipts and documents need their originals, so they must not reuse this step.
+Vehicle photos live under `MEDIA_ROOT`, with names the server chooses. No URL maps to that directory. The photo endpoint checks garage membership on every request and tells browsers to ask again before showing a stored copy. An upload within the installation's limit is decoded, limited to 1600 pixels and encoded again as JPEG, which removes its location and other metadata. The uploaded file itself is not kept. Receipts and documents need their originals, so they must not reuse this step.
 
 Permanent deletion removes the vehicle in one transaction and its photo after the commit. Whatever later belongs to a vehicle has to join `delete_vehicle` in `apps/vehicles/services.py`.
 

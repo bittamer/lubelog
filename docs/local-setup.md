@@ -29,7 +29,7 @@ Language, units and appearance are kept in each browser. Account settings come l
 
 ## Create the first administrator
 
-No sign-up page or endpoint exists in any mode. Create the first account with an operator command:
+No sign-up page or endpoint exists in any mode, and no setting opens one. Create the first account with an operator command:
 
 ```sh
 docker compose exec web python manage.py bootstrap_admin --username owner --display-name "Your name"
@@ -46,6 +46,23 @@ docker compose exec -T web python manage.py bootstrap_admin --username owner --p
 The command runs once. If any administrator exists, it changes nothing and exits with an error. Add `--if-missing` to make repeated setup scripts succeed instead. It never promotes or edits an existing account.
 
 An administrator runs the installation. That role gives no access to another person's vehicles. The command also creates the administrator's own personal garage. Every other account receives one at its first sign-in.
+
+## Administer the installation
+
+Open **Settings > Administration** in the app, or `/admin/` at your `ODX_PUBLIC_ORIGIN`. Only administrators get in, through the usual sign-in. Changes ask again who you are when the last proof is older than 10 minutes.
+
+| Setting | Default | Takes effect |
+| --- | --- | --- |
+| New accounts | Whoever the identity provider lets in | At the next first sign-in. In `local` mode only administrators create accounts. |
+| Days of offline access | 30 | With [#26](https://github.com/bittamer/lubelog/issues/26). Clients can already read it. |
+| Default language | Each person's device | At the next start of the app, in browsers where nobody chose a language |
+| Largest upload | 15 MB | At once. The reverse proxy has to accept slightly more. |
+| ntfy | Off | With [#40](https://github.com/bittamer/lubelog/issues/40). Its access token is `ODX_NTFY_TOKEN` in `.env`. |
+| Backup schedule and retention | Off, 7 | With [#47](https://github.com/bittamer/lubelog/issues/47). Until then, [make backups yourself](#back-up-the-database). |
+
+Under **Users** you add accounts, turn them off and choose administrators. For somebody at the identity provider, enter their user ID there. For anybody else choose a starting password, and ask them to change it at once under **Settings > Sessions and security**, because you know it until then.
+
+The pages never show garages, vehicles, records or files. For the same reason they can't reset a password or link an identity of an existing account, which would let an administrator sign in as its owner. Use `changepassword` or `identity link` [on the server](#recover-access). If no administrator can get in, start there too.
 
 ## Sign-in modes
 
@@ -83,6 +100,7 @@ These commands need a shell on the server. They work in every sign-in mode and w
 | No administrator can be used | `recover_admin --temporary rescue --hours 4` |
 | See accounts and what opens them | `identity list` |
 | Somebody's provider account changed | `identity link --username sari --subject <user-id> --move` |
+| Somebody forgot their password | `changepassword sari`, which signs them out everywhere |
 | Stop a provider account from opening an account | `identity unlink --username sari --subject <user-id>` |
 | A device was lost | `revoke_sessions --username sari` |
 | Sign everybody out | `revoke_sessions --all` |
@@ -102,6 +120,7 @@ If an administrator has no password but the mode now needs one, set it with `doc
 | `live/` | The web process responds. |
 | `health/` | Web and PostgreSQL respond. The web container's health check uses it. |
 | `ready/` | Web, PostgreSQL and a worker seen in the last minute. Returns 503 otherwise. |
+| `installation/` | What administrators decided for every client: default language, days of offline access and upload limit. |
 | `operations/config/` | Deployment settings, for signed-in administrators only. Secrets appear as the same fixed mask. |
 
 `docker compose ps` shows the health of each container. `docker compose logs worker` shows each job. A failed job is tried three times, and its last error stays in the `operations_backgroundjob` table. So far the only scheduled job removes expired sessions and recovery links once a day.
@@ -168,7 +187,7 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
 
-After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After changing a table in `frontend/lib/core/storage/local_database.dart`, run `dart run build_runner build` in `frontend/` and commit the generated file. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html), [sessions](design/sessions-security.html), [vehicles](design/vehicles.html) and [odometer reading](design/capture-reading.html) mockups.
+After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After changing a table in `frontend/lib/core/storage/local_database.dart`, run `dart run build_runner build` in `frontend/` and commit the generated file. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html), [sessions](design/sessions-security.html), [vehicles](design/vehicles.html) and [odometer reading](design/capture-reading.html) mockups. The [administration](design/administration.html) has a mockup but no images to compare.
 
 The web build downloads SQLite and Drift's worker once and checks them against `frontend/web-assets.sha256`. The app itself never loads anything from another host. Upgrade them together with `drift` and `sqlite3` in `pubspec.yaml`, as `tools/web-assets.sh` explains.
 

@@ -84,6 +84,8 @@ Open sessions go on. An administrator without one gets in with a [recovery link]
 
 ## Limit who may sign in
 
+**New accounts** at `/admin/` decides whether a first sign-in creates an account. When it is closed, an administrator adds each person there with their user ID from Pocket ID. People who already have an account are not affected.
+
 Prefer **Allowed groups** on the Pocket ID client. Pocket ID then refuses other people itself, and nobody has to share their groups.
 
 `ODX_OIDC_ALLOWED_GROUP` makes Odometrix check instead. It asks for the person's groups at sign-in and refuses anyone outside that group without creating an account. People can untick groups on the Pocket ID consent screen. That counts as a refusal too. Removing somebody from the group takes effect at their next sign-in and does not end a running session.
@@ -111,6 +113,7 @@ The sign-in screen says what happened. `docker compose logs web` has the detail,
 | Couldn't verify the answer | The client secret is wrong, or the clocks differ by more than two minutes. |
 | That was a different account | Somebody else is signed in at Pocket ID in this browser. |
 | That sign-in expired | It took over an hour, or finished in another browser. |
+| New accounts are closed here | Nobody added this person, and **New accounts** at `/admin/` is closed. |
 | Isn't allowed in here | The group rule refused the person. |
 | Pocket ID shows its own error | The callback URL does not match, or the client's allowed groups refused the person. |
 

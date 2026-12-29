@@ -88,7 +88,7 @@ def test_the_manifest_describes_a_database_only_backup(archive: Path) -> None:
     assert manifest["not_included"] == ["media files", "deployment secrets"]
     assert manifest["app_version"] == settings.VERSION
     assert manifest["postgresql_version"].startswith("17.")
-    assert manifest["migrations"]["operations"] == "0001_initial"
+    assert manifest["migrations"]["operations"] == "0002_installation_settings"
     assert manifest["rows"]["accounts_user"] == 2
     assert manifest["dump"]["bytes"] == len(files["database.dump"])
     assert datetime.fromisoformat(manifest["created_at"]).tzinfo
@@ -105,7 +105,9 @@ def test_the_archive_holds_no_deployment_secrets(archive: Path, tmp_path: Path) 
         backups._run("pg_restore", "--file=-", str(dump), to=stream)
     contents = files["manifest.json"] + files["database.dump"] + script.read_bytes()
     assert b"accounts_user" in contents
-    for secret in (settings.SECRET_KEY, connection.settings_dict["PASSWORD"]):
+    password = connection.settings_dict["PASSWORD"]
+    for secret in (settings.SECRET_KEY, settings.NTFY_TOKEN, password):
+        assert secret
         assert secret.encode() not in contents
 
 

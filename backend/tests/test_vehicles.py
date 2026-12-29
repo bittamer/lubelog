@@ -17,6 +17,7 @@ from rest_framework.exceptions import PermissionDenied
 from apps.accounts.models import User
 from apps.garages.models import Garage, Role
 from apps.garages.services import ensure_personal_garage
+from apps.operations.models import InstallationSettings
 from apps.vehicles import photos, services
 from apps.vehicles.models import Vehicle
 
@@ -566,11 +567,12 @@ def test_oversized_photos_are_refused(
     mine: Browser, vehicle: Vehicle, media: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     url = f"{one(vehicle)}photo/"
-    answers = [mine.upload(url, photo=file(b"0" * (photos.MAX_BYTES + 1)))]
+    InstallationSettings.objects.create(attachment_max_mb=1)
+    answers = [mine.upload(url, photo=file(b"0" * (1024 * 1024 + 1)))]
     # Far over the limit is refused by its length, before the body is read.
     with monkeypatch.context() as patch:
         patch.setattr("apps.vehicles.views.MULTIPART_OVERHEAD", 0)
-        patch.setattr("apps.vehicles.views.MAX_BYTES", 10)
+        patch.setattr("apps.operations.installation.max_upload_bytes", lambda: 10)
         patch.setattr("apps.vehicles.views.PhotoUploadSerializer", None)
         answers.append(mine.upload(url, photo=file(picture())))
     monkeypatch.setattr(photos, "MAX_PIXELS", 64 * 40 - 1)

@@ -84,6 +84,17 @@ _Avoid_: Deleted vehicle
 
 ## Installation
 
+**Administration**:
+The pages at `/admin/` where administrators manage accounts and installation settings. They never show what a garage holds.
+_Avoid_: Backend, dashboard, admin panel
+
+**Installation settings**:
+What administrators decide for everybody, such as the default language. An owner's own choices are not among them.
+_Avoid_: Configuration, deployment settings
+
+**Deployment settings**:
+What the server is started with, including every secret. The administration shows them but cannot change them.
+
 **Database-only backup**:
 A copy of accounts, sessions and records without photos or attachments.
 _Avoid_: Full backup

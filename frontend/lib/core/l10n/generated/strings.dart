@@ -383,6 +383,18 @@ abstract class Strings {
   /// **'Example figures. These choices stay in this browser.'**
   String get exampleNote;
 
+  /// No description provided for @administration.
+  ///
+  /// In en, this message translates to:
+  /// **'Administration'**
+  String get administration;
+
+  /// No description provided for @administrationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Users, installation settings and health'**
+  String get administrationHint;
+
   /// No description provided for @about.
   ///
   /// In en, this message translates to:
@@ -598,6 +610,12 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'This account is turned off. Ask the person who runs Odometrix.'**
   String get accountDisabled;
+
+  /// No description provided for @registrationClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'New accounts are closed here. Ask the person who runs Odometrix to add you.'**
+  String get registrationClosed;
 
   /// No description provided for @providerDown.
   ///
@@ -866,8 +884,8 @@ abstract class Strings {
   /// No description provided for @photoHint.
   ///
   /// In en, this message translates to:
-  /// **'JPEG, PNG or WebP, up to 15 MB. Location data is removed.'**
-  String get photoHint;
+  /// **'JPEG, PNG or WebP, up to {limit} MB. Location data is removed.'**
+  String photoHint(int limit);
 
   /// No description provided for @addPhoto.
   ///
@@ -890,8 +908,8 @@ abstract class Strings {
   /// No description provided for @photoTooLarge.
   ///
   /// In en, this message translates to:
-  /// **'That photo is too large. Choose one up to 15 MB and 64 megapixels.'**
-  String get photoTooLarge;
+  /// **'That photo is too large. Choose one up to {limit} MB and 64 megapixels.'**
+  String photoTooLarge(int limit);
 
   /// No description provided for @photoInvalid.
   ///

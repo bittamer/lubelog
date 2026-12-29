@@ -17,6 +17,19 @@ class ReadinessSerializer(serializers.Serializer[Any]):
     worker = serializers.ChoiceField(choices=WorkerStatus.choices)
 
 
+class InstallationSerializer(serializers.Serializer[Any]):
+    default_language = serializers.CharField(
+        allow_null=True,
+        help_text="en or id, for browsers where nobody chose a language. Null follows the device.",
+    )
+    offline_days = serializers.IntegerField(
+        help_text="How long a device may work without reaching the server."
+    )
+    attachment_max_mb = serializers.IntegerField(
+        help_text="The largest photo or file, in units of 1,048,576 bytes."
+    )
+
+
 class DatabaseConfigSerializer(serializers.Serializer[Any]):
     host = serializers.CharField()
     port = serializers.IntegerField()

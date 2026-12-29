@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odometrix · Administration</title>
+<!-- Layout mockup for issue #53. Django Admin renders the real pages, so this uses system fonts and
+     the Signal orange tokens that backend/static/odometrix/admin.css gives Django's own variables. -->
+<style>
+.dark{--bg:#161616;--panel:#212121;--line:#343434;--ink:#f5f4f2;--muted:#aaa8a5;--link:#ff7433;--action:#ff7433;--on:#1c0a02;--bad:#ff7d8e;--ok:#8fd19e}
+.light{--bg:#eef0f1;--panel:#fff;--line:#d0d4d7;--ink:#141618;--muted:#565c61;--link:#b03e04;--action:#c04405;--on:#fff;--bad:#b3152f;--ok:#1d6b33}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.5 system-ui,sans-serif;background:#cdd0d2;padding:16px}
+body>h1{font-size:18px}body>p{max-width:75ch;margin:4px 0 16px}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:20px}
+section{background:var(--bg);color:var(--ink);border-radius:12px;overflow:hidden}
+header{background:#0f0f0f;color:#f5f4f2;padding:12px 18px;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+header b{color:#ff7433}header a{color:#f5f4f2}
+nav{padding:8px 18px;color:var(--muted);border-bottom:1px solid var(--line)}
+main{padding:18px;display:grid;gap:16px}
+h2{font-size:21px;font-weight:600}h3{font-size:15px;font-weight:600;padding:9px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+a{color:var(--link)}.m{color:var(--muted)}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+dl{display:grid;grid-template-columns:minmax(120px,2fr) 3fr}dt,dd{padding:7px 14px;border-top:1px solid var(--line)}dt:first-of-type,dt:first-of-type+dd{border-top:0}dt{color:var(--muted)}
+label{display:block;padding:10px 14px;border-top:1px solid var(--line)}h3+label{border-top:0}
+label i{display:block;font-style:normal;color:var(--muted);font-size:13px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--muted);border-radius:6px;padding:6px 9px;min-height:40px;max-width:100%}
+input[type=checkbox]{min-height:0}
+.go{background:var(--action);color:var(--on);border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:600}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 14px;border-top:1px solid var(--line)}.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<h1>Administration at /admin/</h1>
+<p>Two things can be changed here: installation settings and user accounts. No page, filter, search or log names a garage, vehicle, record or file. There is no sign-in, sign-out or password form. The app does all three.</p>
+<div class="board" id="board"></div>
+<template id="screens">
+<section><header><b>Odometrix administration</b><span>owner · <a href="#">Back to Odometrix</a></span></header><main>
+<h2>Overview</h2>
+<div class="box"><h3>Health</h3><dl><dt>Web</dt><dd>Version 0.1.0</dd><dt>Database</dt><dd class="ok">Answers</dd><dt>Worker</dt><dd class="ok">Running, seen 12 seconds ago</dd><dt>clear_sessions</dt><dd>Succeeded today, 02:00 UTC</dd></dl></div>
+<div class="box"><h3>Installation settings <a href="#">Change</a></h3><dl><dt>New accounts</dt><dd>Whoever Pocket ID lets in</dd><dt>Offline access</dt><dd>30 days</dd><dt>Default language</dt><dd>Each person’s device</dd><dt>Largest upload</dt><dd>15 MB</dd><dt>ntfy</dt><dd>Off</dd></dl></div>
+<div class="box"><h3>User accounts <a href="#">Open</a></h3><dl><dt>Accounts</dt><dd>4, of which 1 is turned off</dd><dt>Administrators</dt><dd>1</dd></dl></div>
+<div class="box"><h3>Backups <a href="#">Change</a></h3><dl><dt>What a backup holds</dt><dd>Database only. No photos.</dd><dt>Schedule</dt><dd>Daily, keep 7. <span class="bad">Not running yet. Make backups with the command.</span></dd></dl></div>
+<div class="box"><h3>Deployment <span class="m">read-only</span></h3><dl><dt>Sign-in mode</dt><dd>hybrid</dd><dt>ODX_SECRET_KEY</dt><dd>********</dd><dt>ODX_NTFY_TOKEN</dt><dd>Not set</dd></dl></div>
+</main></section>
+<section><header><b>Odometrix administration</b><span>owner · <a href="#">Back to Odometrix</a></span></header><nav>Home › Installation settings</nav><main>
+<h2>Installation settings</h2>
+<div class="box"><h3>Accounts</h3><label>New accounts<br><select><option>Whoever the identity provider lets in</option></select><i>There is no sign-up page. Closed means only an administrator creates accounts.</i></label></div>
+<div class="box"><h3>For everybody</h3><label>Offline access <input size="4" value="30"> days</label><label>Default language<br><select><option>Each person’s device</option></select><i>Until somebody chooses their own.</i></label><label>Largest upload <input size="4" value="15"> MB</label></div>
+<div class="box"><h3>Notifications</h3><label><input type="checkbox"> Offer ntfy</label><label>ntfy server<br><input value="https://ntfy.example.com"><i>ODX_NTFY_TOKEN is not set. It belongs in the environment.</i></label></div>
+<div class="box"><h3>Backups</h3><label>Schedule<br><select><option>Daily</option></select><i>Saved now. Nothing runs by itself until complete backups arrive.</i></label><label>Keep <input size="4" value="7"> backups</label></div>
+<div><button class="go">Save</button></div>
+</main></section>
+<section><header><b>Odometrix administration</b><span>owner · <a href="#">Back to Odometrix</a></span></header><nav>Home › Users</nav><main>
+<h2>Users</h2>
+<div><input placeholder="Username, name or email"> <button class="go">Search</button> &nbsp;<a href="#">Add user</a></div>
+<div class="box scroll"><table><tr><th>Username</th><th>Name</th><th>Signs in with</th><th>Administrator</th><th>Active</th><th>Last sign-in</th></tr><tr><td><a href="#">owner</a></td><td>Sari Wulandari</td><td>Password</td><td>Yes</td><td>Yes</td><td>Dec 29</td></tr><tr><td><a href="#">budi</a></td><td>Budi</td><td>Pocket ID</td><td>No</td><td>Yes</td><td>Dec 27</td></tr></table></div>
+<p class="m">One user: name, email, active and administrator can change. Ways to sign in are shown, never changed. Nothing can be deleted.</p>
+</main></section>
+<section><header><b>Odometrix administration</b><span>owner · <a href="#">Back to Odometrix</a></span></header><main>
+<h2>Confirm it’s you</h2><p>Changes here need a sign-in from the last 10 minutes.</p>
+<div class="box"><label>Password<br><input type="password"></label></div>
+<div><button class="go">Continue</button> &nbsp; <a href="#">Confirm with Pocket ID</a></div>
+</main></section>
+</template>
+<script>
+for (const theme of ['dark', 'light']) for (const screen of document.getElementById('screens').content.children) {
+  const copy = screen.cloneNode(true); copy.className = theme; document.getElementById('board').append(copy);
+}
+</script>
+</body>
+</html>

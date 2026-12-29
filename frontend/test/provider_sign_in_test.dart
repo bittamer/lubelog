@@ -45,6 +45,14 @@ void main() {
     expect(find.text('Opening Pocket ID…'), findsOneWidget);
   });
 
+  testWidgets('the provider returns to the administration page that asked', (tester) async {
+    final server = FakeServer(mode: 'oidc');
+    await launch(tester, server, at: '/sign-in?next=%2Fadmin%2Faccounts%2Fuser%2F');
+    await tester.tap(providerButton);
+    await settle(tester);
+    expect(server.returnTo, '/admin/accounts/user/');
+  });
+
   testWidgets('a password still works beside the provider', (tester) async {
     await launch(tester, FakeServer(mode: 'hybrid'));
     await enterCredentials(tester);
@@ -76,6 +84,7 @@ void main() {
     ('access_denied', 'You cancelled', 'Anda membatalkan'),
     ('not_allowed', 'isn’t allowed in here', 'tidak diizinkan'),
     ('account_disabled', 'turned off', 'dinonaktifkan'),
+    ('registration_closed', 'New accounts are closed', 'Akun baru ditutup'),
     ('provider_unavailable', 'Can’t reach Pocket ID', 'tidak dapat dihubungi'),
     ('invalid_state', 'expired or was already used', 'kedaluwarsa'),
     ('invalid_response', 'couldn’t verify', 'tidak dapat memverifikasi'),

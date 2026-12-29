@@ -1096,6 +1096,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/v1/installation/:
+    get:
+      operationId: get_installation
+      description: |-
+        What administrators decided for every client. The sign-in screen needs it too, so anybody
+        may ask.
+      tags:
+      - system
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Installation'
+          description: ''
   /api/v1/live/:
     get:
       operationId: get_liveness
@@ -1400,6 +1415,25 @@ components:
       description: |-
         * `ok` - Ok
         * `unavailable` - Unavailable
+    Installation:
+      type: object
+      properties:
+        default_language:
+          type:
+          - string
+          - 'null'
+          description: en or id, for browsers where nobody chose a language. Null
+            follows the device.
+        offline_days:
+          type: integer
+          description: How long a device may work without reaching the server.
+        attachment_max_mb:
+          type: integer
+          description: The largest photo or file, in units of 1,048,576 bytes.
+      required:
+      - attachment_max_mb
+      - default_language
+      - offline_days
     LoginRequest:
       type: object
       properties:
@@ -1678,7 +1712,8 @@ components:
         photo:
           type: string
           format: binary
-          description: JPEG, PNG or WebP, up to 15 MB and 64 megapixels.
+          description: JPEG, PNG or WebP, up to 64 megapixels and the installation's
+            attachment_max_mb.
       required:
       - photo
     Powertrain:

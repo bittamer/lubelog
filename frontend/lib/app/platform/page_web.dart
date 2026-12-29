@@ -33,6 +33,9 @@ void visitPage(String url) {
   web.window.location.assign(url);
 }
 
+/// The same without leaving this page in the history, so that Back does not lead forward again.
+void replacePage(String url) => web.window.location.replace(url);
+
 /// Let the owner choose or take a photo. Null when they cancel. A file over [maxBytes] is not read,
 /// so its bytes are null. Naming the types makes iOS convert its own format to JPEG.
 Future<({int size, Uint8List? bytes})?> pickPhoto({required int maxBytes}) {

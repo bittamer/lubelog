@@ -1,0 +1,133 @@
+/* Signal orange for Django Admin. The colors are the tokens in frontend/lib/app/design/signal.dart,
+   given to the variables Django's own style sheets use. Dark appears twice, as in Django's: for the
+   device's preference and for the theme button. */
+html[data-theme="light"],
+:root {
+  --primary: #c04405;
+  --secondary: #c04405;
+  --accent: #ff7433;
+  --primary-fg: #fff;
+  --body-fg: #141618;
+  --body-bg: #eef0f1;
+  --body-quiet-color: #565c61;
+  --body-medium-color: #565c61;
+  --body-loud-color: #141618;
+  --header-color: #f5f4f2;
+  --header-bg: #0f0f0f;
+  --header-link-color: #f5f4f2;
+  --breadcrumbs-fg: #565c61;
+  --breadcrumbs-link-fg: #141618;
+  --breadcrumbs-bg: #e6e9eb;
+  --link-fg: #b03e04;
+  --link-hover-color: #141618;
+  --link-selected-fg: #b03e04;
+  --hairline-color: #d0d4d7;
+  --border-color: #c6cbce;
+  --error-fg: #b3152f;
+  --darkened-bg: #fff;
+  --selected-bg: #e6e9eb;
+  --selected-row: #e6e9eb;
+  --button-fg: #fff;
+  --button-bg: #c04405;
+  --button-hover-bg: #a13904;
+  --default-button-bg: #c04405;
+  --default-button-hover-bg: #a13904;
+  --object-tools-fg: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #ff7433;
+    --secondary: #ff7433;
+    --primary-fg: #1c0a02;
+    --body-fg: #f5f4f2;
+    --body-bg: #161616;
+    --body-quiet-color: #aaa8a5;
+    --body-medium-color: #aaa8a5;
+    --body-loud-color: #f5f4f2;
+    --breadcrumbs-fg: #aaa8a5;
+    --breadcrumbs-link-fg: #f5f4f2;
+    --breadcrumbs-bg: #212121;
+    --link-fg: #ff7433;
+    --link-hover-color: #f5f4f2;
+    --link-selected-fg: #ff7433;
+    --hairline-color: #343434;
+    --border-color: #343434;
+    --error-fg: #ff7d8e;
+    --darkened-bg: #212121;
+    --selected-bg: #2c2a29;
+    --selected-row: #2c2a29;
+    --button-fg: #1c0a02;
+    --button-bg: #ff7433;
+    --button-hover-bg: #ff9160;
+    --default-button-bg: #ff7433;
+    --default-button-hover-bg: #ff9160;
+  }
+}
+
+html[data-theme="dark"] {
+  --primary: #ff7433;
+  --secondary: #ff7433;
+  --primary-fg: #1c0a02;
+  --body-fg: #f5f4f2;
+  --body-bg: #161616;
+  --body-quiet-color: #aaa8a5;
+  --body-medium-color: #aaa8a5;
+  --body-loud-color: #f5f4f2;
+  --breadcrumbs-fg: #aaa8a5;
+  --breadcrumbs-link-fg: #f5f4f2;
+  --breadcrumbs-bg: #212121;
+  --link-fg: #ff7433;
+  --link-hover-color: #f5f4f2;
+  --link-selected-fg: #ff7433;
+  --hairline-color: #343434;
+  --border-color: #343434;
+  --error-fg: #ff7d8e;
+  --darkened-bg: #212121;
+  --selected-bg: #2c2a29;
+  --selected-row: #2c2a29;
+  --button-fg: #1c0a02;
+  --button-bg: #ff7433;
+  --button-hover-bg: #ff9160;
+  --default-button-bg: #ff7433;
+  --default-button-hover-bg: #ff9160;
+}
+
+.overview .module h2 {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.overview .module h2 a {
+  color: inherit;
+  text-decoration: underline;
+}
+.overview .module h2 span {
+  font-weight: 400;
+}
+.overview dl {
+  display: grid;
+  grid-template-columns: minmax(110px, 2fr) 3fr;
+  margin: 0;
+}
+.overview dt,
+.overview dd {
+  margin: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--hairline-color);
+  overflow-wrap: anywhere;
+}
+.overview dt {
+  color: var(--body-quiet-color);
+  font-weight: 400;
+}
+.problem {
+  color: var(--error-fg);
+}
+.confirm {
+  max-width: 560px;
+}
+.confirm .button {
+  display: inline-block;
+  padding: 10px 15px;
+}
