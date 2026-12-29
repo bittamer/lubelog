@@ -28,6 +28,16 @@ Future<void> choose(WidgetTester tester, List<page.PickedFile> files, {String by
 final nota = picked('nota.jpg', smallPhoto), faktur = picked('faktur.pdf', smallPdf);
 
 void main() {
+  testWidgets('a failed change feed cannot confirm that a linked file is gone', (tester) async {
+    final server = FakeServer(signedIn: true, vehicles: [xsr])..recordsReachable = false;
+    await launch(tester, server, at: '/vehicles/x/file?file=nothing');
+    await settleUntil(tester, () => button('Try again').evaluate().isNotEmpty);
+    expect(find.textContaining('isn’t on this device'), findsOneWidget);
+    server.recordsReachable = true;
+    await tapVisible(tester, button('Try again'));
+    expect(find.textContaining('isn’t in your garage any more'), findsOneWidget);
+  });
+
   testWidgets('a reading takes several files along, and they open from History', (tester) async {
     final browser = FakeBrowser(tester);
     final server = FakeServer(signedIn: true, vehicles: [xsr]), storage = FakeStorage();
@@ -52,7 +62,8 @@ void main() {
     await tapVisible(tester, button('Save reading'));
     expect(browser.address, '/history');
     expect(server.records, hasLength(1));
-    expect(server.attachments.map((file) => file['name']), ['nota.jpg', 'faktur.pdf', 'camera.jpg']);
+    // Files saved in one millisecond are sent in client ID order.
+    expect(server.attachments.map((file) => file['name']), unorderedEquals(['nota.jpg', 'faktur.pdf', 'camera.jpg']));
     expect(server.attachments.map((file) => file['record_client_id']).toSet(), {server.records.single['client_id']});
     expect(find.text('3 files'), findsOneWidget);
     expect(find.text('Pending'), findsNothing);

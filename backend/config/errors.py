@@ -22,12 +22,30 @@ def _body(code: str, detail: str, field_errors: Any = None) -> dict[str, Any]:
     return {"code": code, "detail": detail, "field_errors": field_errors or {}}
 
 
+def _field_errors(detail: Any) -> dict[str, list[str]]:
+    """Keep nested serializer errors in the same string-list contract as simple fields."""
+    fields: dict[str, list[str]] = {}
+
+    def collect(value: Any, path: str) -> None:
+        if isinstance(value, dict):
+            for key, child in value.items():
+                collect(child, f"{path}.{key}" if path else str(key))
+        elif isinstance(value, list):
+            for index, child in enumerate(value):
+                collect(child, f"{path}.{index}" if isinstance(child, (list, dict)) else path)
+        else:
+            fields.setdefault(path or "non_field_errors", []).append(str(value))
+
+    collect(detail, "")
+    return fields
+
+
 def exception_handler(exc: Exception, context: dict[str, Any]) -> Response | None:
     response = drf_exception_handler(exc, context)
     if response is None:
         return None
     if isinstance(exc, ValidationError):
-        fields = exc.detail if isinstance(exc.detail, dict) else {"non_field_errors": exc.detail}
+        fields = _field_errors(exc.detail)
         response.data = _body("invalid", "Some fields need attention.", fields)
     elif isinstance(exc, APIException) and isinstance(exc.detail, ErrorDetail):
         response.data = _body(exc.detail.code or exc.default_code, str(exc.detail))

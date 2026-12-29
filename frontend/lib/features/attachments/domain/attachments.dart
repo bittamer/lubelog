@@ -53,15 +53,21 @@ final openedFileProvider = FutureProvider.autoDispose.family<OpenedFile, String>
   if (account == null) throw const ApiFailure(ApiFailure.notAuthenticated);
   final store = ref.watch(attachmentStoreProvider(account));
   final api = ref.watch(attachmentApiProvider);
-  final garage = await ref.watch(personalGarageProvider(account).future);
-  var file = await store.find(garage.id, clientId);
+  final sync = ref.watch(syncProvider(account).notifier);
+  // Sync refreshes the garage. Reopen only when its identity changes, not on every refresh.
+  final garageId = await ref.watch(personalGarageProvider(account).selectAsync((garage) => garage.id));
+  var file = await store.find(garageId, clientId);
   if (file == null) {
     // Opened by its address before this device ever heard of it.
     if (!ref.mounted) throw const ApiFailure(ApiFailure.notAuthenticated);
-    await ref.read(syncProvider(account).notifier).sync();
-    file = await store.find(garage.id, clientId);
+    await sync.sync(pull: false);
+    file = await store.find(garageId, clientId);
   }
-  if (file == null) throw const ApiFailure(ApiFailure.notFound);
+  if (file == null) {
+    if (!ref.mounted) throw const ApiFailure(ApiFailure.notAuthenticated);
+    if (ref.read(syncProvider(account)).problem != null) throw const ApiFailure(ApiFailure.unreachable);
+    throw const ApiFailure(ApiFailure.notFound);
+  }
   var bytes = await store.read(file, opened: true);
   if (bytes == null) {
     bytes = await api.content(file);

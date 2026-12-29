@@ -120,15 +120,25 @@ def summarize(garage: Garage, time_zone: str) -> dict[str, Any]:
 
 
 def _saved_before(
-    garage: Garage, client_id: UUID, common: dict[str, Any], details: dict[str, Any]
+    garage: Garage,
+    client_id: UUID,
+    common: dict[str, Any],
+    details: dict[str, Any] | None,
+    expense: dict[str, str] | None = None,
 ) -> Record | None:
     """The record this client_id already made. Refuses one that says something else."""
-    record = garage.records.select_related("reading").filter(client_id=client_id).first()
+    record = garage.records.select_related("reading", "expense").filter(client_id=client_id).first()
     if record is None:
         return None
-    if record.record_type != RecordType.READING:
-        raise SubmissionConflict
-    for saved, submitted in ((record, common), (record.reading, details)):
+    for saved, submitted in (
+        (record, common),
+        (getattr(record, "reading", None), details),
+        (getattr(record, "expense", None), expense),
+    ):
+        if (saved is None) != (submitted is None):
+            raise SubmissionConflict
+        if submitted is None:
+            continue
         if any(getattr(saved, name) != value for name, value in submitted.items()):
             raise SubmissionConflict
     return record

@@ -13,6 +13,20 @@ Finder field(String text) =>
 
 void main() {
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
+    testWidgets('maintenance form in ${theme.name}', (tester) async {
+      await launch(
+        tester,
+        FakeServer(signedIn: true, vehicles: [xsr]),
+        theme: theme,
+        size: const Size(375, 812),
+        reducedMotion: true,
+        at: '/maintenance',
+        now: DateTime(2026, 12, 30, 9, 45),
+      );
+      await tapVisible(tester, button('Oil change'));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/maintenance-${theme.name}.png'));
+    });
+
     testWidgets('description alone saves on a narrow phone in $theme', (tester) async {
       final browser = FakeBrowser(tester);
       final server = FakeServer(signedIn: true, vehicles: [xsr]);

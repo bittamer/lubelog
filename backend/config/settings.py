@@ -210,6 +210,7 @@ SPECTACULAR_SETTINGS = {
         "PhotoSize": "apps.vehicles.serializers.PhotoSize",
         "Powertrain": "apps.vehicles.models.Powertrain",
         "ReadingUnit": "apps.records.models.ReadingUnit",
+        "ExpenseCategory": "apps.records.models.ExpenseCategory",
         "RecordType": "apps.records.models.RecordType",
         "VehicleClass": "apps.vehicles.models.VehicleClass",
         "WorkerStatus": "apps.operations.worker.WorkerStatus",

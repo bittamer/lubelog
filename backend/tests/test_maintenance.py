@@ -163,3 +163,20 @@ def test_failed_detail_rolls_back_amount_and_currency(
     garage.refresh_from_db()
     assert not garage.currency_locked
     assert not Record.objects.exists()
+
+
+def test_invalid_item_identifies_its_position(
+    mine: Browser, garage: Garage, vehicle: Vehicle
+) -> None:
+    body = visit(
+        vehicle,
+        maintenance={
+            "category": "service",
+            "items": [{"description": "Oil"}, {"description": "Filter", "amount": "-2"}],
+        },
+    )
+    response = mine.post(timeline(garage) + "maintenance/", body)
+    assert response.status_code == 400
+    fields = response.json()["field_errors"]
+    assert list(fields) == ["maintenance.items.1.amount"]
+    assert isinstance(fields["maintenance.items.1.amount"][0], str)

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +9,7 @@ import '../api/api_failure.dart';
 import '../api/generated/odometrix_api.dart';
 import '../api/transport.dart';
 import '../storage/local_database.dart';
+import '../storage/local_store.dart';
 
 final recordApiProvider = Provider((ref) => RecordApi(ref.watch(apiProvider), ref.watch(dioProvider)));
 
@@ -47,45 +49,75 @@ class RecordApi {
   /// The generated call takes only the first success status in the contract, and this one has two:
   /// 201 when the record is new and 200 when the server already had it.
   Future<TimelineRecord> sendRecord(LocalRecord record) => ApiFailure.guard(() async {
-    final visit = record.maintenanceJson;
-    final path = visit == null ? 'readings' : 'maintenance';
+    final expense = record.expense;
+    final (path, data) = switch (RecordType.fromJson(record.recordType)) {
+      RecordType.maintenance => (
+        'maintenance',
+        NewMaintenanceRequest(
+          clientId: record.clientId,
+          vehicleId: record.vehicleId,
+          occurredAt: record.occurredAt,
+          description: record.description,
+          notes: record.notes,
+          totalAmount: record.totalAmount,
+          currency: record.currency,
+          maintenance: MaintenanceRequest.fromJson(jsonDecode(record.maintenanceJson!) as Map<String, Object?>),
+          reading: record.enteredValue == null
+              ? null
+              : VisitReadingRequest(
+                  enteredValue: record.enteredValue!,
+                  enteredUnit: ReadingUnit.fromJson(record.enteredUnit!.name),
+                ),
+        ).toJson(),
+      ),
+      RecordType.expense => (
+        'expenses',
+        NewExpenseRequest(
+          clientId: record.clientId,
+          vehicleId: record.vehicleId,
+          occurredAt: record.occurredAt,
+          totalAmount: record.totalAmount!,
+          currency: record.currency,
+          expense: ExpenseRequest(category: expense!.category, label: expense.label),
+          reading: record.enteredValue == null
+              ? null
+              : ExpenseReadingRequest(
+                  enteredValue: record.enteredValue!,
+                  enteredUnit: ReadingUnit.fromJson(record.enteredUnit!.name),
+                ),
+          notes: record.notes,
+        ).toJson(),
+      ),
+      RecordType.reading => (
+        'readings',
+        NewReadingRequest(
+          clientId: record.clientId,
+          vehicleId: record.vehicleId,
+          occurredAt: record.occurredAt,
+          enteredValue: record.enteredValue!,
+          enteredUnit: ReadingUnit.fromJson(record.enteredUnit!.name),
+          meterChange: record.meterChange,
+          meterEndValue: record.meterEnd,
+          notes: record.notes,
+        ).toJson(),
+      ),
+    };
     final response = await _dio.post<Map<String, Object?>>(
       '/api/v1/garages/${record.garageId}/records/$path/',
-      data: visit != null
-          ? NewMaintenanceRequest(
-              clientId: record.clientId,
-              vehicleId: record.vehicleId,
-              occurredAt: record.occurredAt,
-              description: record.description,
-              notes: record.notes,
-              totalAmount: record.totalAmount,
-              currency: record.currency,
-              maintenance: MaintenanceRequest.fromJson(jsonDecode(visit) as Map<String, Object?>),
-              reading: record.enteredValue == null
-                  ? null
-                  : VisitReadingRequest(
-                      enteredValue: record.enteredValue!,
-                      enteredUnit: ReadingUnit.fromJson(record.enteredUnit!.name),
-                    ),
-            ).toJson()
-          : NewReadingRequest(
-              clientId: record.clientId,
-              vehicleId: record.vehicleId,
-              occurredAt: record.occurredAt,
-              enteredValue: record.enteredValue!,
-              enteredUnit: ReadingUnit.fromJson(record.enteredUnit!.name),
-              meterChange: record.meterChange,
-              meterEndValue: record.meterEnd,
-              notes: record.notes,
-            ).toJson(),
+      data: data,
     );
     final answer = TimelineRecord.fromJson(response.data!);
     if (answer.clientId != record.clientId ||
         answer.garageId != record.garageId ||
         answer.vehicleId != record.vehicleId ||
         answer.recordType.value != record.recordType ||
-        (answer.maintenance == null) != (visit == null) ||
-        (answer.reading == null) != (record.enteredValue == null)) {
+        (answer.maintenance == null) != (record.maintenanceJson == null) ||
+        (answer.reading == null) != (record.enteredValue == null) ||
+        (answer.expense == null) != (expense == null) ||
+        answer.currency != record.currency ||
+        (answer.totalAmount == null ? null : Decimal.parse(answer.totalAmount!)) !=
+            (record.totalAmount == null ? null : Decimal.parse(record.totalAmount!)) ||
+        (expense != null && (answer.expense?.category != expense.category || answer.expense?.label != expense.label))) {
       throw const ApiFailure(ApiFailure.unreachable);
     }
     return answer;

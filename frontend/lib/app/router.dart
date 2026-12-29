@@ -9,6 +9,7 @@ import '../features/auth/presentation/confirm_identity.dart';
 import '../features/auth/presentation/recovery_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/capture/presentation/add_sheet.dart';
+import '../features/capture/presentation/expense_form_screen.dart';
 import '../features/capture/presentation/reading_form_screen.dart';
 import '../features/care/presentation/care_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
@@ -47,7 +48,8 @@ abstract final class Routes {
   /// One record over History.
   static String record(String clientId) => '${_over(history, Sheet.record.segment)}?record=$clientId';
 
-  /// The form for an odometer reading, over the page at [location].
+  /// Forms for a new record, over the page at [location].
+  static String expense(String location) => _over(location, 'expense');
   static String reading(String location) => _over(location, 'odometer');
   static String maintenance(String location) => _over(location, 'maintenance');
 }
@@ -168,6 +170,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   List<RouteBase> covers() => [
     for (final sheet in Sheet.values)
       if (sheet.everywhere) sheetRoute(sheet),
+    form('expense', (state) => ExpenseFormScreen(state: state), routes: [file()]),
     form('odometer', (state) => ReadingFormScreen(state: state), routes: [file()]),
     form('maintenance', (state) => ReadingFormScreen(state: state, maintenance: true), routes: [file()]),
   ];

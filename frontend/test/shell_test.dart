@@ -156,7 +156,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await launch(tester, FakeServer(signedIn: true, vehicles: [outlander]));
     await go(tester, 'Add');
-    for (final kind in ['Fuel', 'Charging', 'Expense', 'Note']) {
+    for (final kind in ['Fuel', 'Charging', 'Note']) {
       await tapVisible(tester, destination(kind));
       final message = find.textContaining('$kind can’t be logged yet');
       expect(message, findsOneWidget);

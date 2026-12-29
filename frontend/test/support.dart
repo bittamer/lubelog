@@ -94,6 +94,7 @@ Map<String, Object?> readingRecord(
   'vehicle_id': vehicle,
   'client_id': clientId,
   'record_type': 'reading',
+  'expense': null,
   'occurred_at': at,
   'description': '',
   'notes': notes,

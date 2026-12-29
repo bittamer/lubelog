@@ -2,9 +2,11 @@
 
 /// * `reading` - Reading
 /// * `maintenance` - Maintenance
+/// * `expense` - Expense
 enum RecordType {
   reading("reading"),
-  maintenance("maintenance");
+  maintenance("maintenance"),
+  expense("expense");
 
   const RecordType(this.value);
 

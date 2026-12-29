@@ -82,9 +82,9 @@ class AttachmentStore {
     database.localAttachments,
   )..where((row) => row.garageId.equals(garageId) & row.clientId.equals(clientId))).getSingleOrNull();
 
-  /// Store a reading together with its files, all or nothing. See [LocalStore.addReading].
   Future<String> addReading(NewReading reading, List<NewFile> files) => addRecord(reading, files);
 
+  /// Store an entry together with its files, all or nothing. See [LocalStore.addRecord].
   Future<String> addRecord(NewRecord entry, List<NewFile> files) => _withRoom(() async {
     final written = await _writeAll(files);
     final replaced = <String>[];

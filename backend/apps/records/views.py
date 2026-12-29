@@ -14,6 +14,7 @@ from config.errors import ApiErrorSerializer
 
 from . import services
 from .distance import vehicle_distance
+from .expenses import NewExpenseSerializer, create_expense
 from .maintenance import NewMaintenanceSerializer, create_maintenance
 from .serializers import (
     HistorySummarySerializer,
@@ -59,7 +60,7 @@ class RecordListView(APIView):
             records = records.filter(vehicle__archived_at=None)
         records = (
             records.filter(**filters)
-            .select_related("reading", "maintenance")
+            .select_related("reading", "maintenance", "expense")
             .prefetch_related("maintenance__items")
         )
         newest_first = records.order_by("-occurred_at", "-id")
@@ -154,4 +155,27 @@ class MaintenanceListView(APIView):
         data = NewMaintenanceSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         record, created = create_maintenance(garage, actor=actor, **data.validated_data)
+        return Response(RecordSerializer(record).data, status=201 if created else 200)
+
+
+class ExpenseListView(APIView):
+    @extend_schema(
+        operation_id="create_expense",
+        tags=["records"],
+        description="Record a payment in garage currency. Exact retries return 200. "
+        "Changed content, an archived vehicle or a currency mismatch return 409.",
+        request=NewExpenseSerializer,
+        responses={
+            200: RecordSerializer,
+            201: RecordSerializer,
+            **_errors(400, 401, 403, 404, 409),
+        },
+    )
+    def post(self, request: Request, garage_id: UUID) -> Response:
+        garage = _garage(request, garage_id)
+        actor = cast(User, request.user)
+        services.require_writer(garage.pk, actor)
+        data = NewExpenseSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        record, created = create_expense(garage, actor=actor, **data.validated_data)
         return Response(RecordSerializer(record).data, status=201 if created else 200)

@@ -24,67 +24,93 @@ class StorageUnavailable implements Exception {
   String toString() => 'StorageUnavailable($reason)';
 }
 
-/// A standalone reading always has an odometer value.
+/// A submission in the owner's units. The record and any observation share one identity.
+class NewRecord {
+  NewRecord({
+    this.maintenance,
+    this.description = '',
+    required this.clientId,
+    required this.garageId,
+    required this.vehicleId,
+    required DateTime occurredAt,
+    this.value,
+    this.unit,
+    this.km,
+    this.change = MeterChange.none,
+    this.end,
+    this.notes = '',
+    this.expense,
+    this.totalAmount,
+    this.currency = '',
+  }) : occurredAt = DateTime.fromMillisecondsSinceEpoch(occurredAt.millisecondsSinceEpoch, isUtc: true);
+
+  final String clientId, garageId, vehicleId, notes, currency;
+  final DateTime occurredAt;
+  final Decimal? value, km, end, totalAmount;
+  final DistanceUnit? unit;
+  final String description;
+  final Maintenance? maintenance;
+  String? get maintenanceJson => maintenance == null ? null : jsonEncode(maintenance);
+  final MeterChange change;
+  final Expense? expense;
+  RecordType get type => switch ((maintenance, expense)) {
+    (null, null) => RecordType.reading,
+    (Maintenance(), null) => RecordType.maintenance,
+    (null, Expense()) => RecordType.expense,
+    _ => throw StateError('One record cannot contain multiple detail types.'),
+  };
+  String? get expenseJson => expense == null ? null : jsonEncode(expense!.toJson());
+
+  bool matches(LocalRecord record) =>
+      record.recordType == type.value &&
+      record.vehicleId == vehicleId &&
+      record.occurredAt == occurredAt &&
+      record.description == description &&
+      record.maintenanceJson == maintenanceJson &&
+      record.enteredValue == value?.toString() &&
+      record.enteredUnit == unit &&
+      record.meterChange == change &&
+      record.meterEnd == end?.toString() &&
+      record.expenseJson == expenseJson &&
+      record.currency == currency &&
+      (record.totalAmount == null ? null : Decimal.parse(record.totalAmount!)) == totalAmount &&
+      record.notes == notes;
+}
+
 class NewReading extends NewRecord {
   NewReading({
     required super.clientId,
     required super.garageId,
     required super.vehicleId,
     required super.occurredAt,
-    required Decimal value,
-    required DistanceUnit unit,
-    required Decimal km,
+    required Decimal super.value,
+    required DistanceUnit super.unit,
+    required Decimal super.km,
     super.change,
     super.end,
     super.notes,
-  }) : super(value: value, unit: unit, km: km);
+  });
 }
 
-/// A submission as the owner entered it. A visit can carry a reading of its own.
-class NewRecord {
-  NewRecord({
-    this.maintenance,
-    this.description = '',
-    this.totalAmount,
-    this.currency = '',
-    required this.clientId,
-    required this.garageId,
-    required this.vehicleId,
-    required DateTime occurredAt,
-    required this.value,
-    required this.unit,
-    required this.km,
-    this.change = MeterChange.none,
-    this.end,
-    this.notes = '',
-  }) : occurredAt = DateTime.fromMillisecondsSinceEpoch(occurredAt.millisecondsSinceEpoch, isUtc: true);
+class NewExpense extends NewRecord {
+  NewExpense({
+    required super.clientId,
+    required super.garageId,
+    required super.vehicleId,
+    required super.occurredAt,
+    required Expense super.expense,
+    required Decimal super.totalAmount,
+    required super.currency,
+    super.value,
+    super.unit,
+    super.km,
+    super.notes,
+  });
+}
 
-  final String clientId, garageId, vehicleId, notes;
-  final DateTime occurredAt;
-  final String description, currency;
-  final Decimal? totalAmount, value, km;
-  final DistanceUnit? unit;
-  final Maintenance? maintenance;
-  String? get maintenanceJson => maintenance == null ? null : jsonEncode(maintenance);
-  String get recordType => (maintenance == null ? RecordType.reading : RecordType.maintenance).value;
-
-  /// What happened to the odometer since the reading before, and where it stopped, in [unit].
-  final MeterChange change;
-  final Decimal? end;
-
-  bool matches(LocalRecord record) =>
-      record.vehicleId == vehicleId &&
-      record.occurredAt == occurredAt &&
-      record.recordType == recordType &&
-      record.description == description &&
-      record.currency == currency &&
-      record.totalAmount == totalAmount?.toString() &&
-      record.maintenanceJson == maintenanceJson &&
-      record.enteredValue == value?.toString() &&
-      record.enteredUnit == unit &&
-      record.meterChange == change &&
-      record.meterEnd == end?.toString() &&
-      record.notes == notes;
+extension ExpenseRecord on LocalRecord {
+  Expense? get expense =>
+      expenseJson == null ? null : Expense.fromJson(jsonDecode(expenseJson!) as Map<String, Object?>);
 }
 
 typedef OpenStorage = Future<QueryExecutor> Function(String name);
@@ -406,13 +432,14 @@ class LocalStore {
             garageId: entry.garageId,
             clientId: clientId,
             vehicleId: entry.vehicleId,
-            recordType: entry.recordType,
+            recordType: entry.type.value,
             occurredAt: entry.occurredAt,
             notes: Value(entry.notes),
-            description: Value(entry.description),
-            maintenanceJson: Value(entry.maintenanceJson),
             totalAmount: Value(entry.totalAmount?.toString()),
             currency: Value(entry.currency),
+            expenseJson: Value(entry.expenseJson),
+            description: Value(entry.description),
+            maintenanceJson: Value(entry.maintenanceJson),
             enteredValue: Value(entry.value?.toString()),
             enteredUnit: Value(entry.unit),
             odometerKm: Value(entry.km?.toString()),
@@ -547,6 +574,7 @@ class LocalStore {
     notes: record.notes,
     totalAmount: _exact(record.totalAmount),
     maintenanceJson: record.maintenance == null ? null : jsonEncode(record.maintenance),
+    expenseJson: record.expense == null ? null : jsonEncode(record.expense!.toJson()),
     currency: record.currency,
     authorId: record.authorId,
     version: record.version,

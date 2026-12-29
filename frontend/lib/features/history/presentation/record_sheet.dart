@@ -9,7 +9,9 @@ import '../../../app/preferences.dart';
 import '../../../app/router.dart';
 import '../../../app/sheet.dart';
 import '../../../core/api/generated/odometrix_api.dart';
+import '../../../core/storage/local_store.dart';
 import '../../attachments/presentation/attached_files.dart';
+import '../../capture/domain/expense.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../capture/domain/maintenance.dart';
 import '../domain/timeline.dart';
@@ -34,7 +36,9 @@ class RecordSheet extends ConsumerWidget {
     final visit = record?.visit;
     return SheetFrame(
       state: state,
-      title: (strings) => visit == null ? strings.odometerReading : visitKind(visit.category, strings),
+      title: (strings) => visit == null
+          ? record?.expense?.title(strings) ?? strings.odometerReading
+          : visitKind(visit.category, strings),
       builder: (context, strings, close) {
         if (record == null) {
           return [
@@ -59,6 +63,7 @@ class RecordSheet extends ConsumerWidget {
               ),
             if (visit.tags?.isNotEmpty ?? false) Text(visit.tags!.join(', '), style: sans(14, color: signal.muted)),
           ],
+          if (record.expense != null) Text(record.paid(formats), style: reading(30, color: signal.ink)),
           if (odometer != null) Text(formats.odometerText(odometer), style: reading(30, color: signal.ink)),
           Text([?vehicle?.name, formats.moment(record.occurredAt)].join(' · '), style: sans(13, color: signal.muted)),
           if (record.notes.isNotEmpty)

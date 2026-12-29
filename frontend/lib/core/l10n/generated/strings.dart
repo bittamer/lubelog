@@ -233,6 +233,120 @@ abstract class Strings {
   /// **'Expense'**
   String get expense;
 
+  /// No description provided for @expenseAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get expenseAmount;
+
+  /// No description provided for @expenseCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get expenseCategory;
+
+  /// No description provided for @expenseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom label (optional)'**
+  String get expenseLabel;
+
+  /// No description provided for @expenseFrequent.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequent choices'**
+  String get expenseFrequent;
+
+  /// No description provided for @expenseParking.
+  ///
+  /// In en, this message translates to:
+  /// **'Parking'**
+  String get expenseParking;
+
+  /// No description provided for @expenseInsurance.
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance'**
+  String get expenseInsurance;
+
+  /// No description provided for @expenseRegistrationTax.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration and tax'**
+  String get expenseRegistrationTax;
+
+  /// No description provided for @expenseTolls.
+  ///
+  /// In en, this message translates to:
+  /// **'Tolls'**
+  String get expenseTolls;
+
+  /// No description provided for @expenseWashing.
+  ///
+  /// In en, this message translates to:
+  /// **'Washing and detailing'**
+  String get expenseWashing;
+
+  /// No description provided for @expenseAccessories.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessories'**
+  String get expenseAccessories;
+
+  /// No description provided for @expenseFines.
+  ///
+  /// In en, this message translates to:
+  /// **'Fines'**
+  String get expenseFines;
+
+  /// No description provided for @expenseOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get expenseOther;
+
+  /// No description provided for @saveExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Save expense'**
+  String get saveExpense;
+
+  /// No description provided for @expenseReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer (optional)'**
+  String get expenseReading;
+
+  /// No description provided for @expenseAmountInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount with up to 14 whole digits and 3 decimal places.'**
+  String get expenseAmountInvalid;
+
+  /// No description provided for @expenseLabelInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use up to 80 characters.'**
+  String get expenseLabelInvalid;
+
+  /// No description provided for @expenseNoteInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use up to 5,000 characters.'**
+  String get expenseNoteInvalid;
+
+  /// No description provided for @expenseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense not saved. Free some space or remove a file, then try again.'**
+  String get expenseFailed;
+
+  /// No description provided for @expenseCurrencyChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The garage currency changed. This payment remains on this device in its original currency.'**
+  String get expenseCurrencyChanged;
+
   /// No description provided for @expenseHint.
   ///
   /// In en, this message translates to:

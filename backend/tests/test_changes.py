@@ -147,3 +147,41 @@ def test_migration_seeds_existing_history_and_removed_files(browser: Browser, sa
     page = browser.get(f"garages/{garage.pk}/changes/").json()
     assert page["records"][0]["client_id"] == body["client_id"]
     assert page["files"]["removed"] == [str(file_id)]
+
+
+def test_mixed_page_preserves_optional_readings_and_item_prices(
+    browser: Browser, sari: User
+) -> None:
+    garage = ensure_personal_garage(sari)
+    vehicle = add_vehicle(garage, "Vario")
+    browser.login()
+    root = f"garages/{garage.pk}/"
+    cursor = browser.get(root + "changes/").json()["cursor"]
+    common = {
+        "vehicle_id": str(vehicle.pk),
+        "currency": garage.currency,
+        "occurred_at": "2026-12-12T10:00:00Z",
+    }
+    visit = {
+        **common,
+        "client_id": str(uuid4()),
+        "description": "Service",
+        "maintenance": {"category": "service", "items": [{"description": "Oil", "amount": "75"}]},
+    }
+    payment = {
+        **common,
+        "client_id": str(uuid4()),
+        "expense": {"category": "parking"},
+        "total_amount": "10",
+        "reading": {"entered_value": "123", "entered_unit": "km"},
+    }
+    for route, data in [("maintenance", visit), ("expenses", payment)]:
+        url = root + "records/" + route + "/"
+        assert browser.post(url, data).status_code == 201
+        assert browser.post(url, data).status_code == 200
+    first, second = browser.get(root + f"changes/?cursor={cursor}").json()["records"]
+    assert first["maintenance"]["items"][0]["amount"] == "75.000"
+    assert first["total_amount"] is None and first["reading"] is None
+    assert second["expense"]["category"] == "parking"
+    assert second["total_amount"] == "10.000"
+    assert second["reading"]["entered_value"] == "123.0"

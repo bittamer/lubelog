@@ -54,11 +54,16 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   bool _picking = false;
 
   void _open(RecordKind kind, Vehicle target) {
-    if (kind != RecordKind.odometer && kind != RecordKind.maintenance) return setState(() => _asked = kind);
+    final beneath = beneathSheet(widget.state);
+    final path = switch (kind) {
+      RecordKind.odometer => Routes.reading(beneath),
+      RecordKind.maintenance => Routes.maintenance(beneath),
+      RecordKind.expense => Routes.expense(beneath),
+      _ => null,
+    };
+    if (path == null) return setState(() => _asked = kind);
     // The form starts with the vehicle this sheet shows, and takes its place in the history.
     rememberVehicle(ref.read(accountIdProvider), target.id);
-    final beneath = beneathSheet(widget.state);
-    final path = kind == RecordKind.maintenance ? Routes.maintenance(beneath) : Routes.reading(beneath);
     Router.neglect(
       context,
       // Without the page underneath in the history, Back must not be trusted to reach it.

@@ -21,6 +21,7 @@ class SyncEngine {
     'not_found',
     'conflict',
     'vehicle_archived',
+    'currency_mismatch',
     'unsupported_file',
     ApiFailure.fileTooLarge,
   };

@@ -802,6 +802,71 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/records/expenses/:
+    post:
+      operationId: create_expense
+      description: Record a payment in garage currency. Exact retries return 200.
+        Changed content, an archived vehicle or a currency mismatch return 409.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - records
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewExpenseRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineRecord'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineRecord'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/garages/{garage_id}/records/maintenance/:
     post:
       operationId: create_maintenance
@@ -1922,6 +1987,60 @@ components:
         * `out_of_line` - Out Of Line
         * `unexplained_drop` - Unexplained Drop
         * `end_unknown` - End Unknown
+    Expense:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/ExpenseCategory'
+        label:
+          type: string
+          default: ''
+          maxLength: 80
+      required:
+      - category
+    ExpenseCategory:
+      enum:
+      - insurance
+      - registration_tax
+      - parking
+      - tolls
+      - washing_detailing
+      - accessories
+      - fines
+      - other
+      type: string
+      description: |-
+        * `insurance` - Insurance
+        * `registration_tax` - Registration Tax
+        * `parking` - Parking
+        * `tolls` - Tolls
+        * `washing_detailing` - Washing Detailing
+        * `accessories` - Accessories
+        * `fines` - Fines
+        * `other` - Other
+    ExpenseReadingRequest:
+      type: object
+      properties:
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,1})?$
+        entered_unit:
+          $ref: '#/components/schemas/ReadingUnit'
+      required:
+      - entered_unit
+      - entered_value
+    ExpenseRequest:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/ExpenseCategory'
+        label:
+          type: string
+          default: ''
+          maxLength: 80
+      required:
+      - category
     Garage:
       type: object
       properties:
@@ -2160,6 +2279,42 @@ components:
       required:
       - month
       - records
+      - vehicle_id
+    NewExpenseRequest:
+      type: object
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        total_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        currency:
+          type: string
+          minLength: 1
+          pattern: ^[A-Z]{3}$
+        expense:
+          $ref: '#/components/schemas/ExpenseRequest'
+        reading:
+          oneOf:
+          - $ref: '#/components/schemas/ExpenseReadingRequest'
+          - type: 'null'
+        notes:
+          type: string
+          maxLength: 5000
+      required:
+      - client_id
+      - currency
+      - expense
+      - occurred_at
+      - total_amount
       - vehicle_id
     NewMaintenanceRequest:
       type: object
@@ -2571,10 +2726,12 @@ components:
       enum:
       - reading
       - maintenance
+      - expense
       type: string
       description: |-
         * `reading` - Reading
         * `maintenance` - Maintenance
+        * `expense` - Expense
     RecoveryRequest:
       type: object
       properties:
@@ -2809,12 +2966,17 @@ components:
           oneOf:
           - $ref: '#/components/schemas/Maintenance'
           - type: 'null'
+        expense:
+          oneOf:
+          - $ref: '#/components/schemas/Expense'
+          - type: 'null'
       required:
       - author_id
       - client_id
       - created_at
       - currency
       - description
+      - expense
       - garage_id
       - id
       - maintenance

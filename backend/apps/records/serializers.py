@@ -5,6 +5,7 @@ from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from .distance import DistanceProblem
+from .expenses import ExpenseSerializer
 from .maintenance import MaintenanceSerializer
 from .models import MeterChange, ReadingDetail, ReadingUnit, Record, tenths
 
@@ -58,6 +59,7 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
         read_only=True, help_text="Empty without any amount, including work items."
     )
     maintenance = MaintenanceSerializer(read_only=True, allow_null=True)
+    expense = ExpenseSerializer(read_only=True, allow_null=True)
     reading = ReadingSerializer(
         read_only=True,
         allow_null=True,
@@ -83,6 +85,7 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
             "updated_at",
             "reading",
             "maintenance",
+            "expense",
         )
         read_only_fields = fields
 
