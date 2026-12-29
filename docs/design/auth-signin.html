@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Odometrix · Sign in and first Home</title>
-<!-- Design mockup for issue #5. Tokens and embedded font subsets come from odometrix-signal.html (Barlow, SIL OFL 1.1). -->
+<!-- Design mockup for issues #5 and #8. Tokens and embedded font subsets come from odometrix-signal.html (Barlow, SIL OFL 1.1). -->
 <style>
 @font-face {
   font-family: 'Barlow Condensed';
@@ -138,7 +138,7 @@ label.f{display:block;margin-top:16px;font-weight:500;font-size:15px}
 <main class="board" id="board"></main>
 <script>
 const O={
- s:{signin:'Sign in',keyboard:'Focus and keyboard',wrong:'Wrong password',offline:'No connection',ended:'Session ended',busy:'Signing in',oidc:'Password off',home:'Home',stuck:'Sign-out failed'},
+ s:{signin:'Sign in',keyboard:'Focus and keyboard',wrong:'Wrong password',offline:'No connection',ended:'Session ended',busy:'Signing in',oidc:'Password off',home:'Home',opening:'Garage opening',nogarage:'Garage unavailable',stuck:'Sign-out failed'},
  w:{412:'412',360:'360',320:'320',280:'280'},t:{both:'Both',dark:'Dark',light:'Light'},m:{full:'Motion',still:'Reduced motion'}};
 const S=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 const v=k=>O[k][S[k]]?S[k]:({s:'signin',w:'412',t:'both',m:'full'})[k];
@@ -158,16 +158,19 @@ function signin(s,th){
  <label class="f">Password<div class="box ${tight?'on':''}"><input type="password" autocomplete="current-password" value="${s=='signin'||s=='ended'?'':'synthetic-pw'}"><button type="button">Show</button></div></label>
  <button class="go" ${busy?'disabled':''}>${busy?'Signing in…':'Sign in'}</button></form>`}
  <div class="foot">${look(th)}</div></div>${tight?'<div class="kb">Phone keyboard. Next moves to the password, Done signs in.</div>':''}`;}
+const card=(k,t,r)=>`<div class="card"><small class="mut">${k}</small><div class="who">${t}</div>${r.map(([a,b])=>`<div class="row"><span class="mut">${a}</span><b>${b}</b></div>`).join('')}</div>`;
+const garage=s=>s=='nogarage'?msg('over','alert','Can’t open your garage. Check your connection.')+'<button class="out" style="margin-top:12px">Try again</button>':
+ s=='opening'?card('Your garage','Opening…',[['Currency','&nbsp;'],['Your role','&nbsp;']]):card('Your garage','My garage',[['Currency','IDR'],['Your role','Owner']]);
 function home(s,th){
  return `<div class="scr"><div class="hd">${wm()}</div>
- ${`<div class="card"><small class="mut">Signed in as</small><div class="who">Sari Wulandari</div>
- <div class="row"><span class="mut">Username</span><b>sari</b></div><div class="row"><span class="mut">Role</span><b>Installation administrator</b></div></div>
- <div class="nil">${ic('garage')}<div><h3 style="font-size:17px">No vehicles yet</h3><p class="mut" style="margin-top:2px">This version covers signing in. Adding vehicles comes in a later one.</p></div></div>`}
+ ${garage(s)}
+ ${card('Signed in as','Sari Wulandari',[['Username','sari'],['Role','Installation administrator']])}
+ <div class="nil">${ic('garage')}<div><h3 style="font-size:17px">No vehicles yet</h3><p class="mut" style="margin-top:2px">This version covers signing in and your garage. Adding vehicles comes in a later one.</p></div></div>
  <div class="foot">${look(th)}${s=='stuck'?msg('over','alert','Can’t reach Odometrix, so you’re still signed in. Try again when you’re connected.'):''}<button class="out">Sign out</button></div></div>`;}
 function draw(){
  document.querySelectorAll('[data-k]').forEach(g=>{const k=g.dataset.k;g.innerHTML=Object.entries(O[k]).sort((a,b)=>k=='w'?b[0]-a[0]:0).map(([i,n])=>`<button data-v="${i}" aria-pressed="${v(k)==i}">${n}</button>`).join('')});
  const b=document.getElementById('board');b.className='board solo-'+v('t')+(v('m')=='still'?' still':'');b.style.setProperty('--w',v('w')+'px');
- b.innerHTML=['dark','light'].map(th=>`<section class="ph ${th}" aria-label="${th} theme">${['home','stuck'].includes(v('s'))?home(v('s'),th):signin(v('s'),th)}</section>`).join('');}
+ b.innerHTML=['dark','light'].map(th=>`<section class="ph ${th}" aria-label="${th} theme">${['home','opening','nogarage','stuck'].includes(v('s'))?home(v('s'),th):signin(v('s'),th)}</section>`).join('');}
 document.querySelector('.ctl').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;S[b.parentNode.dataset.k]=b.dataset.v;history.replaceState(0,'','#'+new URLSearchParams(S));draw()};
 draw();
 </script>

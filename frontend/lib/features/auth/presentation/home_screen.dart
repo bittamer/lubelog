@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/appearance.dart';
 import '../../../app/design/controls.dart';
+import '../../../app/design/fact_panel.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/design/wordmark.dart';
 import '../../../core/api/api_failure.dart';
-import '../../../core/api/generated/odometrix_api.dart';
+import '../../garage/presentation/personal_garage_panel.dart';
 import '../domain/auth_state.dart';
 import 'auth_controller.dart';
 
@@ -83,7 +84,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           child: Align(alignment: Alignment.centerLeft, child: Wordmark(width: 120)),
         ),
         const SizedBox(height: 14),
-        _AccountPanel(auth.user),
+        PersonalGaragePanel(accountId: auth.user.id),
+        const SizedBox(height: 14),
+        FactPanel(
+          label: 'Signed in as',
+          title: auth.user.displayName.isEmpty ? auth.user.username : auth.user.displayName,
+          facts: {'Username': auth.user.username, if (auth.user.isAdministrator) 'Role': 'Installation administrator'},
+        ),
         const SizedBox(height: 22),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,7 +112,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'This version covers signing in. Adding vehicles comes in a later one.',
+                    'This version covers signing in and your garage. Adding vehicles comes in a later one.',
                     style: sans(15, color: signal.muted),
                   ),
                 ],
@@ -116,62 +123,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ],
     );
   }
-}
-
-class _AccountPanel extends StatelessWidget {
-  const _AccountPanel(this.user);
-  final User user;
-
-  @override
-  Widget build(BuildContext context) {
-    final signal = Signal.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: signal.panel,
-        borderRadius: Radii.panel,
-        border: Border.all(color: signal.line),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Space.lg, Space.lg, Space.lg, 5),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('Signed in as', style: sans(13, color: signal.muted)),
-            const SizedBox(height: 3),
-            Text(user.displayName.isEmpty ? user.username : user.displayName, style: reading(30, color: signal.ink)),
-            const SizedBox(height: 13),
-            _row(signal, 'Username', user.username),
-            _row(signal, 'Role', user.isAdministrator ? 'Installation administrator' : 'Owner'),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _row(Signal signal, String label, String value) => DecoratedBox(
-    decoration: BoxDecoration(
-      border: Border(top: BorderSide(color: signal.line)),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 11),
-      child: MergeSemantics(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: sans(15, color: signal.muted)),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                style: sans(15, weight: FontWeight.w600, color: signal.ink),
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 class _GaragePainter extends CustomPainter {

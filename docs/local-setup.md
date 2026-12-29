@@ -35,7 +35,7 @@ docker compose exec -T web python manage.py bootstrap_admin --username owner --p
 
 The command runs once. If any administrator exists, it changes nothing and exits with an error. Add `--if-missing` to make repeated setup scripts succeed instead. It never promotes or edits an existing account.
 
-An administrator runs the installation. That role gives no access to another person's vehicles.
+An administrator runs the installation. That role gives no access to another person's vehicles. The command also creates the administrator's own personal garage. Every other account receives one at its first sign-in.
 
 ## Sign-in modes
 

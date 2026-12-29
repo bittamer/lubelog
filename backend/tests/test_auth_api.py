@@ -1,6 +1,7 @@
 import time
 from collections.abc import Callable
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from django.contrib.sessions.models import Session
@@ -102,7 +103,7 @@ def test_every_endpoint_outside_the_public_list_rejects_anonymous_requests(
     protected = api_routes() - PUBLIC
     assert "me/" in protected
     for route in protected:
-        response = browser.get(route)
+        response = browser.get(route.replace("<uuid:garage_id>", str(uuid4())))
         assert response.status_code == 401, route
         assert response.json()["code"] == "not_authenticated"
         assert response["WWW-Authenticate"] == "Session"

@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "apps.accounts",
+    "apps.garages",
 ]
 
 MIDDLEWARE = [
@@ -139,6 +140,7 @@ SPECTACULAR_SETTINGS = {
     ],
     "ENUM_NAME_OVERRIDES": {
         "AuthMode": "apps.accounts.modes.AuthMode",
+        "GarageRole": "apps.garages.models.Role",
         "HealthStatus": "config.health.HealthStatus",
     },
 }

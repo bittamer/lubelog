@@ -12,6 +12,8 @@ Provide server-side recovery commands to create temporary local administrators, 
 
 ## Garages
 
+Every login method calls `ensure_personal_garage`, which creates the garage once and returns it afterwards. A new method must do the same.
+
 In 1.0, enforce ownership and account isolation using the garage membership model. The shared roles, invitations and transfers below are post-1.0 behavior.
 
 Each garage has exactly one owner. Viewers see the garage, records and analytics. Members can also create, edit and delete records and manage reminders. Only the owner can manage vehicles, invite people, change garage settings or delete the garage. No per-vehicle exceptions.
