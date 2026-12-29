@@ -1,7 +1,7 @@
 """Turn an upload into a plain JPEG. Nothing else from the uploaded file is ever stored."""
 
 import io
-from typing import Any
+from typing import IO, Any
 
 from django.core.files.uploadedfile import UploadedFile
 from PIL import Image, ImageCms, ImageOps
@@ -12,6 +12,7 @@ from apps.operations import installation
 
 MAX_PIXELS = 64_000_000  # Decoding costs memory by the pixel, however small the file is.
 LONGEST_EDGE = 1600
+THUMBNAIL_EDGE = 640  # Fills a phone's width, and small enough to keep for every vehicle.
 FORMATS = ("JPEG", "PNG", "WEBP")
 
 
@@ -51,6 +52,16 @@ def clean_photo(upload: "UploadedFile[Any]") -> bytes:
     plain.paste(picture)
     out = io.BytesIO()
     plain.save(out, "JPEG", quality=85, optimize=True, progressive=True)
+    return out.getvalue()
+
+
+def thumbnail(photo: IO[bytes]) -> bytes:
+    """A smaller copy of a photo that clean_photo made."""
+    with Image.open(photo, formats=("JPEG",)) as image:
+        image.draft("RGB", (THUMBNAIL_EDGE, THUMBNAIL_EDGE))
+        image.thumbnail((THUMBNAIL_EDGE, THUMBNAIL_EDGE))
+        out = io.BytesIO()
+        image.save(out, "JPEG", quality=80, optimize=True, progressive=True)
     return out.getvalue()
 
 

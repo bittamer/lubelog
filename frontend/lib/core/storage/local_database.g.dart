@@ -1055,11 +1055,235 @@ class LocalMetaCompanion extends UpdateCompanion<LocalMetaData> {
   }
 }
 
+class $LocalPhotosTable extends LocalPhotos with TableInfo<$LocalPhotosTable, LocalPhoto> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalPhotosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _vehicleIdMeta = const VerificationMeta('vehicleId');
+  @override
+  late final GeneratedColumn<String> vehicleId = GeneratedColumn<String>(
+    'vehicle_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta('version');
+  @override
+  late final GeneratedColumn<String> version = GeneratedColumn<String>(
+    'version',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bytesMeta = const VerificationMeta('bytes');
+  @override
+  late final GeneratedColumn<Uint8List> bytes = GeneratedColumn<Uint8List>(
+    'bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [vehicleId, version, bytes];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_photos';
+  @override
+  VerificationContext validateIntegrity(Insertable<LocalPhoto> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('vehicle_id')) {
+      context.handle(_vehicleIdMeta, vehicleId.isAcceptableOrUnknown(data['vehicle_id']!, _vehicleIdMeta));
+    } else if (isInserting) {
+      context.missing(_vehicleIdMeta);
+    }
+    if (data.containsKey('version')) {
+      context.handle(_versionMeta, version.isAcceptableOrUnknown(data['version']!, _versionMeta));
+    } else if (isInserting) {
+      context.missing(_versionMeta);
+    }
+    if (data.containsKey('bytes')) {
+      context.handle(_bytesMeta, bytes.isAcceptableOrUnknown(data['bytes']!, _bytesMeta));
+    } else if (isInserting) {
+      context.missing(_bytesMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {vehicleId};
+  @override
+  LocalPhoto map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalPhoto(
+      vehicleId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}vehicle_id'])!,
+      version: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}version'])!,
+      bytes: attachedDatabase.typeMapping.read(DriftSqlType.blob, data['${effectivePrefix}bytes'])!,
+    );
+  }
+
+  @override
+  $LocalPhotosTable createAlias(String alias) {
+    return $LocalPhotosTable(attachedDatabase, alias);
+  }
+}
+
+class LocalPhoto extends DataClass implements Insertable<LocalPhoto> {
+  final String vehicleId;
+  final String version;
+  final Uint8List bytes;
+  const LocalPhoto({required this.vehicleId, required this.version, required this.bytes});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['vehicle_id'] = Variable<String>(vehicleId);
+    map['version'] = Variable<String>(version);
+    map['bytes'] = Variable<Uint8List>(bytes);
+    return map;
+  }
+
+  LocalPhotosCompanion toCompanion(bool nullToAbsent) {
+    return LocalPhotosCompanion(vehicleId: Value(vehicleId), version: Value(version), bytes: Value(bytes));
+  }
+
+  factory LocalPhoto.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalPhoto(
+      vehicleId: serializer.fromJson<String>(json['vehicleId']),
+      version: serializer.fromJson<String>(json['version']),
+      bytes: serializer.fromJson<Uint8List>(json['bytes']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'vehicleId': serializer.toJson<String>(vehicleId),
+      'version': serializer.toJson<String>(version),
+      'bytes': serializer.toJson<Uint8List>(bytes),
+    };
+  }
+
+  LocalPhoto copyWith({String? vehicleId, String? version, Uint8List? bytes}) =>
+      LocalPhoto(vehicleId: vehicleId ?? this.vehicleId, version: version ?? this.version, bytes: bytes ?? this.bytes);
+  LocalPhoto copyWithCompanion(LocalPhotosCompanion data) {
+    return LocalPhoto(
+      vehicleId: data.vehicleId.present ? data.vehicleId.value : this.vehicleId,
+      version: data.version.present ? data.version.value : this.version,
+      bytes: data.bytes.present ? data.bytes.value : this.bytes,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalPhoto(')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('version: $version, ')
+          ..write('bytes: $bytes')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(vehicleId, version, $driftBlobEquality.hash(bytes));
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalPhoto &&
+          other.vehicleId == this.vehicleId &&
+          other.version == this.version &&
+          $driftBlobEquality.equals(other.bytes, this.bytes));
+}
+
+class LocalPhotosCompanion extends UpdateCompanion<LocalPhoto> {
+  final Value<String> vehicleId;
+  final Value<String> version;
+  final Value<Uint8List> bytes;
+  final Value<int> rowid;
+  const LocalPhotosCompanion({
+    this.vehicleId = const Value.absent(),
+    this.version = const Value.absent(),
+    this.bytes = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalPhotosCompanion.insert({
+    required String vehicleId,
+    required String version,
+    required Uint8List bytes,
+    this.rowid = const Value.absent(),
+  }) : vehicleId = Value(vehicleId),
+       version = Value(version),
+       bytes = Value(bytes);
+  static Insertable<LocalPhoto> custom({
+    Expression<String>? vehicleId,
+    Expression<String>? version,
+    Expression<Uint8List>? bytes,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (vehicleId != null) 'vehicle_id': vehicleId,
+      if (version != null) 'version': version,
+      if (bytes != null) 'bytes': bytes,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalPhotosCompanion copyWith({
+    Value<String>? vehicleId,
+    Value<String>? version,
+    Value<Uint8List>? bytes,
+    Value<int>? rowid,
+  }) {
+    return LocalPhotosCompanion(
+      vehicleId: vehicleId ?? this.vehicleId,
+      version: version ?? this.version,
+      bytes: bytes ?? this.bytes,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (vehicleId.present) {
+      map['vehicle_id'] = Variable<String>(vehicleId.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<String>(version.value);
+    }
+    if (bytes.present) {
+      map['bytes'] = Variable<Uint8List>(bytes.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalPhotosCompanion(')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('version: $version, ')
+          ..write('bytes: $bytes, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
   late final $LocalRecordsTable localRecords = $LocalRecordsTable(this);
   late final $LocalMetaTable localMeta = $LocalMetaTable(this);
+  late final $LocalPhotosTable localPhotos = $LocalPhotosTable(this);
   late final Index localRecordsTimeline = Index(
     'local_records_timeline',
     'CREATE INDEX local_records_timeline ON local_records (garage_id, occurred_at)',
@@ -1067,7 +1291,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [localRecords, localMeta, localRecordsTimeline];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [localRecords, localMeta, localPhotos, localRecordsTimeline];
 }
 
 typedef $$LocalRecordsTableCreateCompanionBuilder = LocalRecordsCompanion Function({
@@ -1552,10 +1776,137 @@ typedef $$LocalMetaTableProcessedTableManager =
       LocalMetaData,
       PrefetchHooks Function()
     >;
+typedef $$LocalPhotosTableCreateCompanionBuilder = LocalPhotosCompanion Function({
+  required String vehicleId,
+  required String version,
+  required Uint8List bytes,
+  Value<int> rowid,
+});
+typedef $$LocalPhotosTableUpdateCompanionBuilder = LocalPhotosCompanion Function({
+  Value<String> vehicleId,
+  Value<String> version,
+  Value<Uint8List> bytes,
+  Value<int> rowid,
+});
+
+class $$LocalPhotosTableFilterComposer extends Composer<_$LocalDatabase, $LocalPhotosTable> {
+  $$LocalPhotosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get vehicleId =>
+      $composableBuilder(column: $table.vehicleId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<Uint8List> get bytes =>
+      $composableBuilder(column: $table.bytes, builder: (column) => ColumnFilters(column));
+}
+
+class $$LocalPhotosTableOrderingComposer extends Composer<_$LocalDatabase, $LocalPhotosTable> {
+  $$LocalPhotosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get vehicleId =>
+      $composableBuilder(column: $table.vehicleId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<Uint8List> get bytes =>
+      $composableBuilder(column: $table.bytes, builder: (column) => ColumnOrderings(column));
+}
+
+class $$LocalPhotosTableAnnotationComposer extends Composer<_$LocalDatabase, $LocalPhotosTable> {
+  $$LocalPhotosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get vehicleId => $composableBuilder(column: $table.vehicleId, builder: (column) => column);
+
+  GeneratedColumn<String> get version => $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get bytes => $composableBuilder(column: $table.bytes, builder: (column) => column);
+}
+
+class $$LocalPhotosTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $LocalPhotosTable,
+          LocalPhoto,
+          $$LocalPhotosTableFilterComposer,
+          $$LocalPhotosTableOrderingComposer,
+          $$LocalPhotosTableAnnotationComposer,
+          $$LocalPhotosTableCreateCompanionBuilder,
+          $$LocalPhotosTableUpdateCompanionBuilder,
+          (LocalPhoto, BaseReferences<_$LocalDatabase, $LocalPhotosTable, LocalPhoto>),
+          LocalPhoto,
+          PrefetchHooks Function()
+        > {
+  $$LocalPhotosTableTableManager(_$LocalDatabase db, $LocalPhotosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$LocalPhotosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$LocalPhotosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$LocalPhotosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> vehicleId = const Value.absent(),
+            Value<String> version = const Value.absent(),
+            Value<Uint8List> bytes = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => LocalPhotosCompanion(vehicleId: vehicleId, version: version, bytes: bytes, rowid: rowid),
+          createCompanionCallback: ({
+            required String vehicleId,
+            required String version,
+            required Uint8List bytes,
+            Value<int> rowid = const Value.absent(),
+          }) => LocalPhotosCompanion.insert(vehicleId: vehicleId, version: version, bytes: bytes, rowid: rowid),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LocalPhotosTable, LocalPhoto>(table),
+                  BaseReferences<_$LocalDatabase, $LocalPhotosTable, LocalPhoto>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalPhotosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $LocalPhotosTable,
+      LocalPhoto,
+      $$LocalPhotosTableFilterComposer,
+      $$LocalPhotosTableOrderingComposer,
+      $$LocalPhotosTableAnnotationComposer,
+      $$LocalPhotosTableCreateCompanionBuilder,
+      $$LocalPhotosTableUpdateCompanionBuilder,
+      (LocalPhoto, BaseReferences<_$LocalDatabase, $LocalPhotosTable, LocalPhoto>),
+      LocalPhoto,
+      PrefetchHooks Function()
+    >;
 
 class $LocalDatabaseManager {
   final _$LocalDatabase _db;
   $LocalDatabaseManager(this._db);
   $$LocalRecordsTableTableManager get localRecords => $$LocalRecordsTableTableManager(_db, _db.localRecords);
   $$LocalMetaTableTableManager get localMeta => $$LocalMetaTableTableManager(_db, _db.localMeta);
+  $$LocalPhotosTableTableManager get localPhotos => $$LocalPhotosTableTableManager(_db, _db.localPhotos);
 }

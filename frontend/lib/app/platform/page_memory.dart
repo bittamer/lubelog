@@ -14,6 +14,18 @@ Uint8List? nextPhoto;
 
 String? readPreference(String name) => savedPreferences[name];
 void savePreference(String name, String value) => savedPreferences[name] = value;
+void forgetPreference(String name) => savedPreferences.remove(name);
+
+/// Where the browser thinks it is, and what it answers about keeping storage.
+String? timeZone;
+bool? storageKept;
+int storageRequests = 0;
+
+Future<bool?> keepsStorage({required bool ask}) async {
+  if (ask) storageRequests++;
+  return storageKept;
+}
+
 void paintPage({required bool light, required String language}) {}
 void usePathUrls() {}
 void openLink(String url) => openedLinks.add(url);

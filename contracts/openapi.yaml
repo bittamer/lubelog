@@ -490,8 +490,15 @@ paths:
   /api/v1/garages/{garage_id}/records/:
     get:
       operationId: list_records
-      description: Every record in the garage, archived vehicles included.
+      description: Every record in the garage, archived vehicles included unless active_only
+        is true.
       parameters:
+      - in: query
+        name: active_only
+        schema:
+          type: boolean
+          default: false
+        description: Leave out the records of archived vehicles.
       - in: path
         name: garage_id
         schema:
@@ -595,6 +602,57 @@ paths:
                 $ref: '#/components/schemas/ApiError'
           description: ''
         '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/records/summary/:
+    get:
+      operationId: summarize_history
+      description: How many records each vehicle has in each month, archived vehicles
+        included. A device compares this with what it holds and marks the months it
+        has only partly.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: time_zone
+        schema:
+          type: string
+          minLength: 1
+          default: UTC
+          maxLength: 64
+        description: Where months begin, such as Asia/Jakarta. An unknown name counts
+          as UTC.
+      tags:
+      - records
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HistorySummary'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
           content:
             application/json:
               schema:
@@ -890,6 +948,20 @@ paths:
           type: string
           format: uuid
         required: true
+      - in: query
+        name: size
+        schema:
+          enum:
+          - full
+          - thumbnail
+          type: string
+          default: full
+          minLength: 1
+        description: |-
+          thumbnail is at most 640 pixels on its longest edge.
+
+          * `full` - Full
+          * `thumbnail` - Thumbnail
       - in: path
         name: vehicle_id
         schema:
@@ -907,6 +979,12 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
           description: ''
         '401':
           content:
@@ -1415,6 +1493,25 @@ components:
       description: |-
         * `ok` - Ok
         * `unavailable` - Unavailable
+    HistorySummary:
+      type: object
+      properties:
+        as_of:
+          type: string
+          format: date-time
+          description: When this was counted.
+        time_zone:
+          type: string
+          description: The one the months follow.
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthSummary'
+          description: Every month with records, by vehicle. Archived vehicles included.
+      required:
+      - as_of
+      - months
+      - time_zone
     Installation:
       type: object
       properties:
@@ -1459,6 +1556,23 @@ components:
           type: boolean
           default: false
           description: Also end the session at the identity provider.
+    MonthSummary:
+      type: object
+      properties:
+        vehicle_id:
+          type: string
+          format: uuid
+        month:
+          type: string
+          description: Such as 2026-12.
+          pattern: ^\d{4}-\d{2}$
+        records:
+          type: integer
+          minimum: 1
+      required:
+      - month
+      - records
+      - vehicle_id
     NewReadingRequest:
       type: object
       properties:
@@ -1839,6 +1953,11 @@ components:
         is_shared_device:
           type: boolean
           description: Whether this session ends sooner because the device is shared.
+        offline_access_seconds:
+          type: integer
+          description: How long from now this device may open its own copies without
+            the server. Zero while signed out, on a shared device and after a recovery
+            link. Then keep no copies.
         reauthenticated_at:
           type:
           - string
@@ -1866,6 +1985,7 @@ components:
       - can_use_provider
       - csrf_token
       - is_shared_device
+      - offline_access_seconds
       - oidc_provider_name
       - reauthenticated_at
       - recently_authenticated
@@ -1907,6 +2027,11 @@ components:
         is_shared_device:
           type: boolean
           description: Whether this session ends sooner because the device is shared.
+        offline_access_seconds:
+          type: integer
+          description: How long from now this device may open its own copies without
+            the server. Zero while signed out, on a shared device and after a recovery
+            link. Then keep no copies.
         reauthenticated_at:
           type:
           - string
@@ -1941,6 +2066,7 @@ components:
       - csrf_token
       - is_shared_device
       - logout_url
+      - offline_access_seconds
       - oidc_provider_name
       - reauthenticated_at
       - recently_authenticated

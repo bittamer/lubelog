@@ -5,6 +5,8 @@ import '../../../app/design/controls.dart';
 import '../../../app/design/signal.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../auth/domain/auth_state.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../garage/data/garage_repository.dart';
 import '../domain/vehicles.dart';
 
@@ -25,11 +27,16 @@ class VehiclesNotReady extends ConsumerWidget {
         ),
       );
     }
+    // The app opened from this device's copies, and the garage is not among them. Never call it empty.
+    final notHere = switch (ref.watch(authControllerProvider)) {
+      SignedIn(:final confirmed) => !confirmed,
+      _ => false,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: Space.md),
-        Notice(strings.vehiclesUnreachable, tone: NoticeTone.problem),
+        Notice(notHere ? strings.vehiclesNotHere : strings.vehiclesUnreachable, tone: NoticeTone.problem),
         const SizedBox(height: Space.md),
         ActionButton(
           label: strings.tryAgain,

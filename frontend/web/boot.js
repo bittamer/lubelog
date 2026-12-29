@@ -23,6 +23,14 @@ window.odx = (() => {
     try { localStorage.setItem('odx.' + name, value); } catch { /* Storage can be blocked. The choice then lasts one visit. */ }
   }
 
+  function forget(name) {
+    try { localStorage.removeItem('odx.' + name); } catch { /* Nothing was kept either. */ }
+  }
+
+  function timeZone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone ?? null; } catch { return null; }
+  }
+
   // The same order as LanguageController in lib/app/preferences.dart.
   const language = [read('language'), ...navigator.languages].map(tag => tag?.split('-')[0]).find(tag => tag in TEXT) ?? 'en';
   const text = TEXT[language];
@@ -86,5 +94,5 @@ window.odx = (() => {
     keepForOffline().catch(error => console.warn('Odometrix will not open offline.', error));
   }, { once: true });
 
-  return { failed, paintPage, read, write };
+  return { failed, forget, paintPage, read, timeZone, write };
 })();

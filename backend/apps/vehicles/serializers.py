@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.db import models
 from rest_framework import serializers
 
 from .models import Vehicle
@@ -76,6 +77,19 @@ class NewVehicleSerializer(VehicleDetailsSerializer):
 
     class Meta(VehicleDetailsSerializer.Meta):
         fields = (*DETAILS, "submission_id")  # type: ignore[assignment]
+
+
+class PhotoSize(models.TextChoices):
+    FULL = "full"
+    THUMBNAIL = "thumbnail"
+
+
+class PhotoSizeSerializer(serializers.Serializer[Any]):
+    size = serializers.ChoiceField(
+        choices=PhotoSize.choices,
+        default=PhotoSize.FULL,
+        help_text="thumbnail is at most 640 pixels on its longest edge.",
+    )
 
 
 class PhotoUploadSerializer(serializers.Serializer[Any]):

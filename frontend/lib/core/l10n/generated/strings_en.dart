@@ -157,7 +157,7 @@ class StringsEn extends Strings {
   String get spending => 'Spending';
 
   @override
-  String get exampleNote => 'Example figures. These choices stay in this browser.';
+  String get exampleNote => 'Example figures. This browser keeps these choices for your account.';
 
   @override
   String get administration => 'Administration';
@@ -911,4 +911,66 @@ class StringsEn extends Strings {
 
   @override
   String get syncLabelOffline => 'Sync: can’t reach Odometrix';
+
+  @override
+  String get copyLocked =>
+      'This device hasn’t reached Odometrix for too long, so its copy of your garage is locked. Connect to open it. Unsynced records are kept.';
+
+  @override
+  String get vehiclesNotHere =>
+      'Your vehicles aren’t on this device yet. Connect to Odometrix once, and they open without it from then on.';
+
+  @override
+  String get partial => 'Partial';
+
+  @override
+  String recordsAway(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records aren’t on this device',
+      one: '1 record isn’t on this device',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recordCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count records', one: '1 record');
+    return '$_temp0';
+  }
+
+  @override
+  String counted(String when) {
+    return 'Counted $when.';
+  }
+
+  @override
+  String get archivedOnDemand => 'Archived vehicles load when you ask.';
+
+  @override
+  String get archivedUncounted => 'Records of archived vehicles aren’t on this device, so some months may be partial.';
+
+  @override
+  String archivedLoadFailed(String name) {
+    return 'Can’t reach Odometrix. $name’s records load once you’re connected.';
+  }
+
+  @override
+  String get recordsNotHere => 'These records aren’t on this device yet. Connect to Odometrix to load them.';
+
+  @override
+  String get loading => 'Loading…';
+
+  @override
+  String get storageKept => 'Protected';
+
+  @override
+  String get storageEvictable => 'The browser may clear it';
+
+  @override
+  String get storage => 'Storage';
+
+  @override
+  String get syncCopy => 'Until Odometrix answers, you see this device’s copy from the last sync.';
 }

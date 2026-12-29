@@ -12,11 +12,30 @@ external _Boot get _boot;
 extension type _Boot(JSObject _) implements JSObject {
   external String? read(String name);
   external void write(String name, String value);
+  external void forget(String name);
+  external String? timeZone();
   external void paintPage(String theme, String language);
 }
 
 String? readPreference(String name) => _boot.read(name);
 void savePreference(String name, String value) => _boot.write(name, value);
+void forgetPreference(String name) => _boot.forget(name);
+
+/// The browser's time zone, such as Asia/Jakarta, or null when it does not say.
+String? get timeZone => _boot.timeZone();
+
+/// Whether the browser promises not to clear this origin's storage by itself. With [ask], request
+/// that first. Null when the browser has no such promise to give.
+Future<bool?> keepsStorage({required bool ask}) async {
+  try {
+    final storage = web.window.navigator.storage;
+    if ((await storage.persisted().toDart).toDart) return true;
+    return ask && (await storage.persist().toDart).toDart;
+  } on Object {
+    return null;
+  }
+}
+
 void paintPage({required bool light, required String language}) => _boot.paintPage(light ? 'light' : 'dark', language);
 void usePathUrls() => usePathUrlStrategy();
 void openLink(String url) => web.window.open(url, '_blank', 'noopener,noreferrer');

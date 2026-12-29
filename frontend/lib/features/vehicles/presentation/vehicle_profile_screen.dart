@@ -14,6 +14,7 @@ import '../../../core/api/api_failure.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../history/domain/timeline.dart';
 import '../domain/vehicles.dart';
 import 'vehicle_art.dart';
 import 'vehicles_state.dart';
@@ -68,6 +69,14 @@ class _ProfileState extends ConsumerState<_Profile> {
     final formats = ref.watch(formatsProvider);
     final vehicle = widget.vehicle;
     final archivedAt = vehicle.archivedAt;
+    final records = archivedAt == null
+        ? null
+        : ref
+              .watch(historySummaryProvider)
+              .value
+              ?.months
+              .where((month) => month.vehicleId == vehicle.id)
+              .fold(0, (sum, month) => sum + month.records);
     final edit = ActionButton(
       label: strings.edit,
       icon: SignalIcons.edit,
@@ -93,6 +102,14 @@ class _ProfileState extends ConsumerState<_Profile> {
           ),
           const SizedBox(height: 10),
           edit,
+          const SizedBox(height: 18),
+          // An active one has the History destination.
+          ActionRow(
+            title: strings.history,
+            subtitle: records == null ? null : strings.recordCount(records),
+            trailing: SignalIcons.right,
+            onPressed: () => context.go(Routes.vehicleHistory(vehicle.id)),
+          ),
         ],
         if (specifications.isNotEmpty) ...[
           SectionTitle(strings.specifications),

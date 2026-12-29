@@ -133,6 +133,9 @@ class FakeStorage {
   bool loseAnswer = false;
   int opened = 0;
 
+  /// How many more times another page still holds the file.
+  int held = 0;
+
   /// The app is killed after this many more changes, wherever it is then.
   int? changesLeft;
 
@@ -153,6 +156,9 @@ class FakeStorage {
 
   /// SQLite's own word for how carefully it flushes.
   int get synchronous => _files.values.single.select('PRAGMA synchronous').single.values.single! as int;
+
+  /// Put a file here as an earlier version of the app left it.
+  void plant(String name, String script) => _files[name] = sqlite.sqlite3.openInMemory()..execute(script);
 
   /// What a restarted app would find.
   List<Map<String, Object?>> rows([String table = 'local_records']) => [
@@ -175,8 +181,13 @@ class _Faults extends QueryInterceptor {
   final FakeStorage _storage;
 
   @override
-  Future<bool> ensureOpen(QueryExecutor executor, QueryExecutorUser user) =>
-      super.ensureOpen(executor, _WatchedUser(user, _storage, this));
+  Future<bool> ensureOpen(QueryExecutor executor, QueryExecutorUser user) {
+    if (_storage.held > 0) {
+      _storage.held--;
+      throw sqlite.SqliteException(extendedResultCode: 10, message: 'disk I/O error');
+    }
+    return super.ensureOpen(executor, _WatchedUser(user, _storage, this));
+  }
 
   @override
   Future<void> runCustom(QueryExecutor executor, String statement, List<Object?> args) {
@@ -251,8 +262,12 @@ class FakeServer implements HttpClientAdapter {
   List<Map<String, Object?>> records;
   final readings = <Map<String, Object?>>[];
 
-  /// Only the record calls fail.
-  bool recordsReachable = true;
+  /// Only the record calls fail, or only the vehicle calls.
+  bool recordsReachable = true, vehiclesReachable = true;
+
+  /// How long a personal device may open its copies, and when the timeline was counted.
+  int offlineSeconds = 30 * 24 * 3600;
+  DateTime countedAt = DateTime(2026, 12, 29, 14, 5);
 
   bool signedIn, reachable = true;
   String mode;
@@ -411,6 +426,7 @@ class FakeServer implements HttpClientAdapter {
     if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'vehicles', ...final rest]
         when garageId == garage['id']) {
       if (!signedIn) return _error(401, 'not_authenticated');
+      if (!vehiclesReachable) return _error(500, 'server_error');
       final parts = rest.where((part) => part.isNotEmpty).toList();
       final short = '${options.method} ${parts.length > 1 ? parts.last : 'vehicle'}';
       if (refusals.remove(short) case (final status, final body)?) return _json(status, body);
@@ -430,7 +446,22 @@ class FakeServer implements HttpClientAdapter {
         when garageId == garage['id']) {
       if (!recordsReachable) throw DioException.connectionError(requestOptions: options, reason: 'offline');
       if (!signedIn) return _error(401, 'not_authenticated');
-      if (options.method == 'GET') return _json(200, {'records': records});
+      if (options.method == 'GET' && rest.first == 'summary') return _json(200, _summary());
+      if (options.method == 'GET') {
+        final query = options.uri.queryParameters;
+        final archived = {
+          for (final entry in vehicles)
+            if (entry['archived_at'] != null) entry['id'],
+        };
+        return _json(200, {
+          'records': [
+            for (final record in records)
+              if ((query['vehicle_id'] ?? record['vehicle_id']) == record['vehicle_id'] &&
+                  (query['active_only'] != 'true' || !archived.contains(record['vehicle_id'])))
+                record,
+          ],
+        });
+      }
       final short = 'POST ${rest.first}';
       final body = jsonDecode(sent) as Map<String, Object?>;
       readings.add(body);
@@ -442,6 +473,23 @@ class FakeServer implements HttpClientAdapter {
       return answer;
     }
     return _error(404, 'not_found');
+  }
+
+  Map<String, Object?> _summary() {
+    final months = <(Object?, String), int>{};
+    for (final record in records) {
+      final at = DateTime.parse(record['occurred_at']! as String).toLocal();
+      final key = (record['vehicle_id'], '${at.year}-${'${at.month}'.padLeft(2, '0')}');
+      months[key] = (months[key] ?? 0) + 1;
+    }
+    return {
+      'as_of': countedAt.toUtc().toIso8601String(),
+      'time_zone': 'UTC',
+      'months': [
+        for (final MapEntry(key: (vehicle, month), value: count) in months.entries)
+          {'vehicle_id': vehicle, 'month': month, 'records': count},
+      ],
+    };
   }
 
   ResponseBody _reading(Map<String, Object?> body) {
@@ -526,6 +574,7 @@ class FakeServer implements HttpClientAdapter {
     'user': signedIn ? user : null,
     'session_method': signedIn ? method : null,
     'is_shared_device': signedIn && sharedDevice == true,
+    'offline_access_seconds': signedIn && sharedDevice != true ? offlineSeconds : 0,
     'reauthenticated_at': signedIn ? '2026-12-29T07:00:00Z' : null,
     'recently_authenticated': signedIn && proven,
     'can_use_password': signedIn && (hasPassword ?? (method == 'password' && mode != 'oidc')),
@@ -558,6 +607,9 @@ final smallPhoto = base64Decode(
   'AfoM8BXAA8AtVBS+hR64A3wLwQHoFsr0MMfPQnQL/X/AuQ4HEleavd4XVgAAAABJRU5ErkJggg==',
 );
 
+/// The name under which this browser keeps something for the account in [FakeServer].
+String kept(String name) => '$name@3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0001';
+
 /// Start the app the way bootstrap() does: ask for the session, then draw.
 Future<ProviderContainer> launch(
   WidgetTester tester,
@@ -571,6 +623,7 @@ Future<ProviderContainer> launch(
   Map<String, String> saved = const {},
   FakeStorage? storage,
   DateTime? now,
+  bool? storageKept,
 }) async {
   tester.view
     ..devicePixelRatio = 1
@@ -582,6 +635,8 @@ Future<ProviderContainer> launch(
   page.visitedPages.clear();
   page.nextPhoto = null;
   page.onlineListeners.clear();
+  page.storageKept = storageKept;
+  page.storageRequests = 0;
   tester.platformDispatcher
     ..defaultRouteNameTestValue = at
     ..localesTestValue = device

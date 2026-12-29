@@ -1,7 +1,7 @@
 from typing import Any, cast
 from uuid import UUID
 
-from django.http import FileResponse, HttpResponseBase, HttpResponseNotModified
+from django.http import FileResponse, HttpResponse, HttpResponseBase, HttpResponseNotModified
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
@@ -20,9 +20,11 @@ from config.errors import ApiErrorSerializer
 
 from . import services
 from .models import Vehicle
-from .photos import InvalidPhoto, PhotoTooLarge
+from .photos import InvalidPhoto, PhotoTooLarge, thumbnail
 from .serializers import (
     NewVehicleSerializer,
+    PhotoSize,
+    PhotoSizeSerializer,
     PhotoUploadSerializer,
     VehicleDetailsSerializer,
     VehicleListSerializer,
@@ -181,17 +183,26 @@ class PhotoView(APIView):
         operation_id="get_vehicle_photo",
         tags=["vehicles"],
         description="The photo as a JPEG without metadata. 404 when there is none.",
-        responses={(200, "image/jpeg"): OpenApiTypes.BINARY, **_errors(401, 404)},
+        parameters=[PhotoSizeSerializer],
+        responses={(200, "image/jpeg"): OpenApiTypes.BINARY, **_errors(400, 401, 404)},
     )
     def get(self, request: Request, garage_id: UUID, vehicle_id: UUID) -> HttpResponseBase:
         vehicle = _vehicle(request, garage_id, vehicle_id)
-        etag = f'"{vehicle.photo_version}"'
+        wanted = PhotoSizeSerializer(data=request.query_params)
+        wanted.is_valid(raise_exception=True)
+        size = wanted.validated_data["size"]
+        etag = f'"{vehicle.photo_version}-{size}"'
         response: HttpResponseBase
         if vehicle.photo and request.headers.get("If-None-Match") == etag:
             response = HttpResponseNotModified()
         else:
             try:
-                response = FileResponse(vehicle.photo.open("rb"), content_type="image/jpeg")
+                photo = vehicle.photo.open("rb")
+                if size == PhotoSize.THUMBNAIL:
+                    with photo:
+                        response = HttpResponse(thumbnail(photo), content_type="image/jpeg")
+                else:
+                    response = FileResponse(photo, content_type="image/jpeg")
             except (ValueError, FileNotFoundError):  # No photo, or a database restored without it.
                 raise NotFound from None
         # A browser may keep it, but has to ask again every time, so signing out hides it.

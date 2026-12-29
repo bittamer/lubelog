@@ -32,20 +32,8 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void initState() {
     super.initState();
-    final auth = ref.read(authControllerProvider.notifier);
-    _lifecycle = AppLifecycleListener(
-      onResume: () {
-        auth.refresh();
-        if (ref.read(accountIdProvider) case final account?) {
-          ref.read(garageVehiclesProvider(account).notifier).refresh();
-        }
-        _sync();
-      },
-    );
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      auth.refresh();
-      _sync();
-    });
+    _lifecycle = AppLifecycleListener(onResume: _sync);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _sync());
   }
 
   void _sync() {

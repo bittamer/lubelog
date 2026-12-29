@@ -121,6 +121,14 @@ _Avoid_: Draft, unsaved record
 **Synced record**:
 A record the server has confirmed.
 
+**Device copy**:
+What a device keeps of a garage the server also has, to open it without the server. Losing it costs a download.
+_Avoid_: Backup, offline data
+
+**Partial month**:
+A month in History with records that are not on this device.
+_Avoid_: Empty month, incomplete history
+
 **Refused record**:
 A pending record the server turned down. It stays on its device with the reason.
 _Avoid_: Lost record, failed save

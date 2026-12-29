@@ -59,6 +59,16 @@ class LocalMeta extends Table {
   Set<Column> get primaryKey => {name};
 }
 
+/// A small copy of a vehicle's photo. Its version changes with the photo.
+class LocalPhotos extends Table {
+  TextColumn get vehicleId => text()();
+  TextColumn get version => text()();
+  BlobColumn get bytes => blob()();
+
+  @override
+  Set<Column> get primaryKey => {vehicleId};
+}
+
 class _UtcMilliseconds extends TypeConverter<DateTime, int> {
   const _UtcMilliseconds();
 
@@ -71,12 +81,12 @@ class _UtcMilliseconds extends TypeConverter<DateTime, int> {
 
 /// One account's database. After changing a table, raise [schemaVersion], write the migration inside
 /// a transaction that also sets user_version, and run "dart run build_runner build".
-@DriftDatabase(tables: [LocalRecords, LocalMeta])
+@DriftDatabase(tables: [LocalRecords, LocalMeta, LocalPhotos])
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -84,6 +94,10 @@ class LocalDatabase extends _$LocalDatabase {
     // it has yet to create, and could never open them again. Migrations need the same care.
     onCreate: (migrator) => transaction(() async {
       await migrator.createAll();
+      await customStatement('PRAGMA user_version = $schemaVersion');
+    }),
+    onUpgrade: (migrator, from, to) => transaction(() async {
+      if (from < 2) await migrator.createTable(localPhotos);
       await customStatement('PRAGMA user_version = $schemaVersion');
     }),
     // Drift's file system flushes the marker that retires a journal only at this level. Without it a

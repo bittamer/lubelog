@@ -14,10 +14,12 @@ from config.errors import ApiErrorSerializer
 
 from . import services
 from .serializers import (
+    HistorySummarySerializer,
     NewReadingSerializer,
     RecordFilterSerializer,
     RecordListSerializer,
     RecordSerializer,
+    SummaryFilterSerializer,
 )
 
 
@@ -40,7 +42,8 @@ class RecordListView(APIView):
     @extend_schema(
         operation_id="list_records",
         tags=["records"],
-        description="Every record in the garage, archived vehicles included.",
+        description="Every record in the garage, archived vehicles included unless active_only is "
+        "true.",
         parameters=[RecordFilterSerializer],
         responses={200: RecordListSerializer, **_errors(400, 401, 404)},
     )
@@ -48,9 +51,31 @@ class RecordListView(APIView):
         records = _garage(request, garage_id).records.filter(deleted_at=None)
         wanted = RecordFilterSerializer(data=request.query_params)
         wanted.is_valid(raise_exception=True)
-        records = records.filter(**wanted.validated_data).select_related("reading")
+        filters = wanted.validated_data
+        if filters.pop("active_only"):
+            records = records.filter(vehicle__archived_at=None)
+        records = records.filter(**filters).select_related("reading")
         newest_first = records.order_by("-occurred_at", "-id")
         return Response(RecordListSerializer({"records": newest_first}).data)
+
+
+class HistorySummaryView(APIView):
+    """What the timeline holds, without the records."""
+
+    @extend_schema(
+        operation_id="summarize_history",
+        tags=["records"],
+        description="How many records each vehicle has in each month, archived vehicles included. "
+        "A device compares this with what it holds and marks the months it has only partly.",
+        parameters=[SummaryFilterSerializer],
+        responses={200: HistorySummarySerializer, **_errors(400, 401, 404)},
+    )
+    def get(self, request: Request, garage_id: UUID) -> Response:
+        garage = _garage(request, garage_id)
+        wanted = SummaryFilterSerializer(data=request.query_params)
+        wanted.is_valid(raise_exception=True)
+        summary = services.summarize(garage, **wanted.validated_data)
+        return Response(HistorySummarySerializer(summary).data)
 
 
 class ReadingListView(APIView):

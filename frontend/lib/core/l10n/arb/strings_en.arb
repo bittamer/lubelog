@@ -55,7 +55,7 @@
   "fuelEfficiency": "Fuel efficiency",
   "chargingEfficiency": "Charging efficiency",
   "spending": "Spending",
-  "exampleNote": "Example figures. These choices stay in this browser.",
+  "exampleNote": "Example figures. This browser keeps these choices for your account.",
   "administration": "Administration",
   "administrationHint": "Users, installation settings and health",
   "about": "About Odometrix",
@@ -524,5 +524,48 @@
     }
   },
   "syncLabelStorage": "Sync: this device’s storage failed",
-  "syncLabelOffline": "Sync: can’t reach Odometrix"
+  "syncLabelOffline": "Sync: can’t reach Odometrix",
+  "copyLocked": "This device hasn’t reached Odometrix for too long, so its copy of your garage is locked. Connect to open it. Unsynced records are kept.",
+  "vehiclesNotHere": "Your vehicles aren’t on this device yet. Connect to Odometrix once, and they open without it from then on.",
+  "partial": "Partial",
+  "recordsAway": "{count, plural, =1{1 record isn’t on this device} other{{count} records aren’t on this device}}",
+  "@recordsAway": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recordCount": "{count, plural, =1{1 record} other{{count} records}}",
+  "@recordCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "counted": "Counted {when}.",
+  "@counted": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "archivedOnDemand": "Archived vehicles load when you ask.",
+  "archivedUncounted": "Records of archived vehicles aren’t on this device, so some months may be partial.",
+  "archivedLoadFailed": "Can’t reach Odometrix. {name}’s records load once you’re connected.",
+  "@archivedLoadFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordsNotHere": "These records aren’t on this device yet. Connect to Odometrix to load them.",
+  "loading": "Loading…",
+  "storageKept": "Protected",
+  "storageEvictable": "The browser may clear it",
+  "storage": "Storage",
+  "syncCopy": "Until Odometrix answers, you see this device’s copy from the last sync."
 }

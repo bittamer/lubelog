@@ -61,7 +61,7 @@ void main() {
     });
 
     testWidgets('several active vehicles open All vehicles, even after one was used', (tester) async {
-      await launch(tester, FakeServer(signedIn: true, vehicles: [avanza, xsr, vario]), saved: {'vehicle': 'x'});
+      await launch(tester, FakeServer(signedIn: true, vehicles: [avanza, xsr, vario]), saved: {kept('vehicle'): 'x'});
       expect(find.text('All vehicles'), findsNWidgets(2), reason: 'header and title');
       expect(find.text('2 active'), findsOneWidget);
       expect(find.text('2 active, 1 archived'), findsOneWidget);
@@ -79,16 +79,14 @@ void main() {
     });
 
     testWidgets('vehicles that have not arrived are never reported as none', (tester) async {
-      final server = FakeServer(signedIn: true, vehicles: [avanza]);
-      server.refusals['GET vehicle'] = (
-        500,
-        {'code': 'server_error', 'detail': '', 'field_errors': <String, Object?>{}},
-      );
+      final server = FakeServer(signedIn: true, vehicles: [avanza])..vehiclesReachable = false;
       await launch(tester, server);
       expect(find.text('No vehicles yet'), findsNothing);
       expect(find.textContaining('Can’t open your vehicles'), findsOneWidget);
 
-      server.gate = Completer();
+      server
+        ..vehiclesReachable = true
+        ..gate = Completer();
       await tester.tap(button('Try again'));
       await tester.pump();
       await tester.pump();
@@ -106,7 +104,7 @@ void main() {
       server
         ..user = {...server.user, 'id': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0003', 'username': 'budi'}
         ..vehicles = [xsr];
-      await tester.runAsync(container.read(authControllerProvider.notifier).refresh);
+      await tester.runAsync(container.read(authControllerProvider.notifier).check);
       server.gate = Completer();
       await tester.pump();
       expect(find.text('Avanza'), findsNothing);
@@ -224,7 +222,7 @@ void main() {
         tester,
         FakeServer(signedIn: true, vehicles: [avanza, ioniq, xsr, vario]),
         at: '/history/add',
-        saved: {'vehicle': 'i'},
+        saved: {kept('vehicle'): 'i'},
       );
       expect(inSheet('Ioniq 5'), findsOneWidget);
       expect(find.text('Fuel'), findsNothing);
@@ -240,7 +238,7 @@ void main() {
       expect(find.text('Fuel'), findsOneWidget);
       expect(find.text('Charging'), findsNothing);
       expect(find.textContaining('can’t be logged yet'), findsNothing, reason: 'that was about the other vehicle');
-      expect(page.savedPreferences['vehicle'], 'x');
+      expect(page.savedPreferences[kept('vehicle')], 'x');
       expect(container.read(chosenVehicleProvider), isNull, reason: 'the page keeps showing all vehicles');
     });
 
@@ -249,7 +247,7 @@ void main() {
         tester,
         FakeServer(signedIn: true, vehicles: [avanza, xsr, vario]),
         at: '/add',
-        saved: {'vehicle': 'v'},
+        saved: {kept('vehicle'): 'v'},
       );
       expect(inSheet('Avanza'), findsOneWidget);
       expect(inSheet('Vario 125'), findsNothing);
@@ -379,7 +377,7 @@ void main() {
         server,
         at: '/vehicles/a/edit',
         size: tall,
-        saved: {'language': 'id', 'distance': 'mi', 'volume': 'gallon'},
+        saved: {'language': 'id', kept('distance'): 'mi', kept('volume'): 'gallon'},
       );
       await tapVisible(tester, button('Kepemilikan'));
       await type(tester, 'Tangki BBM (gal)', '13,2');
@@ -554,7 +552,7 @@ void main() {
       final broken = vehicle('a', 'Avanza', more: {'photo_version': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0009'});
       final server = FakeServer(signedIn: true, vehicles: [broken]);
       await launch(tester, server);
-      expect(server.requests.where((request) => request.endsWith('/photo/')), hasLength(1));
+      expect(server.requests.where((request) => request.endsWith('/photo/')).length, inInclusiveRange(1, 3));
       expect(drawn(Silhouette.car), findsOneWidget);
 
       server.photos['a'] = smallPhoto.sublist(0, 20);

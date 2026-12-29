@@ -1,8 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:decimal/decimal.dart';
 import 'package:drift/drift.dart';
+// Marked experimental, and the only way to see the worker's own error. pubspec.yaml pins this version.
+// ignore: experimental_member_use
+import 'package:drift/remote.dart' show DriftRemoteException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sqlite3/common.dart' show SqlError, SqliteException;
 import 'package:uuid/uuid.dart';
 
 import '../api/generated/odometrix_api.dart';
@@ -79,7 +84,23 @@ class LocalStore {
     });
   }
 
+  /// Just after a reload, the page before may still hold the file for a moment. SQLite then reports an
+  /// I/O error although everything is in it, so wait before believing that.
   Future<LocalDatabase> _start() async {
+    for (final pause in const [200, 600, 1200]) {
+      try {
+        return await _connect();
+      } on Object catch (error) {
+        // In a browser the database runs in a worker, which wraps its errors.
+        final cause = error is DriftRemoteException ? error.remoteCause : error;
+        if (cause is! SqliteException || cause.resultCode != SqlError.SQLITE_IOERR) rethrow;
+      }
+      await Future<void>.delayed(Duration(milliseconds: pause));
+    }
+    return _connect();
+  }
+
+  Future<LocalDatabase> _connect() async {
     final database = LocalDatabase(await _open(_name));
     try {
       // Drift opens on first use. Create or refuse the tables here instead.
@@ -195,6 +216,102 @@ class LocalStore {
 
   static Future<void> _setMeta(LocalDatabase database, String name, String value) =>
       database.into(database.localMeta).insertOnConflictUpdate(LocalMetaCompanion.insert(name: name, value: value));
+
+  // Copies of what the server has. Losing one costs a download, so a copy that cannot be kept or read
+  // counts as absent and never stops anything. ADR 18 explains what may be kept, and for how long.
+
+  static const _garage = 'garage', _vehicles = 'vehicles', _summary = 'summary';
+
+  Future<Garage?> garage() => _copy(_garage, Garage.fromJson);
+  Future<void> keepGarage(Garage garage) => _keepCopy(_garage, garage.toJson());
+
+  /// Active and archived vehicles of this garage. Null when they were never here, which is not the
+  /// same as an empty garage.
+  Future<List<Vehicle>?> vehicles(String garageId) async {
+    final kept = await _copy(_vehicles, (body) => body['garage_id'] == garageId ? VehicleList.fromJson(body) : null);
+    return kept?.vehicles;
+  }
+
+  /// Photos of vehicles that left, and earlier versions, go with them.
+  Future<void> keepVehicles(String garageId, List<Vehicle> vehicles) => _quietly(
+    () => _write((database) async {
+      await _setMeta(
+        database,
+        _vehicles,
+        jsonEncode({...VehicleList(vehicles: vehicles).toJson(), 'garage_id': garageId}),
+      );
+      final versions = [for (final vehicle in vehicles) ?vehicle.photoVersion];
+      await (database.delete(database.localPhotos)..where((photo) => photo.version.isNotIn(versions))).go();
+    }),
+  );
+
+  Future<Uint8List?> photo(String vehicleId, String version) => _quietly(() async {
+    final database = await _ready();
+    final photos = database.select(database.localPhotos)
+      ..where((photo) => photo.vehicleId.equals(vehicleId) & photo.version.equals(version));
+    return (await photos.getSingleOrNull())?.bytes;
+  });
+
+  Future<void> keepPhoto(String vehicleId, String version, Uint8List bytes) => _quietly(
+    () => _write(
+      (database) => database
+          .into(database.localPhotos)
+          .insertOnConflictUpdate(LocalPhotosCompanion.insert(vehicleId: vehicleId, version: version, bytes: bytes)),
+    ),
+  );
+
+  /// What the server's timeline held when it was last asked.
+  Stream<HistorySummary?> watchSummary() =>
+      _watch((database) => _meta(database, _summary).watchSingleOrNull())
+          .map((body) => body == null ? null : _parse(body, HistorySummary.fromJson));
+
+  Future<void> keepSummary(HistorySummary summary) =>
+      _write((database) => _setMeta(database, _summary, jsonEncode(summary.toJson())));
+
+  /// The vehicle is gone for good. What still waits for the server stays.
+  Future<void> forgetVehicle(String vehicleId) => _quietly(
+    () => _write((database) async {
+      await (database.delete(
+        database.localRecords,
+      )..where((row) => row.vehicleId.equals(vehicleId) & row.syncStatus.equalsValue(SyncStatus.synced))).go();
+    }),
+  );
+
+  /// Remove everything the server has too. Only records it has not confirmed stay.
+  Future<void> clearCopies() => _quietly(
+    () => _write((database) async {
+      await (database.delete(
+        database.localRecords,
+      )..where((row) => row.syncStatus.equalsValue(SyncStatus.synced))).go();
+      await database.delete(database.localPhotos).go();
+      await database.delete(database.localMeta).go();
+    }),
+  );
+
+  Future<T?> _copy<T>(String name, T? Function(Map<String, Object?> body) read) => _quietly(() async {
+    final body = await _meta(await _ready(), name).getSingleOrNull();
+    return body == null ? null : _parse(body, read);
+  });
+
+  Future<void> _keepCopy(String name, Map<String, Object?> body) =>
+      _quietly(() => _write((database) => _setMeta(database, name, jsonEncode(body))));
+
+  /// Null for a copy that another version of the app wrote differently.
+  static T? _parse<T>(String body, T? Function(Map<String, Object?> body) read) {
+    try {
+      return read(jsonDecode(body) as Map<String, Object?>);
+    } on Object {
+      return null;
+    }
+  }
+
+  static Future<T?> _quietly<T>(Future<T?> Function() use) async {
+    try {
+      return await use();
+    } on Object {
+      return null;
+    }
+  }
 
   static Future<LocalRecord?> _find(LocalDatabase database, String garageId, String clientId) => (database.select(
     database.localRecords,

@@ -19,6 +19,8 @@ from django.http import HttpRequest
 from django.middleware.csrf import rotate_token
 from django.utils import timezone
 
+from apps.operations import installation
+
 from . import devices, modes, oidc
 from .authentication import ReauthenticationRequired
 from .models import RecoveryToken, SessionMethod, User, UserSession
@@ -253,6 +255,14 @@ def expires_at(record: UserSession) -> datetime:
     if record.user.expires_at:
         ends.append(record.user.expires_at)
     return min(ends)
+
+
+def offline_seconds(record: UserSession) -> int:
+    """How long this device may open its own copies without asking. Never beyond the session."""
+    if record.is_shared_device or record.method == SessionMethod.RECOVERY:
+        return 0
+    left = int((expires_at(record) - timezone.now()).total_seconds())
+    return max(0, min(installation.offline_seconds(), left))
 
 
 def _proved_at(claims: oidc.Claims, now: datetime) -> datetime | None:

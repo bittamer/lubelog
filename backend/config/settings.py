@@ -200,6 +200,7 @@ SPECTACULAR_SETTINGS = {
         "GarageRole": "apps.garages.models.Role",
         "SessionMethod": "apps.accounts.models.SessionMethod",
         "HealthStatus": "config.health.HealthStatus",
+        "PhotoSize": "apps.vehicles.serializers.PhotoSize",
         "Powertrain": "apps.vehicles.models.Powertrain",
         "ReadingUnit": "apps.records.models.ReadingUnit",
         "RecordType": "apps.records.models.RecordType",

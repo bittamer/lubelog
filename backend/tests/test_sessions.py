@@ -15,6 +15,7 @@ from django.utils import timezone
 from apps.accounts import devices
 from apps.accounts.models import OidcIdentity, RecoveryToken, User, UserSession
 from apps.operations import jobs
+from apps.operations.models import InstallationSettings
 
 from .conftest import PASSWORD, Browser
 from .fake_provider import FakeProvider
@@ -215,6 +216,30 @@ def test_the_shared_choice_survives_the_visit_to_the_provider(
     browser.post("auth/logout/")
     browser.oidc(provider)
     assert browser.session()["is_shared_device"] is False
+
+
+# Opening copies without the server
+
+
+def test_a_personal_device_may_open_its_copies_for_thirty_days(
+    browser: Browser, sari: User
+) -> None:
+    assert browser.session()["offline_access_seconds"] == 0
+    assert 30 * DAY - 5 <= browser.login().json()["offline_access_seconds"] <= 30 * DAY
+    InstallationSettings.objects.update_or_create(
+        pk=InstallationSettings.ONLY, defaults={"offline_days": 2}
+    )
+    assert browser.session()["offline_access_seconds"] == 2 * DAY
+
+
+def test_copies_never_outlast_the_session(browser: Browser, sari: User) -> None:
+    browser.login()
+    browser.age(established_at=179 * DAY)
+    assert DAY - 5 <= browser.session()["offline_access_seconds"] <= DAY
+
+
+def test_a_shared_device_keeps_no_copies(browser: Browser, sari: User) -> None:
+    assert browser.login(shared_device=True).json()["offline_access_seconds"] == 0
 
 
 # Recent proof

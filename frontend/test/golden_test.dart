@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odometrix/app/design/controls.dart';
+import 'package:odometrix/app/platform/page_memory.dart' as page;
 
 import 'support.dart';
 
@@ -191,7 +192,7 @@ void main() {
           FakeServer(signedIn: true, vehicles: [avanza, xsr]),
           at: at,
           size: size,
-          saved: {'language': language, 'theme': theme.name, 'vehicle': 'x'},
+          saved: {'language': language, 'theme': theme.name, kept('vehicle'): 'x'},
           now: _now,
         );
         await tester.enterText(find.byType(TextField).first, language == 'en' ? '18,742' : '18.742');
@@ -248,6 +249,53 @@ void main() {
           saved: {'language': language, 'theme': theme.name},
           now: _now,
         );
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
+
+    // Compare these with docs/design/offline-garage.html.
+    for (final (name, at, size, language, garage, days) in const [
+      ('offline-home', '/', Size(412, 844), 'en', true, 0),
+      ('offline-missing', '/', Size(412, 844), 'en', false, 0),
+      ('offline-locked', '/', Size(412, 844), 'en', true, 31),
+      ('offline-history', '/history', Size(412, 844), 'en', true, 0),
+      ('offline-history-id-280', '/history', Size(280, 844), 'id', true, 0),
+      ('offline-history-wide', '/history', Size(1180, 720), 'en', true, 0),
+      ('offline-archived', '/vehicles/v/history', Size(412, 844), 'en', true, 0),
+      ('offline-sync-id-280', '/sync', Size(280, 844), 'id', true, 0),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        final server =
+            FakeServer(
+                signedIn: true,
+                vehicles: [_pictured, xsr, vario],
+                records: [
+                  readingRecord('1', at: local(12, 29, 14, 5), value: '18742.0'),
+                  readingRecord('2', vehicle: 'a', at: local(12, 14, 8, 20), value: '48612.0'),
+                  readingRecord('3', at: local(11, 30, 17, 41), value: '18204.0'),
+                  readingRecord('4', vehicle: 'v', at: local(12, 2, 7, 12), value: '40000.0'),
+                  readingRecord('5', vehicle: 'v', at: local(11, 9, 18, 30), value: '39612.0'),
+                  readingRecord('6', vehicle: 'v', at: local(11, 1, 9, 5), value: '39480.0'),
+                ],
+              )
+              ..photos['a'] = smallPhoto
+              ..garageReachable = garage;
+        final storage = FakeStorage();
+        await launch(tester, server, storage: storage, now: _now);
+        final account = page.savedPreferences['account']!;
+        await tester.pumpWidget(const SizedBox());
+        server.reachable = false;
+        await launch(
+          tester,
+          server,
+          storage: storage,
+          at: at,
+          size: size,
+          saved: {'language': language, 'theme': theme.name, 'account': account},
+          now: _now.add(Duration(days: days)),
+          storageKept: true,
+        );
+        await showPhotos(tester);
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
       });
     }

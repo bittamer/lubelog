@@ -8,6 +8,7 @@ import '../../../app/design/signal.dart';
 import '../../../app/preferences.dart';
 import '../../../app/sheet.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../../core/storage/protection.dart';
 import '../../history/domain/timeline.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../domain/sync_controller.dart';
@@ -24,6 +25,7 @@ class SyncSheet extends ConsumerWidget {
     final sync = account == null ? const SyncState() : ref.watch(syncProvider(account));
     final (:waiting, :refused) = ref.watch(syncCountsProvider);
     final last = ref.watch(lastSyncedProvider).value;
+    final kept = ref.watch(storageProtectionProvider).value;
     final formats = ref.watch(formatsProvider);
     String status(Strings strings) => switch (sync) {
       SyncState(syncing: true) => strings.syncing,
@@ -41,10 +43,15 @@ class SyncSheet extends ConsumerWidget {
             strings.syncCount: '$waiting',
             if (refused > 0) strings.syncRefusedCount: '$refused',
             strings.syncLast: last == null ? strings.never : formats.moment(last),
+            if (kept != null) strings.storage: kept ? strings.storageKept : strings.storageEvictable,
           },
         ),
         const SizedBox(height: 14),
-        for (final help in [if (waiting > 0) strings.syncSafe, if (refused > 0) strings.syncRefusedHelp])
+        for (final help in [
+          if (sync.problem == SyncProblem.unreachable && last != null) strings.syncCopy,
+          if (waiting > 0) strings.syncSafe,
+          if (refused > 0) strings.syncRefusedHelp,
+        ])
           Padding(
             padding: const EdgeInsets.only(bottom: 14),
             child: Text(help, style: sans(15, color: Signal.of(context).muted)),

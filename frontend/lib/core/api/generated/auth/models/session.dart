@@ -27,6 +27,9 @@ class Session {
     /// Whether this session ends sooner because the device is shared.
     required this.isSharedDevice,
 
+    /// How long from now this device may open its own copies without the server. Zero while signed out, on a shared device and after a recovery link. Then keep no copies.
+    required this.offlineAccessSeconds,
+
     /// When this person last proved who they are. Null if unknown.
     required this.reauthenticatedAt,
 
@@ -63,6 +66,7 @@ class Session {
       user: json["user"] == null ? null : User.fromJson(json["user"] as Map<String, Object?>),
       sessionMethod: json["session_method"] == null ? null : SessionMethod.fromJson(json["session_method"]),
       isSharedDevice: json["is_shared_device"] as bool,
+      offlineAccessSeconds: json["offline_access_seconds"] as int,
       reauthenticatedAt: json["reauthenticated_at"] == null
           ? null
           : DateTime.parse(json["reauthenticated_at"] as String).toUtc(),
@@ -98,6 +102,9 @@ class Session {
   /// Whether this session ends sooner because the device is shared.
   final bool isSharedDevice;
 
+  /// How long from now this device may open its own copies without the server. Zero while signed out, on a shared device and after a recovery link. Then keep no copies.
+  final int offlineAccessSeconds;
+
   /// When this person last proved who they are. Null if unknown.
   final DateTime? reauthenticatedAt;
 
@@ -119,6 +126,7 @@ class Session {
     "user",
     "session_method",
     "is_shared_device",
+    "offline_access_seconds",
     "reauthenticated_at",
     "recently_authenticated",
     "can_use_password",
@@ -136,6 +144,7 @@ class Session {
     "user": this.user?.toJson(),
     "session_method": this.sessionMethod?.toJson(),
     "is_shared_device": this.isSharedDevice,
+    "offline_access_seconds": this.offlineAccessSeconds,
     "reauthenticated_at": this.reauthenticatedAt?.toUtc().toIso8601String(),
     "recently_authenticated": this.recentlyAuthenticated,
     "can_use_password": this.canUsePassword,

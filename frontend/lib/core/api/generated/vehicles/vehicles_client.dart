@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, ResponseBody, CancelToken, FormData, MultipartFile;
 
+import 'models/get_vehicle_photo_size.dart' as models show GetVehiclePhotoSize;
 import 'models/new_vehicle_request.dart' as models show NewVehicleRequest;
 import 'models/patched_vehicle_details_request.dart' as models show PatchedVehicleDetailsRequest;
 import 'models/vehicle.dart' as models show Vehicle;
@@ -287,6 +288,12 @@ class VehiclesClient {
     CancelToken? cancelToken,
     Options? options,
     required String garageId,
+
+    /// thumbnail is at most 640 pixels on its longest edge.
+    ///
+    /// * `full` - Full
+    /// * `thumbnail` - Thumbnail
+    models.GetVehiclePhotoSize? size,
     required String vehicleId,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(garageId))) {
@@ -305,6 +312,7 @@ class VehiclesClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/vehicles/" + Uri.encodeComponent(vehicleId) + "/photo/",
       options: _options,
+      queryParameters: <String, Object?>{if (size != null) "size": size.toJson()},
       cancelToken: cancelToken,
     );
     return await (response.data as ResponseBody).stream.expand((chunk) => chunk).toList();

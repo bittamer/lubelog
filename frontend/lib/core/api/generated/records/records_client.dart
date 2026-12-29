@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/history_summary.dart' as models show HistorySummary;
 import 'models/new_reading_request.dart' as models show NewReadingRequest;
 import 'models/timeline.dart' as models show Timeline;
 import 'models/timeline_record.dart' as models show TimelineRecord;
@@ -13,7 +14,7 @@ class RecordsClient {
 
   final Dio _transport;
 
-  /// Every record in the garage, archived vehicles included.
+  /// Every record in the garage, archived vehicles included unless active_only is true.
   Future<models.Timeline> listRecords({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -30,6 +31,9 @@ class RecordsClient {
     },
     CancelToken? cancelToken,
     Options? options,
+
+    /// Leave out the records of archived vehicles.
+    bool? activeOnly,
     required String garageId,
 
     /// Only this vehicle's records.
@@ -48,7 +52,10 @@ class RecordsClient {
     final response = await _transport.request<dynamic>(
       "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/records/",
       options: _options,
-      queryParameters: <String, Object?>{if (vehicleId != null) "vehicle_id": vehicleId},
+      queryParameters: <String, Object?>{
+        if (activeOnly != null) "active_only": activeOnly,
+        if (vehicleId != null) "vehicle_id": vehicleId,
+      },
       cancelToken: cancelToken,
     );
     return models.Timeline.fromJson(response.data as Map<String, Object?>);
@@ -96,5 +103,46 @@ class RecordsClient {
       cancelToken: cancelToken,
     );
     return models.TimelineRecord.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// How many records each vehicle has in each month, archived vehicles included. A device compares this with what it holds and marks the months it has only partly.
+  Future<models.HistorySummary> summarizeHistory({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String garageId,
+
+    /// Where months begin, such as Asia/Jakarta. An unknown name counts as UTC.
+    String? timeZone,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(garageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/records/summary/",
+      options: _options,
+      queryParameters: <String, Object?>{if (timeZone != null) "time_zone": timeZone},
+      cancelToken: cancelToken,
+    );
+    return models.HistorySummary.fromJson(response.data as Map<String, Object?>);
   }
 }

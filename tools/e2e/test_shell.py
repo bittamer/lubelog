@@ -3,7 +3,7 @@
 import re
 
 import pytest
-from phone import HOME, ORIGIN, SIGN_IN, NewPhone, Phone, eventually, said
+from phone import HOME, ORIGIN, SIGN_IN, NewPhone, Phone, eventually
 from playwright.sync_api import expect
 
 PAGES = {
@@ -165,16 +165,20 @@ def test_the_app_installs_and_opens_offline(new_phone: NewPhone, renderer: str) 
     assert not any(file.endswith(other) for file in kept), "only this browser's renderer is kept"
     assert not any("/api/" in file for file in kept)
 
+    phone.button("History").click()
+    expect(page.get_by_text("Nothing logged yet")).to_be_visible()
+
     phone.context.set_offline(True)
     [worker] = phone.context.service_workers
     assert worker.evaluate("fetch('/api/v1/health/').then(() => true, () => false)") is False
     page.goto(f"{ORIGIN}/history{renderer}")
     phone.ready()
-    # Cached records come later. For now the app itself opens and says what is wrong.
-    expect(said(page, "Can’t reach Odometrix")).to_be_visible()
+    # The garage really is empty, and this device knows that from its last sync.
+    expect(page.get_by_text("Nothing logged yet")).to_be_visible()
+    expect(phone.button("Sync: can’t reach Odometrix")).to_be_visible()
     assert page.evaluate("crossOriginIsolated") is True
     phone.shot("offline")
     phone.context.set_offline(False)
-    phone.button("Try again").click()
+    expect(phone.button("Sync: can’t reach Odometrix")).to_have_count(0, timeout=20_000)
     expect(page.get_by_text("Nothing logged yet")).to_be_visible()
     phone.console.clear()  # The failed requests are this test's own doing.

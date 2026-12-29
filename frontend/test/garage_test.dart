@@ -55,7 +55,7 @@ void main() {
     server
       ..user = {...server.user, 'id': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0003', 'username': 'budi', 'display_name': ''}
       ..garage = {...server.garage, 'name': 'Garasi Budi'};
-    await tester.runAsync(container.read(authControllerProvider.notifier).refresh);
+    await tester.runAsync(container.read(authControllerProvider.notifier).check);
     server.gate = Completer();
     await tester.pump();
     expect(find.text('My garage'), findsNothing);

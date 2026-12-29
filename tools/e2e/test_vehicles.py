@@ -22,8 +22,8 @@ from playwright.sync_api import expect
 NewOwner = Callable[..., Phone]
 
 
-def photo() -> bytes:
-    """A small orange PNG, written by hand because this environment has no image library."""
+def photo(color: bytes = b"\xff\x74\x33") -> bytes:
+    """A small PNG, written by hand because this environment has no image library."""
 
     def chunk(kind: bytes, data: bytes) -> bytes:
         check = zlib.crc32(kind + data).to_bytes(4)
@@ -31,7 +31,7 @@ def photo() -> bytes:
 
     width, height = 480, 300
     size = width.to_bytes(4) + height.to_bytes(4) + bytes([8, 2, 0, 0, 0])
-    pixels = zlib.compress((b"\0" + b"\xff\x74\x33" * width) * height)
+    pixels = zlib.compress((b"\0" + color * width) * height)
     end = chunk(b"IEND", b"")
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", size) + chunk(b"IDAT", pixels) + end
 

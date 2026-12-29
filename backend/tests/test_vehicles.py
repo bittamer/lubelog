@@ -458,6 +458,24 @@ def test_a_photo_is_stored_privately_and_served_to_members(
     assert stored(media) == [saved]
 
 
+def test_a_thumbnail_is_a_small_copy_with_an_etag_of_its_own(
+    mine: Browser, vehicle: Vehicle, media: Path
+) -> None:
+    url = f"{one(vehicle)}photo/"
+    assert mine.get(f"{url}?size=thumbnail").status_code == 404
+    mine.upload(url, photo=file(picture(size=(1200, 900))))
+    full, small = mine.get(url), mine.get(f"{url}?size=thumbnail")
+    assert (small.status_code, small["Content-Type"]) == (200, "image/jpeg")
+    assert small["Cache-Control"] == "private, no-cache"
+    with Image.open(io.BytesIO(small.content)) as image:
+        assert (image.format, image.size) == ("JPEG", (640, 480))
+    assert small["ETag"] != full["ETag"]
+    again = mine.http.get(f"/api/v1/{url}?size=thumbnail", headers={"If-None-Match": small["ETag"]})
+    assert again.status_code == 304
+    assert mine.get(f"{url}?size=poster").json()["field_errors"].keys() == {"size"}
+    assert len(stored(media)) == 1
+
+
 @pytest.mark.django_db(transaction=True)
 def test_replacing_and_removing_a_photo_leaves_no_file_behind(
     mine: Browser, vehicle: Vehicle, media: Path
@@ -611,6 +629,7 @@ def requests(browser: Browser, garage: Garage, vehicle_id: Any) -> dict[str, Any
         "list all": browser.get(f"{path(garage)}?include_archived=true"),
         "read": browser.get(target),
         "photo": browser.get(f"{target}photo/"),
+        "thumbnail": browser.get(f"{target}photo/?size=thumbnail"),
         "create": browser.post(path(garage), AVANZA),
         "create badly": browser.post(path(garage), {}),
         "edit": browser.patch(target, {"name": "Taken"}),
@@ -667,7 +686,7 @@ def test_other_members_only_read(
     garage.memberships.create(user=user, role=role)
     before = snapshot(pictured)
     for name, response in requests(sign_in(user), garage, pictured.pk).items():
-        if name in {"list", "list all", "read", "photo"}:
+        if name in {"list", "list all", "read", "photo", "thumbnail"}:
             assert response.status_code == 200, name
         else:
             assert (response.status_code, response.json()["code"]) == (
@@ -701,7 +720,7 @@ def test_changes_without_the_csrf_token_are_refused(
     before = snapshot(pictured)
     mine.token = ""
     for name, response in requests(mine, garage, pictured.pk).items():
-        if name not in {"list", "list all", "read", "photo"}:
+        if name not in {"list", "list all", "read", "photo", "thumbnail"}:
             assert (response.status_code, response.json()["code"]) == (403, "csrf_failed"), name
     assert snapshot(pictured) == before
 

@@ -6,9 +6,13 @@ import '../../../app/platform/page.dart';
 import '../../../core/api/api_failure.dart';
 import '../../../core/clock.dart';
 import '../../../core/storage/local_store.dart';
+import '../../../core/storage/protection.dart';
 import '../../../core/sync/record_api.dart';
 import '../../../core/sync/sync_engine.dart';
+import '../../auth/domain/auth_state.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../garage/data/garage_repository.dart';
+import '../../vehicles/domain/vehicles.dart';
 
 /// Why the last pass stopped early.
 enum SyncProblem { unreachable, storage }
@@ -19,8 +23,8 @@ class SyncState {
   final SyncProblem? problem;
 }
 
-/// Syncs one account while its pages are open: on request, when the browser says it is online again
-/// and, after a failure, at growing intervals.
+/// Syncs one account while its pages are open, and brings its session and garage up to date: on
+/// request, when the browser says it is online again and, after a failure, at growing intervals.
 final syncProvider = NotifierProvider.autoDispose.family<SyncController, SyncState, String>(SyncController.new);
 
 class SyncController extends Notifier<SyncState> {
@@ -41,11 +45,19 @@ class SyncController extends Notifier<SyncState> {
     _store = ref.watch(localStoreProvider(_accountId));
     _engine = SyncEngine(_store, ref.watch(recordApiProvider));
     final stopListening = onOnline(() => unawaited(sync()));
-    ref.onDispose(() {
-      stopListening();
-      _retry?.cancel();
-    });
-    return const SyncState();
+    // A pass brings these up to date, whether or not a page shows them.
+    ref
+      ..listen(garageVehiclesProvider(_accountId), (_, _) {})
+      ..onDispose(() {
+        stopListening();
+        _retry?.cancel();
+      });
+    // The app opened from this device's copies, so the server has already failed to answer once.
+    final confirmed = switch (ref.read(authControllerProvider)) {
+      SignedIn(:final confirmed) => confirmed,
+      _ => true,
+    };
+    return SyncState(problem: confirmed ? null : SyncProblem.unreachable);
   }
 
   /// Send what waits, then fetch what is new unless [pull] is false. A request during a pass adds
@@ -84,15 +96,53 @@ class SyncController extends Notifier<SyncState> {
     _retry = Timer(wait < longestRetry ? wait : longestRetry, () => unawaited(sync(pull: false)));
   }
 
+  /// Signed out, or somebody else signed in.
+  bool get _left => !ref.mounted || ref.read(accountIdProvider) != _accountId;
+
+  /// Neither of these may hold up the next record.
+  void _afterPull() {
+    if (!ref.read(keepsCopiesProvider)) return;
+    final vehicles = ref.read(garageVehiclesProvider(_accountId)).value ?? const [];
+    unawaited(ref.read(thumbnailsProvider(_accountId)).loadAll(vehicles));
+    unawaited(ref.read(storageProtectionProvider.notifier).request());
+  }
+
   Future<SyncProblem?> _pass() async {
     final pull = _pull, refusedToo = _refusedToo;
     _pull = _refusedToo = false;
     try {
-      await _engine.push(refusedToo: refusedToo);
-      if (pull && ref.mounted) {
-        await _engine.pull((await ref.read(personalGarageProvider(_accountId).future)).id);
+      if (pull) {
+        await ref.read(authControllerProvider.notifier).check();
+        if (_left) return null;
       }
-      if (ref.mounted) await _store.markSynced(ref.read(clockProvider)());
+      Object? unsent;
+      try {
+        await _engine.push(refusedToo: refusedToo);
+      } on ApiFailure {
+        rethrow;
+      } on Object catch (error) {
+        // Without storage the garage can still be up to date on the screen.
+        unsent = error;
+      }
+      if (pull && !_left) {
+        final garage = personalGarageProvider(_accountId);
+        // A garage that failed to open stays failed until it is asked for again.
+        final id =
+            (ref.read(garage).hasError ? await ref.read(garage.notifier).refresh() : await ref.read(garage.future)).id;
+        if (_left) return null;
+        await Future.wait([
+          ref.read(garage.notifier).refresh(),
+          ref.read(garageVehiclesProvider(_accountId).notifier).refresh(),
+          if (unsent == null) _engine.pull(id),
+        ]);
+      }
+      if (unsent != null) {
+        _pull |= pull;
+        return SyncProblem.storage;
+      }
+      if (_left) return null;
+      await _store.markSynced(ref.read(clockProvider)());
+      if (pull && !_left) _afterPull();
       return null;
     } on ApiFailure {
       _pull |= pull;

@@ -4,24 +4,42 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/l10n/formats.dart';
 import '../core/l10n/generated/strings.dart';
 import '../core/l10n/units.dart';
+import '../features/vehicles/domain/vehicles.dart';
 import 'installation.dart';
 import 'platform/page.dart';
 
-/// Language and units, kept in this browser until account settings exist. Appearance sits beside
-/// them in appearance.dart. Anything unreadable in storage falls back to the default. For the
-/// language that is the installation's, then the device's.
+/// The name under which this browser keeps what belongs to one account.
+String own(String? account, String name) => account == null ? name : '$name@$account';
+
+/// What this account chose here. The loading and sign-in screens have no account, so they follow
+/// the last choice anybody made, and an account that never chose starts with that.
+String? readChoice(Ref ref, String name) {
+  final account = ref.watch(accountIdProvider);
+  final chosen = account == null ? null : readPreference(own(account, name));
+  if (chosen != null) savePreference(name, chosen);
+  return chosen ?? readPreference(name);
+}
+
+void saveChoice(Ref ref, String name, String value) {
+  savePreference(name, value);
+  savePreference(own(ref.read(accountIdProvider), name), value);
+}
+
+/// Language and units, kept in this browser for each account until account settings exist. Appearance
+/// sits beside them in appearance.dart. Anything unreadable in storage falls back to the default. For
+/// the language that is the installation's, then the device's.
 final languageProvider = NotifierProvider<LanguageController, Locale>(LanguageController.new);
 
 class LanguageController extends Notifier<Locale> {
   @override
   Locale build() =>
-      _supported(readPreference('language')) ??
+      _supported(readChoice(ref, 'language')) ??
       _supported(ref.watch(installationProvider.select((installation) => installation.defaultLanguage))) ??
       _device() ??
       const Locale('en');
 
   void choose(Locale locale) {
-    savePreference('language', locale.languageCode);
+    saveChoice(ref, 'language', locale.languageCode);
     state = locale;
   }
 
@@ -38,18 +56,22 @@ final unitsProvider = NotifierProvider<UnitsController, Units>(UnitsController.n
 
 class UnitsController extends Notifier<Units> {
   @override
-  Units build() => Units(
-    distance: DistanceUnit.values.asNameMap()[readPreference('distance')] ?? DistanceUnit.km,
-    volume: VolumeUnit.values.asNameMap()[readPreference('volume')] ?? VolumeUnit.litre,
-  );
+  Units build() {
+    // Nothing shows units before sign-in, so one account's never reach another.
+    final account = ref.watch(accountIdProvider);
+    return Units(
+      distance: DistanceUnit.values.asNameMap()[readPreference(own(account, 'distance'))] ?? DistanceUnit.km,
+      volume: VolumeUnit.values.asNameMap()[readPreference(own(account, 'volume'))] ?? VolumeUnit.litre,
+    );
+  }
 
   void chooseDistance(DistanceUnit unit) {
-    savePreference('distance', unit.name);
+    savePreference(own(ref.read(accountIdProvider), 'distance'), unit.name);
     state = Units(distance: unit, volume: state.volume);
   }
 
   void chooseVolume(VolumeUnit unit) {
-    savePreference('volume', unit.name);
+    savePreference(own(ref.read(accountIdProvider), 'volume'), unit.name);
     state = Units(distance: state.distance, volume: unit);
   }
 }

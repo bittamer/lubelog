@@ -1,4 +1,5 @@
 import '../api/api_failure.dart';
+import '../api/generated/odometrix_api.dart';
 import '../storage/local_store.dart';
 import 'record_api.dart';
 
@@ -28,6 +29,17 @@ class SyncEngine {
     }
   }
 
-  /// Bring in what other devices saved.
-  Future<void> pull(String garageId) async => _store.merge(garageId, await _api.all(garageId));
+  /// Bring in what other devices saved for active vehicles. Archived ones wait for [load].
+  Future<void> pull(String garageId) => _fetch(garageId, () => _api.active(garageId));
+
+  /// Bring in the whole history of one vehicle.
+  Future<void> load(String garageId, String vehicleId) => _fetch(garageId, () => _api.ofVehicle(garageId, vehicleId));
+
+  Future<void> _fetch(String garageId, Future<List<TimelineRecord>> Function() records) async {
+    // Counted first. A record saved in between then makes this device hold more than the count, never
+    // less, so nothing looks missing that is not.
+    final summary = await _api.summary(garageId);
+    await _store.merge(garageId, await records());
+    await _store.keepSummary(summary);
+  }
 }

@@ -58,7 +58,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   void _open(RecordKind kind, Vehicle target) {
     if (kind != RecordKind.odometer) return setState(() => _asked = kind);
     // The form starts with the vehicle this sheet shows, and takes its place in the history.
-    rememberVehicle(target.id);
+    rememberVehicle(ref.read(accountIdProvider), target.id);
     final beneath = beneathSheet(widget.state);
     final path = Routes.reading(beneath);
     Router.neglect(
@@ -75,7 +75,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   };
 
   void _pick(Vehicle vehicle) {
-    rememberVehicle(vehicle.id);
+    rememberVehicle(ref.read(accountIdProvider), vehicle.id);
     setState(() {
       _picked = vehicle.id;
       _picking = false;
@@ -92,7 +92,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     final target =
         chosen ??
         active.where((vehicle) => vehicle.id == _picked).firstOrNull ??
-        lastUsedVehicle(active, logged: ref.watch(lastLoggedProvider).value);
+        lastUsedVehicle(ref.watch(accountIdProvider), active, logged: ref.watch(lastLoggedProvider).value);
     return SheetFrame(
       state: widget.state,
       title: (strings) => strings.addTitle,
