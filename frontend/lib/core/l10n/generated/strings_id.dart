@@ -84,6 +84,64 @@ class StringsId extends Strings {
   String get expense => 'Pengeluaran';
 
   @override
+  String get expenseAmount => 'Jumlah';
+
+  @override
+  String get expenseCategory => 'Kategori';
+
+  @override
+  String get expenseLabel => 'Label khusus (opsional)';
+
+  @override
+  String get expenseFrequent => 'Sering dipilih';
+
+  @override
+  String get expenseParking => 'Parkir';
+
+  @override
+  String get expenseInsurance => 'Asuransi';
+
+  @override
+  String get expenseRegistrationTax => 'Registrasi dan pajak';
+
+  @override
+  String get expenseTolls => 'Tol';
+
+  @override
+  String get expenseWashing => 'Cuci dan salon kendaraan';
+
+  @override
+  String get expenseAccessories => 'Aksesori';
+
+  @override
+  String get expenseFines => 'Denda';
+
+  @override
+  String get expenseOther => 'Lainnya';
+
+  @override
+  String get saveExpense => 'Simpan pengeluaran';
+
+  @override
+  String get expenseReading => 'Odometer (opsional)';
+
+  @override
+  String get expenseAmountInvalid => 'Masukkan jumlah hingga 14 digit sebelum koma dan 3 digit setelah koma.';
+
+  @override
+  String get expenseLabelInvalid => 'Gunakan maksimal 80 karakter.';
+
+  @override
+  String get expenseNoteInvalid => 'Gunakan maksimal 5.000 karakter.';
+
+  @override
+  String get expenseFailed => 'Pengeluaran belum tersimpan. Kosongkan ruang atau hapus berkas, lalu coba lagi.';
+
+  @override
+  String get expenseCurrencyChanged =>
+      'Mata uang garasi berubah. Pembayaran tetap tersimpan di perangkat ini dalam mata uang aslinya.';
+
+  @override
   String get expenseHint => 'Asuransi, pajak, parkir, atau tol';
 
   @override

@@ -153,7 +153,10 @@ A fill-up or charging session.
 Completed service, repair or upgrade work on a vehicle.
 
 **Expense record**:
-A standalone cost such as insurance, registration, parking or a toll.
+A confirmed standalone payment such as insurance, registration, parking or a toll. Its total counts once toward total cost.
+
+**Expense category**:
+The kind of payment. Owners can add their own label within a category, such as “Station” under Parking.
 
 **Planned work**:
 An unscheduled reminder for work the owner intends to perform.

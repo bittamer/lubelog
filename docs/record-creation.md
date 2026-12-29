@@ -23,6 +23,8 @@ Show an inline completion option for linked schedules. Preselect unambiguous mat
 
 Offer insurance, registration and tax, parking, tolls, washing and detailing, accessories, fines and other. Allow custom labels and remember frequent choices. Record energy and maintenance in their own forms. Recurring expenses create reminders with prefilled payment details. Only confirmed payments create expenses.
 
+The [expense form](design/expense.html) starts on Parking. Enter the amount in the garage currency and choose another category when needed. The three most frequent category and label pairs for this vehicle appear first, with recent choices winning ties. Choosing one only fills the category and label. Back keeps an unfinished expense in memory for that account and vehicle until save or sign-out. A reload keeps saved records, including those awaiting sync.
+
 Every supplied odometer reading contributes to chronological history. Validate adjacent readings and avoid duplicating the source entry in the timeline. Support standalone readings.
 
 A reading below an earlier one or above a later one gets a warning that names the neighbour. Saving again keeps it anyway. The device warns, because the server must accept what was confirmed offline. A backdated reading never replaces the latest one. The same form records a replacement, with the old odometer's last reading if known, or a rollover, with the number at which it starts again.

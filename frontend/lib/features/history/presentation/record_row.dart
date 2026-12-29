@@ -10,7 +10,9 @@ import '../../../core/api/generated/odometrix_api.dart' show DistanceProblem, Me
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/local_database.dart';
+import '../../../core/storage/local_store.dart';
 import '../../attachments/domain/attachments.dart';
+import '../../capture/domain/expense.dart';
 import '../domain/timeline.dart';
 import '../domain/vehicle_distance.dart';
 
@@ -30,6 +32,7 @@ class RecordRow extends ConsumerWidget {
   static String _refusal(String? code, Strings strings) => switch (code) {
     'vehicle_archived' => strings.refusedArchived,
     'permission_denied' => strings.refusedAccess,
+    'currency_mismatch' => strings.expenseCurrencyChanged,
     'conflict' => strings.refusedConflict,
     _ => strings.refusedOther,
   };
@@ -55,6 +58,7 @@ class RecordRow extends ConsumerWidget {
     final signal = Signal.of(context);
     final strings = Strings.of(context);
     final formats = ref.watch(formatsProvider);
+    final expense = record.expense;
     final odometer = record.odometer(formats);
     final refused = record.syncStatus == SyncStatus.failed;
     final files = ref.watch(
@@ -87,21 +91,35 @@ class RecordRow extends ConsumerWidget {
           children: [
             SizedBox(
               width: 34,
-              child: Center(child: SignalIcon(SignalIcons.odometer, size: 26, color: signal.action)),
+              child: Center(
+                child: SignalIcon(
+                  expense == null ? SignalIcons.odometer : SignalIcons.expense,
+                  size: 26,
+                  color: signal.action,
+                ),
+              ),
             ),
             const SizedBox(width: Space.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (expense != null)
+                    Text(
+                      expense.title(strings),
+                      style: sans(16, weight: FontWeight.w600, color: signal.ink),
+                    ),
                   Wrap(
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 9,
                     children: [
-                      Text(
-                        odometer == null ? strings.odometerReading : formats.odometerText(odometer),
-                        style: reading(22, height: 1.15, color: signal.ink),
-                      ),
+                      if (expense != null)
+                        Text(record.paid(formats), style: reading(22, height: 1.15, color: signal.ink)),
+                      if (expense == null || odometer != null)
+                        Text(
+                          odometer == null ? strings.odometerReading : formats.odometerText(odometer),
+                          style: reading(22, height: 1.15, color: signal.ink),
+                        ),
                       if (measured?.trip case final trip?)
                         Text('+${formats.travelled(trip)}', style: sans(14, color: signal.muted)),
                     ],

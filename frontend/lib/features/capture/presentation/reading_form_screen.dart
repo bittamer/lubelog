@@ -215,8 +215,8 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   static Observation _observe(NewReading reading) => Observation(
     id: reading.clientId,
     at: reading.occurredAt,
-    value: reading.value,
-    unit: reading.unit,
+    value: reading.value!,
+    unit: reading.unit!,
     change: reading.change,
     end: reading.end,
   );

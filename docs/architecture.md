@@ -59,6 +59,8 @@ Creating a record requires a `client_id`. The first request answers 201 and a re
 
 [Vehicle distance](adr/0019-vehicle-distance.md) is computed from readings and never stored. `apps/records/distance.py` and `lib/features/history/domain/vehicle_distance.dart` do the same work in exact kilometres and round only for display. Change them together, starting with `fixtures/calculations/vehicle_distance.json`, which both test suites read. `GET /garages/{garage}/vehicles/{vehicle}/distance/` gives the server's result with every trip and flag.
 
+[Standalone expenses](adr/0025-standalone-expenses.md) use `POST /garages/{garage}/records/expenses/`. Send `total_amount` as a nonnegative decimal string with up to fourteen whole digits and three decimal places, `currency` as the garage code and `expense` with `category` and an optional `label`. Optional `reading` takes `entered_value` and `entered_unit`. A stale currency returns 409 with `currency_mismatch`. The first accepted payment locks the garage currency in the same transaction.
+
 An attachment is known by the `client_id` its device chose, which is part of its address. Sending the same file again gets the same answer, another file under that ID 409, and a removed ID 410. The list also names every removed ID. Files of a record with `deleted_at` are out of reach, but whatever deletes records has to remove them with `remove_attachment`.
 
 The record list and attachment list are not paginated yet. `active_only` leaves out archived vehicles, `vehicle_id` asks for one, and `records/summary/` counts records by vehicle and month in the time zone it is given. The change feed in [#14](https://github.com/bittamer/lubelog/issues/14) should replace fetching active records and attachments whole.

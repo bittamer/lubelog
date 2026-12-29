@@ -83,6 +83,64 @@ class StringsEn extends Strings {
   String get expense => 'Expense';
 
   @override
+  String get expenseAmount => 'Amount';
+
+  @override
+  String get expenseCategory => 'Category';
+
+  @override
+  String get expenseLabel => 'Custom label (optional)';
+
+  @override
+  String get expenseFrequent => 'Frequent choices';
+
+  @override
+  String get expenseParking => 'Parking';
+
+  @override
+  String get expenseInsurance => 'Insurance';
+
+  @override
+  String get expenseRegistrationTax => 'Registration and tax';
+
+  @override
+  String get expenseTolls => 'Tolls';
+
+  @override
+  String get expenseWashing => 'Washing and detailing';
+
+  @override
+  String get expenseAccessories => 'Accessories';
+
+  @override
+  String get expenseFines => 'Fines';
+
+  @override
+  String get expenseOther => 'Other';
+
+  @override
+  String get saveExpense => 'Save expense';
+
+  @override
+  String get expenseReading => 'Odometer (optional)';
+
+  @override
+  String get expenseAmountInvalid => 'Enter an amount with up to 14 whole digits and 3 decimal places.';
+
+  @override
+  String get expenseLabelInvalid => 'Use up to 80 characters.';
+
+  @override
+  String get expenseNoteInvalid => 'Use up to 5,000 characters.';
+
+  @override
+  String get expenseFailed => 'Expense not saved. Free some space or remove a file, then try again.';
+
+  @override
+  String get expenseCurrencyChanged =>
+      'The garage currency changed. This payment remains on this device in its original currency.';
+
+  @override
   String get expenseHint => 'Insurance, tax, parking or toll';
 
   @override

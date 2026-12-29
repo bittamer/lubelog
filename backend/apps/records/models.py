@@ -22,6 +22,7 @@ class RecordType(models.TextChoices):
     """What a record describes. Each type joins with the table that holds its details."""
 
     READING = "reading"
+    EXPENSE = "expense"
 
 
 class ReadingUnit(models.TextChoices):
@@ -84,7 +85,11 @@ class Record(models.Model):
                 fields=("garage", "client_id"), name="records_one_per_client_id"
             ),
             models.CheckConstraint(
-                condition=Q(record_type__in=("reading",)), name="records_known_type"
+                condition=Q(record_type__in=RecordType.values), name="records_known_type"
+            ),
+            models.CheckConstraint(
+                condition=~Q(record_type="expense") | Q(total_amount__isnull=False),
+                name="records_expense_paid",
             ),
             models.CheckConstraint(
                 condition=Q(total_amount__gte=0), name="records_amount_not_negative"
@@ -161,3 +166,32 @@ class ReadingDetail(models.Model):
 
     def __str__(self) -> str:
         return f"{self.entered_value} {self.entered_unit}"
+
+
+class ExpenseCategory(models.TextChoices):
+    INSURANCE = "insurance"
+    REGISTRATION_TAX = "registration_tax"
+    PARKING = "parking"
+    TOLLS = "tolls"
+    WASHING_DETAILING = "washing_detailing"
+    ACCESSORIES = "accessories"
+    FINES = "fines"
+    OTHER = "other"
+
+
+class ExpenseDetail(models.Model):
+    record = models.OneToOneField(
+        Record, primary_key=True, on_delete=models.CASCADE, related_name="expense"
+    )
+    category = models.CharField(max_length=20, choices=ExpenseCategory.choices)
+    label = models.CharField(max_length=80, blank=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=Q(category__in=ExpenseCategory.values), name="records_expense_category"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return self.label or self.get_category_display()

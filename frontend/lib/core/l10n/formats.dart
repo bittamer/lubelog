@@ -26,6 +26,9 @@ class Formats {
 
   String money(Decimal amount, String currency) => _money(amount.toRational(), currency);
 
+  /// A saved payment may carry finer precision than a rounded report.
+  String exactMoney(Decimal amount, String currency) => _money(amount.toRational(), currency, precision: amount.scale);
+
   String distance(Decimal km, {int places = 0}) =>
       _measure(_distance(km), distanceUnit, minPlaces: places, places: places);
 
@@ -127,13 +130,13 @@ class Formats {
   String _measure(Rational value, String unit, {int minPlaces = 0, required int places}) =>
       '${_number(value, minPlaces: minPlaces, places: places)}$_space$unit';
 
-  String _money(Rational amount, String currency) {
+  String _money(Rational amount, String currency, {int precision = 0}) {
     final known = NumberFormat.simpleCurrency(locale: 'en', name: currency);
     final places = known.decimalDigits ?? 2;
     final symbol = known.currencySymbol;
     // A word such as Rp needs a gap. A sign such as $ does not.
     final gap = symbol.contains(RegExp(r'[A-Za-z]$')) ? _space : '';
-    return _number(amount, minPlaces: places, places: places, prefix: '$symbol$gap');
+    return _number(amount, minPlaces: places, places: precision > places ? precision : places, prefix: '$symbol$gap');
   }
 
   /// The minus goes in front of [prefix], and disappears when the value rounds to zero.

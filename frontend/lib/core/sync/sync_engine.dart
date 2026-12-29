@@ -21,6 +21,7 @@ class SyncEngine {
     'not_found',
     'conflict',
     'vehicle_archived',
+    'currency_mismatch',
     'unsupported_file',
     ApiFailure.fileTooLarge,
   };
@@ -36,7 +37,7 @@ class SyncEngine {
       final sending = await _store.beginAttempt(record);
       if (sending == null) continue;
       try {
-        await _store.accept(await _api.sendReading(sending));
+        await _store.accept(await _api.sendRecord(sending));
       } on ApiFailure catch (failure, trace) {
         final refused = refusals.contains(failure.code);
         await _store.endAttempt(sending, failure.code, refused: refused);

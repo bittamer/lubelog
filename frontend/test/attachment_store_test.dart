@@ -190,6 +190,7 @@ void main() {
       final file = storage.databases['odometrix-sari']!;
       void goBack() => file
         ..execute('DROP TABLE local_attachments')
+        ..execute('ALTER TABLE local_records DROP COLUMN expense_json')
         ..execute('PRAGMA user_version = 3');
       goBack();
       // Killed at every step of the change in turn, then opened again.
@@ -207,7 +208,7 @@ void main() {
         if (survived) break;
         goBack();
       }
-      expect(file.userVersion, 4);
+      expect(file.userVersion, 5);
     });
   });
 
