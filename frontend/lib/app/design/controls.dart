@@ -192,19 +192,22 @@ class FieldProblem extends StatelessWidget {
   };
 }
 
-/// A date that opens a calendar. Optional, so it can be cleared again.
+/// A date that opens a calendar. An optional one can be cleared again.
 class DateField extends StatelessWidget {
   const DateField({
     super.key,
     required this.label,
     required this.value,
     required this.onPressed,
-    required this.onClear,
+    this.onClear,
     this.problem,
   });
   final String label;
   final String? value, problem;
-  final VoidCallback onPressed, onClear;
+  final VoidCallback onPressed;
+
+  /// Null when a value is required.
+  final VoidCallback? onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -245,7 +248,7 @@ class DateField extends StatelessWidget {
                             style: sans(17, height: 1.25, color: value == null ? signal.muted : signal.ink),
                           ),
                         ),
-                        if (value == null) ...[
+                        if (value == null || onClear == null) ...[
                           SignalIcon(SignalIcons.date, size: 20, color: signal.action),
                           const SizedBox(width: 10),
                         ],
@@ -254,7 +257,7 @@ class DateField extends StatelessWidget {
                   ),
                 ),
               ),
-              if (value != null)
+              if (value != null && onClear != null)
                 MergeSemantics(
                   child: Semantics(
                     label: strings.clear(label),
@@ -546,6 +549,42 @@ class _LampPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LampPainter old) => old.problem != problem;
+}
+
+/// A small label that says where something stands.
+class StatusTag extends StatelessWidget {
+  const StatusTag(this.text, {super.key, required this.icon, this.problem = false});
+  final String text;
+  final SignalIcons icon;
+  final bool problem;
+
+  @override
+  Widget build(BuildContext context) {
+    final signal = Signal.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: problem ? null : signal.badge,
+        borderRadius: const BorderRadius.all(Radius.circular(20)),
+        border: problem ? Border.all(color: signal.bad) : null,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(7, Space.xs, 9, Space.xs),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 5,
+          children: [
+            SignalIcon(icon, size: 14, color: problem ? signal.bad : signal.action),
+            Flexible(
+              child: Text(
+                text,
+                style: sans(13, weight: FontWeight.w500, height: 1.2, color: problem ? signal.bad : signal.ink),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// One phone-width column that scrolls when the keyboard or large text leaves too little room.

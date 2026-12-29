@@ -1,0 +1,83 @@
+from typing import Any, cast
+from uuid import UUID
+
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.exceptions import NotFound
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.accounts.models import User
+from apps.garages.models import Garage
+from config.errors import ApiErrorSerializer
+
+from . import services
+from .serializers import (
+    NewReadingSerializer,
+    RecordFilterSerializer,
+    RecordListSerializer,
+    RecordSerializer,
+)
+
+
+def _errors(*codes: int) -> dict[int, Any]:
+    return dict.fromkeys(codes, ApiErrorSerializer)
+
+
+def _garage(request: Request, garage_id: UUID) -> Garage:
+    # Someone else's garage gets the same answer as one that does not exist.
+    user = cast(User, request.user)
+    garage = Garage.objects.visible_to(user).filter(pk=garage_id).first()
+    if garage is None:
+        raise NotFound
+    return garage
+
+
+class RecordListView(APIView):
+    """The timeline of one garage."""
+
+    @extend_schema(
+        operation_id="list_records",
+        tags=["records"],
+        description="Every record in the garage, archived vehicles included.",
+        parameters=[RecordFilterSerializer],
+        responses={200: RecordListSerializer, **_errors(400, 401, 404)},
+    )
+    def get(self, request: Request, garage_id: UUID) -> Response:
+        records = _garage(request, garage_id).records.filter(deleted_at=None)
+        wanted = RecordFilterSerializer(data=request.query_params)
+        wanted.is_valid(raise_exception=True)
+        records = records.filter(**wanted.validated_data).select_related("reading")
+        newest_first = records.order_by("-occurred_at", "-id")
+        return Response(RecordListSerializer({"records": newest_first}).data)
+
+
+class ReadingListView(APIView):
+    """Odometer readings recorded on their own."""
+
+    @extend_schema(
+        operation_id="create_reading",
+        tags=["records"],
+        description="Add an odometer reading. Repeating a request returns the same record with "
+        "200 instead of 201. A client_id that already belongs to different content gets 409 with "
+        "the code conflict, and an archived vehicle 409 with vehicle_archived. Viewers cannot "
+        "add records.",
+        request=NewReadingSerializer,
+        responses={
+            200: RecordSerializer,
+            201: RecordSerializer,
+            **_errors(400, 401, 403, 404, 409),
+        },
+    )
+    def post(self, request: Request, garage_id: UUID) -> Response:
+        garage = _garage(request, garage_id)
+        actor = cast(User, request.user)
+        services.require_writer(garage.pk, actor)
+        data = NewReadingSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        record, created = services.create_reading(garage, actor=actor, **data.validated_data)
+        return Response(
+            RecordSerializer(record).data,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )

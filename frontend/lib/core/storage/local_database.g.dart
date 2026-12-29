@@ -1,0 +1,1561 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'local_database.dart';
+
+// ignore_for_file: type=lint
+class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable, LocalRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _garageIdMeta = const VerificationMeta('garageId');
+  @override
+  late final GeneratedColumn<String> garageId = GeneratedColumn<String>(
+    'garage_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _clientIdMeta = const VerificationMeta('clientId');
+  @override
+  late final GeneratedColumn<String> clientId = GeneratedColumn<String>(
+    'client_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta('serverId');
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _vehicleIdMeta = const VerificationMeta('vehicleId');
+  @override
+  late final GeneratedColumn<String> vehicleId = GeneratedColumn<String>(
+    'vehicle_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordTypeMeta = const VerificationMeta('recordType');
+  @override
+  late final GeneratedColumn<String> recordType = GeneratedColumn<String>(
+    'record_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> occurredAt = GeneratedColumn<int>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  ).withConverter<DateTime>($LocalRecordsTable.$converteroccurredAt);
+  static const VerificationMeta _descriptionMeta = const VerificationMeta('description');
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _totalAmountMeta = const VerificationMeta('totalAmount');
+  @override
+  late final GeneratedColumn<String> totalAmount = GeneratedColumn<String>(
+    'total_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _authorIdMeta = const VerificationMeta('authorId');
+  @override
+  late final GeneratedColumn<String> authorId = GeneratedColumn<String>(
+    'author_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _versionMeta = const VerificationMeta('version');
+  @override
+  late final GeneratedColumn<int> version = GeneratedColumn<int>(
+    'version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _enteredValueMeta = const VerificationMeta('enteredValue');
+  @override
+  late final GeneratedColumn<String> enteredValue = GeneratedColumn<String>(
+    'entered_value',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DistanceUnit?, String> enteredUnit = GeneratedColumn<String>(
+    'entered_unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<DistanceUnit?>($LocalRecordsTable.$converterenteredUnitn);
+  static const VerificationMeta _odometerKmMeta = const VerificationMeta('odometerKm');
+  @override
+  late final GeneratedColumn<String> odometerKm = GeneratedColumn<String>(
+    'odometer_km',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SyncStatus, String> syncStatus = GeneratedColumn<String>(
+    'sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<SyncStatus>($LocalRecordsTable.$convertersyncStatus);
+  static const VerificationMeta _attemptsMeta = const VerificationMeta('attempts');
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta('lastError');
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdLocalAt = GeneratedColumn<int>(
+    'created_local_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  ).withConverter<DateTime>($LocalRecordsTable.$convertercreatedLocalAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    garageId,
+    clientId,
+    serverId,
+    vehicleId,
+    recordType,
+    occurredAt,
+    description,
+    notes,
+    totalAmount,
+    currency,
+    authorId,
+    version,
+    enteredValue,
+    enteredUnit,
+    odometerKm,
+    syncStatus,
+    attempts,
+    lastError,
+    createdLocalAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_records';
+  @override
+  VerificationContext validateIntegrity(Insertable<LocalRecord> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('garage_id')) {
+      context.handle(_garageIdMeta, garageId.isAcceptableOrUnknown(data['garage_id']!, _garageIdMeta));
+    } else if (isInserting) {
+      context.missing(_garageIdMeta);
+    }
+    if (data.containsKey('client_id')) {
+      context.handle(_clientIdMeta, clientId.isAcceptableOrUnknown(data['client_id']!, _clientIdMeta));
+    } else if (isInserting) {
+      context.missing(_clientIdMeta);
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(_serverIdMeta, serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta));
+    }
+    if (data.containsKey('vehicle_id')) {
+      context.handle(_vehicleIdMeta, vehicleId.isAcceptableOrUnknown(data['vehicle_id']!, _vehicleIdMeta));
+    } else if (isInserting) {
+      context.missing(_vehicleIdMeta);
+    }
+    if (data.containsKey('record_type')) {
+      context.handle(_recordTypeMeta, recordType.isAcceptableOrUnknown(data['record_type']!, _recordTypeMeta));
+    } else if (isInserting) {
+      context.missing(_recordTypeMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(_descriptionMeta, description.isAcceptableOrUnknown(data['description']!, _descriptionMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(_notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('total_amount')) {
+      context.handle(_totalAmountMeta, totalAmount.isAcceptableOrUnknown(data['total_amount']!, _totalAmountMeta));
+    }
+    if (data.containsKey('currency')) {
+      context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
+    }
+    if (data.containsKey('author_id')) {
+      context.handle(_authorIdMeta, authorId.isAcceptableOrUnknown(data['author_id']!, _authorIdMeta));
+    }
+    if (data.containsKey('version')) {
+      context.handle(_versionMeta, version.isAcceptableOrUnknown(data['version']!, _versionMeta));
+    }
+    if (data.containsKey('entered_value')) {
+      context.handle(_enteredValueMeta, enteredValue.isAcceptableOrUnknown(data['entered_value']!, _enteredValueMeta));
+    }
+    if (data.containsKey('odometer_km')) {
+      context.handle(_odometerKmMeta, odometerKm.isAcceptableOrUnknown(data['odometer_km']!, _odometerKmMeta));
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(_attemptsMeta, attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta));
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(_lastErrorMeta, lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {garageId, clientId};
+  @override
+  LocalRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalRecord(
+      garageId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}garage_id'])!,
+      clientId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}client_id'])!,
+      serverId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}server_id']),
+      vehicleId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}vehicle_id'])!,
+      recordType: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}record_type'])!,
+      occurredAt: $LocalRecordsTable.$converteroccurredAt.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}occurred_at'])!,
+      ),
+      description: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}description'])!,
+      notes: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+      totalAmount: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}total_amount']),
+      currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency'])!,
+      authorId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}author_id']),
+      version: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}version']),
+      enteredValue: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}entered_value']),
+      enteredUnit: $LocalRecordsTable.$converterenteredUnitn.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}entered_unit']),
+      ),
+      odometerKm: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}odometer_km']),
+      syncStatus: $LocalRecordsTable.$convertersyncStatus.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}sync_status'])!,
+      ),
+      attempts: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}attempts'])!,
+      lastError: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}last_error']),
+      createdLocalAt: $LocalRecordsTable.$convertercreatedLocalAt.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}created_local_at'])!,
+      ),
+    );
+  }
+
+  @override
+  $LocalRecordsTable createAlias(String alias) {
+    return $LocalRecordsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converteroccurredAt = const _UtcMilliseconds();
+  static JsonTypeConverter2<DistanceUnit, String, String> $converterenteredUnit = const EnumNameConverter<DistanceUnit>(
+    DistanceUnit.values,
+  );
+  static JsonTypeConverter2<DistanceUnit?, String?, String?> $converterenteredUnitn = JsonTypeConverter2.asNullable(
+    $converterenteredUnit,
+  );
+  static JsonTypeConverter2<SyncStatus, String, String> $convertersyncStatus = const EnumNameConverter<SyncStatus>(
+    SyncStatus.values,
+  );
+  static TypeConverter<DateTime, int> $convertercreatedLocalAt = const _UtcMilliseconds();
+}
+
+class LocalRecord extends DataClass implements Insertable<LocalRecord> {
+  final String garageId;
+  final String clientId;
+
+  /// Null until the server has it, like [authorId] and [version].
+  final String? serverId;
+  final String vehicleId;
+  final String recordType;
+  final DateTime occurredAt;
+  final String description;
+  final String notes;
+  final String? totalAmount;
+  final String currency;
+  final String? authorId;
+  final int? version;
+  final String? enteredValue;
+  final DistanceUnit? enteredUnit;
+  final String? odometerKm;
+  final SyncStatus syncStatus;
+
+  /// How often it was sent. Zero means the server cannot have it.
+  final int attempts;
+  final String? lastError;
+  final DateTime createdLocalAt;
+  const LocalRecord({
+    required this.garageId,
+    required this.clientId,
+    this.serverId,
+    required this.vehicleId,
+    required this.recordType,
+    required this.occurredAt,
+    required this.description,
+    required this.notes,
+    this.totalAmount,
+    required this.currency,
+    this.authorId,
+    this.version,
+    this.enteredValue,
+    this.enteredUnit,
+    this.odometerKm,
+    required this.syncStatus,
+    required this.attempts,
+    this.lastError,
+    required this.createdLocalAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['garage_id'] = Variable<String>(garageId);
+    map['client_id'] = Variable<String>(clientId);
+    if (!nullToAbsent || serverId != null) {
+      map['server_id'] = Variable<String>(serverId);
+    }
+    map['vehicle_id'] = Variable<String>(vehicleId);
+    map['record_type'] = Variable<String>(recordType);
+    {
+      map['occurred_at'] = Variable<int>($LocalRecordsTable.$converteroccurredAt.toSql(occurredAt));
+    }
+    map['description'] = Variable<String>(description);
+    map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || totalAmount != null) {
+      map['total_amount'] = Variable<String>(totalAmount);
+    }
+    map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || authorId != null) {
+      map['author_id'] = Variable<String>(authorId);
+    }
+    if (!nullToAbsent || version != null) {
+      map['version'] = Variable<int>(version);
+    }
+    if (!nullToAbsent || enteredValue != null) {
+      map['entered_value'] = Variable<String>(enteredValue);
+    }
+    if (!nullToAbsent || enteredUnit != null) {
+      map['entered_unit'] = Variable<String>($LocalRecordsTable.$converterenteredUnitn.toSql(enteredUnit));
+    }
+    if (!nullToAbsent || odometerKm != null) {
+      map['odometer_km'] = Variable<String>(odometerKm);
+    }
+    {
+      map['sync_status'] = Variable<String>($LocalRecordsTable.$convertersyncStatus.toSql(syncStatus));
+    }
+    map['attempts'] = Variable<int>(attempts);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    {
+      map['created_local_at'] = Variable<int>($LocalRecordsTable.$convertercreatedLocalAt.toSql(createdLocalAt));
+    }
+    return map;
+  }
+
+  LocalRecordsCompanion toCompanion(bool nullToAbsent) {
+    return LocalRecordsCompanion(
+      garageId: Value(garageId),
+      clientId: Value(clientId),
+      serverId: serverId == null && nullToAbsent ? const Value.absent() : Value(serverId),
+      vehicleId: Value(vehicleId),
+      recordType: Value(recordType),
+      occurredAt: Value(occurredAt),
+      description: Value(description),
+      notes: Value(notes),
+      totalAmount: totalAmount == null && nullToAbsent ? const Value.absent() : Value(totalAmount),
+      currency: Value(currency),
+      authorId: authorId == null && nullToAbsent ? const Value.absent() : Value(authorId),
+      version: version == null && nullToAbsent ? const Value.absent() : Value(version),
+      enteredValue: enteredValue == null && nullToAbsent ? const Value.absent() : Value(enteredValue),
+      enteredUnit: enteredUnit == null && nullToAbsent ? const Value.absent() : Value(enteredUnit),
+      odometerKm: odometerKm == null && nullToAbsent ? const Value.absent() : Value(odometerKm),
+      syncStatus: Value(syncStatus),
+      attempts: Value(attempts),
+      lastError: lastError == null && nullToAbsent ? const Value.absent() : Value(lastError),
+      createdLocalAt: Value(createdLocalAt),
+    );
+  }
+
+  factory LocalRecord.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalRecord(
+      garageId: serializer.fromJson<String>(json['garageId']),
+      clientId: serializer.fromJson<String>(json['clientId']),
+      serverId: serializer.fromJson<String?>(json['serverId']),
+      vehicleId: serializer.fromJson<String>(json['vehicleId']),
+      recordType: serializer.fromJson<String>(json['recordType']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+      description: serializer.fromJson<String>(json['description']),
+      notes: serializer.fromJson<String>(json['notes']),
+      totalAmount: serializer.fromJson<String?>(json['totalAmount']),
+      currency: serializer.fromJson<String>(json['currency']),
+      authorId: serializer.fromJson<String?>(json['authorId']),
+      version: serializer.fromJson<int?>(json['version']),
+      enteredValue: serializer.fromJson<String?>(json['enteredValue']),
+      enteredUnit: $LocalRecordsTable.$converterenteredUnitn.fromJson(
+        serializer.fromJson<String?>(json['enteredUnit']),
+      ),
+      odometerKm: serializer.fromJson<String?>(json['odometerKm']),
+      syncStatus: $LocalRecordsTable.$convertersyncStatus.fromJson(serializer.fromJson<String>(json['syncStatus'])),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      createdLocalAt: serializer.fromJson<DateTime>(json['createdLocalAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'garageId': serializer.toJson<String>(garageId),
+      'clientId': serializer.toJson<String>(clientId),
+      'serverId': serializer.toJson<String?>(serverId),
+      'vehicleId': serializer.toJson<String>(vehicleId),
+      'recordType': serializer.toJson<String>(recordType),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+      'description': serializer.toJson<String>(description),
+      'notes': serializer.toJson<String>(notes),
+      'totalAmount': serializer.toJson<String?>(totalAmount),
+      'currency': serializer.toJson<String>(currency),
+      'authorId': serializer.toJson<String?>(authorId),
+      'version': serializer.toJson<int?>(version),
+      'enteredValue': serializer.toJson<String?>(enteredValue),
+      'enteredUnit': serializer.toJson<String?>($LocalRecordsTable.$converterenteredUnitn.toJson(enteredUnit)),
+      'odometerKm': serializer.toJson<String?>(odometerKm),
+      'syncStatus': serializer.toJson<String>($LocalRecordsTable.$convertersyncStatus.toJson(syncStatus)),
+      'attempts': serializer.toJson<int>(attempts),
+      'lastError': serializer.toJson<String?>(lastError),
+      'createdLocalAt': serializer.toJson<DateTime>(createdLocalAt),
+    };
+  }
+
+  LocalRecord copyWith({
+    String? garageId,
+    String? clientId,
+    Value<String?> serverId = const Value.absent(),
+    String? vehicleId,
+    String? recordType,
+    DateTime? occurredAt,
+    String? description,
+    String? notes,
+    Value<String?> totalAmount = const Value.absent(),
+    String? currency,
+    Value<String?> authorId = const Value.absent(),
+    Value<int?> version = const Value.absent(),
+    Value<String?> enteredValue = const Value.absent(),
+    Value<DistanceUnit?> enteredUnit = const Value.absent(),
+    Value<String?> odometerKm = const Value.absent(),
+    SyncStatus? syncStatus,
+    int? attempts,
+    Value<String?> lastError = const Value.absent(),
+    DateTime? createdLocalAt,
+  }) => LocalRecord(
+    garageId: garageId ?? this.garageId,
+    clientId: clientId ?? this.clientId,
+    serverId: serverId.present ? serverId.value : this.serverId,
+    vehicleId: vehicleId ?? this.vehicleId,
+    recordType: recordType ?? this.recordType,
+    occurredAt: occurredAt ?? this.occurredAt,
+    description: description ?? this.description,
+    notes: notes ?? this.notes,
+    totalAmount: totalAmount.present ? totalAmount.value : this.totalAmount,
+    currency: currency ?? this.currency,
+    authorId: authorId.present ? authorId.value : this.authorId,
+    version: version.present ? version.value : this.version,
+    enteredValue: enteredValue.present ? enteredValue.value : this.enteredValue,
+    enteredUnit: enteredUnit.present ? enteredUnit.value : this.enteredUnit,
+    odometerKm: odometerKm.present ? odometerKm.value : this.odometerKm,
+    syncStatus: syncStatus ?? this.syncStatus,
+    attempts: attempts ?? this.attempts,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    createdLocalAt: createdLocalAt ?? this.createdLocalAt,
+  );
+  LocalRecord copyWithCompanion(LocalRecordsCompanion data) {
+    return LocalRecord(
+      garageId: data.garageId.present ? data.garageId.value : this.garageId,
+      clientId: data.clientId.present ? data.clientId.value : this.clientId,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      vehicleId: data.vehicleId.present ? data.vehicleId.value : this.vehicleId,
+      recordType: data.recordType.present ? data.recordType.value : this.recordType,
+      occurredAt: data.occurredAt.present ? data.occurredAt.value : this.occurredAt,
+      description: data.description.present ? data.description.value : this.description,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      totalAmount: data.totalAmount.present ? data.totalAmount.value : this.totalAmount,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      authorId: data.authorId.present ? data.authorId.value : this.authorId,
+      version: data.version.present ? data.version.value : this.version,
+      enteredValue: data.enteredValue.present ? data.enteredValue.value : this.enteredValue,
+      enteredUnit: data.enteredUnit.present ? data.enteredUnit.value : this.enteredUnit,
+      odometerKm: data.odometerKm.present ? data.odometerKm.value : this.odometerKm,
+      syncStatus: data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      createdLocalAt: data.createdLocalAt.present ? data.createdLocalAt.value : this.createdLocalAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalRecord(')
+          ..write('garageId: $garageId, ')
+          ..write('clientId: $clientId, ')
+          ..write('serverId: $serverId, ')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('recordType: $recordType, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('description: $description, ')
+          ..write('notes: $notes, ')
+          ..write('totalAmount: $totalAmount, ')
+          ..write('currency: $currency, ')
+          ..write('authorId: $authorId, ')
+          ..write('version: $version, ')
+          ..write('enteredValue: $enteredValue, ')
+          ..write('enteredUnit: $enteredUnit, ')
+          ..write('odometerKm: $odometerKm, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastError: $lastError, ')
+          ..write('createdLocalAt: $createdLocalAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    garageId,
+    clientId,
+    serverId,
+    vehicleId,
+    recordType,
+    occurredAt,
+    description,
+    notes,
+    totalAmount,
+    currency,
+    authorId,
+    version,
+    enteredValue,
+    enteredUnit,
+    odometerKm,
+    syncStatus,
+    attempts,
+    lastError,
+    createdLocalAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalRecord &&
+          other.garageId == this.garageId &&
+          other.clientId == this.clientId &&
+          other.serverId == this.serverId &&
+          other.vehicleId == this.vehicleId &&
+          other.recordType == this.recordType &&
+          other.occurredAt == this.occurredAt &&
+          other.description == this.description &&
+          other.notes == this.notes &&
+          other.totalAmount == this.totalAmount &&
+          other.currency == this.currency &&
+          other.authorId == this.authorId &&
+          other.version == this.version &&
+          other.enteredValue == this.enteredValue &&
+          other.enteredUnit == this.enteredUnit &&
+          other.odometerKm == this.odometerKm &&
+          other.syncStatus == this.syncStatus &&
+          other.attempts == this.attempts &&
+          other.lastError == this.lastError &&
+          other.createdLocalAt == this.createdLocalAt);
+}
+
+class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
+  final Value<String> garageId;
+  final Value<String> clientId;
+  final Value<String?> serverId;
+  final Value<String> vehicleId;
+  final Value<String> recordType;
+  final Value<DateTime> occurredAt;
+  final Value<String> description;
+  final Value<String> notes;
+  final Value<String?> totalAmount;
+  final Value<String> currency;
+  final Value<String?> authorId;
+  final Value<int?> version;
+  final Value<String?> enteredValue;
+  final Value<DistanceUnit?> enteredUnit;
+  final Value<String?> odometerKm;
+  final Value<SyncStatus> syncStatus;
+  final Value<int> attempts;
+  final Value<String?> lastError;
+  final Value<DateTime> createdLocalAt;
+  final Value<int> rowid;
+  const LocalRecordsCompanion({
+    this.garageId = const Value.absent(),
+    this.clientId = const Value.absent(),
+    this.serverId = const Value.absent(),
+    this.vehicleId = const Value.absent(),
+    this.recordType = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.description = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.totalAmount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.authorId = const Value.absent(),
+    this.version = const Value.absent(),
+    this.enteredValue = const Value.absent(),
+    this.enteredUnit = const Value.absent(),
+    this.odometerKm = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.createdLocalAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalRecordsCompanion.insert({
+    required String garageId,
+    required String clientId,
+    this.serverId = const Value.absent(),
+    required String vehicleId,
+    required String recordType,
+    required DateTime occurredAt,
+    this.description = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.totalAmount = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.authorId = const Value.absent(),
+    this.version = const Value.absent(),
+    this.enteredValue = const Value.absent(),
+    this.enteredUnit = const Value.absent(),
+    this.odometerKm = const Value.absent(),
+    required SyncStatus syncStatus,
+    this.attempts = const Value.absent(),
+    this.lastError = const Value.absent(),
+    required DateTime createdLocalAt,
+    this.rowid = const Value.absent(),
+  }) : garageId = Value(garageId),
+       clientId = Value(clientId),
+       vehicleId = Value(vehicleId),
+       recordType = Value(recordType),
+       occurredAt = Value(occurredAt),
+       syncStatus = Value(syncStatus),
+       createdLocalAt = Value(createdLocalAt);
+  static Insertable<LocalRecord> custom({
+    Expression<String>? garageId,
+    Expression<String>? clientId,
+    Expression<String>? serverId,
+    Expression<String>? vehicleId,
+    Expression<String>? recordType,
+    Expression<int>? occurredAt,
+    Expression<String>? description,
+    Expression<String>? notes,
+    Expression<String>? totalAmount,
+    Expression<String>? currency,
+    Expression<String>? authorId,
+    Expression<int>? version,
+    Expression<String>? enteredValue,
+    Expression<String>? enteredUnit,
+    Expression<String>? odometerKm,
+    Expression<String>? syncStatus,
+    Expression<int>? attempts,
+    Expression<String>? lastError,
+    Expression<int>? createdLocalAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (garageId != null) 'garage_id': garageId,
+      if (clientId != null) 'client_id': clientId,
+      if (serverId != null) 'server_id': serverId,
+      if (vehicleId != null) 'vehicle_id': vehicleId,
+      if (recordType != null) 'record_type': recordType,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (description != null) 'description': description,
+      if (notes != null) 'notes': notes,
+      if (totalAmount != null) 'total_amount': totalAmount,
+      if (currency != null) 'currency': currency,
+      if (authorId != null) 'author_id': authorId,
+      if (version != null) 'version': version,
+      if (enteredValue != null) 'entered_value': enteredValue,
+      if (enteredUnit != null) 'entered_unit': enteredUnit,
+      if (odometerKm != null) 'odometer_km': odometerKm,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (attempts != null) 'attempts': attempts,
+      if (lastError != null) 'last_error': lastError,
+      if (createdLocalAt != null) 'created_local_at': createdLocalAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalRecordsCompanion copyWith({
+    Value<String>? garageId,
+    Value<String>? clientId,
+    Value<String?>? serverId,
+    Value<String>? vehicleId,
+    Value<String>? recordType,
+    Value<DateTime>? occurredAt,
+    Value<String>? description,
+    Value<String>? notes,
+    Value<String?>? totalAmount,
+    Value<String>? currency,
+    Value<String?>? authorId,
+    Value<int?>? version,
+    Value<String?>? enteredValue,
+    Value<DistanceUnit?>? enteredUnit,
+    Value<String?>? odometerKm,
+    Value<SyncStatus>? syncStatus,
+    Value<int>? attempts,
+    Value<String?>? lastError,
+    Value<DateTime>? createdLocalAt,
+    Value<int>? rowid,
+  }) {
+    return LocalRecordsCompanion(
+      garageId: garageId ?? this.garageId,
+      clientId: clientId ?? this.clientId,
+      serverId: serverId ?? this.serverId,
+      vehicleId: vehicleId ?? this.vehicleId,
+      recordType: recordType ?? this.recordType,
+      occurredAt: occurredAt ?? this.occurredAt,
+      description: description ?? this.description,
+      notes: notes ?? this.notes,
+      totalAmount: totalAmount ?? this.totalAmount,
+      currency: currency ?? this.currency,
+      authorId: authorId ?? this.authorId,
+      version: version ?? this.version,
+      enteredValue: enteredValue ?? this.enteredValue,
+      enteredUnit: enteredUnit ?? this.enteredUnit,
+      odometerKm: odometerKm ?? this.odometerKm,
+      syncStatus: syncStatus ?? this.syncStatus,
+      attempts: attempts ?? this.attempts,
+      lastError: lastError ?? this.lastError,
+      createdLocalAt: createdLocalAt ?? this.createdLocalAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (garageId.present) {
+      map['garage_id'] = Variable<String>(garageId.value);
+    }
+    if (clientId.present) {
+      map['client_id'] = Variable<String>(clientId.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (vehicleId.present) {
+      map['vehicle_id'] = Variable<String>(vehicleId.value);
+    }
+    if (recordType.present) {
+      map['record_type'] = Variable<String>(recordType.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<int>($LocalRecordsTable.$converteroccurredAt.toSql(occurredAt.value));
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (totalAmount.present) {
+      map['total_amount'] = Variable<String>(totalAmount.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (authorId.present) {
+      map['author_id'] = Variable<String>(authorId.value);
+    }
+    if (version.present) {
+      map['version'] = Variable<int>(version.value);
+    }
+    if (enteredValue.present) {
+      map['entered_value'] = Variable<String>(enteredValue.value);
+    }
+    if (enteredUnit.present) {
+      map['entered_unit'] = Variable<String>($LocalRecordsTable.$converterenteredUnitn.toSql(enteredUnit.value));
+    }
+    if (odometerKm.present) {
+      map['odometer_km'] = Variable<String>(odometerKm.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<String>($LocalRecordsTable.$convertersyncStatus.toSql(syncStatus.value));
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (createdLocalAt.present) {
+      map['created_local_at'] = Variable<int>($LocalRecordsTable.$convertercreatedLocalAt.toSql(createdLocalAt.value));
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalRecordsCompanion(')
+          ..write('garageId: $garageId, ')
+          ..write('clientId: $clientId, ')
+          ..write('serverId: $serverId, ')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('recordType: $recordType, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('description: $description, ')
+          ..write('notes: $notes, ')
+          ..write('totalAmount: $totalAmount, ')
+          ..write('currency: $currency, ')
+          ..write('authorId: $authorId, ')
+          ..write('version: $version, ')
+          ..write('enteredValue: $enteredValue, ')
+          ..write('enteredUnit: $enteredUnit, ')
+          ..write('odometerKm: $odometerKm, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastError: $lastError, ')
+          ..write('createdLocalAt: $createdLocalAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LocalMetaTable extends LocalMeta with TableInfo<$LocalMetaTable, LocalMetaData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalMetaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [name, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_meta';
+  @override
+  VerificationContext validateIntegrity(Insertable<LocalMetaData> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('name')) {
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(_valueMeta, value.isAcceptableOrUnknown(data['value']!, _valueMeta));
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {name};
+  @override
+  LocalMetaData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalMetaData(
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      value: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}value'])!,
+    );
+  }
+
+  @override
+  $LocalMetaTable createAlias(String alias) {
+    return $LocalMetaTable(attachedDatabase, alias);
+  }
+}
+
+class LocalMetaData extends DataClass implements Insertable<LocalMetaData> {
+  final String name;
+  final String value;
+  const LocalMetaData({required this.name, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['name'] = Variable<String>(name);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  LocalMetaCompanion toCompanion(bool nullToAbsent) {
+    return LocalMetaCompanion(name: Value(name), value: Value(value));
+  }
+
+  factory LocalMetaData.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalMetaData(
+      name: serializer.fromJson<String>(json['name']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{'name': serializer.toJson<String>(name), 'value': serializer.toJson<String>(value)};
+  }
+
+  LocalMetaData copyWith({String? name, String? value}) =>
+      LocalMetaData(name: name ?? this.name, value: value ?? this.value);
+  LocalMetaData copyWithCompanion(LocalMetaCompanion data) {
+    return LocalMetaData(
+      name: data.name.present ? data.name.value : this.name,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalMetaData(')
+          ..write('name: $name, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(name, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || (other is LocalMetaData && other.name == this.name && other.value == this.value);
+}
+
+class LocalMetaCompanion extends UpdateCompanion<LocalMetaData> {
+  final Value<String> name;
+  final Value<String> value;
+  final Value<int> rowid;
+  const LocalMetaCompanion({
+    this.name = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalMetaCompanion.insert({required String name, required String value, this.rowid = const Value.absent()})
+    : name = Value(name),
+      value = Value(value);
+  static Insertable<LocalMetaData> custom({
+    Expression<String>? name,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (name != null) 'name': name,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalMetaCompanion copyWith({Value<String>? name, Value<String>? value, Value<int>? rowid}) {
+    return LocalMetaCompanion(name: name ?? this.name, value: value ?? this.value, rowid: rowid ?? this.rowid);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalMetaCompanion(')
+          ..write('name: $name, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+abstract class _$LocalDatabase extends GeneratedDatabase {
+  _$LocalDatabase(QueryExecutor e) : super(e);
+  $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
+  late final $LocalRecordsTable localRecords = $LocalRecordsTable(this);
+  late final $LocalMetaTable localMeta = $LocalMetaTable(this);
+  late final Index localRecordsTimeline = Index(
+    'local_records_timeline',
+    'CREATE INDEX local_records_timeline ON local_records (garage_id, occurred_at)',
+  );
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  @override
+  List<DatabaseSchemaEntity> get allSchemaEntities => [localRecords, localMeta, localRecordsTimeline];
+}
+
+typedef $$LocalRecordsTableCreateCompanionBuilder = LocalRecordsCompanion Function({
+  required String garageId,
+  required String clientId,
+  Value<String?> serverId,
+  required String vehicleId,
+  required String recordType,
+  required DateTime occurredAt,
+  Value<String> description,
+  Value<String> notes,
+  Value<String?> totalAmount,
+  Value<String> currency,
+  Value<String?> authorId,
+  Value<int?> version,
+  Value<String?> enteredValue,
+  Value<DistanceUnit?> enteredUnit,
+  Value<String?> odometerKm,
+  required SyncStatus syncStatus,
+  Value<int> attempts,
+  Value<String?> lastError,
+  required DateTime createdLocalAt,
+  Value<int> rowid,
+});
+typedef $$LocalRecordsTableUpdateCompanionBuilder = LocalRecordsCompanion Function({
+  Value<String> garageId,
+  Value<String> clientId,
+  Value<String?> serverId,
+  Value<String> vehicleId,
+  Value<String> recordType,
+  Value<DateTime> occurredAt,
+  Value<String> description,
+  Value<String> notes,
+  Value<String?> totalAmount,
+  Value<String> currency,
+  Value<String?> authorId,
+  Value<int?> version,
+  Value<String?> enteredValue,
+  Value<DistanceUnit?> enteredUnit,
+  Value<String?> odometerKm,
+  Value<SyncStatus> syncStatus,
+  Value<int> attempts,
+  Value<String?> lastError,
+  Value<DateTime> createdLocalAt,
+  Value<int> rowid,
+});
+
+class $$LocalRecordsTableFilterComposer extends Composer<_$LocalDatabase, $LocalRecordsTable> {
+  $$LocalRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get garageId =>
+      $composableBuilder(column: $table.garageId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get clientId =>
+      $composableBuilder(column: $table.clientId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get vehicleId =>
+      $composableBuilder(column: $table.vehicleId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get recordType =>
+      $composableBuilder(column: $table.recordType, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get occurredAt =>
+      $composableBuilder(column: $table.occurredAt, builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<String> get description =>
+      $composableBuilder(column: $table.description, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get totalAmount =>
+      $composableBuilder(column: $table.totalAmount, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get authorId =>
+      $composableBuilder(column: $table.authorId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get enteredValue =>
+      $composableBuilder(column: $table.enteredValue, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<DistanceUnit?, DistanceUnit, String> get enteredUnit =>
+      $composableBuilder(column: $table.enteredUnit, builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<String> get odometerKm =>
+      $composableBuilder(column: $table.odometerKm, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<SyncStatus, SyncStatus, String> get syncStatus =>
+      $composableBuilder(column: $table.syncStatus, builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdLocalAt =>
+      $composableBuilder(column: $table.createdLocalAt, builder: (column) => ColumnWithTypeConverterFilters(column));
+}
+
+class $$LocalRecordsTableOrderingComposer extends Composer<_$LocalDatabase, $LocalRecordsTable> {
+  $$LocalRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get garageId =>
+      $composableBuilder(column: $table.garageId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get clientId =>
+      $composableBuilder(column: $table.clientId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get vehicleId =>
+      $composableBuilder(column: $table.vehicleId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get recordType =>
+      $composableBuilder(column: $table.recordType, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get occurredAt =>
+      $composableBuilder(column: $table.occurredAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get description =>
+      $composableBuilder(column: $table.description, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get totalAmount =>
+      $composableBuilder(column: $table.totalAmount, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get authorId =>
+      $composableBuilder(column: $table.authorId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get version =>
+      $composableBuilder(column: $table.version, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get enteredValue =>
+      $composableBuilder(column: $table.enteredValue, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get enteredUnit =>
+      $composableBuilder(column: $table.enteredUnit, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get odometerKm =>
+      $composableBuilder(column: $table.odometerKm, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get syncStatus =>
+      $composableBuilder(column: $table.syncStatus, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get createdLocalAt =>
+      $composableBuilder(column: $table.createdLocalAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$LocalRecordsTableAnnotationComposer extends Composer<_$LocalDatabase, $LocalRecordsTable> {
+  $$LocalRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get garageId => $composableBuilder(column: $table.garageId, builder: (column) => column);
+
+  GeneratedColumn<String> get clientId => $composableBuilder(column: $table.clientId, builder: (column) => column);
+
+  GeneratedColumn<String> get serverId => $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<String> get vehicleId => $composableBuilder(column: $table.vehicleId, builder: (column) => column);
+
+  GeneratedColumn<String> get recordType => $composableBuilder(column: $table.recordType, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get occurredAt =>
+      $composableBuilder(column: $table.occurredAt, builder: (column) => column);
+
+  GeneratedColumn<String> get description =>
+      $composableBuilder(column: $table.description, builder: (column) => column);
+
+  GeneratedColumn<String> get notes => $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get totalAmount =>
+      $composableBuilder(column: $table.totalAmount, builder: (column) => column);
+
+  GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get authorId => $composableBuilder(column: $table.authorId, builder: (column) => column);
+
+  GeneratedColumn<int> get version => $composableBuilder(column: $table.version, builder: (column) => column);
+
+  GeneratedColumn<String> get enteredValue =>
+      $composableBuilder(column: $table.enteredValue, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DistanceUnit?, String> get enteredUnit =>
+      $composableBuilder(column: $table.enteredUnit, builder: (column) => column);
+
+  GeneratedColumn<String> get odometerKm => $composableBuilder(column: $table.odometerKm, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SyncStatus, String> get syncStatus =>
+      $composableBuilder(column: $table.syncStatus, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts => $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<String> get lastError => $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get createdLocalAt =>
+      $composableBuilder(column: $table.createdLocalAt, builder: (column) => column);
+}
+
+class $$LocalRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $LocalRecordsTable,
+          LocalRecord,
+          $$LocalRecordsTableFilterComposer,
+          $$LocalRecordsTableOrderingComposer,
+          $$LocalRecordsTableAnnotationComposer,
+          $$LocalRecordsTableCreateCompanionBuilder,
+          $$LocalRecordsTableUpdateCompanionBuilder,
+          (LocalRecord, BaseReferences<_$LocalDatabase, $LocalRecordsTable, LocalRecord>),
+          LocalRecord,
+          PrefetchHooks Function()
+        > {
+  $$LocalRecordsTableTableManager(_$LocalDatabase db, $LocalRecordsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$LocalRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$LocalRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$LocalRecordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> garageId = const Value.absent(),
+                Value<String> clientId = const Value.absent(),
+                Value<String?> serverId = const Value.absent(),
+                Value<String> vehicleId = const Value.absent(),
+                Value<String> recordType = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String?> totalAmount = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String?> authorId = const Value.absent(),
+                Value<int?> version = const Value.absent(),
+                Value<String?> enteredValue = const Value.absent(),
+                Value<DistanceUnit?> enteredUnit = const Value.absent(),
+                Value<String?> odometerKm = const Value.absent(),
+                Value<SyncStatus> syncStatus = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<DateTime> createdLocalAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalRecordsCompanion(
+                garageId: garageId,
+                clientId: clientId,
+                serverId: serverId,
+                vehicleId: vehicleId,
+                recordType: recordType,
+                occurredAt: occurredAt,
+                description: description,
+                notes: notes,
+                totalAmount: totalAmount,
+                currency: currency,
+                authorId: authorId,
+                version: version,
+                enteredValue: enteredValue,
+                enteredUnit: enteredUnit,
+                odometerKm: odometerKm,
+                syncStatus: syncStatus,
+                attempts: attempts,
+                lastError: lastError,
+                createdLocalAt: createdLocalAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String garageId,
+                required String clientId,
+                Value<String?> serverId = const Value.absent(),
+                required String vehicleId,
+                required String recordType,
+                required DateTime occurredAt,
+                Value<String> description = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String?> totalAmount = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String?> authorId = const Value.absent(),
+                Value<int?> version = const Value.absent(),
+                Value<String?> enteredValue = const Value.absent(),
+                Value<DistanceUnit?> enteredUnit = const Value.absent(),
+                Value<String?> odometerKm = const Value.absent(),
+                required SyncStatus syncStatus,
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                required DateTime createdLocalAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LocalRecordsCompanion.insert(
+                garageId: garageId,
+                clientId: clientId,
+                serverId: serverId,
+                vehicleId: vehicleId,
+                recordType: recordType,
+                occurredAt: occurredAt,
+                description: description,
+                notes: notes,
+                totalAmount: totalAmount,
+                currency: currency,
+                authorId: authorId,
+                version: version,
+                enteredValue: enteredValue,
+                enteredUnit: enteredUnit,
+                odometerKm: odometerKm,
+                syncStatus: syncStatus,
+                attempts: attempts,
+                lastError: lastError,
+                createdLocalAt: createdLocalAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LocalRecordsTable, LocalRecord>(table),
+                  BaseReferences<_$LocalDatabase, $LocalRecordsTable, LocalRecord>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $LocalRecordsTable,
+      LocalRecord,
+      $$LocalRecordsTableFilterComposer,
+      $$LocalRecordsTableOrderingComposer,
+      $$LocalRecordsTableAnnotationComposer,
+      $$LocalRecordsTableCreateCompanionBuilder,
+      $$LocalRecordsTableUpdateCompanionBuilder,
+      (LocalRecord, BaseReferences<_$LocalDatabase, $LocalRecordsTable, LocalRecord>),
+      LocalRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$LocalMetaTableCreateCompanionBuilder = LocalMetaCompanion Function({
+  required String name,
+  required String value,
+  Value<int> rowid,
+});
+typedef $$LocalMetaTableUpdateCompanionBuilder = LocalMetaCompanion Function({
+  Value<String> name,
+  Value<String> value,
+  Value<int> rowid,
+});
+
+class $$LocalMetaTableFilterComposer extends Composer<_$LocalDatabase, $LocalMetaTable> {
+  $$LocalMetaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get name => $composableBuilder(column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => ColumnFilters(column));
+}
+
+class $$LocalMetaTableOrderingComposer extends Composer<_$LocalDatabase, $LocalMetaTable> {
+  $$LocalMetaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => ColumnOrderings(column));
+}
+
+class $$LocalMetaTableAnnotationComposer extends Composer<_$LocalDatabase, $LocalMetaTable> {
+  $$LocalMetaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get name => $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get value => $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$LocalMetaTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $LocalMetaTable,
+          LocalMetaData,
+          $$LocalMetaTableFilterComposer,
+          $$LocalMetaTableOrderingComposer,
+          $$LocalMetaTableAnnotationComposer,
+          $$LocalMetaTableCreateCompanionBuilder,
+          $$LocalMetaTableUpdateCompanionBuilder,
+          (LocalMetaData, BaseReferences<_$LocalDatabase, $LocalMetaTable, LocalMetaData>),
+          LocalMetaData,
+          PrefetchHooks Function()
+        > {
+  $$LocalMetaTableTableManager(_$LocalDatabase db, $LocalMetaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$LocalMetaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$LocalMetaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$LocalMetaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> name = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => LocalMetaCompanion(name: name, value: value, rowid: rowid),
+          createCompanionCallback: ({
+            required String name,
+            required String value,
+            Value<int> rowid = const Value.absent(),
+          }) => LocalMetaCompanion.insert(name: name, value: value, rowid: rowid),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LocalMetaTable, LocalMetaData>(table),
+                  BaseReferences<_$LocalDatabase, $LocalMetaTable, LocalMetaData>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalMetaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $LocalMetaTable,
+      LocalMetaData,
+      $$LocalMetaTableFilterComposer,
+      $$LocalMetaTableOrderingComposer,
+      $$LocalMetaTableAnnotationComposer,
+      $$LocalMetaTableCreateCompanionBuilder,
+      $$LocalMetaTableUpdateCompanionBuilder,
+      (LocalMetaData, BaseReferences<_$LocalDatabase, $LocalMetaTable, LocalMetaData>),
+      LocalMetaData,
+      PrefetchHooks Function()
+    >;
+
+class $LocalDatabaseManager {
+  final _$LocalDatabase _db;
+  $LocalDatabaseManager(this._db);
+  $$LocalRecordsTableTableManager get localRecords => $$LocalRecordsTableTableManager(_db, _db.localRecords);
+  $$LocalMetaTableTableManager get localMeta => $$LocalMetaTableTableManager(_db, _db.localMeta);
+}

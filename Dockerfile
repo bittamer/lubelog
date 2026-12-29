@@ -19,7 +19,10 @@ FROM flutter AS web
 WORKDIR /src/frontend
 COPY frontend/pubspec.yaml frontend/pubspec.lock ./
 RUN flutter pub get --enforce-lockfile
-COPY --chmod=755 tools/build-web.sh /src/tools/
+COPY --chmod=755 tools/build-web.sh tools/web-assets.sh /src/tools/
+# Checked against pinned checksums. The layer is kept until those change.
+COPY frontend/web-assets.sha256 ./
+RUN /src/tools/web-assets.sh
 # Normalize modes, because a checkout made under a private umask is unreadable to the app user.
 COPY --chmod=u=rwX,go=rX frontend ./
 RUN /src/tools/build-web.sh

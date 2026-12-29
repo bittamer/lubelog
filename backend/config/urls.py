@@ -10,6 +10,7 @@ api_v1: list[URLPattern | URLResolver] = [
     path("", include("apps.accounts.urls")),
     path("", include("apps.garages.urls")),
     path("", include("apps.vehicles.urls")),
+    path("", include("apps.records.urls")),
     path("", include("apps.operations.urls")),
 ]
 

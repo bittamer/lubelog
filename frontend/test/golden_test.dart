@@ -18,6 +18,8 @@ final _detailed = {
 };
 final _pictured = {..._detailed, 'photo_version': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0009'};
 
+final _now = DateTime(2026, 12, 29, 14, 5);
+
 /// Compare sign-in with docs/design/auth-signin.html, vehicles with docs/design/vehicles.html and the rest
 /// with docs/design/app-shell.html. Update with "flutter test --update-goldens".
 void main() {
@@ -131,6 +133,79 @@ void main() {
       await showPhotos(tester);
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/calendar-${theme.name}.png'));
     });
+
+    // Compare these with docs/design/capture-reading.html.
+    for (final (name, at, size, language) in const [
+      ('reading', '/odometer', Size(412, 844), 'en'),
+      ('reading-id-280', '/odometer', Size(280, 844), 'id'),
+      ('reading-wide', '/odometer', Size(1180, 720), 'en'),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        await launch(
+          tester,
+          FakeServer(signedIn: true, vehicles: [avanza, xsr]),
+          at: at,
+          size: size,
+          saved: {'language': language, 'theme': theme.name, 'vehicle': 'x'},
+          now: _now,
+        );
+        await tester.enterText(find.byType(TextField).first, language == 'en' ? '18,742' : '18.742');
+        await tester.pumpAndSettle();
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
+
+    testWidgets('a reading this device could not store, ${theme.name}', (tester) async {
+      final storage = FakeStorage();
+      await launch(
+        tester,
+        FakeServer(signedIn: true, vehicles: [xsr]),
+        theme: theme,
+        at: '/odometer',
+        storage: storage,
+        now: _now,
+      );
+      storage.full = true;
+      await tester.enterText(find.byType(TextField).first, '18,742');
+      await tapVisible(tester, find.byType(ActionButton));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/reading-failed-${theme.name}.png'));
+    });
+
+    for (final (name, at, size, language, vehicles) in [
+      ('home-reading', '/', const Size(412, 844), 'en', [xsr]),
+      ('home-reading-id-280', '/', const Size(280, 844), 'id', [xsr]),
+      ('home-reading-wide', '/', const Size(1180, 720), 'en', [xsr]),
+      ('timeline', '/history', const Size(412, 844), 'en', [avanza, xsr]),
+      ('timeline-id-280', '/history', const Size(280, 844), 'id', [avanza, xsr]),
+      ('timeline-wide', '/history', const Size(1180, 720), 'en', [avanza, xsr]),
+      ('sync', '/history/sync', const Size(412, 844), 'en', [avanza, xsr]),
+    ]) {
+      testWidgets('$name with a waiting record, ${theme.name}', (tester) async {
+        final server = FakeServer(
+          signedIn: true,
+          vehicles: vehicles,
+          records: [
+            readingRecord('2', vehicle: vehicles.first['id']! as String, at: local(12, 14, 8, 20), value: '18612.0'),
+            readingRecord('3', at: local(11, 30, 17, 41), value: '18204.0'),
+          ],
+        );
+        final storage = FakeStorage();
+        await launch(tester, server, storage: storage, now: _now);
+        await tester.pumpWidget(const SizedBox());
+        await saveOffline(storage, '18742', notes: 'Before the Bandung trip');
+        server.recordsReachable = false;
+        await launch(
+          tester,
+          server,
+          storage: storage,
+          at: at,
+          size: size,
+          saved: {'language': language, 'theme': theme.name},
+          now: _now,
+        );
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
 
     testWidgets('settings on the narrowest phone in Indonesian, ${theme.name}', (tester) async {
       await launch(

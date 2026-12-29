@@ -6,12 +6,14 @@ import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/capture/presentation/add_sheet.dart';
+import '../features/capture/presentation/reading_form_screen.dart';
 import '../features/care/presentation/care_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
 import '../features/history/presentation/history_screen.dart';
 import '../features/settings/presentation/about_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/statistics/presentation/stats_screen.dart';
+import '../features/sync/presentation/sync_sheet.dart';
 import '../features/vehicles/presentation/vehicle_form_screen.dart';
 import '../features/vehicles/presentation/vehicle_profile_screen.dart';
 import '../features/vehicles/presentation/vehicle_sheet.dart';
@@ -27,22 +29,28 @@ abstract final class Routes {
   static const vehicles = '/vehicles', newVehicle = '/vehicles/new';
   static String vehicle(String id) => '$vehicles/$id';
   static String editVehicle(String id) => '${vehicle(id)}/edit';
+
+  /// The form for an odometer reading, over the page at [location].
+  static String reading(String location) => _over(location, 'odometer');
 }
 
 /// Sheets open over any page, at that page's address plus one of these.
 enum Sheet {
   add('add'),
-  vehicles('choose-vehicle');
+  vehicles('choose-vehicle'),
+  sync('sync');
 
   const Sheet(this.segment);
   final String segment;
 }
 
+String _over(String location, String segment) => '${location == Routes.home ? '' : location}/$segment';
+
 const _openedInApp = 'opened-in-app';
 
 /// Open [sheet] over the page at [location].
 void openSheet(BuildContext context, Sheet sheet, String location) =>
-    context.go('${location == Routes.home ? '' : location}/${sheet.segment}', extra: _openedInApp);
+    context.go(_over(location, sheet.segment), extra: _openedInApp);
 
 /// Whether the history entry before this sheet is the page under it.
 bool openedInApp(GoRouterState state) => state.extra == _openedInApp;
@@ -64,6 +72,7 @@ void closeForm(BuildContext context, GoRouterState state, String otherwise) {
   Router.neglect(context, () => context.go(otherwise));
 }
 
+/// The page under a sheet, or under a form that opens over any page.
 String beneathSheet(GoRouterState state) {
   final path = state.uri.path;
   final cut = path.lastIndexOf('/');
@@ -81,7 +90,15 @@ final requestedPageProvider = Provider((ref) => RequestedPage());
 final routerProvider = Provider<GoRouter>((ref) {
   final navigator = GlobalKey<NavigatorState>();
 
-  List<RouteBase> sheets() => [
+  // Forms cover the bar and the header.
+  GoRoute form(String path, Widget Function(GoRouterState) screen) => GoRoute(
+    path: path,
+    parentNavigatorKey: navigator,
+    pageBuilder: (context, state) => NoTransitionPage(key: state.pageKey, child: screen(state)),
+  );
+
+  // Whatever opens over any page.
+  List<RouteBase> covers() => [
     for (final sheet in Sheet.values)
       GoRoute(
         path: sheet.segment,
@@ -91,9 +108,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           child: switch (sheet) {
             Sheet.add => AddSheet(state: state),
             Sheet.vehicles => VehicleSheet(state: state),
+            Sheet.sync => SyncSheet(state: state),
           },
         ),
       ),
+    form('odometer', (state) => ReadingFormScreen(state: state)),
   ];
 
   StatefulShellBranch branch(String path, Widget screen, {List<RouteBase> routes = const []}) => StatefulShellBranch(
@@ -101,17 +120,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: path,
         pageBuilder: (context, state) => NoTransitionPage(child: screen),
-        // Sheets first, because a vehicle's address would match any other segment.
-        routes: [...sheets(), ...routes],
+        // Covers first, because a vehicle's address would match any other segment.
+        routes: [...covers(), ...routes],
       ),
     ],
-  );
-
-  // Forms cover the bar and the header.
-  GoRoute form(String path, Widget Function(GoRouterState) screen) => GoRoute(
-    path: path,
-    parentNavigatorKey: navigator,
-    pageBuilder: (context, state) => NoTransitionPage(key: state.pageKey, child: screen(state)),
   );
 
   final router = GoRouter(
@@ -147,7 +159,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'about',
                 pageBuilder: (context, state) => const NoTransitionPage(child: AboutScreen()),
-                routes: sheets(),
+                routes: covers(),
               ),
             ],
           ),
@@ -161,7 +173,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 pageBuilder: (context, state) =>
                     NoTransitionPage(child: VehicleProfileScreen(vehicleId: state.pathParameters['id']!)),
                 routes: [
-                  ...sheets(),
+                  ...covers(),
                   form('edit', (state) => VehicleFormScreen(state: state, vehicleId: state.pathParameters['id'])),
                 ],
               ),

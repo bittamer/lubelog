@@ -70,6 +70,13 @@ Future<({int size, Uint8List? bytes})?> pickPhoto({required int maxBytes}) {
   return done.future;
 }
 
+/// Call [listener] whenever the browser gets a connection back. Returns a way to stop that.
+void Function() onOnline(void Function() listener) {
+  final handler = ((web.Event _) => listener()).toJS;
+  web.window.addEventListener('online', handler);
+  return () => web.window.removeEventListener('online', handler);
+}
+
 /// Do what the browser's Back button does. False when there is no browser to ask.
 bool stepBack() {
   web.window.history.back();

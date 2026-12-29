@@ -10,10 +10,12 @@ import '../../../app/router.dart';
 import '../../../app/sheet.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../history/domain/timeline.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicle_art.dart';
 import '../../vehicles/presentation/vehicles_state.dart';
+import 'target_vehicle.dart';
 
 enum RecordKind {
   fuel(SignalIcons.fuel),
@@ -36,8 +38,8 @@ enum RecordKind {
   };
 }
 
-/// The kinds of record. The forms behind them arrive with issues #12 to #22, so for now a choice
-/// says it cannot be logged instead of pretending to save.
+/// The kinds of record. Only the odometer has its form so far. The others arrive with issues #17 to
+/// #22, and until then say they cannot be logged instead of pretending to save.
 class AddSheet extends ConsumerStatefulWidget {
   const AddSheet({super.key, required this.state});
   final GoRouterState state;
@@ -52,6 +54,19 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   /// Picked in this sheet. The page underneath keeps its own choice.
   String? _picked;
   bool _picking = false;
+
+  void _open(RecordKind kind, Vehicle target) {
+    if (kind != RecordKind.odometer) return setState(() => _asked = kind);
+    // The form starts with the vehicle this sheet shows, and takes its place in the history.
+    rememberVehicle(target.id);
+    final beneath = beneathSheet(widget.state);
+    final path = Routes.reading(beneath);
+    Router.neglect(
+      context,
+      // Without the page underneath in the history, Back must not be trusted to reach it.
+      () => openedInApp(widget.state) ? openForm(context, path, beneath) : context.go(path),
+    );
+  }
 
   static bool _applies(RecordKind kind, Vehicle vehicle) => switch (kind) {
     RecordKind.fuel => vehicle.powertrain.takesFuel,
@@ -74,7 +89,10 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     final list = ref.watch(vehicleListProvider);
     final active = ref.watch(vehiclesProvider);
     final chosen = ref.watch(chosenVehicleProvider);
-    final target = chosen ?? active.where((vehicle) => vehicle.id == _picked).firstOrNull ?? lastUsedVehicle(active);
+    final target =
+        chosen ??
+        active.where((vehicle) => vehicle.id == _picked).firstOrNull ??
+        lastUsedVehicle(active, logged: ref.watch(lastLoggedProvider).value);
     return SheetFrame(
       state: widget.state,
       title: (strings) => strings.addTitle,
@@ -92,7 +110,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
           ];
         }
         return [
-          _Target(
+          TargetVehicle(
             target,
             // From one vehicle's dashboard there is nothing to change.
             open: chosen == null ? _picking : null,
@@ -119,81 +137,11 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                   leading: kind.icon,
                   title: kind.describe(strings).$1,
                   subtitle: kind.describe(strings).$2,
-                  onPressed: () => setState(() => _asked = kind),
+                  onPressed: () => _open(kind, target),
                 ),
           ],
         ];
       },
-    );
-  }
-}
-
-/// The vehicle the record will belong to.
-class _Target extends StatelessWidget {
-  const _Target(this.vehicle, {required this.open, required this.onPressed});
-  final Vehicle vehicle;
-
-  /// Whether the list to change it is open, or null when it cannot change.
-  final bool? open;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final signal = Signal.of(context);
-    final strings = Strings.of(context);
-    final face = Padding(
-      padding: const EdgeInsets.fromLTRB(7, 7, Space.md, 7),
-      child: Row(
-        spacing: Space.md,
-        children: [
-          VehicleThumbnail(vehicle),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  vehicle.name,
-                  style: sans(15, weight: FontWeight.w600, height: 1.25, color: signal.ink),
-                ),
-                Text(VehicleRow.describe(vehicle, strings), style: sans(13, color: signal.muted)),
-              ],
-            ),
-          ),
-          if (open case final open?) SignalIcon(open ? SignalIcons.up : SignalIcons.down, color: signal.action),
-        ],
-      ),
-    );
-    final shape = RoundedRectangleBorder(
-      borderRadius: Radii.control,
-      side: BorderSide(color: signal.edge),
-    );
-    if (open == null) {
-      return MergeSemantics(
-        child: DecoratedBox(
-          decoration: ShapeDecoration(color: signal.well, shape: shape),
-          child: face,
-        ),
-      );
-    }
-    return MergeSemantics(
-      child: Semantics(
-        expanded: open,
-        hint: strings.changeVehicle,
-        child: TextButton(
-          onPressed: onPressed,
-          style: ButtonStyle(
-            padding: const WidgetStatePropertyAll(EdgeInsets.zero),
-            backgroundColor: WidgetStatePropertyAll(signal.well),
-            overlayColor: WidgetStatePropertyAll(signal.ink.withValues(alpha: .06)),
-            shape: WidgetStateProperty.resolveWith(
-              (states) => states.contains(WidgetState.focused)
-                  ? shape.copyWith(side: BorderSide(color: signal.ink, width: 2))
-                  : shape,
-            ),
-          ),
-          child: face,
-        ),
-      ),
     );
   }
 }

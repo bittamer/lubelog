@@ -21,6 +21,7 @@ class Signal extends ThemeExtension<Signal> {
     required this.nav,
     required this.drumEdge,
     required this.drumFace,
+    required this.drumRest,
     required this.body,
     required this.glass,
     required this.badge,
@@ -44,6 +45,7 @@ class Signal extends ThemeExtension<Signal> {
     nav: Color(0xff0f0f0f),
     drumEdge: Color(0xff111111),
     drumFace: Color(0xff3a3a3a),
+    drumRest: Color(0xffb0ada9),
     body: Color(0xff5b5957),
     glass: Color(0xff1b1a19),
     badge: Color(0xff2c2a29),
@@ -67,6 +69,7 @@ class Signal extends ThemeExtension<Signal> {
     nav: Color(0xffffffff),
     drumEdge: Color(0xff000000),
     drumFace: Color(0xff34383b),
+    drumRest: Color(0xffa9afb3),
     body: Color(0xff7d858b),
     glass: Color(0xffeef0f1),
     badge: Color(0xffe6e9eb),
@@ -77,6 +80,9 @@ class Signal extends ThemeExtension<Signal> {
   static const onOver = Color(0xffffffff);
   static const soon = Color(0xffffc93c);
   static const onSoon = Color(0xff2a1c00);
+
+  /// Wheels are dark in both themes, so their digits are too bright for any other surface.
+  static const drumInk = Color(0xffffffff);
 
   /// [accent] paints marks. [action] is dark enough for text and for text on top of it.
   final Color accent, action, onAction;
@@ -92,8 +98,8 @@ class Signal extends ThemeExtension<Signal> {
   /// The navigation bar and rail.
   final Color nav;
 
-  /// An odometer wheel, dark at its edges and lit across the middle.
-  final Color drumEdge, drumFace;
+  /// An odometer wheel, dark at its edges and lit across the middle, and the zeros in front of a reading.
+  final Color drumEdge, drumFace, drumRest;
 
   /// A vehicle silhouette, its windows, and the small labels beside it.
   final Color body, glass, badge;
@@ -184,6 +190,27 @@ ThemeData signalTheme(Brightness brightness) {
       shape: RoundedRectangleBorder(
         borderRadius: Radii.well,
         side: BorderSide(color: signal.line),
+      ),
+    ),
+    timePickerTheme: TimePickerThemeData(
+      backgroundColor: signal.panel,
+      dialBackgroundColor: signal.surface,
+      hourMinuteTextStyle: reading(48),
+      dayPeriodTextStyle: sans(15, weight: FontWeight.w600),
+      helpTextStyle: sans(14, color: signal.muted),
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.well,
+        side: BorderSide(color: signal.line),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: signal.panel,
+      contentTextStyle: sans(15, weight: FontWeight.w500, color: signal.ink),
+      behavior: SnackBarBehavior.floating,
+      insetPadding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.md),
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.panel,
+        side: BorderSide(color: signal.muted),
       ),
     ),
     textSelectionTheme: TextSelectionThemeData(

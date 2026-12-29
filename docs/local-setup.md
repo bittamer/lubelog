@@ -21,7 +21,9 @@ The web process migrates the database, then serves the app and its API at `ODX_P
 
 ## Install on a phone
 
-Open the app in Chrome on Android or Safari on iOS and add it to the home screen. Browsers allow this only over HTTPS or on `localhost`. After one complete visit the app also opens without a connection. Until offline records arrive it then shows that Odometrix can't be reached.
+Open the app in Chrome on Android or Safari on iOS and add it to the home screen. Browsers allow this only over HTTPS or on `localhost`. After one complete visit the app also opens without a connection. Until [#13](https://github.com/bittamer/lubelog/issues/13) it then shows that Odometrix can't be reached. Readings saved while the app was open wait safely on the phone and go out once it reaches the server.
+
+Records are kept in the browser's private storage. A browser without it, or a proxy that changes the isolation headers, can't save records, and the form says so.
 
 Language, units and appearance are kept in each browser. Account settings come later.
 
@@ -132,7 +134,9 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
 
-After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html) and [vehicles](design/vehicles.html) mockups.
+After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After changing a table in `frontend/lib/core/storage/local_database.dart`, run `dart run build_runner build` in `frontend/` and commit the generated file. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html), [vehicles](design/vehicles.html) and [odometer reading](design/capture-reading.html) mockups.
+
+The web build downloads SQLite and Drift's worker once and checks them against `frontend/web-assets.sha256`. The app itself never loads anything from another host. Upgrade them together with `drift` and `sqlite3` in `pubspec.yaml`, as `tools/web-assets.sh` explains.
 
 The browser test uses the image `odometrix:local`. To test two checkouts at once, give one another image name for web and worker in an extra file and name both files in `COMPOSE_FILE`.
 

@@ -1,7 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart'
+    show
+        ApplyInterceptor,
+        DatabaseConnection,
+        QueryExecutor,
+        QueryExecutorUser,
+        QueryInterceptor,
+        OpeningDetails,
+        TransactionExecutor;
+import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +23,11 @@ import 'package:odometrix/app/design/icons.dart';
 import 'package:odometrix/app/platform/page_memory.dart' as page;
 import 'package:odometrix/app/sheet.dart';
 import 'package:odometrix/core/api/transport.dart';
+import 'package:odometrix/core/clock.dart';
+import 'package:odometrix/core/l10n/units.dart';
+import 'package:odometrix/core/storage/local_store.dart';
 import 'package:odometrix/features/auth/presentation/auth_controller.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 /// A vehicle as the server answers it, with only what every vehicle has unless [more] says otherwise.
 Map<String, Object?> vehicle(
@@ -54,6 +69,150 @@ final ioniq = vehicle('i', 'Ioniq 5', powertrain: 'battery_electric');
 final outlander = vehicle('o', 'Outlander PHEV', powertrain: 'plug_in_hybrid');
 final vario = vehicle('v', 'Vario 125', type: 'motorcycle', archived: true);
 
+/// A reading as the server answers it.
+Map<String, Object?> readingRecord(
+  String clientId, {
+  String vehicle = 'x',
+  String at = '2026-12-14T01:20:00Z',
+  String value = '18204.0',
+  String unit = 'km',
+  String? km,
+  String notes = '',
+}) => {
+  'id': 'server-$clientId',
+  'garage_id': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0002',
+  'vehicle_id': vehicle,
+  'client_id': clientId,
+  'record_type': 'reading',
+  'occurred_at': at,
+  'description': '',
+  'notes': notes,
+  'total_amount': null,
+  'currency': '',
+  'author_id': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0001',
+  'version': 1,
+  'created_at': at,
+  'updated_at': at,
+  'reading': {'entered_value': value, 'entered_unit': unit, 'odometer_km': km ?? value},
+};
+
+/// The API's way to write a time on this device's clock, so pages look the same in every time zone.
+String local(int month, int day, int hour, int minute) =>
+    DateTime(2026, month, day, hour, minute).toUtc().toIso8601String();
+
+/// Leave a reading behind that never reached the server.
+Future<void> saveOffline(FakeStorage storage, String km, {String vehicle = 'x', String notes = ''}) async {
+  final store = LocalStore(storage.open, '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0001');
+  await store.addReading(
+    NewReading(
+      clientId: 'mine',
+      garageId: '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0002',
+      vehicleId: vehicle,
+      occurredAt: DateTime(2026, 12, 29, 14, 5),
+      value: Decimal.parse(km),
+      unit: DistanceUnit.km,
+      km: Decimal.parse(km),
+      notes: notes,
+    ),
+  );
+  await store.close();
+}
+
+/// Browser storage for the tests: real SQLite in memory. It outlives a reload and can break.
+class FakeStorage {
+  final _files = <String, sqlite.Database>{};
+
+  /// The browser has no safe storage at all.
+  bool missing = false;
+
+  /// Every change fails when it is committed, as on a full device.
+  bool full = false;
+
+  /// The next commit reaches storage, but its answer does not reach the app.
+  bool loseAnswer = false;
+  int opened = 0;
+
+  /// The app is killed after this many more changes, wherever it is then.
+  int? changesLeft;
+
+  void _change() {
+    final left = changesLeft;
+    if (left == null) return;
+    if (left == 0) {
+      // SQLite undoes what a dead connection had not committed.
+      for (final file in _files.values) {
+        if (!file.autocommit) file.execute('ROLLBACK');
+      }
+      throw StateError('killed');
+    }
+    changesLeft = left - 1;
+  }
+
+  Iterable<String> get names => _files.keys;
+
+  /// SQLite's own word for how carefully it flushes.
+  int get synchronous => _files.values.single.select('PRAGMA synchronous').single.values.single! as int;
+
+  /// What a restarted app would find.
+  List<Map<String, Object?>> rows([String table = 'local_records']) => [
+    for (final file in _files.values) ...file.select('SELECT * FROM $table').map((row) => {...row}),
+  ];
+
+  Future<QueryExecutor> open(String name) async {
+    if (missing) throw const StorageUnavailable('test');
+    opened++;
+    final file = _files[name] ??= sqlite.sqlite3.openInMemory();
+    return DatabaseConnection(
+      NativeDatabase.opened(file, closeUnderlyingOnClose: false).interceptWith(_Faults(this)),
+      closeStreamsSynchronously: true,
+    );
+  }
+}
+
+class _Faults extends QueryInterceptor {
+  _Faults(this._storage);
+  final FakeStorage _storage;
+
+  @override
+  Future<bool> ensureOpen(QueryExecutor executor, QueryExecutorUser user) =>
+      super.ensureOpen(executor, _WatchedUser(user, _storage, this));
+
+  @override
+  Future<void> runCustom(QueryExecutor executor, String statement, List<Object?> args) {
+    _storage._change();
+    return super.runCustom(executor, statement, args);
+  }
+
+  @override
+  Future<void> commitTransaction(TransactionExecutor inner) async {
+    // Drift rolls back by itself after this.
+    if (_storage.full) throw StateError('disk I/O error');
+    await inner.send();
+    if (_storage.loseAnswer) {
+      _storage.loseAnswer = false;
+      throw StateError('the worker is gone');
+    }
+  }
+}
+
+/// Lets the faults reach the statements that create the tables, and the gap behind them.
+class _WatchedUser implements QueryExecutorUser {
+  _WatchedUser(this._user, this._storage, this._faults);
+  final QueryExecutorUser _user;
+  final FakeStorage _storage;
+  final _Faults _faults;
+
+  @override
+  int get schemaVersion => _user.schemaVersion;
+
+  @override
+  Future<void> beforeOpen(QueryExecutor executor, OpeningDetails details) async {
+    await _user.beforeOpen(executor.interceptWith(_faults), details);
+    // Drift writes the schema version next.
+    _storage._change();
+  }
+}
+
 const password = 'synthetic-Passphrase-42';
 
 /// Behaves like the Django endpoints, including the CSRF token that changes at sign-in.
@@ -63,7 +222,16 @@ class FakeServer implements HttpClientAdapter {
     this.mode = 'local',
     this.method = 'password',
     List<Map<String, Object?>> vehicles = const [],
-  }) : vehicles = [...vehicles];
+    List<Map<String, Object?>> records = const [],
+  }) : vehicles = [...vehicles],
+       records = [...records];
+
+  /// Every record, and how often a reading arrived.
+  List<Map<String, Object?>> records;
+  final readings = <Map<String, Object?>>[];
+
+  /// Only the record calls fail.
+  bool recordsReachable = true;
 
   bool signedIn, reachable = true;
   String mode;
@@ -166,7 +334,40 @@ class FakeServer implements HttpClientAdapter {
       }
       return answer;
     }
+    if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'records', ...final rest]
+        when garageId == garage['id']) {
+      if (!recordsReachable) throw DioException.connectionError(requestOptions: options, reason: 'offline');
+      if (!signedIn) return _error(401, 'not_authenticated');
+      if (options.method == 'GET') return _json(200, {'records': records});
+      final short = 'POST ${rest.first}';
+      final body = jsonDecode(sent) as Map<String, Object?>;
+      readings.add(body);
+      if (refusals.remove(short) case (final status, final body)?) return _json(status, body);
+      final answer = _reading(body);
+      if (lostAnswers.remove(short)) {
+        throw DioException.connectionError(requestOptions: options, reason: 'the answer was lost');
+      }
+      return answer;
+    }
     return _error(404, 'not_found');
+  }
+
+  ResponseBody _reading(Map<String, Object?> body) {
+    final known = records.where((record) => record['client_id'] == body['client_id']).firstOrNull;
+    if (known != null) return _json(200, known);
+    final value = Decimal.parse(body['entered_value']! as String);
+    final km = body['entered_unit'] == 'km' ? value : (value * Decimal.parse('1.609344')).round(scale: 1);
+    final record = readingRecord(
+      body['client_id']! as String,
+      vehicle: body['vehicle_id']! as String,
+      at: body['occurred_at']! as String,
+      value: value.toStringAsFixed(1),
+      unit: body['entered_unit']! as String,
+      km: km.toStringAsFixed(1),
+      notes: body['notes'] as String? ?? '',
+    );
+    records = [record, ...records];
+    return _json(201, record);
   }
 
   ResponseBody _vehicles(RequestOptions options, List<String> parts, String sent) {
@@ -269,6 +470,8 @@ Future<ProviderContainer> launch(
   String at = '/',
   List<Locale> device = const [Locale('en', 'US')],
   Map<String, String> saved = const {},
+  FakeStorage? storage,
+  DateTime? now,
 }) async {
   tester.view
     ..devicePixelRatio = 1
@@ -279,6 +482,7 @@ Future<ProviderContainer> launch(
   page.openedLinks.clear();
   page.visitedPages.clear();
   page.nextPhoto = null;
+  page.onlineListeners.clear();
   tester.platformDispatcher
     ..defaultRouteNameTestValue = at
     ..localesTestValue = device
@@ -291,6 +495,8 @@ Future<ProviderContainer> launch(
     retry: (_, _) => null,
     overrides: [
       dioProvider.overrideWithValue(Dio(BaseOptions(baseUrl: 'http://localhost'))..httpClientAdapter = server),
+      openStorageProvider.overrideWithValue((storage ?? FakeStorage()).open),
+      if (now != null) clockProvider.overrideWithValue(() => now),
     ],
   );
   addTearDown(container.dispose);

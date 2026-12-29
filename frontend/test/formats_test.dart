@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+
 import 'dart:ui';
 
 import 'package:decimal/decimal.dart';
@@ -157,5 +159,40 @@ void main() {
     String flat(String text) => text.split(RegExp(r'\s+')).join(' ').trim();
     expect(flat(File('../LICENSE').readAsStringSync()), 'MIT License ${mitLicense.join(' ')}');
     expect(File('pubspec.yaml').readAsStringSync(), contains('\nversion: $appVersion\n'));
+  });
+
+  group('odometer readings', () {
+    final examples =
+        ((jsonDecode(File('../fixtures/calculations/odometer_km.json').readAsStringSync())
+                    as Map<String, Object?>)['examples']!
+                as List<Object?>)
+            .cast<Map<String, Object?>>();
+
+    test('convert to kilometres exactly as the server does', () {
+      for (final example in examples) {
+        final formats = Formats('en', Units(distance: DistanceUnit.values.byName(example['unit']! as String)));
+        final km = formats.readingToKm(Decimal.parse(example['value']! as String));
+        expect(km.toStringAsFixed(1), example['km'], reason: '$example');
+      }
+    });
+
+    test('come back as they were entered, and otherwise to a tenth', () {
+      const km = Formats('en', Units()), mi = Formats('id', Units(distance: DistanceUnit.mi));
+      final entered = Decimal.parse('10000'), canonical = Decimal.parse('16093.4');
+      expect(mi.odometerText(mi.odometer(entered, DistanceUnit.mi, canonical)), '10.000\u00a0mi');
+      expect(km.odometerText(km.odometer(entered, DistanceUnit.mi, canonical)), '16,093.4\u00a0km');
+      expect(
+        mi.odometerText(mi.odometer(Decimal.parse('5000'), DistanceUnit.km, Decimal.parse('5000'))),
+        '3.106,9\u00a0mi',
+      );
+      expect(km.odometerText(Decimal.zero), '0\u00a0km');
+    });
+  });
+
+  test('a moment reads naturally and uses only letters the bundled font has', () {
+    final at = DateTime(2026, 12, 29, 14, 5);
+    expect(const Formats('en', Units()).moment(at), 'Dec 29, 2026 2:05\u00a0PM');
+    expect(const Formats('id', Units()).moment(at), '29 Des 2026 14.05');
+    expect(const Formats('id', Units()).month(at), 'Desember 2026');
   });
 }

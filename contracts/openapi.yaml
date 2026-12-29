@@ -238,6 +238,119 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/records/:
+    get:
+      operationId: list_records
+      description: Every record in the garage, archived vehicles included.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: vehicle_id
+        schema:
+          type: string
+          format: uuid
+        description: Only this vehicle's records.
+      tags:
+      - records
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Timeline'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/records/readings/:
+    post:
+      operationId: create_reading
+      description: Add an odometer reading. Repeating a request returns the same record
+        with 200 instead of 201. A client_id that already belongs to different content
+        gets 409 with the code conflict, and an archived vehicle 409 with vehicle_archived.
+        Viewers cannot add records.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - records
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewReadingRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineRecord'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineRecord'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/garages/{garage_id}/vehicles/:
     get:
       operationId: list_vehicles
@@ -1003,6 +1116,36 @@ components:
           type: boolean
           default: false
           description: Also end the session at the identity provider.
+    NewReadingRequest:
+      type: object
+      properties:
+        client_id:
+          type: string
+          format: uuid
+          description: A new random UUID for each reading. Sending it again after
+            a lost answer returns the record it already made.
+        vehicle_id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+          description: When the odometer showed this.
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        entered_unit:
+          $ref: '#/components/schemas/ReadingUnit'
+        notes:
+          type: string
+          maxLength: 5000
+      required:
+      - client_id
+      - entered_unit
+      - entered_value
+      - occurred_at
+      - vehicle_id
     NewVehicleRequest:
       type: object
       properties:
@@ -1237,6 +1380,39 @@ components:
       - database
       - status
       - worker
+    Reading:
+      type: object
+      properties:
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          description: Exactly what was entered.
+        entered_unit:
+          allOf:
+          - $ref: '#/components/schemas/ReadingUnit'
+        odometer_km:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          description: The same in kilometres.
+      required:
+      - entered_unit
+      - entered_value
+      - odometer_km
+    ReadingUnit:
+      enum:
+      - km
+      - mi
+      type: string
+      description: |-
+        * `km` - Km
+        * `mi` - Mi
+    RecordType:
+      enum:
+      - reading
+      type: string
+      description: '* `reading` - Reading'
     SecretConfig:
       type: object
       properties:
@@ -1333,6 +1509,83 @@ components:
       - oidc_provider_name
       - session_method
       - user
+    Timeline:
+      type: object
+      properties:
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineRecord'
+          description: Newest first.
+      required:
+      - records
+    TimelineRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        garage_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        client_id:
+          type: string
+          format: uuid
+          description: Chosen by the device that saved the record first.
+        record_type:
+          allOf:
+          - $ref: '#/components/schemas/RecordType'
+        occurred_at:
+          type: string
+          format: date-time
+        description:
+          type: string
+        notes:
+          type: string
+        total_amount:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        currency:
+          type: string
+          description: Empty without an amount.
+        author_id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        reading:
+          oneOf:
+          - $ref: '#/components/schemas/Reading'
+          - type: 'null'
+          description: Present when record_type is reading.
+      required:
+      - author_id
+      - client_id
+      - created_at
+      - currency
+      - description
+      - garage_id
+      - id
+      - notes
+      - occurred_at
+      - reading
+      - record_type
+      - total_amount
+      - updated_at
+      - vehicle_id
+      - version
     User:
       type: object
       properties:

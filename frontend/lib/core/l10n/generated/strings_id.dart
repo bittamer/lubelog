@@ -590,4 +590,132 @@ class StringsId extends Strings {
   String archivedCount(int count) {
     return '$count diarsipkan';
   }
+
+  @override
+  String get odometerReading => 'Angka odometer';
+
+  @override
+  String get reading => 'Angka';
+
+  @override
+  String get readingMissing => 'Isi angka pada odometer.';
+
+  @override
+  String readingTooLarge(String largest) {
+    return 'Isi paling banyak $largest.';
+  }
+
+  @override
+  String get dateAndTime => 'Tanggal dan waktu';
+
+  @override
+  String get inFuture => 'Pilih waktu yang sudah lewat.';
+
+  @override
+  String get noteOptional => 'Catatan (opsional)';
+
+  @override
+  String get saveReading => 'Simpan angka';
+
+  @override
+  String get vehicleMissing => 'Pilih kendaraan.';
+
+  @override
+  String get notSavedHere =>
+      'Belum tersimpan. Perangkat ini tidak dapat menyimpan angka odometer. Isian Anda masih ada di sini. Kosongkan sebagian ruang, lalu coba lagi.';
+
+  @override
+  String get storageUnavailable =>
+      'Browser ini tidak dapat menyimpan catatan dengan aman, jadi tidak ada yang bisa disimpan di sini. Kosongkan sebagian ruang, perbarui browser, atau keluar dari mode privat, lalu coba lagi.';
+
+  @override
+  String get savedHere => 'Tersimpan di perangkat ini';
+
+  @override
+  String get saved => 'Tersimpan';
+
+  @override
+  String get pending => 'Tertunda';
+
+  @override
+  String get notAccepted => 'Tidak diterima';
+
+  @override
+  String get refusedArchived => 'Kendaraan ini diarsipkan. Pulihkan, lalu sinkronkan lagi.';
+
+  @override
+  String get refusedAccess => 'Anda tidak lagi dapat menambah catatan di garasi ini.';
+
+  @override
+  String get refusedConflict => 'Server sudah punya catatan lain dengan ID yang sama.';
+
+  @override
+  String get refusedOther => 'Server tidak menerima catatan ini. Catatan masih ada di perangkat ini.';
+
+  @override
+  String get historyUnreadable => 'Catatan di perangkat ini tidak dapat dibuka.';
+
+  @override
+  String get historyUnreachable => 'Odometrix tidak dapat dihubungi, jadi catatan sebelumnya belum ada di sini.';
+
+  @override
+  String get openingRecords => 'Membuka catatan Anda…';
+
+  @override
+  String get sync => 'Sinkronisasi';
+
+  @override
+  String get syncStatus => 'Status';
+
+  @override
+  String get syncOffline => 'Odometrix tidak dapat dihubungi';
+
+  @override
+  String get syncStorage => 'Penyimpanan perangkat ini gagal';
+
+  @override
+  String get syncDone => 'Semua sudah sinkron';
+
+  @override
+  String get syncWaiting => 'Belum sinkron';
+
+  @override
+  String get syncing => 'Menyinkronkan…';
+
+  @override
+  String get syncCount => 'Menunggu sinkronisasi';
+
+  @override
+  String get syncRefusedCount => 'Tidak diterima';
+
+  @override
+  String get syncLast => 'Terakhir sinkron';
+
+  @override
+  String get never => 'Belum pernah';
+
+  @override
+  String get syncNow => 'Sinkronkan sekarang';
+
+  @override
+  String get syncSafe => 'Catatan yang menunggu aman di perangkat ini dan terkirim sendiri setelah koneksi kembali.';
+
+  @override
+  String get syncRefusedHelp => 'Riwayat menunjukkan alasan catatan tidak diterima.';
+
+  @override
+  String syncLabel(int count) {
+    return 'Sinkronisasi: $count menunggu';
+  }
+
+  @override
+  String syncLabelRefused(int count) {
+    return 'Sinkronisasi: $count tidak diterima';
+  }
+
+  @override
+  String get syncLabelStorage => 'Sinkronisasi: penyimpanan perangkat ini gagal';
+
+  @override
+  String get syncLabelOffline => 'Sinkronisasi: Odometrix tidak dapat dihubungi';
 }

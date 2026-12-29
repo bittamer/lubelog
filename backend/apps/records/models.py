@@ -1,0 +1,125 @@
+import uuid
+from decimal import ROUND_HALF_UP, Decimal
+from typing import ClassVar
+
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models import Q
+
+from apps.garages.models import Garage
+from apps.vehicles.models import Vehicle
+
+KM_PER_MILE = Decimal("1.609344")
+TENTH = Decimal("0.1")
+
+
+class RecordType(models.TextChoices):
+    """What a record describes. Each type joins with the table that holds its details."""
+
+    READING = "reading"
+
+
+class ReadingUnit(models.TextChoices):
+    KM = "km"
+    MI = "mi"
+
+    def to_km(self, value: Decimal) -> Decimal:
+        """Kilometres to one decimal, rounded half away from zero as Formats does in Dart."""
+        km = value * KM_PER_MILE if self is ReadingUnit.MI else value
+        return km.quantize(TENTH, rounding=ROUND_HALF_UP)
+
+
+class Record(models.Model):
+    """One entry on a vehicle's timeline, whatever its type. Create it through services.
+
+    See docs/adr/0010-shared-record-with-typed-details.md.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    garage = models.ForeignKey(Garage, on_delete=models.PROTECT, related_name="records")
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="records")
+    record_type = models.CharField(max_length=12, choices=RecordType.choices)
+    occurred_at = models.DateTimeField()
+    description = models.CharField(max_length=200, blank=True)
+    notes = models.TextField(blank=True)
+
+    # Three decimals cover every currency a garage can use. Null means unknown, never zero.
+    total_amount = models.DecimalField(
+        max_digits=17,
+        decimal_places=3,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
+    currency = models.CharField(max_length=3, blank=True)
+
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="records"
+    )
+    # Chosen by the device that saved it first, so sending it again adds nothing.
+    client_id = models.UUIDField(editable=False)
+    version = models.PositiveIntegerField(default=1)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.UniqueConstraint(
+                fields=("garage", "client_id"), name="records_one_per_client_id"
+            ),
+            models.CheckConstraint(
+                condition=Q(record_type__in=("reading",)), name="records_known_type"
+            ),
+            models.CheckConstraint(
+                condition=Q(total_amount__gte=0), name="records_amount_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=Q(total_amount__isnull=True, currency="")
+                | Q(total_amount__isnull=False, currency__regex=r"^[A-Z]{3}$"),
+                name="records_amount_has_currency",
+            ),
+        ]
+        indexes: ClassVar = [
+            models.Index(
+                fields=("garage", "vehicle", "occurred_at", "id"), name="records_vehicle_timeline"
+            ),
+            models.Index(fields=("garage", "occurred_at", "id"), name="records_garage_timeline"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.record_type} at {self.occurred_at:%Y-%m-%d %H:%M}"
+
+
+def _distance() -> "models.DecimalField[Decimal, Decimal]":
+    return models.DecimalField(
+        max_digits=12, decimal_places=1, validators=[MinValueValidator(Decimal(0))]
+    )
+
+
+class ReadingDetail(models.Model):
+    """What the odometer showed, as it was entered and in kilometres for calculations."""
+
+    record = models.OneToOneField(
+        Record, primary_key=True, on_delete=models.CASCADE, related_name="reading"
+    )
+    entered_value = _distance()
+    entered_unit = models.CharField(max_length=2, choices=ReadingUnit.choices)
+    odometer_km = _distance()
+
+    class Meta:
+        constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=Q(entered_value__gte=0), name="records_reading_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=Q(odometer_km__gte=0), name="records_reading_km_not_negative"
+            ),
+            models.CheckConstraint(
+                condition=Q(entered_unit__in=("km", "mi")), name="records_reading_known_unit"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.entered_value} {self.entered_unit}"

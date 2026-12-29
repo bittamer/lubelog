@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.garages",
     "apps.vehicles",
+    "apps.records",
     "apps.operations",
 ]
 
@@ -164,6 +165,8 @@ SPECTACULAR_SETTINGS = {
         "SessionMethod": "apps.accounts.sessions.Method",
         "HealthStatus": "config.health.HealthStatus",
         "Powertrain": "apps.vehicles.models.Powertrain",
+        "ReadingUnit": "apps.records.models.ReadingUnit",
+        "RecordType": "apps.records.models.RecordType",
         "VehicleClass": "apps.vehicles.models.VehicleClass",
         "WorkerStatus": "apps.operations.worker.WorkerStatus",
     },

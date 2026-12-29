@@ -1168,6 +1168,246 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'{count} archived'**
   String archivedCount(int count);
+
+  /// No description provided for @odometerReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer reading'**
+  String get odometerReading;
+
+  /// No description provided for @reading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get reading;
+
+  /// No description provided for @readingMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the reading on the odometer.'**
+  String get readingMissing;
+
+  /// No description provided for @readingTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at most {largest}.'**
+  String readingTooLarge(String largest);
+
+  /// No description provided for @dateAndTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and time'**
+  String get dateAndTime;
+
+  /// No description provided for @inFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time that has passed.'**
+  String get inFuture;
+
+  /// No description provided for @noteOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get noteOptional;
+
+  /// No description provided for @saveReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Save reading'**
+  String get saveReading;
+
+  /// No description provided for @vehicleMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a vehicle.'**
+  String get vehicleMissing;
+
+  /// No description provided for @notSavedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved. This device couldn’t store the reading. Your entries are still here. Free some space, then try again.'**
+  String get notSavedHere;
+
+  /// No description provided for @storageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This browser can’t store records safely, so nothing can be saved here. Free some space, update the browser or leave private browsing, then try again.'**
+  String get storageUnavailable;
+
+  /// No description provided for @savedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device'**
+  String get savedHere;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get saved;
+
+  /// No description provided for @pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get pending;
+
+  /// No description provided for @notAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted'**
+  String get notAccepted;
+
+  /// No description provided for @refusedArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'This vehicle is archived. Restore it, then sync again.'**
+  String get refusedArchived;
+
+  /// No description provided for @refusedAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'You can no longer add records to this garage.'**
+  String get refusedAccess;
+
+  /// No description provided for @refusedConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The server already has a different record under this one’s ID.'**
+  String get refusedConflict;
+
+  /// No description provided for @refusedOther.
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn’t accept this record. It’s still on this device.'**
+  String get refusedOther;
+
+  /// No description provided for @historyUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t open the records on this device.'**
+  String get historyUnreadable;
+
+  /// No description provided for @historyUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach Odometrix, so your earlier records aren’t here yet.'**
+  String get historyUnreachable;
+
+  /// No description provided for @openingRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening your records…'**
+  String get openingRecords;
+
+  /// No description provided for @sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync'**
+  String get sync;
+
+  /// No description provided for @syncStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get syncStatus;
+
+  /// No description provided for @syncOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach Odometrix'**
+  String get syncOffline;
+
+  /// No description provided for @syncStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'This device’s storage failed'**
+  String get syncStorage;
+
+  /// No description provided for @syncDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is synced'**
+  String get syncDone;
+
+  /// No description provided for @syncWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get syncWaiting;
+
+  /// No description provided for @syncing.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get syncing;
+
+  /// No description provided for @syncCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to sync'**
+  String get syncCount;
+
+  /// No description provided for @syncRefusedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted'**
+  String get syncRefusedCount;
+
+  /// No description provided for @syncLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced'**
+  String get syncLast;
+
+  /// No description provided for @never.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get never;
+
+  /// No description provided for @syncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get syncNow;
+
+  /// No description provided for @syncSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting records are safe on this device and go out by themselves once the connection returns.'**
+  String get syncSafe;
+
+  /// No description provided for @syncRefusedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'History shows why a record wasn’t accepted.'**
+  String get syncRefusedHelp;
+
+  /// No description provided for @syncLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync: {count} waiting'**
+  String syncLabel(int count);
+
+  /// No description provided for @syncLabelRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync: {count} not accepted'**
+  String syncLabelRefused(int count);
+
+  /// No description provided for @syncLabelStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync: this device’s storage failed'**
+  String get syncLabelStorage;
+
+  /// No description provided for @syncLabelOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync: can’t reach Odometrix'**
+  String get syncLabelOffline;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

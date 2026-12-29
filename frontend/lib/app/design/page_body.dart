@@ -32,6 +32,29 @@ class PageBody extends StatelessWidget {
   }
 }
 
+/// A page body for any number of rows. It builds only those in view.
+class PageList extends StatelessWidget {
+  const PageList({super.key, required this.itemCount, required this.itemBuilder});
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= railBreakpoint;
+    final side = wide ? Space.xl : Space.lg;
+    return ListView.builder(
+      padding: EdgeInsets.fromLTRB(side, wide ? 20 : 0, side, MediaQuery.paddingOf(context).bottom + 28),
+      itemCount: itemCount,
+      itemBuilder: (context, index) => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 592),
+          child: SizedBox(width: double.infinity, child: itemBuilder(context, index)),
+        ),
+      ),
+    );
+  }
+}
+
 class PageTitle extends StatelessWidget {
   const PageTitle(this.text, {super.key});
   final String text;

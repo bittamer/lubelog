@@ -13,6 +13,9 @@ const everyPage = [
   '/settings',
   '/settings/about',
   '/add',
+  '/odometer',
+  '/history/odometer',
+  '/care/sync',
   '/history/choose-vehicle',
   '/vehicles',
   '/vehicles/l',
@@ -44,6 +47,11 @@ final _long = vehicle(
   },
 );
 
+final _records = [
+  readingRecord('one', vehicle: 'l', value: '9999999.9', notes: 'Sebelum perjalanan panjang ke Yogyakarta lewat tol'),
+  readingRecord('two', vehicle: 'v', at: '2026-09-14T01:20:00Z', value: '12345.6', unit: 'mi', km: '19868.3'),
+];
+
 /// Test every page and sheet at [widths]. The files that call this run side by side.
 void testFit(List<double> widths) {
   // Every page and sheet, in both languages. An overflow throws here too.
@@ -52,13 +60,21 @@ void testFit(List<double> widths) {
       testWidgets('the shell fits ${width.toInt()} px at ${scale}x text', (tester) async {
         for (final language in ['en', 'id']) {
           for (final at in everyPage) {
+            // One record waits and is then refused, so its reason is on the page too.
+            final storage = FakeStorage();
+            await saveOffline(storage, '9999999.9', vehicle: 'l');
             await launch(
               tester,
-              FakeServer(signedIn: true, vehicles: [_long, xsr, vario]),
+              FakeServer(signedIn: true, vehicles: [_long, if (at != '/') xsr, vario], records: _records)
+                ..refusals['POST readings'] = (
+                  409,
+                  {'code': 'vehicle_archived', 'detail': '', 'field_errors': <String, Object?>{}},
+                ),
               size: Size(width, 640),
               textScale: scale,
               at: at,
               saved: {'language': language, 'theme': 'dark'},
+              storage: storage,
             );
             // Saving nothing marks every field that is required.
             if (at.endsWith('/new')) {
@@ -67,6 +83,7 @@ void testFit(List<double> widths) {
                 await tapVisible(tester, find.byType(Disclosure).at(i));
               }
             }
+            if (at.endsWith('/odometer')) await tapVisible(tester, find.byType(ActionButton).last);
             // A choice adds a message to the Add sheet.
             if (at == '/add') await tapVisible(tester, find.byType(ActionRow).last);
             // Whatever can be tapped is tall enough for a thumb, and no wider than the window.

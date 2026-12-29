@@ -1,0 +1,565 @@
+import json
+import threading
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+from django.db import IntegrityError, connection, transaction
+from django.db.models import ProtectedError
+from rest_framework.exceptions import NotFound, PermissionDenied
+
+from apps.accounts.models import User
+from apps.garages.models import Garage, Role
+from apps.garages.services import ensure_personal_garage
+from apps.records import services
+from apps.records.models import ReadingDetail, Record
+from apps.vehicles.models import Vehicle
+from apps.vehicles.services import set_archived
+
+from .conftest import PASSWORD, Browser
+
+pytestmark = pytest.mark.django_db
+
+SignIn = Callable[[User], Browser]
+EXAMPLES = json.loads(
+    (Path(__file__).parents[2] / "fixtures" / "calculations" / "odometer_km.json").read_text()
+)["examples"]
+
+
+@pytest.fixture
+def sign_in(new_browser: Callable[[], Browser]) -> SignIn:
+    def enter(user: User) -> Browser:
+        browser = new_browser()
+        assert browser.login(user.username).status_code == 200
+        return browser
+
+    return enter
+
+
+@pytest.fixture
+def garage(sari: User) -> Garage:
+    return ensure_personal_garage(sari)
+
+
+@pytest.fixture
+def vehicle(garage: Garage) -> Vehicle:
+    return add_vehicle(garage, "XSR 155")
+
+
+@pytest.fixture
+def mine(sari: User, garage: Garage, sign_in: SignIn) -> Browser:
+    return sign_in(sari)
+
+
+@pytest.fixture
+def budi(db: None) -> User:
+    return User.objects.create_user("budi", PASSWORD)
+
+
+def add_vehicle(garage: Garage, name: str) -> Vehicle:
+    return Vehicle.objects.create(
+        garage=garage, name=name, vehicle_class="motorcycle", powertrain="combustion"
+    )
+
+
+def timeline(garage: Garage) -> str:
+    return f"garages/{garage.pk}/records/"
+
+
+def readings(garage: Garage) -> str:
+    return f"{timeline(garage)}readings/"
+
+
+def reading(vehicle: Vehicle, **changes: Any) -> dict[str, Any]:
+    return {
+        "client_id": str(uuid4()),
+        "vehicle_id": str(vehicle.pk),
+        "occurred_at": "2026-12-29T07:05:00.125Z",
+        "entered_value": "18742.5",
+        "entered_unit": "km",
+        "notes": "Before the Bandung trip",
+        **changes,
+    }
+
+
+# Saving a reading
+
+
+def test_a_reading_is_one_record_with_its_details(
+    mine: Browser, garage: Garage, vehicle: Vehicle, sari: User
+) -> None:
+    body = reading(vehicle)
+    response = mine.post(readings(garage), body)
+    assert response.status_code == 201
+    saved = response.json()
+    record = Record.objects.get()
+    assert saved == {
+        "id": str(record.pk),
+        "garage_id": str(garage.pk),
+        "vehicle_id": str(vehicle.pk),
+        "client_id": body["client_id"],
+        "record_type": "reading",
+        "occurred_at": "2026-12-29T07:05:00.125000Z",
+        "description": "",
+        "notes": "Before the Bandung trip",
+        "total_amount": None,
+        "currency": "",
+        "author_id": str(sari.pk),
+        "version": 1,
+        "created_at": saved["created_at"],
+        "updated_at": saved["updated_at"],
+        "reading": {"entered_value": "18742.5", "entered_unit": "km", "odometer_km": "18742.5"},
+    }
+    assert (record.author, record.garage, record.vehicle) == (sari, garage, vehicle)
+    assert record.client_id == UUID(body["client_id"])
+    assert record.deleted_at is None
+    assert record.reading.odometer_km == Decimal("18742.5")
+    assert mine.get(timeline(garage)).json() == {"records": [saved]}
+    # A reading costs nothing, so the garage may still change its currency.
+    garage.refresh_from_db()
+    assert garage.currency_locked is False
+
+
+@pytest.mark.parametrize("example", EXAMPLES, ids=lambda e: f"{e['value']}{e['unit']}")
+def test_what_was_entered_is_kept_beside_exact_kilometres(
+    mine: Browser, garage: Garage, vehicle: Vehicle, example: dict[str, str]
+) -> None:
+    body = reading(vehicle, entered_value=example["value"], entered_unit=example["unit"])
+    saved = mine.post(readings(garage), body).json()["reading"]
+    assert Decimal(saved["entered_value"]) == Decimal(example["value"])
+    assert saved["entered_unit"] == example["unit"]
+    assert saved["odometer_km"] == example["km"]
+    detail = ReadingDetail.objects.get()
+    assert (detail.entered_value, detail.odometer_km) == (
+        Decimal(example["value"]),
+        Decimal(example["km"]),
+    )
+
+
+def test_a_note_is_optional(mine: Browser, garage: Garage, vehicle: Vehicle) -> None:
+    body = reading(vehicle)
+    del body["notes"]
+    assert mine.post(readings(garage), body).json()["notes"] == ""
+
+
+@pytest.mark.parametrize(
+    ("change", "field"),
+    [
+        ({"entered_value": "-0.1"}, "entered_value"),
+        ({"entered_value": "-1"}, "entered_value"),
+        ({"entered_value": "10000000"}, "entered_value"),
+        ({"entered_value": "18742.55"}, "entered_value"),
+        ({"entered_value": "NaN"}, "entered_value"),
+        ({"entered_value": "Infinity"}, "entered_value"),
+        ({"entered_value": "18,742"}, "entered_value"),
+        ({"entered_value": ""}, "entered_value"),
+        ({"entered_value": None}, "entered_value"),
+        ({"entered_unit": "m"}, "entered_unit"),
+        ({"entered_unit": None}, "entered_unit"),
+        ({"occurred_at": "2026-02-30T00:00:00Z"}, "occurred_at"),
+        ({"occurred_at": None}, "occurred_at"),
+        ({"client_id": "again"}, "client_id"),
+        ({"client_id": None}, "client_id"),
+        ({"vehicle_id": "a"}, "vehicle_id"),
+        ({"notes": "x" * 5001}, "notes"),
+        ({"notes": "a\x00b"}, "notes"),
+    ],
+)
+def test_unusable_readings_are_refused_and_named(
+    mine: Browser, garage: Garage, vehicle: Vehicle, change: dict[str, Any], field: str
+) -> None:
+    response = mine.post(readings(garage), reading(vehicle, **change))
+    assert response.status_code == 400
+    assert response.json()["code"] == "invalid"
+    assert list(response.json()["field_errors"]) == [field]
+    assert not Record.objects.exists()
+
+
+@pytest.mark.parametrize(
+    "missing", ["client_id", "vehicle_id", "occurred_at", "entered_value", "entered_unit"]
+)
+def test_everything_but_the_note_is_required(
+    mine: Browser, garage: Garage, vehicle: Vehicle, missing: str
+) -> None:
+    body = reading(vehicle)
+    del body[missing]
+    response = mine.post(readings(garage), body)
+    assert response.status_code == 400
+    assert list(response.json()["field_errors"]) == [missing]
+
+
+def test_a_record_never_stays_without_its_details(
+    garage: Garage, vehicle: Vehicle, sari: User, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(**_: object) -> None:
+        raise RuntimeError("the second insert failed")
+
+    monkeypatch.setattr(ReadingDetail.objects, "create", fail)
+    with pytest.raises(RuntimeError):
+        save(garage, sari, vehicle)
+    assert not Record.objects.exists()
+
+
+# Sending it again
+
+
+def test_repeating_a_reading_returns_the_first_one(
+    mine: Browser, garage: Garage, vehicle: Vehicle
+) -> None:
+    body = reading(vehicle)
+    first = mine.post(readings(garage), body)
+    # The same moment, number and text, written differently.
+    again = {
+        **body,
+        "occurred_at": "2026-12-29T14:05:00.125+07:00",
+        "entered_value": 18742.5,
+        "notes": " Before the Bandung trip ",
+    }
+    for repeat in (body, again, body):
+        second = mine.post(readings(garage), repeat)
+        assert (first.status_code, second.status_code) == (201, 200)
+        assert second.json() == first.json()
+    assert Record.objects.count() == ReadingDetail.objects.count() == 1
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"entered_value": "18742.6"},
+        {"entered_unit": "mi"},
+        {"occurred_at": "2026-12-29T07:05:00.126Z"},
+        {"notes": ""},
+        {"vehicle_id": "other"},
+        {"vehicle_id": "unknown"},
+    ],
+)
+def test_the_same_id_with_different_content_is_a_conflict(
+    mine: Browser, garage: Garage, vehicle: Vehicle, change: dict[str, str]
+) -> None:
+    other = add_vehicle(garage, "Avanza")
+    vehicles = {"other": str(other.pk), "unknown": str(uuid4())}
+    change = {name: vehicles.get(value, value) for name, value in change.items()}
+    body = reading(vehicle)
+    first = mine.post(readings(garage), body).json()
+    response = mine.post(readings(garage), {**body, **change})
+    assert (response.status_code, response.json()["code"]) == (409, "conflict")
+    assert mine.get(timeline(garage)).json() == {"records": [first]}
+
+
+def test_a_client_id_reveals_nothing_about_another_garage(
+    mine: Browser, garage: Garage, vehicle: Vehicle, budi: User, sign_in: SignIn
+) -> None:
+    body = reading(vehicle)
+    mine.post(readings(garage), body)
+    theirs = ensure_personal_garage(budi)
+    other = add_vehicle(theirs, "Vario")
+    response = sign_in(budi).post(readings(theirs), {**body, "vehicle_id": str(other.pk)})
+    assert response.status_code == 201
+    assert Record.objects.count() == 2
+
+
+def test_an_accepted_reading_stays_accepted_after_the_vehicle_is_archived(
+    mine: Browser, garage: Garage, vehicle: Vehicle, sari: User
+) -> None:
+    body = reading(vehicle)
+    first = mine.post(readings(garage), body)
+    set_archived(vehicle, actor=sari, archived=True)
+    # The answer to the first request was lost, so the device sends it again.
+    second = mine.post(readings(garage), body)
+    assert (second.status_code, second.json()) == (200, first.json())
+
+
+def save(garage: Garage, actor: User, vehicle: Vehicle, **changes: Any) -> tuple[Record, bool]:
+    return services.create_reading(
+        garage,
+        actor=actor,
+        **{
+            "vehicle_id": vehicle.pk,
+            "client_id": uuid4(),
+            "occurred_at": datetime(2026, 12, 29, 7, 5, tzinfo=UTC),
+            "entered_value": Decimal("18742"),
+            "entered_unit": "km",
+            **changes,
+        },
+    )
+
+
+def at_once(calls: list[Callable[[], Any]]) -> list[Any]:
+    """Run every call in its own thread and connection. Errors come back as results."""
+    barrier = threading.Barrier(len(calls))
+    results: list[Any] = []
+
+    def run(call: Callable[[], Any]) -> None:
+        try:
+            barrier.wait(timeout=10)
+            results.append(call())
+        except Exception as error:
+            results.append(error)
+        finally:
+            connection.close()
+
+    threads = [threading.Thread(target=run, args=(call,)) for call in calls]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return results
+
+
+@pytest.mark.django_db(transaction=True)
+def test_simultaneous_retries_make_one_record(garage: Garage, vehicle: Vehicle, sari: User) -> None:
+    client_id = uuid4()
+    results = at_once([lambda: save(garage, sari, vehicle, client_id=client_id)] * 8)
+    record = Record.objects.get()
+    assert [saved for saved, _ in results] == [record] * 8
+    assert sorted(created for _, created in results) == [False] * 7 + [True]
+    assert ReadingDetail.objects.count() == 1
+
+
+@pytest.mark.django_db(transaction=True)
+def test_simultaneous_conflicts_keep_one_record(garage: Garage, sari: User) -> None:
+    """Different vehicles hold different locks, so here the database decides."""
+    vehicles = [add_vehicle(garage, f"Vehicle {number}") for number in range(6)]
+    client_id = uuid4()
+    results = at_once(
+        [lambda v=v: save(garage, sari, v, client_id=client_id) for v in vehicles]  # type: ignore[misc]
+    )
+    made = [result for result in results if isinstance(result, tuple)]
+    assert [created for _, created in made] == [True]
+    refusals = [result for result in results if not isinstance(result, tuple)]
+    assert [type(error) for error in refusals] == [services.SubmissionConflict] * 5
+    assert Record.objects.get() == made[0][0]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_archiving_at_the_same_moment_never_splits_the_outcome(
+    garage: Garage, vehicle: Vehicle, sari: User
+) -> None:
+    results = at_once(
+        [
+            lambda: save(garage, sari, vehicle),
+            lambda: set_archived(vehicle, actor=sari, archived=True),
+        ]
+    )
+    error = next((result for result in results if isinstance(result, Exception)), None)
+    assert error is None or isinstance(error, services.VehicleArchived)
+    assert Record.objects.count() == (0 if error else 1)
+
+
+# Vehicles and access
+
+
+def test_an_archived_vehicle_takes_no_new_records_but_keeps_its_own(
+    mine: Browser, garage: Garage, vehicle: Vehicle, sari: User
+) -> None:
+    kept = mine.post(readings(garage), reading(vehicle)).json()
+    set_archived(vehicle, actor=sari, archived=True)
+    response = mine.post(readings(garage), reading(vehicle))
+    assert (response.status_code, response.json()["code"]) == (409, "vehicle_archived")
+    assert mine.get(timeline(garage)).json() == {"records": [kept]}
+    set_archived(vehicle, actor=sari, archived=False)
+    assert mine.post(readings(garage), reading(vehicle)).status_code == 201
+
+
+def test_a_vehicle_from_elsewhere_is_not_found(mine: Browser, garage: Garage, budi: User) -> None:
+    theirs = add_vehicle(ensure_personal_garage(budi), "Vario")
+    unknown = Vehicle(pk=uuid4())
+    for vehicle in (theirs, unknown):
+        response = mine.post(readings(garage), reading(vehicle))
+        assert (response.status_code, response.json()["code"]) == (404, "not_found")
+    assert not Record.objects.exists()
+
+
+@pytest.mark.parametrize("create", [User.objects.create_user, User.objects.create_superuser])
+def test_strangers_and_administrators_cannot_tell_records_exist(
+    garage: Garage, vehicle: Vehicle, sari: User, sign_in: SignIn, create: Callable[..., User]
+) -> None:
+    save(garage, sari, vehicle)
+    outsider = sign_in(create("outsider", PASSWORD))
+    nowhere = Garage(pk=uuid4())
+    calls: list[Callable[[Garage], Any]] = [
+        lambda g: outsider.get(timeline(g)),
+        lambda g: outsider.get(f"{timeline(g)}?vehicle_id={vehicle.pk}"),
+        lambda g: outsider.post(readings(g), reading(vehicle)),
+        lambda g: outsider.post(readings(g), {}),
+    ]
+    for call in calls:
+        real, missing = call(garage), call(nowhere)
+        assert (real.status_code, real.json()) == (missing.status_code, missing.json())
+        assert real.status_code == 404
+    assert Record.objects.count() == 1
+
+
+def test_members_add_records_and_viewers_only_read(
+    garage: Garage, vehicle: Vehicle, sari: User, budi: User, sign_in: SignIn
+) -> None:
+    membership = garage.memberships.create(user=budi, role=Role.MEMBER)
+    browser = sign_in(budi)
+    response = browser.post(readings(garage), reading(vehicle))
+    assert (response.status_code, response.json()["author_id"]) == (201, str(budi.pk))
+
+    membership.role = Role.VIEWER
+    membership.save()
+    refusal = browser.post(readings(garage), reading(vehicle))
+    assert (refusal.status_code, refusal.json()["code"]) == (403, "permission_denied")
+    assert len(browser.get(timeline(garage)).json()["records"]) == 1
+    with pytest.raises(PermissionDenied):
+        save(garage, budi, vehicle)
+    assert Record.objects.count() == 1
+
+
+def test_anonymous_requests_are_refused(garage: Garage, vehicle: Vehicle, browser: Browser) -> None:
+    browser.session()
+    for response in (
+        browser.get(timeline(garage)),
+        browser.post(readings(garage), reading(vehicle)),
+    ):
+        assert (response.status_code, response.json()["code"]) == (401, "not_authenticated")
+    assert not Record.objects.exists()
+
+
+def test_a_reading_without_the_csrf_token_is_refused(
+    mine: Browser, garage: Garage, vehicle: Vehicle
+) -> None:
+    mine.token = ""
+    response = mine.post(readings(garage), reading(vehicle))
+    assert (response.status_code, response.json()["code"]) == (403, "csrf_failed")
+    assert not Record.objects.exists()
+
+
+def test_only_a_reading_can_be_written(
+    mine: Browser, garage: Garage, vehicle: Vehicle, sari: User, budi: User
+) -> None:
+    body = reading(
+        vehicle,
+        id=str(uuid4()),
+        author_id=str(budi.pk),
+        record_type="fuel",
+        total_amount="5",
+        currency="USD",
+        version=9,
+        odometer_km="1",
+        deleted_at="2026-12-29T00:00:00Z",
+    )
+    saved = mine.post(readings(garage), body).json()
+    assert saved["id"] != body["id"]
+    assert (saved["author_id"], saved["record_type"]) == (str(sari.pk), "reading")
+    assert (saved["total_amount"], saved["currency"], saved["version"]) == (None, "", 1)
+    assert saved["reading"]["odometer_km"] == "18742.5"
+    assert Record.objects.get().deleted_at is None
+
+
+# The timeline
+
+
+def test_the_timeline_is_newest_first_and_can_follow_one_vehicle(
+    mine: Browser, garage: Garage, vehicle: Vehicle, sari: User, budi: User
+) -> None:
+    other = add_vehicle(garage, "Avanza")
+    noon = datetime(2026, 12, 29, 12, tzinfo=UTC)
+    for days, target in ((3, vehicle), (0, vehicle), (2, other), (1, vehicle), (1, other)):
+        save(garage, sari, target, occurred_at=noon - timedelta(days=days))
+    theirs = ensure_personal_garage(budi)
+    save(theirs, budi, add_vehicle(theirs, "Vario"), occurred_at=noon)
+    removed, _ = save(garage, sari, vehicle, occurred_at=noon)
+    Record.objects.filter(pk=removed.pk).update(deleted_at=noon)
+
+    found = mine.get(timeline(garage)).json()["records"]
+    keys = [(record["occurred_at"], record["id"]) for record in found]
+    assert len(found) == 5
+    assert keys == sorted(keys, reverse=True)
+
+    only = mine.get(f"{timeline(garage)}?vehicle_id={other.pk}").json()["records"]
+    assert only == [record for record in found if record["vehicle_id"] == str(other.pk)]
+    assert len(only) == 2
+    assert mine.get(f"{timeline(garage)}?vehicle_id={uuid4()}").json() == {"records": []}
+    refusal = mine.get(f"{timeline(garage)}?vehicle_id=other")
+    assert (refusal.status_code, list(refusal.json()["field_errors"])) == (400, ["vehicle_id"])
+
+
+def test_the_timeline_takes_the_same_queries_however_long(
+    mine: Browser,
+    garage: Garage,
+    vehicle: Vehicle,
+    sari: User,
+    django_assert_num_queries: Callable[[int], Any],
+) -> None:
+    save(garage, sari, vehicle)
+    with django_assert_num_queries(4):  # Session, account, garage and records.
+        mine.get(timeline(garage))
+    for _ in range(5):
+        save(garage, sari, vehicle)
+    with django_assert_num_queries(4):
+        mine.get(timeline(garage))
+
+
+# What the database itself refuses
+
+
+@pytest.mark.parametrize(
+    ("change", "constraint"),
+    [
+        ({"record_type": "gossip"}, "records_known_type"),
+        ({"total_amount": Decimal("-0.001"), "currency": "IDR"}, "records_amount_not_negative"),
+        ({"total_amount": Decimal("1")}, "records_amount_has_currency"),
+        ({"total_amount": Decimal("1"), "currency": "idr"}, "records_amount_has_currency"),
+        ({"currency": "IDR"}, "records_amount_has_currency"),
+    ],
+)
+def test_the_database_refuses_impossible_records(
+    garage: Garage, vehicle: Vehicle, sari: User, change: dict[str, Any], constraint: str
+) -> None:
+    record, _ = save(garage, sari, vehicle)
+    with pytest.raises(IntegrityError, match=constraint), transaction.atomic():
+        Record.objects.filter(pk=record.pk).update(**change)
+
+
+@pytest.mark.parametrize(
+    ("change", "constraint"),
+    [
+        ({"entered_value": Decimal("-0.1")}, "records_reading_not_negative"),
+        ({"odometer_km": Decimal("-0.1")}, "records_reading_km_not_negative"),
+        ({"entered_unit": "m"}, "records_reading_known_unit"),
+    ],
+)
+def test_the_database_refuses_impossible_readings(
+    garage: Garage, vehicle: Vehicle, sari: User, change: dict[str, Any], constraint: str
+) -> None:
+    save(garage, sari, vehicle)
+    with pytest.raises(IntegrityError, match=constraint), transaction.atomic():
+        ReadingDetail.objects.update(**change)
+
+
+def test_the_database_keeps_one_record_per_client_id(
+    garage: Garage, vehicle: Vehicle, sari: User
+) -> None:
+    first, _ = save(garage, sari, vehicle)
+    second, _ = save(garage, sari, vehicle)
+    with pytest.raises(IntegrityError, match="records_one_per_client_id"), transaction.atomic():
+        Record.objects.filter(pk=second.pk).update(client_id=first.client_id)
+
+
+def test_history_protects_what_it_belongs_to(
+    garage: Garage, vehicle: Vehicle, sari: User, budi: User
+) -> None:
+    garage.memberships.create(user=budi, role=Role.MEMBER)
+    save(garage, budi, vehicle)
+    with pytest.raises(ProtectedError):
+        vehicle.delete()
+    garage.memberships.filter(user=budi).delete()
+    with pytest.raises(ProtectedError):
+        budi.delete()
+
+
+def test_an_unknown_unit_or_vehicle_reaches_no_table(
+    garage: Garage, vehicle: Vehicle, sari: User
+) -> None:
+    with pytest.raises(ValueError, match="furlong"):
+        save(garage, sari, vehicle, entered_unit="furlong")
+    with pytest.raises(NotFound):
+        save(garage, sari, vehicle, vehicle_id=uuid4())
+    assert not Record.objects.exists()

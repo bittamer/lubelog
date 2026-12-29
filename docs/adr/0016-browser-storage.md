@@ -1,0 +1,3 @@
+# Keep local records in SQLite on private browser storage, or refuse
+
+Drift stores each account's records in its own SQLite database in the browser's origin private file system. Drift would otherwise settle for IndexedDB without saying so, where a failed save can look saved and an earlier database can seem empty. Odometrix therefore probes first and refuses to save where that file system is unavailable. It replaces the connection after any failed write and reads back what storage holds before confirming anything. This excludes some old browsers and private windows, and needs the isolation headers in [deployment](../deployment.md).

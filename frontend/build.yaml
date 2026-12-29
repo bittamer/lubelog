@@ -1,0 +1,7 @@
+# Only this file has tables. Naming it keeps "dart run build_runner build" quick.
+targets:
+  $default:
+    sources: [lib/core/storage/**, lib/core/l10n/units.dart, $package$, pubspec.yaml]
+    builders:
+      drift_dev:
+        generate_for: [lib/core/storage/local_database.dart]

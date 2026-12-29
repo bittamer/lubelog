@@ -10,8 +10,12 @@ import '../../../app/design/signal.dart';
 import '../../../app/design/well.dart';
 import '../../../app/router.dart';
 import '../../../core/api/generated/odometrix_api.dart';
+import '../../../app/preferences.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../../core/storage/local_database.dart';
 import '../../garage/presentation/personal_garage_panel.dart';
+import '../../history/domain/timeline.dart';
+import '../../history/presentation/record_row.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicle_art.dart';
@@ -71,7 +75,7 @@ class _FirstVehicle extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 34, 20, 30),
         child: Column(
           children: [
-            const BlankDrums(),
+            const Drums(),
             const SizedBox(height: 22),
             Semantics(
               header: true,
@@ -145,39 +149,47 @@ class _AllVehicles extends ConsumerWidget {
   }
 }
 
-class _VehicleDashboard extends StatelessWidget {
+class _VehicleDashboard extends ConsumerWidget {
   const _VehicleDashboard(this.vehicle, {super.key});
   final Vehicle vehicle;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final signal = Signal.of(context);
     final strings = Strings.of(context);
+    final latest = ref.watch(latestReadingProvider(vehicle.id));
+    final complete = ref.watch(timelineCompleteProvider);
     return PageBody(
       inset: Space.sm,
       children: [
         const SizedBox(height: 2),
         VehicleIdentity(
           vehicle,
-          below: Wrap(
-            spacing: 14,
-            runSpacing: Space.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              const BlankDrums(wheel: 19),
-              Text(strings.noOdometer, style: sans(15, color: signal.muted)),
-            ],
-          ),
+          below: latest == null
+              ? Wrap(
+                  spacing: 14,
+                  runSpacing: Space.sm,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    const Drums(wheel: 19),
+                    // Other devices may have logged one that has not arrived here.
+                    if (complete) Text(strings.noOdometer, style: sans(15, color: signal.muted)),
+                  ],
+                )
+              : _Odometer(latest),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.sm),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SectionTitle(strings.vehicleEmptyTitle),
-              const SizedBox(height: 3),
-              Text(strings.vehicleEmpty, style: sans(15, color: signal.muted)),
-              const SizedBox(height: 14),
+              if (latest == null && complete) ...[
+                SectionTitle(strings.vehicleEmptyTitle),
+                const SizedBox(height: 3),
+                Text(strings.vehicleEmpty, style: sans(15, color: signal.muted)),
+                const SizedBox(height: 14),
+              ] else
+                const SizedBox(height: 18),
               ActionButton(
                 label: strings.addTitle,
                 style: ActionStyle.outlined,
@@ -194,6 +206,52 @@ class _VehicleDashboard extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The latest reading on its wheels, and when it was taken.
+class _Odometer extends ConsumerWidget {
+  const _Odometer(this.record);
+  final LocalRecord record;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final signal = Signal.of(context);
+    final strings = Strings.of(context);
+    final formats = ref.watch(formatsProvider);
+    final value = record.odometer(formats)!;
+    return MergeSemantics(
+      child: Wrap(
+        spacing: 14,
+        runSpacing: Space.sm,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Semantics(
+            label: '${strings.odometer}: ${formats.odometerText(value)}',
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Space.sm,
+              children: [
+                // Real wheels do not round up either.
+                Drums(wheel: 19, value: value.truncate().toBigInt()),
+                ExcludeSemantics(
+                  child: Text(formats.distanceUnit, style: reading(20, height: 1, color: signal.ink)),
+                ),
+              ],
+            ),
+          ),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(formats.moment(record.occurredAt), style: sans(15, color: signal.muted)),
+              ?syncTag(record, strings),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

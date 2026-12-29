@@ -22,6 +22,8 @@ Add opens an action sheet for fuel, charging, maintenance, expense, odometer and
 
 Use full-screen forms for creation and editing, with an accessible save action, appropriate keyboards, sensible defaults, derived values and expandable details. Preserve drafts and support browser Back. Keep short interactions in sheets.
 
+Review changes to capture, the timeline and sync status against the [odometer reading mockup](design/capture-reading.html). The five-second target runs from tapping Add to the confirmed save, and `tools/e2e.sh` measures it.
+
 ## History and analysis
 
 Group the unified timeline by month with spending totals. Provide category, date and tag filters, description and note search, and dense tables where useful on wider screens. Restore filters and scroll position when returning from a detail.
