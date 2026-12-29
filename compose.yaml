@@ -1,0 +1,63 @@
+# Local deployment. Copy .env.example to .env, or run tools/init-env.sh, before the first start.
+# See docs/local-setup.md.
+name: odometrix
+
+services:
+  web:
+    image: odometrix:local
+    build: .
+    pull_policy: never # The image exists only where it was built or loaded.
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ODX_SECRET_KEY: ${ODX_SECRET_KEY:?Set ODX_SECRET_KEY in .env}
+      ODX_PUBLIC_ORIGIN: ${ODX_PUBLIC_ORIGIN:?Set ODX_PUBLIC_ORIGIN in .env}
+      ODX_AUTH_MODE: ${ODX_AUTH_MODE:-local}
+      ODX_SESSION_IDLE_DAYS: ${ODX_SESSION_IDLE_DAYS:-30}
+      ODX_SESSION_ABSOLUTE_DAYS: ${ODX_SESSION_ABSOLUTE_DAYS:-180}
+      ODX_DB_HOST: db
+      ODX_DB_PASSWORD: ${ODX_DB_PASSWORD:?Set ODX_DB_PASSWORD in .env}
+    ports:
+      - "${ODX_BIND_ADDRESS:-127.0.0.1}:${ODX_PORT:-8080}:8000"
+    networks: [edge, private]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 60s
+      start_interval: 1s
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: odometrix
+      POSTGRES_USER: odometrix
+      POSTGRES_PASSWORD: ${ODX_DB_PASSWORD:?Set ODX_DB_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      # The setup server listens only on a socket, so TCP means the real one is up.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=odometrix", "--dbname=odometrix"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+      start_interval: 1s
+
+networks:
+  edge:
+  private:
+    internal: true # PostgreSQL has no route in from the host or out to the internet.
+
+volumes:
+  database:

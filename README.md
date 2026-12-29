@@ -2,7 +2,11 @@
 
 A self-hosted vehicle tracker for car and motorcycle owners. Record activity offline, understand costs and efficiency, and keep up with maintenance.
 
-This branch contains the design baseline. The Flutter and Django applications have yet to be implemented.
+Under construction. So far you can run the app locally, create an administrator and sign in with a password. Vehicles and records come next.
+
+## Run it
+
+Follow the [local setup guide](docs/local-setup.md). It covers Docker Compose, the first administrator, sign-in modes and the local checks.
 
 ## Design guide
 

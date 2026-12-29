@@ -6,7 +6,7 @@ Support local, hybrid and OIDC-only modes. Use OIDC only for ordinary users on t
 
 Provision authorized users with a personal garage on first sign-in. Use issuer and subject for identity, never automatic email matching. Populate display name and email when available. Allow optional group restriction. Disable public local registration by default.
 
-Use secure server-managed cookies with sliding 30-day sessions and a configurable absolute limit. Persist sessions on personal devices and offer shared-device mode. List active sessions, allow revocation and require recent authentication for sensitive actions. See [offline access](offline.md) for disconnected use.
+Use secure server-managed cookies with sliding 30-day sessions and a configurable absolute limit, 180 days by default. Persist sessions on personal devices and offer shared-device mode. List active sessions, allow revocation and require recent authentication for sensitive actions. See [offline access](offline.md) for disconnected use.
 
 Provide server-side recovery commands to create temporary local administrators, repair identity links, restore administrative access and revoke sessions. Avoid permanent alternative sign-in routes in OIDC-only mode.
 
