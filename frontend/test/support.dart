@@ -357,6 +357,8 @@ class FakeServer implements HttpClientAdapter {
 
   /// Every record, and how often a reading arrived.
   List<Map<String, Object?>> records;
+  final cursors = <String?>[];
+  final changePages = <String?, Map<String, Object?>>{};
   final readings = <Map<String, Object?>>[];
 
   /// Only the record calls fail, or only the vehicle calls.
@@ -557,6 +559,31 @@ class FakeServer implements HttpClientAdapter {
         throw DioException.connectionError(requestOptions: options, reason: 'the answer was lost');
       }
       return answer;
+    }
+    if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'changes', '']
+        when garageId == garage['id']) {
+      final cursor = options.uri.queryParameters['cursor'];
+      cursors.add(cursor);
+      if (!signedIn) return _error(401, 'not_authenticated');
+      if (!recordsReachable) throw DioException.connectionError(requestOptions: options, reason: 'offline');
+      if (changePages.isNotEmpty && !changePages.containsKey(cursor)) return _error(410, 'cursor_expired');
+      final archived = {
+        for (final entry in vehicles)
+          if (entry['archived_at'] != null) entry['id'],
+      };
+      return _json(200, {
+        'garage_id': garageId,
+        'cursor': 'page-${cursors.length}',
+        'more': false,
+        'vehicles_changed': false,
+        'records': [
+          for (final record in records)
+            if (!archived.contains(record['vehicle_id'])) record,
+        ],
+        'removed_records': <String>[],
+        'files': {'attachments': attachments, 'removed': removedAttachments},
+        ...?changePages[cursor],
+      });
     }
     if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'records', ...final rest]
         when garageId == garage['id']) {

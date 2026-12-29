@@ -114,7 +114,10 @@ class _AttachedFilesState extends ConsumerState<AttachedFiles> {
             problem = denied ? (strings) => strings.removeFileRefused : (strings) => strings.removeFileFailed;
           }
         }
-        if (problem == null) await store.drop(file);
+        if (problem == null) {
+          await store.drop(file);
+          if (mounted) unawaited(ref.read(syncProvider(account).notifier).sync(pull: false));
+        }
       }
     } on Object {
       problem = (strings) => strings.syncStorage;

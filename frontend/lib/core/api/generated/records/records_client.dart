@@ -4,6 +4,7 @@ import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
+import 'models/change_page.dart' as models show ChangePage;
 import 'models/history_summary.dart' as models show HistorySummary;
 import 'models/new_reading_request.dart' as models show NewReadingRequest;
 import 'models/timeline.dart' as models show Timeline;
@@ -14,6 +15,48 @@ class RecordsClient {
   RecordsClient(this._transport);
 
   final Dio _transport;
+
+  /// Read the next ordered page of garage changes. Keys resolve to current active records, attachment metadata or deleted client IDs. Refresh profiles when vehicles_changed. Commit the whole page before sending its cursor. On 410 replay from the beginning, preserving pending work.
+  Future<models.ChangePage> listChanges({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Last page committed on this device.
+    String? cursor,
+    required String garageId,
+    int? limit,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(garageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/changes/",
+      options: _options,
+      queryParameters: <String, Object?>{if (cursor != null) "cursor": cursor, if (limit != null) "limit": limit},
+      cancelToken: cancelToken,
+    );
+    return models.ChangePage.fromJson(response.data as Map<String, Object?>);
+  }
 
   /// Every record in the garage, archived vehicles included unless active_only is true.
   Future<models.Timeline> listRecords({

@@ -433,16 +433,20 @@ class AttachmentStore {
   /// Take over what the server has. A file still waiting here is left alone: sending it again
   /// confirms it. Only what the server calls removed goes, because one it does not mention could
   /// also mean a server restored from an older backup.
-  Future<void> merge(String garageId, AttachmentList answer) async {
+  Future<bool> applyPage(ChangePage page, String? previous, HistorySummary? summary) async {
     final gone = <String>[];
-    await _store.write((database) async {
+    final answer = page.files;
+    final garageId = page.garageId;
+    final applied = await _store.applyPage(page, previous, summary, (database) async {
+      final ids = [...answer.removed, for (final file in answer.attachments) file.clientId];
+      if (ids.isEmpty) return;
       final rows = await (database.select(
         database.localAttachments,
-      )..where((row) => row.garageId.equals(garageId))).get();
+      )..where((row) => row.garageId.equals(garageId) & row.clientId.isIn(ids))).get();
       final known = {for (final row in rows) row.clientId: row};
       for (final clientId in answer.removed) {
         final row = known[clientId];
-        if (row == null) continue;
+        if (row == null || row.syncStatus != SyncStatus.synced) continue;
         await _delete(database, row);
         if (row.file case final file?) gone.add(file);
       }
@@ -467,6 +471,7 @@ class AttachmentStore {
       }
     });
     await _forget(gone);
+    return applied;
   }
 
   /// Drop a file that was never sent. False when the server may have it, and has to be asked.

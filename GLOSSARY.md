@@ -125,6 +125,12 @@ A record the server has confirmed.
 What a device keeps of a garage the server also has, to open it without the server. Losing it costs a download.
 _Avoid_: Backup, offline data
 
+**Sync cursor**:
+The position through which a device has saved the server’s changes for one garage.
+
+**Tombstone**:
+The identifier of a removed record or attachment, retained so other devices can drop their copies.
+
 **Partial month**:
 A month in History with records that are not on this device.
 _Avoid_: Empty month, incomplete history

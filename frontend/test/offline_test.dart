@@ -60,6 +60,47 @@ Future<(FakeServer, FakeStorage)> visited(WidgetTester tester, [FakeServer? gara
 }
 
 void main() {
+  testWidgets('foreground polling picks up a second device and backs off without an online event', (tester) async {
+    final server = _garage(vehicles: [xsr], records: []);
+    await launch(tester, server, at: '/history', now: _now);
+    expect(server.cursors, [null]);
+    server.recordsReachable = false;
+    await tester.pump(SyncController.pollInterval);
+    await settle(tester);
+    expect(server.cursors, [null, 'page-1']);
+    await tester.pump(SyncController.firstRetry);
+    await settle(tester);
+    expect(server.cursors, hasLength(3));
+    server
+      ..recordsReachable = true
+      ..records = [readingRecord('other')];
+    await tester.pump(SyncController.firstRetry);
+    await settle(tester);
+    expect(server.cursors, hasLength(3));
+    await tester.pump(SyncController.firstRetry);
+    await settle(tester);
+    expect(server.cursors, [null, 'page-1', 'page-1', 'page-1']);
+    expect(find.byType(RecordRow), findsOneWidget);
+    expect(server.requests.where((r) => r.endsWith('/records/') || r.endsWith('/attachments/')), isEmpty);
+  });
+
+  testWidgets('a hidden page waits for resume and refreshes from its last cursor', (tester) async {
+    final server = _garage(vehicles: [xsr], records: []);
+    await launch(tester, server, at: '/history', now: _now);
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    await tester.pump(SyncController.pollInterval);
+    expect(server.cursors, [null]);
+    server.records = [readingRecord('other')];
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(server.cursors, [null, 'page-1']);
+    expect(find.byType(RecordRow), findsOneWidget);
+  });
+
   testWidgets('the whole garage opens without the server, and vehicles can be switched', (tester) async {
     final (server, storage) = await visited(tester);
     await reopen(tester, server, storage);
@@ -316,7 +357,7 @@ void main() {
       final server = _garage(records: []);
       await launch(tester, server, at: '/vehicles/v/history', now: _now);
       expect(find.text('Nothing logged yet'), findsOneWidget);
-      expect(server.requests.where((request) => request.endsWith('/records/')), hasLength(1));
+      expect(server.requests.where((request) => request.endsWith('/records/')), isEmpty);
     });
 
     testWidgets('months nobody counted may be partial, and History says so', (tester) async {

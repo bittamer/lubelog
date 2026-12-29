@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +18,7 @@ import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../attachments/presentation/attached_files.dart';
 import '../../history/domain/timeline.dart';
+import '../../sync/domain/sync_controller.dart';
 import '../domain/vehicles.dart';
 import 'vehicle_art.dart';
 import 'vehicles_state.dart';
@@ -56,7 +59,9 @@ class _ProfileState extends ConsumerState<_Profile> {
       _failed = false;
     });
     try {
+      final sync = ref.read(syncProvider(account).notifier);
       await ref.read(garageVehiclesProvider(account).notifier).setArchived(widget.vehicle, archived: archived);
+      unawaited(sync.sync(pull: false));
     } on ApiFailure {
       _failed = true;
     }

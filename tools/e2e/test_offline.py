@@ -219,3 +219,21 @@ def test_signing_out_closes_the_garage_offline_too(new_owner: NewOwner) -> None:
     expect(page).to_have_url(HOME)
     expect(drums(phone, "18,742")).to_be_visible()
     phone.console.clear()
+
+
+def test_an_online_event_fetches_only_the_new_reading(new_owner: NewOwner) -> None:
+    phone = new_owner()
+    page = phone.page
+    page.goto("about:blank")
+    vehicle = add_through_api(phone, "XSR 155", "motorcycle", "combustion")
+    add_reading(phone, vehicle, "18742", "2026-12-15T05:00:00Z")
+    phone.open("/")
+    expect(drums(phone, "18,742")).to_be_visible(timeout=15_000)
+
+    # The visible reading and the cursor that covers it reached SQLite together.
+    add_reading(phone, vehicle, "18801", "2026-12-16T05:00:00Z")
+    with page.expect_response(re.compile(r"/changes/\?cursor=")) as next_page:
+        page.evaluate("window.dispatchEvent(new Event('online'))")
+    received = next_page.value.json()
+    assert [row["reading"]["entered_value"] for row in received["records"]] == ["18801.0"]
+    expect(drums(phone, "18,801")).to_be_visible()

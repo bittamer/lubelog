@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +19,7 @@ import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../garage/data/garage_repository.dart';
+import '../../sync/domain/sync_controller.dart';
 import '../domain/vehicle_choice.dart';
 import '../domain/vehicle_draft.dart';
 import '../domain/vehicles.dart';
@@ -135,6 +138,7 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
       _message = null;
     });
     final vehicles = ref.read(garageVehiclesProvider(_account).notifier);
+    final sync = ref.read(syncProvider(_account).notifier);
     var detailsSaved = false;
     try {
       if (_draft.base == null) {
@@ -151,6 +155,7 @@ class _VehicleFormState extends ConsumerState<_VehicleForm> {
       } else if (_draft.photoRemoved) {
         _draft.base = await vehicles.removePhoto(_draft.base!);
       }
+      unawaited(sync.sync(pull: false));
     } on ApiFailure catch (failure) {
       if (!mounted) return;
       _busy = false;

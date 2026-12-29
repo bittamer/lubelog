@@ -469,6 +469,102 @@ void main() {
       expect((await records()).map((record) => record.clientId), unorderedEquals(['ride', 'sold']));
     });
 
+    test('a broken second page resumes from the committed first page after restart', () async {
+      server.changePages[null] = {
+        'cursor': 'one',
+        'more': true,
+        'records': [readingRecord('first')],
+      };
+      server.changePages['one'] = {
+        'cursor': 'two',
+        'records': [readingRecord('second')],
+        'files': null,
+      };
+      await expectLater(engine.pull(garage), throwsA(isA<ApiFailure>()));
+      expect((await records()).single.clientId, 'first');
+      await store.close();
+      store = LocalStore(storage.open, 'sari');
+      server.changePages['one']!.remove('files');
+      await engineFor(store).pull(garage);
+      expect(server.cursors, [null, 'one', 'one']);
+      expect((await records()).map((row) => row.clientId), unorderedEquals(['first', 'second']));
+    });
+
+    test('a failed commit retries the same page and an expired cursor replays safely', () async {
+      await store.addReading(reading('pending'));
+      server.changePages[null] = {
+        'cursor': 'old',
+        'records': [readingRecord('other')],
+      };
+      await engine.pull(garage);
+      server.changePages['old'] = {
+        'cursor': 'new',
+        'removed_records': ['other', 'pending'],
+      };
+      storage.full = true;
+      await expectLater(engine.pull(garage), throwsStateError);
+      storage.full = false;
+      expect(await records(), hasLength(2));
+      await engine.pull(garage);
+      expect(server.cursors, [null, 'old', 'old']);
+      expect((await records()).single.clientId, 'pending');
+      server.changePages[null] = {
+        'cursor': 'rebuilt',
+        'records': [readingRecord('extra')],
+      };
+      await engine.pull(garage);
+      expect(server.cursors, [null, 'old', 'old', 'new', null]);
+      expect((await records()).map((r) => r.clientId), unorderedEquals(['pending', 'extra']));
+    });
+
+    test('an answer lost after commit resumes from the stored cursor with one copy', () async {
+      await store.cursor(garage);
+      server.records = [readingRecord('theirs')];
+      storage.loseAnswer = true;
+      await expectLater(engine.pull(garage), throwsA(anything));
+      await store.close();
+      store = LocalStore(storage.open, 'sari');
+      server.changePages['page-1'] = {'cursor': 'page-1', 'records': <Map<String, Object?>>[]};
+      await engineFor(store).pull(garage);
+      expect(server.cursors, [null, 'page-1']);
+      expect((await records()).single.clientId, 'theirs');
+    });
+
+    test('a stale history response cannot resurrect a deletion or overwrite counts', () async {
+      server.records = [readingRecord('other')];
+      await engine.pull(garage);
+      final earlier = (await store.watchSummary().first)!;
+      server.records = [];
+      server.changePages['page-1'] = {
+        'removed_records': ['other'],
+      };
+      await engine.pull(garage);
+      expect(
+        await store.mergeHistory(garage, 'page-1', [TimelineRecord.fromJson(readingRecord('other'))], earlier),
+        isFalse,
+      );
+      expect(await records(), isEmpty);
+      expect((await store.watchSummary().first)!.months, isEmpty);
+    });
+
+    test('a foreign garage or a non-advancing page cannot move the cursor', () async {
+      await engine.pull(garage);
+      for (final invalid in [
+        {'garage_id': 'elsewhere'},
+        {
+          'records': [
+            {...readingRecord('other'), 'garage_id': 'elsewhere'},
+          ],
+        },
+        {'cursor': 'page-1', 'more': true},
+      ]) {
+        server.changePages['page-1'] = invalid;
+        await expectLater(engine.pull(garage), throwsA(isA<ApiFailure>()));
+        expect(await store.cursor(garage), 'page-1');
+        expect(await records(), isEmpty);
+      }
+    });
+
     test('a fetch that fails halfway changes nothing', () async {
       server.records = [readingRecord('one')];
       await engine.pull(garage);

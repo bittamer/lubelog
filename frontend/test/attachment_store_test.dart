@@ -321,6 +321,33 @@ void main() {
       expect(storage.allFiles, hasLength(3));
     });
 
+    test('a page commits records, files and its cursor together before deleting cached bytes', () async {
+      final saved = pdf('saved.pdf'), waiting = pdf('waiting.pdf');
+      await add(saved);
+      await engine.push();
+      await add(waiting);
+      server.changePages[null] = {
+        'cursor': 'next',
+        'records': [readingRecord('theirs')],
+        'files': {
+          'attachments': <Map<String, Object?>>[],
+          'removed': [saved.clientId, waiting.clientId],
+        },
+      };
+      storage.full = true;
+      await expectLater(engine.pull(garage), throwsStateError);
+      await restart();
+      storage.full = false;
+      expect(await store.cursor(garage), isNull);
+      expect(storage.rows(), isEmpty);
+      expect(storage.allFiles, hasLength(2));
+      await engine.pull(garage);
+      expect(await store.cursor(garage), 'next');
+      expect(storage.rows().single['client_id'], 'theirs');
+      expect(storage.allFiles.single, waiting.bytes);
+      expect((await all()).single.clientId, waiting.clientId);
+    });
+
     test('fetching adds and removes what the server names, and nothing else', () async {
       await add(pdf('mine.pdf'));
       await engine.push();

@@ -434,11 +434,61 @@ class LocalStore {
     await database.into(database.localRecords).insertOnConflictUpdate(_whole(_copyOf(answer, before)));
   });
 
-  /// Take over what the server has. A record still waiting here is left alone, even if the server
-  /// already knows it: sending it again confirms it. Nothing is removed, because a missing record
-  /// could also mean a server restored from an older backup.
-  Future<void> merge(String garageId, List<TimelineRecord> records) => write((database) async {
-    final here = await (database.select(database.localRecords)..where((row) => row.garageId.equals(garageId))).get();
+  /// A vehicle history fetched on demand can race a deletion on the feed. Only apply
+  /// it at the position from which it was requested, otherwise ask again.
+  Future<bool> mergeHistory(String garageId, String? previous, List<TimelineRecord> records, HistorySummary summary) =>
+      write((database) async {
+        if (await _meta(database, 'cursor:$garageId').getSingleOrNull() != previous) return false;
+        await _merge(database, garageId, records, vehicleId: records.firstOrNull?.vehicleId);
+        await _setMeta(database, _summary, jsonEncode(summary.toJson()));
+        return true;
+      });
+
+  Future<String?> cursor(String garageId) => read((database) => _meta(database, 'cursor:$garageId').getSingleOrNull());
+
+  /// Check the starting point inside the transaction. A late answer must never undo another
+  /// tab's progress or put copies back after sign-out.
+  Future<bool> applyPage(
+    ChangePage page,
+    String? previous,
+    HistorySummary? summary,
+    Future<void> Function(LocalDatabase database) mergeFiles,
+  ) => write((database) async {
+    final key = 'cursor:${page.garageId}';
+    if (await _meta(database, key).getSingleOrNull() != previous) return false;
+    await _merge(database, page.garageId, page.records);
+    if (page.removedRecords.isNotEmpty) {
+      await (database.delete(database.localRecords)..where(
+            (row) =>
+                row.garageId.equals(page.garageId) &
+                row.clientId.isIn(page.removedRecords) &
+                row.syncStatus.equalsValue(SyncStatus.synced),
+          ))
+          .go();
+    }
+    await mergeFiles(database);
+    if (summary != null) await _setMeta(database, _summary, jsonEncode(summary.toJson()));
+    await _setMeta(database, key, page.cursor);
+    return true;
+  });
+
+  /// A pending record can only be confirmed by the answer to its own submission.
+  static Future<void> _merge(
+    LocalDatabase database,
+    String garageId,
+    List<TimelineRecord> records, {
+    String? vehicleId,
+  }) async {
+    if (records.isEmpty) return;
+    // An on-demand history can be too large for SQLite's parameter limit. Only a feed page
+    // has a bounded number of keys.
+    final query = database.select(database.localRecords)..where((row) => row.garageId.equals(garageId));
+    if (vehicleId != null) {
+      query.where((row) => row.vehicleId.equals(vehicleId));
+    } else {
+      query.where((row) => row.clientId.isIn(records.map((record) => record.clientId)));
+    }
+    final here = await query.get();
     final known = {for (final record in here) record.clientId: record};
     final changed = [
       for (final record in records)
@@ -446,7 +496,7 @@ class LocalStore {
           if (_copyOf(record, before) case final copy when copy != before) _whole(copy),
     ];
     await database.batch((batch) => batch.insertAllOnConflictUpdate(database.localRecords, changed));
-  });
+  }
 
   /// Every column, null ones too. Otherwise an update would keep what they held before.
   static LocalRecordsCompanion _whole(LocalRecord record) => record.toCompanion(false);

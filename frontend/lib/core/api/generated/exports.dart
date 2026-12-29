@@ -37,6 +37,7 @@ export 'operations/models/secret_config.dart';
 export 'operations/models/worker_config.dart';
 export 'operations/models/worker_status.dart';
 export 'operations/operations_client.dart';
+export 'records/models/change_page.dart';
 export 'records/models/distance_problem.dart';
 export 'records/models/history_summary.dart';
 export 'records/models/measured_reading.dart';

@@ -687,6 +687,68 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/changes/:
+    get:
+      operationId: list_changes
+      description: Read the next ordered page of garage changes. Keys resolve to current
+        active records, attachment metadata or deleted client IDs. Refresh profiles
+        when vehicles_changed. Commit the whole page before sending its cursor. On
+        410 replay from the beginning, preserving pending work.
+      parameters:
+      - in: query
+        name: cursor
+        schema:
+          type: string
+          format: uuid
+        description: Last page committed on this device.
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 100
+      tags:
+      - records
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangePage'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '410':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/garages/{garage_id}/records/:
     get:
       operationId: list_records
@@ -1695,6 +1757,38 @@ components:
       - database-only
       type: string
       description: '* `database-only` - Database Only'
+    ChangePage:
+      type: object
+      properties:
+        garage_id:
+          type: string
+          format: uuid
+        cursor:
+          type: string
+          format: uuid
+        more:
+          type: boolean
+        vehicles_changed:
+          type: boolean
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineRecord'
+        removed_records:
+          type: array
+          items:
+            type: string
+            format: uuid
+        files:
+          $ref: '#/components/schemas/AttachmentList'
+      required:
+      - cursor
+      - files
+      - garage_id
+      - more
+      - records
+      - removed_records
+      - vehicles_changed
     Configuration:
       type: object
       properties:

@@ -15,13 +15,25 @@ class RecordApi {
   final OdometrixApi _api;
   final Dio _dio;
 
-  /// The complete history of every active vehicle.
-  Future<List<TimelineRecord>> active(String garageId) =>
-      ApiFailure.guard(() async => (await _api.records.listRecords(garageId: garageId, activeOnly: true)).records);
+  Future<ChangePage> changes(String garageId, String? cursor) => ApiFailure.guard(() async {
+    final page = await _api.records.listChanges(garageId: garageId, cursor: cursor);
+    if (page.garageId != garageId ||
+        page.records.any((r) => r.garageId != garageId) ||
+        page.cursor.isEmpty ||
+        (page.more && page.cursor == cursor)) {
+      throw const ApiFailure(ApiFailure.unreachable);
+    }
+    return page;
+  });
 
   /// The complete history of one vehicle, archived or not.
-  Future<List<TimelineRecord>> ofVehicle(String garageId, String vehicleId) =>
-      ApiFailure.guard(() async => (await _api.records.listRecords(garageId: garageId, vehicleId: vehicleId)).records);
+  Future<List<TimelineRecord>> ofVehicle(String garageId, String vehicleId) => ApiFailure.guard(() async {
+    final records = (await _api.records.listRecords(garageId: garageId, vehicleId: vehicleId)).records;
+    if (records.any((r) => r.garageId != garageId || r.vehicleId != vehicleId)) {
+      throw const ApiFailure(ApiFailure.unreachable);
+    }
+    return records;
+  });
 
   /// How many records every vehicle has, by month on this device's calendar.
   Future<HistorySummary> summary(String garageId) =>
