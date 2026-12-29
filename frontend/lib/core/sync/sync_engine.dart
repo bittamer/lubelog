@@ -1,19 +1,35 @@
 import '../api/api_failure.dart';
+import '../storage/attachment_store.dart';
 import '../storage/local_store.dart';
+import 'attachment_api.dart';
 import 'record_api.dart';
 
-/// Moves records between this device and the server, one pass at a time.
+/// Moves records and their files between this device and the server, one pass at a time.
 class SyncEngine {
-  const SyncEngine(this._store, this._api);
+  const SyncEngine(this._store, this._api, this._attachments, this._attachmentApi);
   final LocalStore _store;
   final RecordApi _api;
+  final AttachmentStore _attachments;
+  final AttachmentApi _attachmentApi;
 
-  /// Answers about the record itself. Sending it again unchanged would get the same one. Any other
-  /// failure, including one this version does not know, says nothing about the record.
-  static const refusals = {'invalid', 'permission_denied', 'not_found', 'conflict', 'vehicle_archived'};
+  /// Answers about the record or file itself. Sending it again unchanged would get the same one. Any
+  /// other failure, including one this version does not know, says nothing about it.
+  static const refusals = {
+    'invalid',
+    'permission_denied',
+    'not_found',
+    'conflict',
+    'vehicle_archived',
+    'unsupported_file',
+    ApiFailure.fileTooLarge,
+  };
 
-  /// Send what waits here. A refused record does not hold up the others. Throws at the first
-  /// failure that would meet every record, and leaves the rest waiting.
+  /// This device no longer has the bytes it should send.
+  static const fileMissing = 'file_missing';
+
+  /// Send what waits here, records before the files that belong to them. A refused one does not
+  /// hold up the others. Throws at the first failure that would meet every one, and leaves the
+  /// rest waiting.
   Future<void> push({bool refusedToo = false}) async {
     for (final record in await _store.waiting(refused: refusedToo)) {
       final sending = await _store.beginAttempt(record);
@@ -26,8 +42,40 @@ class SyncEngine {
         if (!refused) Error.throwWithStackTrace(failure, trace);
       }
     }
+    await _pushFiles(refusedToo: refusedToo);
   }
 
-  /// Bring in what other devices saved.
-  Future<void> pull(String garageId) async => _store.merge(garageId, await _api.all(garageId));
+  Future<void> _pushFiles({required bool refusedToo}) async {
+    ApiFailure? later;
+    for (final attachment in await _attachments.waiting(refused: refusedToo)) {
+      final sending = await _attachments.beginAttempt(attachment);
+      if (sending == null) continue;
+      final bytes = await _attachments.read(sending);
+      if (bytes == null) {
+        await _attachments.endAttempt(sending, fileMissing, refused: true);
+        continue;
+      }
+      try {
+        await _attachments.accept(sending.garageId, await _attachmentApi.send(sending, bytes));
+      } on ApiFailure catch (failure, trace) {
+        if (failure.code == ApiFailure.attachmentRemoved) {
+          await _attachments.drop(sending);
+          continue;
+        }
+        final refused = refusals.contains(failure.code);
+        await _attachments.endAttempt(sending, failure.code, refused: refused);
+        if (refused) continue;
+        // One file can be too much for the server while the others are not.
+        if (failure.code != ApiFailure.serverError) Error.throwWithStackTrace(failure, trace);
+        later = failure;
+      }
+    }
+    if (later != null) throw later;
+  }
+
+  /// Bring in what other devices saved. Files themselves come when they are opened.
+  Future<void> pull(String garageId) async {
+    await _store.merge(garageId, await _api.all(garageId));
+    await _attachments.merge(garageId, await _attachmentApi.all(garageId));
+  }
 }

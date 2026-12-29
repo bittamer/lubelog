@@ -1,6 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odometrix/app/design/controls.dart';
+import 'package:odometrix/app/platform/page_memory.dart' as page;
+import 'package:odometrix/app/sheet.dart';
+import 'package:odometrix/features/attachments/presentation/add_files.dart';
+import 'package:odometrix/features/attachments/presentation/file_row.dart';
 
 import 'support.dart';
 
@@ -21,7 +27,8 @@ final _pictured = {..._detailed, 'photo_version': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5
 final _now = DateTime(2026, 12, 29, 14, 5);
 
 /// Compare sign-in and recovery with auth-signin.html in docs/design, sessions, confirming and deleting with
-/// sessions-security.html, vehicles with vehicles.html, readings with capture-reading.html and the rest with
+/// sessions-security.html, vehicles with vehicles.html, readings with capture-reading.html, files with
+/// attachments.html and the rest with
 /// app-shell.html. Update with "flutter test --update-goldens".
 void main() {
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
@@ -212,7 +219,7 @@ void main() {
       );
       storage.full = true;
       await tester.enterText(find.byType(TextField).first, '18,742');
-      await tapVisible(tester, find.byType(ActionButton));
+      await tapVisible(tester, find.byType(ActionButton).last);
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/reading-failed-${theme.name}.png'));
     });
 
@@ -248,6 +255,114 @@ void main() {
           saved: {'language': language, 'theme': theme.name},
           now: _now,
         );
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
+
+    // Compare these with docs/design/attachments.html.
+    for (final (name, size, language) in const [
+      ('files-form', Size(412, 1010), 'en'),
+      ('files-form-id-280', Size(280, 1130), 'id'),
+      ('files-form-wide', Size(1180, 960), 'en'),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        final storage = FakeStorage();
+        await launch(
+          tester,
+          FakeServer(signedIn: true, vehicles: [xsr]),
+          at: '/odometer',
+          size: size,
+          storage: storage,
+          saved: {'language': language, 'theme': theme.name},
+          now: _now,
+        );
+        await tester.enterText(find.byType(TextField).first, language == 'en' ? '18,742' : '18.742');
+        page.nextFiles = [
+          picked('bengkel.jpg', receipt),
+          picked('invoice-4471.pdf', smallPdf),
+          picked('notes.docx', Uint8List(3)),
+        ];
+        await tapVisible(tester, find.descendant(of: find.byType(AddFiles), matching: find.byType(ActionButton)).last);
+        if (name == 'files-form') {
+          storage.room = 0;
+          await tapVisible(tester, find.byType(ActionButton).last);
+        }
+        await showPhotos(tester);
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
+
+    for (final (name, at, size, language) in const [
+      ('files-history', '/history', Size(412, 844), 'en'),
+      ('files-record', '/history/record?record=1', Size(412, 844), 'en'),
+      ('files-record-id-280', '/history/record?record=1', Size(280, 844), 'id'),
+      ('files-record-wide', '/history/record?record=1', Size(1180, 720), 'en'),
+      ('files-vehicle', '/vehicles/x', Size(412, 1500), 'en'),
+      ('files-vehicle-id-280', '/vehicles/x', Size(280, 1700), 'id'),
+      ('files-vehicle-wide', '/vehicles/x', Size(1180, 1400), 'en'),
+      ('files-photo', '/vehicles/x/file?file=polis', Size(412, 844), 'en'),
+      ('files-photo-wide', '/vehicles/x/file?file=polis', Size(1180, 720), 'en'),
+      ('files-pdf', '/history/record/file?record=1&file=invoice', Size(412, 844), 'en'),
+      ('files-pdf-id-280', '/history/record/file?record=1&file=invoice', Size(280, 844), 'id'),
+      ('files-away', '/vehicles/x/file?file=pajak', Size(412, 844), 'en'),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        final server = FakeServer(
+          signedIn: true,
+          vehicles: [avanza, xsr],
+          records: [
+            readingRecord('1', at: local(12, 29, 14, 5), value: '18742.0', notes: 'Before the Bandung trip'),
+            readingRecord('2', vehicle: 'a', at: local(12, 14, 8, 20), value: '48612.0'),
+          ],
+        );
+        server.attachments = [
+          attachment('bengkel', 'bengkel.jpg', record: '1', size: 2516582),
+          attachment('invoice', 'invoice-4471.pdf', record: '1', size: 421888),
+          attachment('stnk', 'STNK XSR 155.pdf', size: 421888),
+          attachment('polis', 'polis.jpg', size: 2516582),
+          attachment('pajak', 'pajak-2026.jpg', size: 1153434),
+        ];
+        server.contents.addAll({'bengkel': receipt, 'polis': receipt, 'invoice': smallPdf});
+        final storage = FakeStorage();
+        // Opened here once, so two photos are on this device.
+        for (final file in [
+          if (!name.startsWith('files-vehicle')) ...['bengkel', 'polis'],
+        ]) {
+          await launch(tester, server, storage: storage, at: '/vehicles/x/file?file=$file', now: _now);
+          await tester.tap(find.byType(RoundButton).first);
+          await settle(tester);
+          await tester.pumpWidget(const SizedBox());
+        }
+        await launch(
+          tester,
+          server,
+          storage: storage,
+          at: at,
+          size: size,
+          saved: {'language': language, 'theme': theme.name},
+          now: _now,
+          pages: [receipt, receipt, receipt],
+        );
+        if (name.startsWith('files-vehicle')) {
+          // One waits for the server, and one did not fit on this device.
+          server.attachmentsReachable = false;
+          storage.room = smallPdf.length;
+          page.nextFiles = [picked('asuransi.pdf', smallPdf), picked('ktp.jpg', receipt)];
+          await tapVisible(
+            tester,
+            find.descendant(of: find.byType(AddFiles), matching: find.byType(ActionButton)).last,
+          );
+          tester.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+          await tester.pumpAndSettle();
+        }
+        if (name == 'files-record') {
+          await tapVisible(tester, find.descendant(of: find.byType(FileRow).first, matching: find.byType(RoundButton)));
+        }
+        if (name == 'files-away') {
+          server.reachable = false;
+          await tapVisible(tester, find.byType(ActionButton).last);
+        }
+        await showPhotos(tester);
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
       });
     }

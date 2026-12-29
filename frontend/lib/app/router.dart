@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/attachments/presentation/file_screen.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/confirm_identity.dart';
@@ -12,6 +13,7 @@ import '../features/capture/presentation/reading_form_screen.dart';
 import '../features/care/presentation/care_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
 import '../features/history/presentation/history_screen.dart';
+import '../features/history/presentation/record_sheet.dart';
 import '../features/settings/presentation/about_screen.dart';
 import '../features/settings/presentation/sessions_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -38,6 +40,9 @@ abstract final class Routes {
   static String vehicle(String id) => '$vehicles/$id';
   static String editVehicle(String id) => '${vehicle(id)}/edit';
 
+  /// One record over History.
+  static String record(String clientId) => '${_over(history, Sheet.record.segment)}?record=$clientId';
+
   /// The form for an odometer reading, over the page at [location].
   static String reading(String location) => _over(location, 'odometer');
 }
@@ -48,6 +53,7 @@ enum Sheet {
   vehicles('choose-vehicle'),
   sync('sync'),
   confirm('confirm', everywhere: false),
+  record('record', everywhere: false),
   deleteVehicle('delete', everywhere: false);
 
   const Sheet(this.segment, {this.everywhere = true});
@@ -64,6 +70,22 @@ const _openedInApp = 'opened-in-app';
 /// Open [sheet] over the page at [location].
 void openSheet(BuildContext context, Sheet sheet, String location) =>
     context.go(_over(location, sheet.segment), extra: _openedInApp);
+
+/// Open the sheet of one record over History.
+void openRecord(BuildContext context, String clientId) => context.go(Routes.record(clientId), extra: _openedInApp);
+
+/// Show an attached file over the page at [location], which may have a query of its own.
+void openFile(BuildContext context, String clientId, String location) {
+  final under = Uri.parse(location);
+  final address = Uri(path: _over(under.path, 'file'), queryParameters: {...under.queryParameters, 'file': clientId});
+  openForm(context, '$address', location);
+}
+
+/// The page under an attached file.
+String beneathFile(GoRouterState state) {
+  final rest = {...state.uri.queryParameters}..remove('file');
+  return '${Uri(path: beneathSheet(state), queryParameters: rest.isEmpty ? null : rest)}';
+}
 
 /// Whether the history entry before this sheet is the page under it.
 bool openedInApp(GoRouterState state) => state.extra == _openedInApp;
@@ -103,8 +125,9 @@ final requestedPageProvider = Provider((ref) => RequestedPage());
 final routerProvider = Provider<GoRouter>((ref) {
   final navigator = GlobalKey<NavigatorState>();
 
-  GoRoute sheetRoute(Sheet sheet) => GoRoute(
+  GoRoute sheetRoute(Sheet sheet, {List<RouteBase> routes = const []}) => GoRoute(
     path: sheet.segment,
+    routes: routes,
     parentNavigatorKey: navigator,
     pageBuilder: (context, state) => SheetPage(
       key: state.pageKey,
@@ -113,23 +136,28 @@ final routerProvider = Provider<GoRouter>((ref) {
         Sheet.vehicles => VehicleSheet(state: state),
         Sheet.sync => SyncSheet(state: state),
         Sheet.confirm => ConfirmSheet(state: state),
+        Sheet.record => RecordSheet(state: state),
         Sheet.deleteVehicle => DeleteVehicleSheet(state: state, vehicleId: state.pathParameters['id']!),
       },
     ),
   );
 
   // Forms cover the bar and the header.
-  GoRoute form(String path, Widget Function(GoRouterState) screen) => GoRoute(
+  GoRoute form(String path, Widget Function(GoRouterState) screen, {List<RouteBase> routes = const []}) => GoRoute(
     path: path,
+    routes: routes,
     parentNavigatorKey: navigator,
     pageBuilder: (context, state) => NoTransitionPage(key: state.pageKey, child: screen(state)),
   );
+
+  // Over whatever lists files. The page below stays alive with everything typed into it.
+  GoRoute file() => form('file', (state) => FileScreen(state: state));
 
   // Whatever opens over any page.
   List<RouteBase> covers() => [
     for (final sheet in Sheet.values)
       if (sheet.everywhere) sheetRoute(sheet),
-    form('odometer', (state) => ReadingFormScreen(state: state)),
+    form('odometer', (state) => ReadingFormScreen(state: state), routes: [file()]),
   ];
 
   StatefulShellBranch branch(String path, Widget screen, {List<RouteBase> routes = const []}) => StatefulShellBranch(
@@ -166,7 +194,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
         branches: [
           branch(Routes.home, const HomeScreen()),
-          branch(Routes.history, const HistoryScreen()),
+          branch(
+            Routes.history,
+            const HistoryScreen(),
+            routes: [
+              sheetRoute(Sheet.record, routes: [file()]),
+            ],
+          ),
           branch(Routes.care, const CareScreen()),
           branch(Routes.stats, const StatsScreen()),
           branch(
@@ -197,6 +231,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     NoTransitionPage(child: VehicleProfileScreen(vehicleId: state.pathParameters['id']!)),
                 routes: [
                   ...covers(),
+                  file(),
                   sheetRoute(Sheet.deleteVehicle),
                   form('edit', (state) => VehicleFormScreen(state: state, vehicleId: state.pathParameters['id'])),
                 ],

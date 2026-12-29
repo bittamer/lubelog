@@ -749,7 +749,7 @@ class StringsEn extends Strings {
 
   @override
   String deleteWarning(String name) {
-    return '$name, its details and its photo are removed for good. This can’t be undone.';
+    return '$name, its records, documents and photo are removed for good. This can’t be undone.';
   }
 
   @override
@@ -877,11 +877,10 @@ class StringsEn extends Strings {
   String get syncNow => 'Sync now';
 
   @override
-  String get syncSafe =>
-      'Waiting records are safe on this device and go out by themselves once the connection returns.';
+  String get syncSafe => 'What’s waiting is safe on this device and goes out by itself once the connection returns.';
 
   @override
-  String get syncRefusedHelp => 'History shows why a record wasn’t accepted.';
+  String get syncRefusedHelp => 'The record or file itself shows why it wasn’t accepted.';
 
   @override
   String syncLabel(int count) {
@@ -898,4 +897,136 @@ class StringsEn extends Strings {
 
   @override
   String get syncLabelOffline => 'Sync: can’t reach Odometrix';
+
+  @override
+  String get files => 'Receipts and documents';
+
+  @override
+  String get filesOptional => 'Receipts and documents (optional)';
+
+  @override
+  String get filesHint => 'Photos and PDFs, up to 15 MB each. Location data is removed from photos.';
+
+  @override
+  String get takePhoto => 'Take photo';
+
+  @override
+  String get chooseFiles => 'Choose files';
+
+  @override
+  String get photoFile => 'Photo';
+
+  @override
+  String fileNotUsable(String name) {
+    return '“$name” isn’t a photo or a PDF.';
+  }
+
+  @override
+  String fileTooLarge(String name) {
+    return '“$name” is larger than 15 MB.';
+  }
+
+  @override
+  String get filesUnreadable => 'Those files couldn’t be read. Choose them again.';
+
+  @override
+  String openFile(String name) {
+    return 'Open $name';
+  }
+
+  @override
+  String removeFile(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String removeFileAsk(String name) {
+    return 'Remove “$name” for good?';
+  }
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get removing => 'Removing…';
+
+  @override
+  String get keep => 'Keep';
+
+  @override
+  String get removeFileFailed => 'Can’t reach Odometrix, so this file wasn’t removed. Try again.';
+
+  @override
+  String get removeFileRefused => 'You can’t remove files from this garage.';
+
+  @override
+  String fileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count files', one: '1 file');
+    return '$_temp0';
+  }
+
+  @override
+  String get documents => 'Documents';
+
+  @override
+  String get documentsHint => 'Registration, insurance and other papers of this vehicle.';
+
+  @override
+  String get notStored => 'Not stored';
+
+  @override
+  String filesNotStored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This device couldn’t store $count files. Free some space, then try again.',
+      one: 'This device couldn’t store 1 file. Free some space, then try again.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notSavedWithFiles =>
+      'Not saved. This device couldn’t store the reading and its files. Your entries are still here. Free some space or remove a file, then try again.';
+
+  @override
+  String get fileRefused => 'The server didn’t accept this file. It’s still on this device.';
+
+  @override
+  String get fileRefusedAccess => 'You can no longer add files to this garage.';
+
+  @override
+  String get fileRefusedLarge => 'The server doesn’t take files this large. It’s still on this device.';
+
+  @override
+  String get fileLost => 'This device lost the file before it could be sent. Remove it and add it again.';
+
+  @override
+  String get openingFile => 'Opening the file…';
+
+  @override
+  String get fileAway => 'This file isn’t on this device, and Odometrix can’t be reached.';
+
+  @override
+  String get fileGone => 'This file isn’t in your garage any more.';
+
+  @override
+  String get fileNoPreview => 'This file can’t be shown here. Save a copy to open it in another app.';
+
+  @override
+  String get saveCopy => 'Save a copy';
+
+  @override
+  String pageOf(int page, int count) {
+    return 'Page $page of $count';
+  }
+
+  @override
+  String get previousPage => 'Previous page';
+
+  @override
+  String get nextPage => 'Next page';
+
+  @override
+  String get recordGone => 'This record isn’t on this device.';
 }

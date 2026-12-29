@@ -14,6 +14,7 @@ import '../../../core/api/api_failure.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../attachments/presentation/attached_files.dart';
 import '../domain/vehicles.dart';
 import 'vehicle_art.dart';
 import 'vehicles_state.dart';
@@ -109,6 +110,15 @@ class _ProfileState extends ConsumerState<_Profile> {
           const SizedBox(height: Space.xs),
           Text(vehicle.notes, style: sans(15, color: signal.ink)),
         ],
+        SectionTitle(strings.documents),
+        const SizedBox(height: Space.xs),
+        Text(strings.documentsHint, style: sans(15, color: signal.muted)),
+        const SizedBox(height: Space.md),
+        AttachedFiles(
+          owner: (garageId: vehicle.garageId, vehicleId: vehicle.id, recordClientId: null),
+          location: Routes.vehicle(vehicle.id),
+          canAdd: archivedAt == null,
+        ),
         if (archivedAt == null) ...[
           SectionTitle(strings.archiveVehicle),
           const SizedBox(height: Space.xs),

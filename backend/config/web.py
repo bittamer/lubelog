@@ -8,8 +8,11 @@ from django.http import Http404, HttpRequest, HttpResponse
 from django.views.decorators.http import require_safe
 
 # Flutter puts a content hash in these names. tools/build-web.sh puts the engine revision in the
-# renderer's directory. Everything else keeps its name between releases.
-_IMMUTABLE = re.compile(r"/(?:.+\.[0-9a-f]{8,64}\.[a-z0-9.]+|canvaskit-[0-9a-f]{40}/.+)")
+# renderer's directory, and PDF.js has its version there. Everything else keeps its name between
+# releases.
+_IMMUTABLE = re.compile(
+    r"/(?:.+\.[0-9a-f]{8,64}\.[a-z0-9.]+|canvaskit-[0-9a-f]{40}/.+|pdfjs-[0-9.]+/.+)"
+)
 
 
 def is_immutable(path: str, url: str) -> bool:

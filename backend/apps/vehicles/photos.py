@@ -1,6 +1,7 @@
 """Turn an upload into a plain JPEG. Nothing else from the uploaded file is ever stored."""
 
 import io
+from collections.abc import Callable
 from typing import Any
 
 from django.core.files.uploadedfile import UploadedFile
@@ -28,6 +29,21 @@ class InvalidPhoto(APIException):
 
 def clean_photo(upload: "UploadedFile[Any]") -> bytes:
     """Decode the pixels and encode them again, which drops location and other metadata."""
+    out = io.BytesIO()
+    picture = plain_picture(upload, _fit)
+    picture.save(out, "JPEG", quality=85, optimize=True, progressive=True)
+    return out.getvalue()
+
+
+def _fit(width: int, height: int) -> tuple[int, int]:
+    scale = min(1.0, LONGEST_EDGE / max(width, height))
+    return max(1, round(width * scale)), max(1, round(height * scale))
+
+
+def plain_picture(
+    upload: "UploadedFile[Any]", fit: Callable[[int, int], tuple[int, int]]
+) -> Image.Image:
+    """The upright pixels in sRGB on white, no larger than fit says, and nothing else."""
     if (upload.size or 0) > MAX_BYTES:
         raise PhotoTooLarge
     try:
@@ -35,7 +51,7 @@ def clean_photo(upload: "UploadedFile[Any]") -> bytes:
             if image.width * image.height > MAX_PIXELS:
                 raise PhotoTooLarge
             # Lets the JPEG decoder skip detail that the resize below would throw away.
-            image.draft("RGB", (LONGEST_EDGE, LONGEST_EDGE))
+            image.draft("RGB", fit(*image.size))
             image.load()
             picture = _on_white(_standard_colors(ImageOps.exif_transpose(image)))
     except Image.DecompressionBombError as error:
@@ -44,13 +60,11 @@ def clean_photo(upload: "UploadedFile[Any]") -> bytes:
         raise
     except Exception as error:  # Pillow raises many kinds for damaged files.
         raise InvalidPhoto from error
-    picture.thumbnail((LONGEST_EDGE, LONGEST_EDGE))
+    picture.thumbnail(fit(*picture.size))
     # A fresh image carries no metadata over from the original.
     plain = Image.new("RGB", picture.size)
     plain.paste(picture)
-    out = io.BytesIO()
-    plain.save(out, "JPEG", quality=85, optimize=True, progressive=True)
-    return out.getvalue()
+    return plain
 
 
 def _standard_colors(image: Image.Image) -> Image.Image:

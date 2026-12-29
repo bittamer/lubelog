@@ -195,4 +195,14 @@ void main() {
     expect(const Formats('id', Units()).moment(at), '29 Des 2026 14.05');
     expect(const Formats('id', Units()).month(at), 'Desember 2026');
   });
+
+  test('file sizes stay short and are never zero', () {
+    const units = Units();
+    const en = Formats('en', units), id = Formats('id', units);
+    expect(en.fileSize(1), '1\u00a0KB');
+    expect(en.fileSize(412 * 1024), '412\u00a0KB');
+    expect(en.fileSize(1024 * 1024), '1.0\u00a0MB');
+    expect(id.fileSize(2516582), '2,4\u00a0MB');
+    expect(en.fileSize(15 * 1024 * 1024), '15.0\u00a0MB');
+  });
 }

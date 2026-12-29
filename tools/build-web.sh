@@ -14,11 +14,12 @@ engine=$(grep -o '"engineRevision":"[0-9a-f]\{40\}"' flutter_bootstrap.js | grep
 mv canvaskit "canvaskit-$engine"
 sed -i "s#'canvaskit/'#'canvaskit-$engine/'#" flutter_bootstrap.js
 grep -q "'canvaskit-$engine/'" flutter_bootstrap.js
-# SQLite and its worker, served from here like everything else. The app asks for these exact names.
+# SQLite, its worker and PDF.js, served from here like everything else. The app asks for these exact
+# names, or for the directory they are in.
 while read -r _ name; do
-  grep -q "'$name'" ../../lib/core/storage/open_storage_web.dart ||
-    { echo "open_storage_web.dart does not name $name" >&2; exit 1; }
-  cp "../../.dart_tool/web-assets/$name" .
+  grep -q "'${name%%/*}'" ../../lib/core/storage/open_storage_web.dart ../../lib/app/platform/pdf_web.dart ||
+    { echo "Neither open_storage_web.dart nor pdf_web.dart names $name" >&2; exit 1; }
+  install -D --mode 644 "../../.dart_tool/web-assets/$name" "$name"
 done <../../web-assets.sha256
 # Flutter's own list predates the rename above and cannot serve the worker below.
 rm -f precache_manifest.json flutter_service_worker.js

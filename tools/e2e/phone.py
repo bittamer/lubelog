@@ -28,6 +28,7 @@ class Phone:
     foreign: list[str] = field(default_factory=list)
     refusals_expected: bool = False
     username: str = "owner"
+    vehicle: str = ""  # The ID of its only vehicle, for tests that need one.
 
     def watch(self, page: Page) -> None:
         def on_console(message: object) -> None:

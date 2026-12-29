@@ -414,7 +414,7 @@
       }
     }
   },
-  "deleteWarning": "{name}, its details and its photo are removed for good. This can’t be undone.",
+  "deleteWarning": "{name}, its records, documents and photo are removed for good. This can’t be undone.",
   "@deleteWarning": {
     "placeholders": {
       "name": {
@@ -488,8 +488,8 @@
   "syncLast": "Last synced",
   "never": "Never",
   "syncNow": "Sync now",
-  "syncSafe": "Waiting records are safe on this device and go out by themselves once the connection returns.",
-  "syncRefusedHelp": "History shows why a record wasn’t accepted.",
+  "syncSafe": "What’s waiting is safe on this device and goes out by itself once the connection returns.",
+  "syncRefusedHelp": "The record or file itself shows why it wasn’t accepted.",
   "syncLabel": "Sync: {count} waiting",
   "@syncLabel": {
     "placeholders": {
@@ -507,5 +507,100 @@
     }
   },
   "syncLabelStorage": "Sync: this device’s storage failed",
-  "syncLabelOffline": "Sync: can’t reach Odometrix"
+  "syncLabelOffline": "Sync: can’t reach Odometrix",
+  "files": "Receipts and documents",
+  "filesOptional": "Receipts and documents (optional)",
+  "filesHint": "Photos and PDFs, up to 15 MB each. Location data is removed from photos.",
+  "takePhoto": "Take photo",
+  "chooseFiles": "Choose files",
+  "photoFile": "Photo",
+  "fileNotUsable": "“{name}” isn’t a photo or a PDF.",
+  "@fileNotUsable": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fileTooLarge": "“{name}” is larger than 15 MB.",
+  "@fileTooLarge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "filesUnreadable": "Those files couldn’t be read. Choose them again.",
+  "openFile": "Open {name}",
+  "@openFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFile": "Remove {name}",
+  "@removeFile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFileAsk": "Remove “{name}” for good?",
+  "@removeFileAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remove": "Remove",
+  "removing": "Removing…",
+  "keep": "Keep",
+  "removeFileFailed": "Can’t reach Odometrix, so this file wasn’t removed. Try again.",
+  "removeFileRefused": "You can’t remove files from this garage.",
+  "fileCount": "{count, plural, =1{1 file} other{{count} files}}",
+  "@fileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documents": "Documents",
+  "documentsHint": "Registration, insurance and other papers of this vehicle.",
+  "notStored": "Not stored",
+  "filesNotStored": "{count, plural, =1{This device couldn’t store 1 file. Free some space, then try again.} other{This device couldn’t store {count} files. Free some space, then try again.}}",
+  "@filesNotStored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notSavedWithFiles": "Not saved. This device couldn’t store the reading and its files. Your entries are still here. Free some space or remove a file, then try again.",
+  "fileRefused": "The server didn’t accept this file. It’s still on this device.",
+  "fileRefusedAccess": "You can no longer add files to this garage.",
+  "fileRefusedLarge": "The server doesn’t take files this large. It’s still on this device.",
+  "fileLost": "This device lost the file before it could be sent. Remove it and add it again.",
+  "openingFile": "Opening the file…",
+  "fileAway": "This file isn’t on this device, and Odometrix can’t be reached.",
+  "fileGone": "This file isn’t in your garage any more.",
+  "fileNoPreview": "This file can’t be shown here. Save a copy to open it in another app.",
+  "saveCopy": "Save a copy",
+  "pageOf": "Page {page} of {count}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previousPage": "Previous page",
+  "nextPage": "Next page",
+  "recordGone": "This record isn’t on this device."
 }

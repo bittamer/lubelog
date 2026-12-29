@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.garages",
     "apps.vehicles",
     "apps.records",
+    "apps.attachments",
     "apps.operations",
 ]
 
@@ -135,7 +136,8 @@ WHITENOISE_ALLOW_ALL_ORIGINS = False
 WHITENOISE_IMMUTABLE_FILE_TEST = web.is_immutable
 WHITENOISE_ADD_HEADERS_FUNCTION = web.add_static_headers
 
-# Owners' photos. No URL points here, so only views that check garage membership can serve them.
+# Owners' photos and attachments. No URL points here, so only views that check garage membership
+# can serve them.
 MEDIA_ROOT = Path(os.environ.get("ODX_MEDIA_ROOT") or BASE_DIR / "media")
 FILE_UPLOAD_PERMISSIONS = 0o600
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
@@ -165,6 +167,7 @@ SPECTACULAR_SETTINGS = {
         "config.schema.drop_direction_flags",
     ],
     "ENUM_NAME_OVERRIDES": {
+        "AttachmentKind": "apps.attachments.models.AttachmentKind",
         "AuthMode": "apps.accounts.modes.AuthMode",
         "BackupScope": "apps.operations.configuration.BackupScope",
         "GarageRole": "apps.garages.models.Role",

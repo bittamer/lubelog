@@ -114,6 +114,19 @@ A record the server has confirmed.
 A pending record the server turned down. It stays on its device with the reason.
 _Avoid_: Lost record, failed save
 
+**Attachment**:
+A photo or PDF kept with one record or with a vehicle itself.
+_Avoid_: Upload, media
+
+**Vehicle document**:
+An attachment of the vehicle itself, such as its registration or insurance.
+
+**Pending file**:
+An attachment that is safe on the device that added it but not yet confirmed by the server. That device has the only copy.
+
+**Cached copy**:
+A file on a device that the server has too. It can be deleted whenever room is needed.
+
 **Energy record**:
 A fill-up or charging session.
 

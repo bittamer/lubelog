@@ -30,6 +30,7 @@ def web(tmp_path: Path, settings: Any) -> Client:
         "sw.js": "worker",
         "main.dart.0123456789abcdef.js": "app",
         f"canvaskit-{ENGINE}/skwasm.wasm": "wasm",
+        "pdfjs-6.5.438/pdf.js": "export {}",
     }
     for name, content in files.items():
         (tmp_path / name).parent.mkdir(exist_ok=True)
@@ -48,6 +49,7 @@ def web(tmp_path: Path, settings: Any) -> Client:
         ("/sw.js", "no-cache"),
         ("/main.dart.0123456789abcdef.js", "max-age=315360000, public, immutable"),
         (f"/canvaskit-{ENGINE}/skwasm.wasm", "max-age=315360000, public, immutable"),
+        ("/pdfjs-6.5.438/pdf.js", "max-age=315360000, public, immutable"),
     ],
 )
 def test_client_files_are_isolated_and_cached_by_name(web: Client, path: str, cache: str) -> None:

@@ -12,6 +12,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied, ValidationErro
 
 from apps.accounts.models import User
 from apps.accounts.sessions import require_recent_authentication
+from apps.attachments.services import remove_attachments_of
 from apps.garages.models import Garage, GarageMembership, Role
 
 from .models import Vehicle
@@ -89,15 +90,17 @@ def remove_photo(vehicle: Vehicle, *, actor: User) -> Vehicle:
 
 
 def delete_vehicle(vehicle: Vehicle, *, actor: User, request: HttpRequest) -> None:
-    """Remove a vehicle, its records and its photo for good. Without recent proof nothing changes.
+    """Remove a vehicle for good, with its records, attachments and photo.
 
-    Whatever else later belongs to a vehicle, such as attachments and schedules, has to go here too.
+    Without recent proof nothing changes. Whatever else later belongs to a vehicle, such as
+    schedules, has to go here too.
     """
     require_owner(vehicle.garage_id, actor)
     require_recent_authentication(request)
     with transaction.atomic():
         current = _locked(vehicle, actor)
         photo = current.photo.name
+        remove_attachments_of(current)
         current.records.all().delete()
         current.delete()
         _delete_after_commit(current, photo)

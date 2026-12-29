@@ -118,7 +118,8 @@ class LocalStore {
     }
   }
 
-  Future<T> _write<T>(Future<T> Function(LocalDatabase database) change) async {
+  /// Change the database in one transaction. Returns once storage has it, and throws otherwise.
+  Future<T> write<T>(Future<T> Function(LocalDatabase database) change) async {
     final opening = _ready();
     final database = await opening;
     try {
@@ -139,7 +140,7 @@ class LocalStore {
   }
 
   /// Follow a query, also across a replaced connection.
-  Stream<T> _watch<T>(Stream<T> Function(LocalDatabase database) query) {
+  Stream<T> watch<T>(Stream<T> Function(LocalDatabase database) query) {
     final out = StreamController<T>();
     StreamSubscription<T>? rows;
     StreamSubscription<LocalDatabase>? openings;
@@ -166,8 +167,11 @@ class LocalStore {
     return out.stream;
   }
 
+  /// Read once, outside any transaction.
+  Future<T> read<T>(Future<T> Function(LocalDatabase database) query) async => query(await _ready());
+
   /// Everything in the garage, newest first.
-  Stream<List<LocalRecord>> watchRecords(String garageId) => _watch(
+  Stream<List<LocalRecord>> watchRecords(String garageId) => watch(
     (database) =>
         (database.select(database.localRecords)
               ..where((record) => record.garageId.equals(garageId))
@@ -181,14 +185,14 @@ class LocalStore {
   static const _lastVehicle = 'last_vehicle', _lastSynced = 'last_synced_at';
 
   /// The vehicle of the last record saved here.
-  Stream<String?> watchLastVehicle() => _watch((database) => _meta(database, _lastVehicle).watchSingleOrNull());
+  Stream<String?> watchLastVehicle() => watch((database) => _meta(database, _lastVehicle).watchSingleOrNull());
 
   Stream<DateTime?> watchLastSynced() =>
-      _watch((database) => _meta(database, _lastSynced).watchSingleOrNull())
+      watch((database) => _meta(database, _lastSynced).watchSingleOrNull())
           .map((at) => at == null ? null : DateTime.parse(at));
 
   Future<void> markSynced(DateTime at) =>
-      _write((database) => _setMeta(database, _lastSynced, at.toUtc().toIso8601String()));
+      write((database) => _setMeta(database, _lastSynced, at.toUtc().toIso8601String()));
 
   static Selectable<String> _meta(LocalDatabase database, String name) =>
       (database.select(database.localMeta)..where((meta) => meta.name.equals(name))).map((meta) => meta.value);
@@ -202,14 +206,28 @@ class LocalStore {
 
   /// Store a reading that waits for the server, and return the id it waits under. Returns only once
   /// it is in storage. Throws otherwise, and trying again with the same [NewReading.clientId] is safe.
-  Future<String> addReading(NewReading reading) async {
+  ///
+  /// [alongside] saves what belongs to the reading in the same transaction, and [complete] tells
+  /// whether storage already holds all of that.
+  Future<String> addReading(
+    NewReading reading, {
+    Future<void> Function(LocalDatabase database, String clientId)? alongside,
+    Future<bool> Function(LocalDatabase database, String clientId)? complete,
+  }) async {
     try {
-      return await _write((database) => _add(database, reading));
+      return await write((database) async {
+        final clientId = await _add(database, reading);
+        await alongside?.call(database, clientId);
+        return clientId;
+      });
     } on Object catch (error, trace) {
       // Storage may have it with only the answer lost.
       try {
-        final stored = await _find(await _ready(), reading.garageId, reading.clientId);
-        if (stored != null && reading.matches(stored)) return reading.clientId;
+        final database = await _ready();
+        final stored = await _find(database, reading.garageId, reading.clientId);
+        if (stored != null && reading.matches(stored) && (await complete?.call(database, reading.clientId) ?? true)) {
+          return reading.clientId;
+        }
       } on Object {
         // Nothing can be read back, so nothing is confirmed.
       }
@@ -257,7 +275,7 @@ class LocalStore {
 
   /// Note that [record] is about to be sent, and return what to send. Null when another tab was
   /// faster and the server already confirmed it.
-  Future<LocalRecord?> beginAttempt(LocalRecord record) => _write((database) async {
+  Future<LocalRecord?> beginAttempt(LocalRecord record) => write((database) async {
     final current = await _find(database, record.garageId, record.clientId);
     if (current == null || current.syncStatus == SyncStatus.synced) return null;
     await _update(database, current, LocalRecordsCompanion(attempts: Value(current.attempts + 1)));
@@ -265,7 +283,7 @@ class LocalStore {
   });
 
   /// The server did not take [record]. It stays, and with [refused] waits for the owner.
-  Future<void> endAttempt(LocalRecord record, String error, {required bool refused}) => _write((database) async {
+  Future<void> endAttempt(LocalRecord record, String error, {required bool refused}) => write((database) async {
     final current = await _find(database, record.garageId, record.clientId);
     if (current == null || current.syncStatus == SyncStatus.synced) return;
     await _update(
@@ -284,7 +302,7 @@ class LocalStore {
       )..where((row) => row.garageId.equals(record.garageId) & row.clientId.equals(record.clientId))).write(changes);
 
   /// Keep the server's own answer to a record that was sent.
-  Future<void> accept(TimelineRecord answer) => _write((database) async {
+  Future<void> accept(TimelineRecord answer) => write((database) async {
     final before = await _find(database, answer.garageId, answer.clientId);
     await database.into(database.localRecords).insertOnConflictUpdate(_whole(_copyOf(answer, before)));
   });
@@ -292,7 +310,7 @@ class LocalStore {
   /// Take over what the server has. A record still waiting here is left alone, even if the server
   /// already knows it: sending it again confirms it. Nothing is removed, because a missing record
   /// could also mean a server restored from an older backup.
-  Future<void> merge(String garageId, List<TimelineRecord> records) => _write((database) async {
+  Future<void> merge(String garageId, List<TimelineRecord> records) => write((database) async {
     final here = await (database.select(database.localRecords)..where((row) => row.garageId.equals(garageId))).get();
     final known = {for (final record in here) record.clientId: record};
     final changed = [

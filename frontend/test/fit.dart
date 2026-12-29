@@ -1,7 +1,13 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odometrix/app/design/controls.dart';
 import 'package:odometrix/app/design/page_body.dart';
+import 'package:odometrix/app/platform/page_memory.dart' as page;
+import 'package:odometrix/app/sheet.dart';
+import 'package:odometrix/features/attachments/presentation/add_files.dart';
+import 'package:odometrix/features/attachments/presentation/file_row.dart';
 
 import 'support.dart';
 
@@ -17,11 +23,13 @@ const everyPage = [
   '/add',
   '/odometer',
   '/history/odometer',
+  '/history/record?record=one',
   '/care/sync',
   '/history/choose-vehicle',
   '/vehicles',
   '/vehicles/l',
   '/vehicles/l/edit',
+  '/vehicles/l/file?file=long',
   '/vehicles/l/delete',
   '/vehicles/new',
 ];
@@ -99,6 +107,11 @@ void testFit(List<double> widths) {
             await launch(
               tester,
               FakeServer(signedIn: true, vehicles: [_long, if (at != '/') xsr, vario], records: _records)
+                ..attachments = [
+                  attachment('long', 'Nota servis besar 40.000 km bengkel resmi Yogyakarta.jpg', vehicle: 'l'),
+                  attachment('short', 'invoice.pdf', vehicle: 'l', record: 'one', size: 15 * 1024 * 1024),
+                ]
+                ..contents['long'] = smallPhoto
                 ..refusals['POST readings'] = (
                   409,
                   {'code': 'vehicle_archived', 'detail': '', 'field_errors': <String, Object?>{}},
@@ -115,6 +128,22 @@ void testFit(List<double> widths) {
               for (var i = 0; i < 4; i++) {
                 await tapVisible(tester, find.byType(Disclosure).at(i));
               }
+            }
+            if (at.contains('/odometer') || at == '/vehicles/l') {
+              page.nextFiles = [
+                picked('Faktur pajak kendaraan bermotor tahun 2026 lembar kedua.pdf', smallPdf),
+                picked('catatan perjalanan panjang ke Yogyakarta.docx', Uint8List(3)),
+              ];
+              storage.room = 0;
+              await tapVisible(
+                tester,
+                find.descendant(of: find.byType(AddFiles), matching: find.byType(ActionButton)).last,
+              );
+              storage.room = null;
+            }
+            // Every record sheet asks before it removes a file.
+            if (at.startsWith('/history/record')) {
+              await tapVisible(tester, find.descendant(of: find.byType(FileRow), matching: find.byType(RoundButton)));
             }
             if (at.endsWith('/odometer')) await tapVisible(tester, find.byType(ActionButton).last);
             // A choice adds a message to the Add sheet.

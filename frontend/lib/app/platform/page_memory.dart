@@ -12,6 +12,14 @@ final onlineListeners = <void Function()>{};
 /// What the owner picks the next time a photo is asked for. Null when they cancel.
 Uint8List? nextPhoto;
 
+typedef PickedFile = ({String name, int size, Uint8List? bytes});
+
+/// What the owner picks the next time files are asked for, and whether the camera was.
+List<PickedFile> nextFiles = const [];
+final pickedWithCamera = <bool>[];
+bool canTakePhoto = true;
+final savedCopies = <String, Uint8List>{};
+
 String? readPreference(String name) => savedPreferences[name];
 void savePreference(String name, String value) => savedPreferences[name] = value;
 void paintPage({required bool light, required String language}) {}
@@ -24,6 +32,15 @@ Future<({int size, Uint8List? bytes})?> pickPhoto({required int maxBytes}) async
   if (photo == null) return null;
   return (size: photo.length, bytes: photo.length > maxBytes ? null : photo);
 }
+
+Future<List<PickedFile>> pickFiles({required int maxBytes, required bool camera}) async {
+  pickedWithCamera.add(camera);
+  return [
+    for (final file in nextFiles) (name: file.name, size: file.size, bytes: file.size > maxBytes ? null : file.bytes),
+  ];
+}
+
+void saveCopy(String name, Uint8List bytes, String contentType) => savedCopies[name] = bytes;
 
 void Function() onOnline(void Function() listener) {
   onlineListeners.add(listener);

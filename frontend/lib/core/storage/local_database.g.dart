@@ -883,6 +883,698 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
   }
 }
 
+class $LocalAttachmentsTable extends LocalAttachments with TableInfo<$LocalAttachmentsTable, LocalAttachment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalAttachmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _garageIdMeta = const VerificationMeta('garageId');
+  @override
+  late final GeneratedColumn<String> garageId = GeneratedColumn<String>(
+    'garage_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _clientIdMeta = const VerificationMeta('clientId');
+  @override
+  late final GeneratedColumn<String> clientId = GeneratedColumn<String>(
+    'client_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _vehicleIdMeta = const VerificationMeta('vehicleId');
+  @override
+  late final GeneratedColumn<String> vehicleId = GeneratedColumn<String>(
+    'vehicle_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordClientIdMeta = const VerificationMeta('recordClientId');
+  @override
+  late final GeneratedColumn<String> recordClientId = GeneratedColumn<String>(
+    'record_client_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sizeMeta = const VerificationMeta('size');
+  @override
+  late final GeneratedColumn<int> size = GeneratedColumn<int>(
+    'size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileMeta = const VerificationMeta('file');
+  @override
+  late final GeneratedColumn<String> file = GeneratedColumn<String>(
+    'file',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fileSizeMeta = const VerificationMeta('fileSize');
+  @override
+  late final GeneratedColumn<int> fileSize = GeneratedColumn<int>(
+    'file_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> usedAt = GeneratedColumn<int>(
+    'used_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  ).withConverter<DateTime>($LocalAttachmentsTable.$converterusedAt);
+  @override
+  late final GeneratedColumnWithTypeConverter<SyncStatus, String> syncStatus = GeneratedColumn<String>(
+    'sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<SyncStatus>($LocalAttachmentsTable.$convertersyncStatus);
+  static const VerificationMeta _attemptsMeta = const VerificationMeta('attempts');
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta('lastError');
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  ).withConverter<DateTime>($LocalAttachmentsTable.$convertercreatedAt);
+  @override
+  List<GeneratedColumn> get $columns => [
+    garageId,
+    clientId,
+    vehicleId,
+    recordClientId,
+    kind,
+    name,
+    size,
+    file,
+    fileSize,
+    usedAt,
+    syncStatus,
+    attempts,
+    lastError,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_attachments';
+  @override
+  VerificationContext validateIntegrity(Insertable<LocalAttachment> instance, {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('garage_id')) {
+      context.handle(_garageIdMeta, garageId.isAcceptableOrUnknown(data['garage_id']!, _garageIdMeta));
+    } else if (isInserting) {
+      context.missing(_garageIdMeta);
+    }
+    if (data.containsKey('client_id')) {
+      context.handle(_clientIdMeta, clientId.isAcceptableOrUnknown(data['client_id']!, _clientIdMeta));
+    } else if (isInserting) {
+      context.missing(_clientIdMeta);
+    }
+    if (data.containsKey('vehicle_id')) {
+      context.handle(_vehicleIdMeta, vehicleId.isAcceptableOrUnknown(data['vehicle_id']!, _vehicleIdMeta));
+    } else if (isInserting) {
+      context.missing(_vehicleIdMeta);
+    }
+    if (data.containsKey('record_client_id')) {
+      context.handle(
+        _recordClientIdMeta,
+        recordClientId.isAcceptableOrUnknown(data['record_client_id']!, _recordClientIdMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(_kindMeta, kind.isAcceptableOrUnknown(data['kind']!, _kindMeta));
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(_nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('size')) {
+      context.handle(_sizeMeta, size.isAcceptableOrUnknown(data['size']!, _sizeMeta));
+    } else if (isInserting) {
+      context.missing(_sizeMeta);
+    }
+    if (data.containsKey('file')) {
+      context.handle(_fileMeta, file.isAcceptableOrUnknown(data['file']!, _fileMeta));
+    }
+    if (data.containsKey('file_size')) {
+      context.handle(_fileSizeMeta, fileSize.isAcceptableOrUnknown(data['file_size']!, _fileSizeMeta));
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(_attemptsMeta, attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta));
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(_lastErrorMeta, lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {garageId, clientId};
+  @override
+  LocalAttachment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalAttachment(
+      garageId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}garage_id'])!,
+      clientId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}client_id'])!,
+      vehicleId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}vehicle_id'])!,
+      recordClientId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}record_client_id'],
+      ),
+      kind: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}kind'])!,
+      name: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}name'])!,
+      size: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}size'])!,
+      file: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}file']),
+      fileSize: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}file_size'])!,
+      usedAt: $LocalAttachmentsTable.$converterusedAt.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}used_at'])!,
+      ),
+      syncStatus: $LocalAttachmentsTable.$convertersyncStatus.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}sync_status'])!,
+      ),
+      attempts: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}attempts'])!,
+      lastError: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}last_error']),
+      createdAt: $LocalAttachmentsTable.$convertercreatedAt.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}created_at'])!,
+      ),
+    );
+  }
+
+  @override
+  $LocalAttachmentsTable createAlias(String alias) {
+    return $LocalAttachmentsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterusedAt = const _UtcMilliseconds();
+  static JsonTypeConverter2<SyncStatus, String, String> $convertersyncStatus = const EnumNameConverter<SyncStatus>(
+    SyncStatus.values,
+  );
+  static TypeConverter<DateTime, int> $convertercreatedAt = const _UtcMilliseconds();
+}
+
+class LocalAttachment extends DataClass implements Insertable<LocalAttachment> {
+  final String garageId;
+  final String clientId;
+  final String vehicleId;
+
+  /// Null for a document of the vehicle itself.
+  final String? recordClientId;
+  final String kind;
+  final String name;
+  final int size;
+
+  /// The file on this device. Null when only the server has it. While [syncStatus] is not synced
+  /// this is the only copy, and otherwise it can go whenever room is needed.
+  final String? file;
+  final int fileSize;
+  final DateTime usedAt;
+  final SyncStatus syncStatus;
+
+  /// How often it was sent. Zero means the server cannot have it.
+  final int attempts;
+  final String? lastError;
+  final DateTime createdAt;
+  const LocalAttachment({
+    required this.garageId,
+    required this.clientId,
+    required this.vehicleId,
+    this.recordClientId,
+    required this.kind,
+    required this.name,
+    required this.size,
+    this.file,
+    required this.fileSize,
+    required this.usedAt,
+    required this.syncStatus,
+    required this.attempts,
+    this.lastError,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['garage_id'] = Variable<String>(garageId);
+    map['client_id'] = Variable<String>(clientId);
+    map['vehicle_id'] = Variable<String>(vehicleId);
+    if (!nullToAbsent || recordClientId != null) {
+      map['record_client_id'] = Variable<String>(recordClientId);
+    }
+    map['kind'] = Variable<String>(kind);
+    map['name'] = Variable<String>(name);
+    map['size'] = Variable<int>(size);
+    if (!nullToAbsent || file != null) {
+      map['file'] = Variable<String>(file);
+    }
+    map['file_size'] = Variable<int>(fileSize);
+    {
+      map['used_at'] = Variable<int>($LocalAttachmentsTable.$converterusedAt.toSql(usedAt));
+    }
+    {
+      map['sync_status'] = Variable<String>($LocalAttachmentsTable.$convertersyncStatus.toSql(syncStatus));
+    }
+    map['attempts'] = Variable<int>(attempts);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    {
+      map['created_at'] = Variable<int>($LocalAttachmentsTable.$convertercreatedAt.toSql(createdAt));
+    }
+    return map;
+  }
+
+  LocalAttachmentsCompanion toCompanion(bool nullToAbsent) {
+    return LocalAttachmentsCompanion(
+      garageId: Value(garageId),
+      clientId: Value(clientId),
+      vehicleId: Value(vehicleId),
+      recordClientId: recordClientId == null && nullToAbsent ? const Value.absent() : Value(recordClientId),
+      kind: Value(kind),
+      name: Value(name),
+      size: Value(size),
+      file: file == null && nullToAbsent ? const Value.absent() : Value(file),
+      fileSize: Value(fileSize),
+      usedAt: Value(usedAt),
+      syncStatus: Value(syncStatus),
+      attempts: Value(attempts),
+      lastError: lastError == null && nullToAbsent ? const Value.absent() : Value(lastError),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory LocalAttachment.fromJson(Map<String, dynamic> json, {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalAttachment(
+      garageId: serializer.fromJson<String>(json['garageId']),
+      clientId: serializer.fromJson<String>(json['clientId']),
+      vehicleId: serializer.fromJson<String>(json['vehicleId']),
+      recordClientId: serializer.fromJson<String?>(json['recordClientId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      name: serializer.fromJson<String>(json['name']),
+      size: serializer.fromJson<int>(json['size']),
+      file: serializer.fromJson<String?>(json['file']),
+      fileSize: serializer.fromJson<int>(json['fileSize']),
+      usedAt: serializer.fromJson<DateTime>(json['usedAt']),
+      syncStatus: $LocalAttachmentsTable.$convertersyncStatus.fromJson(serializer.fromJson<String>(json['syncStatus'])),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'garageId': serializer.toJson<String>(garageId),
+      'clientId': serializer.toJson<String>(clientId),
+      'vehicleId': serializer.toJson<String>(vehicleId),
+      'recordClientId': serializer.toJson<String?>(recordClientId),
+      'kind': serializer.toJson<String>(kind),
+      'name': serializer.toJson<String>(name),
+      'size': serializer.toJson<int>(size),
+      'file': serializer.toJson<String?>(file),
+      'fileSize': serializer.toJson<int>(fileSize),
+      'usedAt': serializer.toJson<DateTime>(usedAt),
+      'syncStatus': serializer.toJson<String>($LocalAttachmentsTable.$convertersyncStatus.toJson(syncStatus)),
+      'attempts': serializer.toJson<int>(attempts),
+      'lastError': serializer.toJson<String?>(lastError),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  LocalAttachment copyWith({
+    String? garageId,
+    String? clientId,
+    String? vehicleId,
+    Value<String?> recordClientId = const Value.absent(),
+    String? kind,
+    String? name,
+    int? size,
+    Value<String?> file = const Value.absent(),
+    int? fileSize,
+    DateTime? usedAt,
+    SyncStatus? syncStatus,
+    int? attempts,
+    Value<String?> lastError = const Value.absent(),
+    DateTime? createdAt,
+  }) => LocalAttachment(
+    garageId: garageId ?? this.garageId,
+    clientId: clientId ?? this.clientId,
+    vehicleId: vehicleId ?? this.vehicleId,
+    recordClientId: recordClientId.present ? recordClientId.value : this.recordClientId,
+    kind: kind ?? this.kind,
+    name: name ?? this.name,
+    size: size ?? this.size,
+    file: file.present ? file.value : this.file,
+    fileSize: fileSize ?? this.fileSize,
+    usedAt: usedAt ?? this.usedAt,
+    syncStatus: syncStatus ?? this.syncStatus,
+    attempts: attempts ?? this.attempts,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  LocalAttachment copyWithCompanion(LocalAttachmentsCompanion data) {
+    return LocalAttachment(
+      garageId: data.garageId.present ? data.garageId.value : this.garageId,
+      clientId: data.clientId.present ? data.clientId.value : this.clientId,
+      vehicleId: data.vehicleId.present ? data.vehicleId.value : this.vehicleId,
+      recordClientId: data.recordClientId.present ? data.recordClientId.value : this.recordClientId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      name: data.name.present ? data.name.value : this.name,
+      size: data.size.present ? data.size.value : this.size,
+      file: data.file.present ? data.file.value : this.file,
+      fileSize: data.fileSize.present ? data.fileSize.value : this.fileSize,
+      usedAt: data.usedAt.present ? data.usedAt.value : this.usedAt,
+      syncStatus: data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalAttachment(')
+          ..write('garageId: $garageId, ')
+          ..write('clientId: $clientId, ')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('recordClientId: $recordClientId, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('size: $size, ')
+          ..write('file: $file, ')
+          ..write('fileSize: $fileSize, ')
+          ..write('usedAt: $usedAt, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastError: $lastError, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    garageId,
+    clientId,
+    vehicleId,
+    recordClientId,
+    kind,
+    name,
+    size,
+    file,
+    fileSize,
+    usedAt,
+    syncStatus,
+    attempts,
+    lastError,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalAttachment &&
+          other.garageId == this.garageId &&
+          other.clientId == this.clientId &&
+          other.vehicleId == this.vehicleId &&
+          other.recordClientId == this.recordClientId &&
+          other.kind == this.kind &&
+          other.name == this.name &&
+          other.size == this.size &&
+          other.file == this.file &&
+          other.fileSize == this.fileSize &&
+          other.usedAt == this.usedAt &&
+          other.syncStatus == this.syncStatus &&
+          other.attempts == this.attempts &&
+          other.lastError == this.lastError &&
+          other.createdAt == this.createdAt);
+}
+
+class LocalAttachmentsCompanion extends UpdateCompanion<LocalAttachment> {
+  final Value<String> garageId;
+  final Value<String> clientId;
+  final Value<String> vehicleId;
+  final Value<String?> recordClientId;
+  final Value<String> kind;
+  final Value<String> name;
+  final Value<int> size;
+  final Value<String?> file;
+  final Value<int> fileSize;
+  final Value<DateTime> usedAt;
+  final Value<SyncStatus> syncStatus;
+  final Value<int> attempts;
+  final Value<String?> lastError;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const LocalAttachmentsCompanion({
+    this.garageId = const Value.absent(),
+    this.clientId = const Value.absent(),
+    this.vehicleId = const Value.absent(),
+    this.recordClientId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.name = const Value.absent(),
+    this.size = const Value.absent(),
+    this.file = const Value.absent(),
+    this.fileSize = const Value.absent(),
+    this.usedAt = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalAttachmentsCompanion.insert({
+    required String garageId,
+    required String clientId,
+    required String vehicleId,
+    this.recordClientId = const Value.absent(),
+    required String kind,
+    required String name,
+    required int size,
+    this.file = const Value.absent(),
+    this.fileSize = const Value.absent(),
+    required DateTime usedAt,
+    required SyncStatus syncStatus,
+    this.attempts = const Value.absent(),
+    this.lastError = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : garageId = Value(garageId),
+       clientId = Value(clientId),
+       vehicleId = Value(vehicleId),
+       kind = Value(kind),
+       name = Value(name),
+       size = Value(size),
+       usedAt = Value(usedAt),
+       syncStatus = Value(syncStatus),
+       createdAt = Value(createdAt);
+  static Insertable<LocalAttachment> custom({
+    Expression<String>? garageId,
+    Expression<String>? clientId,
+    Expression<String>? vehicleId,
+    Expression<String>? recordClientId,
+    Expression<String>? kind,
+    Expression<String>? name,
+    Expression<int>? size,
+    Expression<String>? file,
+    Expression<int>? fileSize,
+    Expression<int>? usedAt,
+    Expression<String>? syncStatus,
+    Expression<int>? attempts,
+    Expression<String>? lastError,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (garageId != null) 'garage_id': garageId,
+      if (clientId != null) 'client_id': clientId,
+      if (vehicleId != null) 'vehicle_id': vehicleId,
+      if (recordClientId != null) 'record_client_id': recordClientId,
+      if (kind != null) 'kind': kind,
+      if (name != null) 'name': name,
+      if (size != null) 'size': size,
+      if (file != null) 'file': file,
+      if (fileSize != null) 'file_size': fileSize,
+      if (usedAt != null) 'used_at': usedAt,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (attempts != null) 'attempts': attempts,
+      if (lastError != null) 'last_error': lastError,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalAttachmentsCompanion copyWith({
+    Value<String>? garageId,
+    Value<String>? clientId,
+    Value<String>? vehicleId,
+    Value<String?>? recordClientId,
+    Value<String>? kind,
+    Value<String>? name,
+    Value<int>? size,
+    Value<String?>? file,
+    Value<int>? fileSize,
+    Value<DateTime>? usedAt,
+    Value<SyncStatus>? syncStatus,
+    Value<int>? attempts,
+    Value<String?>? lastError,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return LocalAttachmentsCompanion(
+      garageId: garageId ?? this.garageId,
+      clientId: clientId ?? this.clientId,
+      vehicleId: vehicleId ?? this.vehicleId,
+      recordClientId: recordClientId ?? this.recordClientId,
+      kind: kind ?? this.kind,
+      name: name ?? this.name,
+      size: size ?? this.size,
+      file: file ?? this.file,
+      fileSize: fileSize ?? this.fileSize,
+      usedAt: usedAt ?? this.usedAt,
+      syncStatus: syncStatus ?? this.syncStatus,
+      attempts: attempts ?? this.attempts,
+      lastError: lastError ?? this.lastError,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (garageId.present) {
+      map['garage_id'] = Variable<String>(garageId.value);
+    }
+    if (clientId.present) {
+      map['client_id'] = Variable<String>(clientId.value);
+    }
+    if (vehicleId.present) {
+      map['vehicle_id'] = Variable<String>(vehicleId.value);
+    }
+    if (recordClientId.present) {
+      map['record_client_id'] = Variable<String>(recordClientId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (size.present) {
+      map['size'] = Variable<int>(size.value);
+    }
+    if (file.present) {
+      map['file'] = Variable<String>(file.value);
+    }
+    if (fileSize.present) {
+      map['file_size'] = Variable<int>(fileSize.value);
+    }
+    if (usedAt.present) {
+      map['used_at'] = Variable<int>($LocalAttachmentsTable.$converterusedAt.toSql(usedAt.value));
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<String>($LocalAttachmentsTable.$convertersyncStatus.toSql(syncStatus.value));
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>($LocalAttachmentsTable.$convertercreatedAt.toSql(createdAt.value));
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalAttachmentsCompanion(')
+          ..write('garageId: $garageId, ')
+          ..write('clientId: $clientId, ')
+          ..write('vehicleId: $vehicleId, ')
+          ..write('recordClientId: $recordClientId, ')
+          ..write('kind: $kind, ')
+          ..write('name: $name, ')
+          ..write('size: $size, ')
+          ..write('file: $file, ')
+          ..write('fileSize: $fileSize, ')
+          ..write('usedAt: $usedAt, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastError: $lastError, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LocalMetaTable extends LocalMeta with TableInfo<$LocalMetaTable, LocalMetaData> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1059,6 +1751,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   _$LocalDatabase(QueryExecutor e) : super(e);
   $LocalDatabaseManager get managers => $LocalDatabaseManager(this);
   late final $LocalRecordsTable localRecords = $LocalRecordsTable(this);
+  late final $LocalAttachmentsTable localAttachments = $LocalAttachmentsTable(this);
   late final $LocalMetaTable localMeta = $LocalMetaTable(this);
   late final Index localRecordsTimeline = Index(
     'local_records_timeline',
@@ -1067,7 +1760,7 @@ abstract class _$LocalDatabase extends GeneratedDatabase {
   @override
   Iterable<TableInfo<Table, Object?>> get allTables => allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [localRecords, localMeta, localRecordsTimeline];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [localRecords, localAttachments, localMeta, localRecordsTimeline];
 }
 
 typedef $$LocalRecordsTableCreateCompanionBuilder = LocalRecordsCompanion Function({
@@ -1439,6 +2132,298 @@ typedef $$LocalRecordsTableProcessedTableManager =
       LocalRecord,
       PrefetchHooks Function()
     >;
+typedef $$LocalAttachmentsTableCreateCompanionBuilder = LocalAttachmentsCompanion Function({
+  required String garageId,
+  required String clientId,
+  required String vehicleId,
+  Value<String?> recordClientId,
+  required String kind,
+  required String name,
+  required int size,
+  Value<String?> file,
+  Value<int> fileSize,
+  required DateTime usedAt,
+  required SyncStatus syncStatus,
+  Value<int> attempts,
+  Value<String?> lastError,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$LocalAttachmentsTableUpdateCompanionBuilder = LocalAttachmentsCompanion Function({
+  Value<String> garageId,
+  Value<String> clientId,
+  Value<String> vehicleId,
+  Value<String?> recordClientId,
+  Value<String> kind,
+  Value<String> name,
+  Value<int> size,
+  Value<String?> file,
+  Value<int> fileSize,
+  Value<DateTime> usedAt,
+  Value<SyncStatus> syncStatus,
+  Value<int> attempts,
+  Value<String?> lastError,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
+
+class $$LocalAttachmentsTableFilterComposer extends Composer<_$LocalDatabase, $LocalAttachmentsTable> {
+  $$LocalAttachmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get garageId =>
+      $composableBuilder(column: $table.garageId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get clientId =>
+      $composableBuilder(column: $table.clientId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get vehicleId =>
+      $composableBuilder(column: $table.vehicleId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get recordClientId =>
+      $composableBuilder(column: $table.recordClientId, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get kind => $composableBuilder(column: $table.kind, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get name => $composableBuilder(column: $table.name, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get size => $composableBuilder(column: $table.size, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get file => $composableBuilder(column: $table.file, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get fileSize =>
+      $composableBuilder(column: $table.fileSize, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get usedAt =>
+      $composableBuilder(column: $table.usedAt, builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnWithTypeConverterFilters<SyncStatus, SyncStatus, String> get syncStatus =>
+      $composableBuilder(column: $table.syncStatus, builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => ColumnWithTypeConverterFilters(column));
+}
+
+class $$LocalAttachmentsTableOrderingComposer extends Composer<_$LocalDatabase, $LocalAttachmentsTable> {
+  $$LocalAttachmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get garageId =>
+      $composableBuilder(column: $table.garageId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get clientId =>
+      $composableBuilder(column: $table.clientId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get vehicleId =>
+      $composableBuilder(column: $table.vehicleId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get recordClientId =>
+      $composableBuilder(column: $table.recordClientId, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get size =>
+      $composableBuilder(column: $table.size, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get file =>
+      $composableBuilder(column: $table.file, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get fileSize =>
+      $composableBuilder(column: $table.fileSize, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get usedAt =>
+      $composableBuilder(column: $table.usedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get syncStatus =>
+      $composableBuilder(column: $table.syncStatus, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$LocalAttachmentsTableAnnotationComposer extends Composer<_$LocalDatabase, $LocalAttachmentsTable> {
+  $$LocalAttachmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get garageId => $composableBuilder(column: $table.garageId, builder: (column) => column);
+
+  GeneratedColumn<String> get clientId => $composableBuilder(column: $table.clientId, builder: (column) => column);
+
+  GeneratedColumn<String> get vehicleId => $composableBuilder(column: $table.vehicleId, builder: (column) => column);
+
+  GeneratedColumn<String> get recordClientId =>
+      $composableBuilder(column: $table.recordClientId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind => $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get name => $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get size => $composableBuilder(column: $table.size, builder: (column) => column);
+
+  GeneratedColumn<String> get file => $composableBuilder(column: $table.file, builder: (column) => column);
+
+  GeneratedColumn<int> get fileSize => $composableBuilder(column: $table.fileSize, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get usedAt =>
+      $composableBuilder(column: $table.usedAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SyncStatus, String> get syncStatus =>
+      $composableBuilder(column: $table.syncStatus, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts => $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<String> get lastError => $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$LocalAttachmentsTableTableManager
+    extends
+        RootTableManager<
+          _$LocalDatabase,
+          $LocalAttachmentsTable,
+          LocalAttachment,
+          $$LocalAttachmentsTableFilterComposer,
+          $$LocalAttachmentsTableOrderingComposer,
+          $$LocalAttachmentsTableAnnotationComposer,
+          $$LocalAttachmentsTableCreateCompanionBuilder,
+          $$LocalAttachmentsTableUpdateCompanionBuilder,
+          (LocalAttachment, BaseReferences<_$LocalDatabase, $LocalAttachmentsTable, LocalAttachment>),
+          LocalAttachment,
+          PrefetchHooks Function()
+        > {
+  $$LocalAttachmentsTableTableManager(_$LocalDatabase db, $LocalAttachmentsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () => $$LocalAttachmentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () => $$LocalAttachmentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () => $$LocalAttachmentsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> garageId = const Value.absent(),
+                Value<String> clientId = const Value.absent(),
+                Value<String> vehicleId = const Value.absent(),
+                Value<String?> recordClientId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> size = const Value.absent(),
+                Value<String?> file = const Value.absent(),
+                Value<int> fileSize = const Value.absent(),
+                Value<DateTime> usedAt = const Value.absent(),
+                Value<SyncStatus> syncStatus = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalAttachmentsCompanion(
+                garageId: garageId,
+                clientId: clientId,
+                vehicleId: vehicleId,
+                recordClientId: recordClientId,
+                kind: kind,
+                name: name,
+                size: size,
+                file: file,
+                fileSize: fileSize,
+                usedAt: usedAt,
+                syncStatus: syncStatus,
+                attempts: attempts,
+                lastError: lastError,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String garageId,
+                required String clientId,
+                required String vehicleId,
+                Value<String?> recordClientId = const Value.absent(),
+                required String kind,
+                required String name,
+                required int size,
+                Value<String?> file = const Value.absent(),
+                Value<int> fileSize = const Value.absent(),
+                required DateTime usedAt,
+                required SyncStatus syncStatus,
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LocalAttachmentsCompanion.insert(
+                garageId: garageId,
+                clientId: clientId,
+                vehicleId: vehicleId,
+                recordClientId: recordClientId,
+                kind: kind,
+                name: name,
+                size: size,
+                file: file,
+                fileSize: fileSize,
+                usedAt: usedAt,
+                syncStatus: syncStatus,
+                attempts: attempts,
+                lastError: lastError,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LocalAttachmentsTable, LocalAttachment>(table),
+                  BaseReferences<_$LocalDatabase, $LocalAttachmentsTable, LocalAttachment>(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalAttachmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LocalDatabase,
+      $LocalAttachmentsTable,
+      LocalAttachment,
+      $$LocalAttachmentsTableFilterComposer,
+      $$LocalAttachmentsTableOrderingComposer,
+      $$LocalAttachmentsTableAnnotationComposer,
+      $$LocalAttachmentsTableCreateCompanionBuilder,
+      $$LocalAttachmentsTableUpdateCompanionBuilder,
+      (LocalAttachment, BaseReferences<_$LocalDatabase, $LocalAttachmentsTable, LocalAttachment>),
+      LocalAttachment,
+      PrefetchHooks Function()
+    >;
 typedef $$LocalMetaTableCreateCompanionBuilder = LocalMetaCompanion Function({
   required String name,
   required String value,
@@ -1557,5 +2542,7 @@ class $LocalDatabaseManager {
   final _$LocalDatabase _db;
   $LocalDatabaseManager(this._db);
   $$LocalRecordsTableTableManager get localRecords => $$LocalRecordsTableTableManager(_db, _db.localRecords);
+  $$LocalAttachmentsTableTableManager get localAttachments =>
+      $$LocalAttachmentsTableTableManager(_db, _db.localAttachments);
   $$LocalMetaTableTableManager get localMeta => $$LocalMetaTableTableManager(_db, _db.localMeta);
 }

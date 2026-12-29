@@ -21,11 +21,18 @@ import 'package:odometrix/app/app.dart';
 import 'package:odometrix/app/appearance.dart';
 import 'package:odometrix/app/design/icons.dart';
 import 'package:odometrix/app/platform/page_memory.dart' as page;
+import 'package:odometrix/app/platform/pdf_memory.dart' as pdf;
 import 'package:odometrix/app/sheet.dart';
+import 'package:odometrix/core/api/generated/odometrix_api.dart' show OdometrixApi;
 import 'package:odometrix/core/api/transport.dart';
 import 'package:odometrix/core/clock.dart';
 import 'package:odometrix/core/l10n/units.dart';
+import 'package:odometrix/core/storage/attachment_store.dart';
+import 'package:odometrix/core/storage/file_store.dart';
 import 'package:odometrix/core/storage/local_store.dart';
+import 'package:odometrix/core/sync/attachment_api.dart';
+import 'package:odometrix/core/sync/record_api.dart';
+import 'package:odometrix/core/sync/sync_engine.dart';
 import 'package:odometrix/features/auth/presentation/auth_controller.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
@@ -96,6 +103,30 @@ Map<String, Object?> readingRecord(
   'reading': {'entered_value': value, 'entered_unit': unit, 'odometer_km': km ?? value},
 };
 
+/// A file as the server answers it.
+Map<String, Object?> attachment(
+  String clientId,
+  String name, {
+  String vehicle = 'x',
+  String? record,
+  int size = 1024,
+}) => {
+  'client_id': clientId,
+  'vehicle_id': vehicle,
+  'record_client_id': record,
+  'kind': name.endsWith('.pdf') ? 'pdf' : 'image',
+  'name': name,
+  'size': size,
+  'author_id': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0001',
+  'created_at': '2026-12-14T01:20:00Z',
+};
+
+/// The start of a PDF is all the app looks at.
+final smallPdf = Uint8List.fromList(ascii.encode('%PDF-1.7 synthetic invoice 4471'));
+
+/// What a file picker hands over.
+page.PickedFile picked(String name, Uint8List bytes) => (name: name, size: bytes.length, bytes: bytes);
+
 /// The API's way to write a time on this device's clock, so pages look the same in every time zone.
 String local(int month, int day, int hour, int minute) =>
     DateTime(2026, month, day, hour, minute).toUtc().toIso8601String();
@@ -118,6 +149,17 @@ Future<void> saveOffline(FakeStorage storage, String km, {String vehicle = 'x', 
   await store.close();
 }
 
+/// The engine that syncs [store], without any screens.
+SyncEngine syncEngine(LocalStore store, FakeStorage storage, Dio dio, {AttachmentStore? attachments}) {
+  final api = OdometrixApi(dio);
+  return SyncEngine(
+    store,
+    RecordApi(api, dio),
+    attachments ?? AttachmentStore(store, storage.openFiles('sari'), budget: 1000),
+    AttachmentApi(api),
+  );
+}
+
 /// Browser storage for the tests: real SQLite in memory. It outlives a reload and can break.
 class FakeStorage {
   final _files = <String, sqlite.Database>{};
@@ -127,6 +169,16 @@ class FakeStorage {
 
   /// Every change fails when it is committed, as on a full device.
   bool full = false;
+
+  /// Attachment files by account, how old they are, and how many bytes still fit.
+  final files = <String, Map<String, Uint8List>>{};
+  Duration fileAge = Duration.zero;
+  int? room;
+
+  /// Everything the browser keeps outside the database.
+  List<Uint8List> get allFiles => [for (final folder in files.values) ...folder.values];
+
+  FileStore openFiles(String accountId) => _FakeFiles(this, files[accountId] ??= {});
 
   /// The next commit reaches storage, but its answer does not reach the app.
   bool loseAnswer = false;
@@ -148,6 +200,7 @@ class FakeStorage {
     changesLeft = left - 1;
   }
 
+  Map<String, sqlite.Database> get databases => _files;
   Iterable<String> get names => _files.keys;
 
   /// SQLite's own word for how carefully it flushes.
@@ -167,6 +220,29 @@ class FakeStorage {
       closeStreamsSynchronously: true,
     );
   }
+}
+
+class _FakeFiles implements FileStore {
+  _FakeFiles(this._storage, this._folder);
+  final FakeStorage _storage;
+  final Map<String, Uint8List> _folder;
+
+  @override
+  Future<void> write(String name, Uint8List bytes) async {
+    if (_storage.missing) throw const StorageUnavailable('test');
+    final room = _storage.room;
+    if (room != null && _storage.allFiles.fold(bytes.length, (sum, file) => sum + file.length) > room) {
+      throw StateError('QuotaExceededError');
+    }
+    _folder[name] = Uint8List.fromList(bytes);
+  }
+
+  @override
+  Future<Uint8List?> read(String name) async => _folder[name];
+  @override
+  Future<void> delete(String name) async => _folder.remove(name);
+  @override
+  Future<List<String>> olderThan(Duration age) async => _storage.fileAge >= age ? [..._folder.keys] : const [];
 }
 
 class _Faults extends QueryInterceptor {
@@ -246,6 +322,16 @@ class FakeServer implements HttpClientAdapter {
   }) : vehicles = [...vehicles],
        records = [...records];
 
+  /// Every attachment with the bytes behind it, the ones that were removed, and each upload that
+  /// arrived as its ID, its fields and its size.
+  List<Map<String, Object?>> attachments = [];
+  final contents = <String, Uint8List>{};
+  final removedAttachments = <String>[];
+  final uploads = <({String id, Map<String, String> fields, int size})>[];
+
+  /// Only the attachment calls fail.
+  bool attachmentsReachable = true;
+
   /// Every record, and how often a reading arrived.
   List<Map<String, Object?>> records;
   final readings = <Map<String, Object?>>[];
@@ -321,7 +407,11 @@ class FakeServer implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? body, Future<void>? cancel) async {
     requests.add('${options.method} ${options.path}');
-    final sent = body == null ? '' : utf8.decode([await for (final chunk in body) ...chunk], allowMalformed: true);
+    final raw = [
+      if (body != null)
+        await for (final chunk in body) ...chunk,
+    ];
+    final sent = utf8.decode(raw, allowMalformed: true);
     await gate?.future;
     if (!reachable) throw DioException.connectionError(requestOptions: options, reason: 'offline');
     if (options.method != 'GET' && options.headers['X-CSRFToken'] != 'token-$_token') {
@@ -420,6 +510,21 @@ class FakeServer implements HttpClientAdapter {
       sessions = [...sessions.where((session) => session['id'] != id)];
       return _json(204, null);
     }
+    if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'attachments', ...final rest]
+        when garageId == garage['id']) {
+      if (!attachmentsReachable) throw DioException.connectionError(requestOptions: options, reason: 'offline');
+      if (!signedIn) return _error(401, 'not_authenticated');
+      final short = '${options.method} attachment';
+      if (rest.first.isNotEmpty && options.method == 'PUT') {
+        uploads.add((id: rest.first, fields: _fields(sent), size: raw.length));
+      }
+      if (refusals.remove(short) case (final status, final body)?) return _json(status, body);
+      final answer = _attachments(options.method, rest, latin1.decode(raw));
+      if (lostAnswers.remove(short)) {
+        throw DioException.connectionError(requestOptions: options, reason: 'the answer was lost');
+      }
+      return answer;
+    }
     if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'records', ...final rest]
         when garageId == garage['id']) {
       if (!recordsReachable) throw DioException.connectionError(requestOptions: options, reason: 'offline');
@@ -436,6 +541,49 @@ class FakeServer implements HttpClientAdapter {
       return answer;
     }
     return _error(404, 'not_found');
+  }
+
+  static Map<String, String> _fields(String sent) => {
+    for (final part in RegExp('name="([a-z_]+)"\r\n\r\n(.*)\r\n').allMatches(sent)) part[1]!: part[2]!,
+  };
+
+  ResponseBody _attachments(String method, List<String> rest, String sent) {
+    if (rest.first.isEmpty) return _json(200, {'attachments': attachments, 'removed': removedAttachments});
+    final id = rest.first;
+    final known = attachments.where((file) => file['client_id'] == id).firstOrNull;
+    switch (method) {
+      case 'PUT':
+        if (removedAttachments.contains(id)) return _error(410, 'attachment_removed');
+        if (known != null) return _json(200, known);
+        final fields = _fields(sent);
+        final file = RegExp('filename="([^"]*)".*?\r\n\r\n', dotAll: true).firstMatch(sent)!;
+        final bytes = latin1.encode(sent.substring(file.end, sent.indexOf('\r\n--', file.end)));
+        contents[id] = bytes;
+        final stored = attachment(
+          id,
+          file[1]!,
+          vehicle: fields['vehicle_id']!,
+          record: fields['record_client_id'],
+          size: bytes.length,
+        );
+        attachments = [...attachments, stored];
+        return _json(200, stored);
+      case 'DELETE':
+        attachments = [...attachments.where((file) => file['client_id'] != id)];
+        contents.remove(id);
+        if (!removedAttachments.contains(id)) removedAttachments.add(id);
+        return _json(204, null);
+      default:
+        final bytes = contents[id];
+        if (bytes == null) return _error(404, 'not_found');
+        return ResponseBody.fromBytes(
+          bytes,
+          200,
+          headers: {
+            'content-type': ['application/octet-stream'],
+          },
+        );
+    }
   }
 
   ResponseBody _reading(Map<String, Object?> body) {
@@ -552,6 +700,20 @@ final smallPhoto = base64Decode(
   'AfoM8BXAA8AtVBS+hR64A3wLwQHoFsr0MMfPQnQL/X/AuQ4HEleavd4XVgAAAABJRU5ErkJggg==',
 );
 
+/// A made-up workshop receipt.
+final receipt = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAJYAAADmAgMAAABKTZSwAAAADFBMVEVvZ137+fMqKCUAAAA7USVXAAACx0lEQVR42u2az2sTQRTHP9PMeFHISBO9'
+  'evRQQfEa6ATsuVtI/spE3IK3BjqBePYgLd69CCk4RbCHnToeNslukt2aVpHazhzCZvLJm3nvfd+bzQ+I43rDACBrX2/nwLQOE731uSWsX2talheo'
+  'H1ubORKx2iy0d7ZH3cao2xi59s72qCs5m2Tr1jKGklS4IWSkMhwfVS+qy+lfmShhDoGXFsDmXBWmSDwtSADwML9c3VsKDpMWNtLavfmSsuviFiDM'
+  'rgLgKvfmepCge8ooEkCten6Veqf2vxeSvpHeqmOSh6OETQexTpcCoszDD4QXx1pNAcS+POw05XDVWtApHQemk7997Jpy7NYW1WiHaeFmheBAS7G8'
+  'qCuqYb6LfVnvgrCLZm7dVZ4OHy8VyRrm8qYQ3mEBfMA4H9Yw4WDigcnsrNKHflcvF6BKagObpXdNSGrvoHykqqSnDpLeGhaOZj1zFgfheF8opEiw'
+  'kHtkJ4scuQYUCimygP+I7SyeNm2pQ5cWXc52sI+w1Z6G0rzCZHUBWWoj53tUKAR4tZAH+O72qHOvFbIImjAAqp+obqGQ9fu3PBfBTlty/LpCIYnk'
+  'bQLfL5speDMo95BiUTk+d3Jiv5Ef9yTVe/O7mfbOgHcAzlZiWtoTF5IUHZKyjFcwiXiJshqvLCCUqOwh5363qX3HgDcAo9173kP+8BCX8RC/Emv3'
+  '2qrfmtXIQb9tVNKmV2HNmGURYor22cgfn3Px5OLywZcf+ezXT43PW6dPnx39hNMbu1DkVRmR1GK+1Nc3CYie6mxSizmz0d5ahTnxpgZrIc7mJ6BX'
+  'TnRadr8Cs7bscrDYwMZVH4ax6m/XrbuPn+sjFrFbiYkYkH+JSSnRRiA1Rkq0EKUb9hi3iEUsYhH7i1h+wFX90jUfg2svGu523EwUUsQidh+x+v8S'
+  'zL5NrcfC8DfWBpu0nTiAX8ZN2QLhU4zPAAAAAElFTkSuQmCC',
+);
+
 /// Start the app the way bootstrap() does: ask for the session, then draw.
 Future<ProviderContainer> launch(
   WidgetTester tester,
@@ -565,6 +727,9 @@ Future<ProviderContainer> launch(
   Map<String, String> saved = const {},
   FakeStorage? storage,
   DateTime? now,
+  int? cacheBudget,
+  bool camera = true,
+  List<Uint8List> pages = const [],
 }) async {
   tester.view
     ..devicePixelRatio = 1
@@ -575,6 +740,11 @@ Future<ProviderContainer> launch(
   page.openedLinks.clear();
   page.visitedPages.clear();
   page.nextPhoto = null;
+  page.nextFiles = const [];
+  page.pickedWithCamera.clear();
+  page.savedCopies.clear();
+  page.canTakePhoto = camera;
+  pdf.nextPdfPages = pages;
   page.onlineListeners.clear();
   tester.platformDispatcher
     ..defaultRouteNameTestValue = at
@@ -584,11 +754,14 @@ Future<ProviderContainer> launch(
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearAllTestValues);
 
+  final kept = storage ?? FakeStorage();
   final container = ProviderContainer(
     retry: (_, _) => null,
     overrides: [
       dioProvider.overrideWithValue(Dio(BaseOptions(baseUrl: 'http://localhost'))..httpClientAdapter = server),
-      openStorageProvider.overrideWithValue((storage ?? FakeStorage()).open),
+      openStorageProvider.overrideWithValue(kept.open),
+      openFilesProvider.overrideWithValue(kept.openFiles),
+      if (cacheBudget != null) cacheBudgetProvider.overrideWithValue(cacheBudget),
       if (now != null) clockProvider.overrideWithValue(() => now),
     ],
   );
@@ -607,6 +780,14 @@ Future<void> settle(WidgetTester tester) async {
     await tester.pump();
   }
   await tester.pumpAndSettle();
+}
+
+/// Settle as often as it takes for [done], for work with many steps. The test fails where it looks
+/// next if that never comes.
+Future<void> settleUntil(WidgetTester tester, bool Function() done) async {
+  for (var i = 0; i < 20 && !done(); i++) {
+    await settle(tester);
+  }
 }
 
 /// Wait until every photo on the screen is decoded, however long that takes.

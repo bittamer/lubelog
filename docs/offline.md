@@ -30,7 +30,7 @@ A tap opens the sync panel with last successful sync, pending records and files,
 
 ## Storage
 
-Retain pending files and automatically cache recent attachments within a budget. Show basic usage and allow clearing replaceable copies without losing drafts or pending uploads. Defer manual pinning and detailed storage controls.
+Retain pending files and automatically cache recent attachments within a budget. The budget is 100 MB, and pending files do not count against it. Attaching works offline. Removing a file the server may already have needs the server. Show basic usage and allow clearing replaceable copies without losing drafts or pending uploads. Defer manual pinning and detailed storage controls.
 
 Reclaim recent attachments and derived analytics first, then thumbnails, then replaceable records and schedules. Protect drafts and pending submissions and files ahead of all replaceable caches. Never automatically discard unsynchronized work. Report local persistence failures immediately.
 

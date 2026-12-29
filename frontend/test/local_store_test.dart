@@ -2,11 +2,9 @@ import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:odometrix/core/api/api_failure.dart';
-import 'package:odometrix/core/api/generated/odometrix_api.dart';
 import 'package:odometrix/core/l10n/units.dart';
 import 'package:odometrix/core/storage/local_database.dart';
 import 'package:odometrix/core/storage/local_store.dart';
-import 'package:odometrix/core/sync/record_api.dart';
 import 'package:odometrix/core/sync/sync_engine.dart';
 
 import 'support.dart';
@@ -38,7 +36,7 @@ void main() {
     server = FakeServer(signedIn: true);
     final dio = Dio(BaseOptions(baseUrl: 'http://localhost', headers: {'X-CSRFToken': 'token-0'}))
       ..httpClientAdapter = server;
-    engine = SyncEngine(store, RecordApi(OdometrixApi(dio), dio));
+    engine = syncEngine(store, storage, dio);
   });
 
   Future<List<LocalRecord>> records() => store.watchRecords(garage).first;
@@ -183,7 +181,7 @@ void main() {
       store = LocalStore(storage.open, 'sari');
       final dio = Dio(BaseOptions(baseUrl: 'http://localhost', headers: {'X-CSRFToken': 'token-0'}))
         ..httpClientAdapter = server;
-      await SyncEngine(store, RecordApi(OdometrixApi(dio), dio)).push();
+      await syncEngine(store, storage, dio).push();
       final [record] = await records();
       expect((record.syncStatus, record.lastError, record.attempts), (SyncStatus.synced, null, 2));
       expect(server.readings.map((body) => body['client_id']), ['one', 'one']);
