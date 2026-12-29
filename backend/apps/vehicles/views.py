@@ -120,12 +120,14 @@ class VehicleView(APIView):
     @extend_schema(
         operation_id="delete_vehicle",
         tags=["vehicles"],
-        description="Permanent deletion is unavailable. The owner always gets 403 with the code "
-        "permanent_deletion_unavailable and nothing changes. Archive the vehicle instead.",
-        responses=_errors(401, 403, 404),
+        description="Delete the vehicle and its photo for good. Only the owner can, and only "
+        "with recent proof. Without it the answer is 403 with the code "
+        "reauthentication_required and nothing changes.",
+        responses={204: None, **_errors(401, 403, 404)},
     )
     def delete(self, request: Request, garage_id: UUID, vehicle_id: UUID) -> Response:
-        services.delete_vehicle(_vehicle(request, garage_id, vehicle_id), actor=_actor(request))
+        vehicle = _vehicle(request, garage_id, vehicle_id)
+        services.delete_vehicle(vehicle, actor=_actor(request), request=request._request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

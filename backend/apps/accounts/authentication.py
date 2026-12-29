@@ -15,6 +15,14 @@ class InvalidCredentials(APIException):
     default_detail = "The username and password do not match."
 
 
+class ReauthenticationRequired(APIException):
+    """The session is fine, but its latest proof is too old for what was asked."""
+
+    status_code = status.HTTP_403_FORBIDDEN
+    default_code = "reauthentication_required"
+    default_detail = "Confirm who you are, then try again. Nothing was changed."
+
+
 class PasswordSignInDisabled(APIException):
     status_code = status.HTTP_403_FORBIDDEN
     default_code = "password_sign_in_disabled"
@@ -25,6 +33,32 @@ class OidcSignInDisabled(APIException):
     status_code = status.HTTP_403_FORBIDDEN
     default_code = "oidc_sign_in_disabled"
     default_detail = "This installation has no identity provider."
+
+
+class NoPassword(APIException):
+    status_code = status.HTTP_403_FORBIDDEN
+    default_code = "no_password"
+    default_detail = "This account has no password to change."
+
+
+class ProviderNotLinked(APIException):
+    status_code = status.HTTP_403_FORBIDDEN
+    default_code = "provider_not_linked"
+    default_detail = "No account at the identity provider opens this one."
+
+
+class RecoveryLinkInvalid(APIException):
+    """Unknown, expired and used links get one answer."""
+
+    status_code = status.HTTP_403_FORBIDDEN
+    default_code = "recovery_link_invalid"
+    default_detail = "This recovery link has expired or was already used."
+
+
+class CurrentSession(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "current_session"
+    default_detail = "This is the session you are using. Sign out instead."
 
 
 class ProviderUnavailable(APIException):

@@ -6,7 +6,8 @@ import 'icons.dart';
 import 'page_body.dart';
 import 'signal.dart';
 
-enum ActionStyle { filled, outlined }
+/// The last two are for what cannot be undone.
+enum ActionStyle { filled, outlined, danger, dangerOutlined }
 
 /// A full-width action. A null [onPressed] keeps its colors, so a busy label stays readable.
 class ActionButton extends StatelessWidget {
@@ -25,14 +26,19 @@ class ActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final signal = Signal.of(context);
-    final filled = style == ActionStyle.filled;
-    final ink = filled ? signal.onAction : signal.ink;
+    final filled = style == ActionStyle.filled || style == ActionStyle.danger;
+    final (fill, ink, edge) = switch (style) {
+      ActionStyle.filled => (signal.action, signal.onAction, signal.muted),
+      ActionStyle.outlined => (const Color(0x00000000), signal.ink, signal.muted),
+      ActionStyle.danger => (Signal.over, Signal.onOver, signal.muted),
+      ActionStyle.dangerOutlined => (const Color(0x00000000), signal.bad, signal.bad),
+    };
     return TextButton(
       onPressed: onPressed,
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll(Size(double.infinity, 52)),
         padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.sm)),
-        backgroundColor: WidgetStatePropertyAll(filled ? signal.action : const Color(0x00000000)),
+        backgroundColor: WidgetStatePropertyAll(fill),
         foregroundColor: WidgetStatePropertyAll(ink),
         overlayColor: WidgetStatePropertyAll(ink.withValues(alpha: .1)),
         textStyle: WidgetStatePropertyAll(sans(filled ? 17 : 16, weight: FontWeight.w600, height: 1.2)),
@@ -43,7 +49,7 @@ class ActionButton extends StatelessWidget {
                 ? BorderSide(color: signal.ink, width: 2, strokeAlign: 2)
                 : filled
                 ? BorderSide.none
-                : BorderSide(color: signal.muted),
+                : BorderSide(color: edge),
           ),
         ),
       ),
@@ -173,6 +179,67 @@ class _LabelledFieldState extends State<LabelledField> {
         ),
         FieldProblem(widget.problem),
       ],
+    );
+  }
+}
+
+/// A choice to turn on or off.
+class TickRow extends StatelessWidget {
+  const TickRow({super.key, required this.label, this.hint, required this.value, required this.onChanged});
+  final String label;
+  final String? hint;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final signal = Signal.of(context);
+    return MergeSemantics(
+      child: Semantics(
+        checked: value,
+        child: TextButton(
+          onPressed: onChanged == null ? null : () => onChanged!(!value),
+          style: ButtonStyle(
+            minimumSize: const WidgetStatePropertyAll(Size(double.infinity, touchTarget)),
+            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(vertical: Space.xs)),
+            overlayColor: WidgetStatePropertyAll(signal.ink.withValues(alpha: .06)),
+            shape: WidgetStateProperty.resolveWith(
+              (states) => RoundedRectangleBorder(
+                borderRadius: Radii.control,
+                side: states.contains(WidgetState.focused) ? BorderSide(color: signal.ink, width: 2) : BorderSide.none,
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              SizedBox.square(
+                dimension: 24,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: value ? signal.action : signal.panel,
+                    borderRadius: const BorderRadius.all(Radius.circular(6)),
+                    border: value ? null : Border.all(color: signal.muted, width: 1.5),
+                  ),
+                  child: value ? Center(child: SignalIcon(SignalIcons.check, size: 18, color: signal.onAction)) : null,
+                ),
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: sans(15, weight: FontWeight.w500, height: 1.25, color: signal.ink),
+                    ),
+                    if (hint case final hint?) Text(hint, style: sans(13, color: signal.muted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

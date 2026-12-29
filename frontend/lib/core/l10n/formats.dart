@@ -36,6 +36,12 @@ class Formats {
   /// A calendar date such as 14 Mar 2022, from the 2022-03-14 the API uses.
   String date(String iso) => DateFormat.yMMMd(language).format(DateTime.parse(iso));
 
+  /// A moment on this device's clock, such as 14 Mar 2022 14:05.
+  String moment(DateTime when) {
+    final local = when.toLocal();
+    return '${DateFormat.yMMMd(language).format(local)} ${DateFormat.Hm(language).format(local)}';
+  }
+
   /// A number for a text field. [read] turns it back into the same value.
   String write(Decimal value) => _number(value.toRational(), minPlaces: 0, places: value.scale);
   String writeDistance(int km) => _number(_distance(Decimal.fromInt(km)), minPlaces: 0, places: 0);

@@ -1,5 +1,4 @@
 import re
-import time
 from collections.abc import Callable
 from typing import Any
 from uuid import uuid4
@@ -8,8 +7,7 @@ import pytest
 from django.contrib.sessions.models import Session
 from django.urls import URLPattern, URLResolver, get_resolver
 
-from apps.accounts import sessions
-from apps.accounts.models import User
+from apps.accounts.models import User, UserSession
 
 from .conftest import PASSWORD, Browser
 
@@ -22,6 +20,7 @@ PUBLIC = {
     "auth/login/",
     "auth/oidc/login/",
     "auth/logout/",
+    "auth/recovery/",
 }
 
 
@@ -37,15 +36,6 @@ def api_routes() -> set[str]:
         return found
 
     return set(walk(get_resolver().url_patterns))
-
-
-def age_session(**changes: int) -> None:
-    """Move the only stored session into the past."""
-    row = Session.objects.get()
-    data = row.get_decoded()
-    data[sessions.POLICY].update({key: int(time.time()) - age for key, age in changes.items()})
-    row.session_data = Session.objects.encode(data)
-    row.save()
 
 
 def test_the_database_is_postgresql(db: None) -> None:
@@ -74,6 +64,7 @@ def test_sign_in_reload_and_sign_out(browser: Browser, sari: User) -> None:
     assert signed_out.json()["user"] is None
     assert browser.get("me/").status_code == 401
     assert not Session.objects.exists()
+    assert not UserSession.objects.exists()
 
 
 def test_signing_out_twice_is_harmless(browser: Browser, sari: User) -> None:
@@ -110,7 +101,16 @@ def test_every_endpoint_outside_the_public_list_rejects_anonymous_requests(
     browser: Browser, db: None
 ) -> None:
     protected = api_routes() - PUBLIC
-    assert {"me/", "operations/config/"} <= protected
+    assert {
+        "me/",
+        "operations/config/",
+        "auth/reauthenticate/",
+        "auth/oidc/reauthenticate/",
+        "auth/password/",
+        "auth/sessions/",
+        "auth/sessions/<uuid:session_id>/",
+        "auth/sessions/revoke-others/",
+    } <= protected
     for route in protected:
         response = browser.get(re.sub(r"<uuid:\w+>", str(uuid4()), route))
         assert response.status_code == 401, route
@@ -167,7 +167,9 @@ def test_missing_fields_are_named(browser: Browser, db: None) -> None:
     assert set(response.json()["field_errors"]) == {"username", "password"}
 
 
-@pytest.mark.parametrize("path", ["auth/login/", "auth/oidc/login/", "auth/logout/"])
+@pytest.mark.parametrize(
+    "path", ["auth/login/", "auth/oidc/login/", "auth/logout/", "auth/recovery/"]
+)
 def test_a_write_without_the_csrf_token_is_refused(browser: Browser, sari: User, path: str) -> None:
     browser.session()
     browser.token = ""
@@ -194,7 +196,7 @@ def test_the_session_cookie_is_hidden_from_scripts(browser: Browser, sari: User)
 
 def test_use_extends_a_session_past_its_first_30_days(browser: Browser, sari: User) -> None:
     browser.login()
-    age_session(established_at=40 * DAY, seen_at=29 * DAY)
+    browser.age(established_at=40 * DAY, last_seen_at=29 * DAY)
     response = browser.get("me/")
     assert response.status_code == 200
     assert response.cookies["odx_session"]["max-age"] == 30 * DAY
@@ -203,9 +205,10 @@ def test_use_extends_a_session_past_its_first_30_days(browser: Browser, sari: Us
 
 def test_an_unused_session_ends_after_30_days(browser: Browser, sari: User) -> None:
     browser.login()
-    age_session(established_at=31 * DAY, seen_at=30 * DAY)
+    browser.age(established_at=31 * DAY, last_seen_at=30 * DAY)
     assert browser.get("me/").status_code == 401
     assert not Session.objects.exists()
+    assert not UserSession.objects.exists()
 
 
 def test_the_absolute_limit_ends_a_session_in_daily_use(
@@ -213,11 +216,11 @@ def test_the_absolute_limit_ends_a_session_in_daily_use(
 ) -> None:
     settings.SESSION_ABSOLUTE_SECONDS = 60 * DAY
     browser.login()
-    age_session(established_at=59 * DAY, seen_at=DAY)
+    browser.age(established_at=59 * DAY, last_seen_at=DAY)
     response = browser.get("me/")
     assert response.status_code == 200
     assert response.cookies["odx_session"]["max-age"] <= DAY
-    age_session(established_at=60 * DAY, seen_at=60)
+    browser.age(established_at=60 * DAY, last_seen_at=60)
     assert browser.get("me/").status_code == 401
 
 
@@ -245,6 +248,6 @@ def test_switching_to_oidc_ends_password_sessions(
     assert browser.get("me/").status_code == 401
 
 
-def test_a_session_without_a_policy_is_not_trusted(browser: Browser, sari: User) -> None:
+def test_a_session_outside_the_index_is_not_trusted(browser: Browser, sari: User) -> None:
     browser.http.force_login(sari)
     assert browser.get("me/").status_code == 401

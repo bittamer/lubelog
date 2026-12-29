@@ -122,8 +122,15 @@ class _ProfileState extends ConsumerState<_Profile> {
             onPressed: _busy ? null : () => _setArchived(true),
           ),
         ],
-        const SizedBox(height: 26),
-        const _PermanentDeletion(),
+        SectionTitle(strings.permanentDeletion),
+        const SizedBox(height: Space.xs),
+        Text(strings.permanentDeletionHelp, style: sans(15, color: signal.muted)),
+        const SizedBox(height: Space.md),
+        ActionButton(
+          label: strings.deletePermanently,
+          style: ActionStyle.dangerOutlined,
+          onPressed: _busy ? null : () => openSheet(context, Sheet.deleteVehicle, Routes.vehicle(vehicle.id)),
+        ),
       ],
     );
   }
@@ -147,48 +154,4 @@ class _ProfileState extends ConsumerState<_Profile> {
       strings.salePrice: formats.money(Decimal.parse(price), vehicle.saleCurrency),
     if (vehicle.saleOdometerKm case final km?) strings.saleOdometer: formats.distance(Decimal.fromInt(km)),
   };
-}
-
-/// Explains why there is no delete button. Issue #7 brings the recent sign-in check it has to wait
-/// for, and the server refuses until then.
-class _PermanentDeletion extends StatelessWidget {
-  const _PermanentDeletion();
-
-  @override
-  Widget build(BuildContext context) {
-    final signal = Signal.of(context);
-    final strings = Strings.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: Radii.panel,
-        border: Border.all(color: signal.line),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: 14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: Space.md,
-          children: [
-            SignalIcon(SignalIcons.lock, color: signal.muted),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 3,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      strings.permanentDeletion,
-                      style: sans(15, weight: FontWeight.w600, color: signal.ink),
-                    ),
-                  ),
-                  Text(strings.permanentDeletionHelp, style: sans(15, color: signal.muted)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

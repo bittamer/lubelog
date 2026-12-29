@@ -62,6 +62,18 @@ class GarageVehicles extends AsyncNotifier<List<Vehicle>> {
 
   Future<Vehicle> removePhoto(Vehicle vehicle) async => _keep(await _repository.removePhoto(vehicle));
 
+  Future<void> delete(Vehicle vehicle) async {
+    try {
+      await _repository.delete(vehicle);
+    } on ApiFailure catch (failure) {
+      // Already gone, as after a first try whose answer was lost.
+      if (failure.code != ApiFailure.notFound) rethrow;
+    }
+    if (!ref.mounted) return;
+    _changes++;
+    state = AsyncData([...?state.value?.where((other) => other.id != vehicle.id)]);
+  }
+
   Vehicle _keep(Vehicle vehicle) {
     if (!ref.mounted) return vehicle;
     _changes++;

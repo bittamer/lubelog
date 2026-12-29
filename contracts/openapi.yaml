@@ -114,6 +114,168 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/auth/oidc/reauthenticate/:
+    post:
+      operationId: start_oidc_reauthentication
+      description: |-
+        Begin confirming at the identity provider, which asks the person to sign in again.
+
+        The browser returns to return_to with identity=confirmed, or with the reason it was not.
+        Either way the session here goes on.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OidcReauthenticateRequest'
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OidcAuthorization'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/auth/password/:
+    post:
+      operationId: change_password
+      description: Change the password. Needs recent proof. Refused when the installation
+        is OIDC-only.
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/auth/reauthenticate/:
+    post:
+      operationId: reauthenticate
+      description: Confirm with the account's password. The session goes on, with
+        fresh proof.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReauthenticateRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/auth/recovery/:
+    post:
+      operationId: use_recovery_link
+      description: |-
+        Sign an administrator in with a link an operator made on the server.
+
+        Opening the link only shows a page, so a link preview cannot use it up. This does.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecoveryRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/auth/session/:
     get:
       operationId: get_session
@@ -126,6 +288,93 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/auth/sessions/:
+    get:
+      operationId: list_sessions
+      description: Where the signed-in account is signed in.
+      tags:
+      - accounts
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActiveSessionList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/auth/sessions/{session_id}/:
+    delete:
+      operationId: revoke_session
+      description: Sign the account out of one other device. Needs recent proof.
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - accounts
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/auth/sessions/revoke-others/:
+    post:
+      operationId: revoke_other_sessions
+      description: Sign the account out of every device but this one. Needs recent
+        proof.
+      tags:
+      - accounts
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
           description: ''
   /api/v1/garages/:
     get:
@@ -429,9 +678,9 @@ paths:
           description: ''
     delete:
       operationId: delete_vehicle
-      description: Permanent deletion is unavailable. The owner always gets 403 with
-        the code permanent_deletion_unavailable and nothing changes. Archive the vehicle
-        instead.
+      description: Delete the vehicle and its photo for good. Only the owner can,
+        and only with recent proof. Without it the answer is 403 with the code reauthentication_required
+        and nothing changes.
       parameters:
       - in: path
         name: garage_id
@@ -450,6 +699,8 @@ paths:
       security:
       - sessionCookie: []
       responses:
+        '204':
+          description: No response body
         '401':
           content:
             application/json:
@@ -816,6 +1067,51 @@ paths:
           description: ''
 components:
   schemas:
+    ActiveSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        method:
+          allOf:
+          - $ref: '#/components/schemas/SessionMethod'
+        device_label:
+          type: string
+          description: Browser and system. Empty when unknown.
+        is_shared_device:
+          type: boolean
+        is_current:
+          type: boolean
+          description: The session that asked.
+        established_at:
+          type: string
+          format: date-time
+        last_seen_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+          description: When it ends without further use.
+      required:
+      - device_label
+      - established_at
+      - expires_at
+      - id
+      - is_current
+      - is_shared_device
+      - last_seen_at
+      - method
+    ActiveSessionList:
+      type: object
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActiveSession'
+      required:
+      - sessions
     ApiError:
       type: object
       properties:
@@ -878,6 +1174,12 @@ components:
           type: integer
         session_absolute_days:
           type: integer
+        shared_session_idle_minutes:
+          type: integer
+        shared_session_absolute_hours:
+          type: integer
+        reauth_minutes:
+          type: integer
         database:
           $ref: '#/components/schemas/DatabaseConfig'
         worker:
@@ -893,9 +1195,12 @@ components:
       - backup
       - database
       - public_origin
+      - reauth_minutes
       - secrets
       - session_absolute_days
       - session_idle_days
+      - shared_session_absolute_hours
+      - shared_session_idle_minutes
       - version
       - worker
     DatabaseConfig:
@@ -993,6 +1298,10 @@ components:
           type: string
           minLength: 1
           maxLength: 1024
+        shared_device:
+          type: boolean
+          default: false
+          description: End the session sooner, because other people use this device.
       required:
       - password
       - username
@@ -1106,8 +1415,31 @@ components:
         return_to:
           type: string
           default: /
-          description: Path to open after signing in. Anything outside the app becomes
-            Home.
+          description: Path to open afterwards. Anything outside the app becomes Home.
+        shared_device:
+          type: boolean
+          default: false
+          description: End the session sooner, because other people use this device.
+    OidcReauthenticateRequest:
+      type: object
+      properties:
+        return_to:
+          type: string
+          default: /
+          description: Path to open afterwards. Anything outside the app becomes Home.
+    PasswordChangeRequest:
+      type: object
+      properties:
+        new_password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        revoke_others:
+          type: boolean
+          default: true
+          description: Also sign this account out of its other devices.
+      required:
+      - new_password
     PatchedGarageSettingsRequest:
       type: object
       properties:
@@ -1237,6 +1569,24 @@ components:
       - database
       - status
       - worker
+    ReauthenticateRequest:
+      type: object
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+      required:
+      - password
+    RecoveryRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - token
     SecretConfig:
       type: object
       properties:
@@ -1271,9 +1621,29 @@ components:
 
             * `password` - Password
             * `oidc` - Oidc
+            * `recovery` - Recovery
           oneOf:
           - $ref: '#/components/schemas/SessionMethod'
           - $ref: '#/components/schemas/NullEnum'
+        is_shared_device:
+          type: boolean
+          description: Whether this session ends sooner because the device is shared.
+        reauthenticated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When this person last proved who they are. Null if unknown.
+        recently_authenticated:
+          type: boolean
+          description: Whether that is recent enough for a sensitive action now.
+        can_use_password:
+          type: boolean
+          description: Whether the account can confirm with a password, and change
+            it.
+        can_use_provider:
+          type: boolean
+          description: Whether the account can confirm at the identity provider.
         oidc_provider_name:
           type:
           - string
@@ -1281,18 +1651,25 @@ components:
           description: Label for the provider's button. Null in local mode.
       required:
       - auth_mode
+      - can_use_password
+      - can_use_provider
       - csrf_token
+      - is_shared_device
       - oidc_provider_name
+      - reauthenticated_at
+      - recently_authenticated
       - session_method
       - user
     SessionMethod:
       enum:
       - password
       - oidc
+      - recovery
       type: string
       description: |-
         * `password` - Password
         * `oidc` - Oidc
+        * `recovery` - Recovery
     SignedOutSession:
       type: object
       properties:
@@ -1312,9 +1689,29 @@ components:
 
             * `password` - Password
             * `oidc` - Oidc
+            * `recovery` - Recovery
           oneOf:
           - $ref: '#/components/schemas/SessionMethod'
           - $ref: '#/components/schemas/NullEnum'
+        is_shared_device:
+          type: boolean
+          description: Whether this session ends sooner because the device is shared.
+        reauthenticated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When this person last proved who they are. Null if unknown.
+        recently_authenticated:
+          type: boolean
+          description: Whether that is recent enough for a sensitive action now.
+        can_use_password:
+          type: boolean
+          description: Whether the account can confirm with a password, and change
+            it.
+        can_use_provider:
+          type: boolean
+          description: Whether the account can confirm at the identity provider.
         oidc_provider_name:
           type:
           - string
@@ -1328,9 +1725,14 @@ components:
             Null when there is nothing more to do.
       required:
       - auth_mode
+      - can_use_password
+      - can_use_provider
       - csrf_token
+      - is_shared_device
       - logout_url
       - oidc_provider_name
+      - reauthenticated_at
+      - recently_authenticated
       - session_method
       - user
     User:

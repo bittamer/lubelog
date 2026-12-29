@@ -34,6 +34,11 @@ OIDC_ALLOWED_GROUP = os.environ.get("ODX_OIDC_ALLOWED_GROUP", "").strip()
 OIDC_PROVIDER_NAME = os.environ.get("ODX_OIDC_PROVIDER_NAME", "").strip() or "Pocket ID"
 SESSION_IDLE_SECONDS = env.positive_int("ODX_SESSION_IDLE_DAYS", 30) * DAY
 SESSION_ABSOLUTE_SECONDS = env.positive_int("ODX_SESSION_ABSOLUTE_DAYS", 180) * DAY
+# On a device its user called shared, and for a session begun with a recovery link.
+SHARED_SESSION_IDLE_SECONDS = env.positive_int("ODX_SHARED_SESSION_IDLE_MINUTES", 60) * 60
+SHARED_SESSION_ABSOLUTE_SECONDS = env.positive_int("ODX_SHARED_SESSION_ABSOLUTE_HOURS", 12) * 3600
+# How long a sign-in or a confirmation counts as recent for a sensitive action.
+REAUTH_SECONDS = env.positive_int("ODX_REAUTH_MINUTES", 10) * 60
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -80,6 +85,7 @@ DATABASES = {
 }
 
 AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = ["apps.accounts.backends.AccountBackend"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{name}", "OPTIONS": options}
     for name, options in (
@@ -161,7 +167,7 @@ SPECTACULAR_SETTINGS = {
         "AuthMode": "apps.accounts.modes.AuthMode",
         "BackupScope": "apps.operations.configuration.BackupScope",
         "GarageRole": "apps.garages.models.Role",
-        "SessionMethod": "apps.accounts.sessions.Method",
+        "SessionMethod": "apps.accounts.models.SessionMethod",
         "HealthStatus": "config.health.HealthStatus",
         "Powertrain": "apps.vehicles.models.Powertrain",
         "VehicleClass": "apps.vehicles.models.VehicleClass",

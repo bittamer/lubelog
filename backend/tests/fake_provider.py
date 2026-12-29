@@ -141,6 +141,7 @@ class FakeProvider:
                 "iat": now,
                 "exp": now + 300,
                 "nonce": asked["nonce"],
+                "auth_time": now,
                 "sid": "provider-session",
                 "preferred_username": "sari",
                 "name": "Sari Wulandari",

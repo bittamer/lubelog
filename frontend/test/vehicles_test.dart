@@ -11,6 +11,7 @@ import 'package:odometrix/app/design/silhouette.dart';
 import 'package:odometrix/app/platform/page_memory.dart' as page;
 import 'package:odometrix/features/auth/presentation/auth_controller.dart';
 import 'package:odometrix/features/vehicles/domain/vehicle_choice.dart';
+import 'package:odometrix/features/vehicles/presentation/delete_vehicle_sheet.dart';
 import 'package:odometrix/features/vehicles/presentation/vehicle_art.dart';
 
 import 'support.dart';
@@ -633,19 +634,99 @@ void main() {
       expect(find.textContaining('Archived on'), findsNothing);
     });
 
-    for (final (state, id) in [('active', 'a'), ('archived', 'v')]) {
-      testWidgets('permanent deletion is explained and impossible for an $state vehicle', (tester) async {
+    group('permanent deletion', () {
+      Finder deletion() => find.byType(DeleteVehicleSheet);
+
+      for (final (name, id) in [('Avanza', 'a'), ('Vario 125', 'v')]) {
+        testWidgets('names $name, asks once and keeps the other vehicle', (tester) async {
+          final server = FakeServer(signedIn: true, vehicles: [avanza, vario]);
+          final browser = FakeBrowser(tester);
+          await launch(tester, server, at: '/vehicles/$id', size: tall);
+          await go(tester, 'Delete permanently');
+          expect(find.text('Delete $name?'), findsOneWidget);
+          expect(server.requests.where((request) => request.startsWith('DELETE')), isEmpty);
+          await go(tester, 'Delete $name permanently');
+          expect(server.vehicles.map((vehicle) => vehicle['id']), [id == 'a' ? 'v' : 'a']);
+          expect(browser.address, '/vehicles');
+          expect(find.byType(VehicleRow), findsOneWidget);
+          expect(find.text(name), findsNothing);
+        });
+      }
+
+      testWidgets('keeping the vehicle or going Back sends nothing', (tester) async {
         final server = FakeServer(signedIn: true, vehicles: [avanza, vario]);
-        await launch(tester, server, at: '/vehicles/$id', size: tall);
-        expect(find.text('Permanent deletion'), findsOneWidget);
-        expect(find.textContaining('Not available yet'), findsOneWidget);
-        for (final widget in tester.widgetList<ActionButton>(find.byType(ActionButton))) {
-          expect(widget.label.toLowerCase(), isNot(contains('delet')));
+        final browser = FakeBrowser(tester);
+        await launch(tester, server, at: '/vehicles/a', size: tall);
+        for (final leave in [() => go(tester, 'Keep Avanza'), browser.back]) {
+          await go(tester, 'Delete permanently');
+          expect(browser.address, '/vehicles/a/delete');
+          await leave();
+          await settle(tester);
+          expect(deletion(), findsNothing);
+          expect(browser.address, '/vehicles/a');
         }
-        expect(find.ancestor(of: find.text('Permanent deletion'), matching: find.byType(TextButton)), findsNothing);
+        expect(server.vehicles, hasLength(2));
         expect(server.requests.where((request) => request.startsWith('DELETE')), isEmpty);
       });
-    }
+
+      testWidgets('asks for the password when proof is old, and cancelling keeps the vehicle', (tester) async {
+        final server = FakeServer(signedIn: true, vehicles: [avanza, vario])..proven = false;
+        await launch(tester, server, at: '/vehicles/a', size: tall);
+        await go(tester, 'Delete permanently');
+        await go(tester, 'Delete Avanza permanently');
+        expect(find.byType(TextField), findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'wrong');
+        await go(tester, 'Delete Avanza permanently');
+        expect(find.textContaining('That password isn’t right'), findsOneWidget);
+        await go(tester, 'Keep Avanza');
+        expect(deletion(), findsNothing);
+        expect(server.vehicles, hasLength(2));
+
+        await go(tester, 'Delete permanently');
+        await go(tester, 'Delete Avanza permanently');
+        await tester.enterText(find.byType(TextField), password);
+        await go(tester, 'Delete Avanza permanently');
+        expect(deletion(), findsNothing);
+        expect(server.vehicles.map((vehicle) => vehicle['id']), ['v']);
+      });
+
+      testWidgets('returns from the provider to the same question, not to a deletion', (tester) async {
+        final server = FakeServer(signedIn: true, mode: 'oidc', method: 'oidc', vehicles: [avanza, vario])
+          ..proven = false;
+        await launch(tester, server, at: '/vehicles/a', size: tall);
+        await go(tester, 'Delete permanently');
+        await go(tester, 'Delete Avanza permanently');
+        await go(tester, 'Confirm with Pocket ID');
+        expect(server.returnTo, '/vehicles/a/delete');
+        expect(page.visitedPages, hasLength(1));
+        await tester.pumpWidget(const SizedBox());
+
+        for (final (outcome, text) in [
+          ('different_account', 'different Pocket ID account'),
+          ('confirmed', 'You’re confirmed'),
+        ]) {
+          server.proven = outcome == 'confirmed';
+          await launch(tester, server, at: '/vehicles/a/delete?identity=$outcome', size: tall);
+          expect(find.textContaining(text), findsOneWidget);
+          expect(server.vehicles, hasLength(2));
+          if (!server.proven) await tester.pumpWidget(const SizedBox());
+        }
+        await go(tester, 'Delete Avanza permanently');
+        expect(server.vehicles, hasLength(1));
+      });
+
+      testWidgets('a lost answer is not reported as either, and trying again settles it', (tester) async {
+        final server = FakeServer(signedIn: true, vehicles: [avanza, vario]);
+        await launch(tester, server, at: '/vehicles/a', size: tall);
+        await go(tester, 'Delete permanently');
+        server.lostAnswers.add('DELETE vehicle');
+        await go(tester, 'Delete Avanza permanently');
+        expect(find.textContaining('Can’t confirm that Avanza is deleted'), findsOneWidget);
+        await go(tester, 'Delete Avanza permanently');
+        expect(deletion(), findsNothing);
+        expect(find.byType(VehicleRow), findsOneWidget);
+      });
+    });
 
     testWidgets('the way up leads to every vehicle', (tester) async {
       await launch(tester, FakeServer(signedIn: true, vehicles: [avanza, vario]), at: '/vehicles/a');

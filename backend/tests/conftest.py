@@ -1,12 +1,14 @@
 from collections.abc import Callable, Iterator
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 from django.test import Client
 from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
+from django.utils import timezone
 
-from apps.accounts.models import User
+from apps.accounts.models import User, UserSession
 
 from .fake_provider import FakeProvider
 
@@ -58,14 +60,26 @@ class Browser:
             headers={"X-CSRFToken": self.token},
         )
 
-    def login(self, username: str = "sari", password: str = PASSWORD) -> Any:
+    def login(self, username: str = "sari", password: str = PASSWORD, **more: Any) -> Any:
         self.session()
-        return self.post("auth/login/", {"username": username, "password": password})
+        return self.post("auth/login/", {"username": username, "password": password, **more})
 
-    def start_oidc(self, return_to: str = "/") -> str:
+    @property
+    def record(self) -> UserSession:
+        """What the server knows about this browser's session."""
+        return UserSession.objects.get(session_key=self.http.cookies["odx_session"].value)
+
+    def age(self, **changes: float) -> None:
+        """Move the session's times into the past, by seconds."""
+        now = timezone.now()
+        UserSession.objects.filter(pk=self.record.pk).update(
+            **{name: now - timedelta(seconds=age) for name, age in changes.items()}
+        )
+
+    def start_oidc(self, return_to: str = "/", path: str = "login", **more: Any) -> str:
         """Press the provider's button. Returns the address the browser would open."""
         self.session()
-        response = self.post("auth/oidc/login/", {"return_to": return_to})
+        response = self.post(f"auth/oidc/{path}/", {"return_to": return_to, **more})
         assert response.status_code == 200, response.content
         url: str = response.json()["authorization_url"]
         return url

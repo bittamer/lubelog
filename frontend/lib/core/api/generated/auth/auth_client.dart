@@ -8,6 +8,9 @@ import 'models/login_request.dart' as models show LoginRequest;
 import 'models/logout_request.dart' as models show LogoutRequest;
 import 'models/oidc_authorization.dart' as models show OidcAuthorization;
 import 'models/oidc_login_request.dart' as models show OidcLoginRequest;
+import 'models/oidc_reauthenticate_request.dart' as models show OidcReauthenticateRequest;
+import 'models/reauthenticate_request.dart' as models show ReauthenticateRequest;
+import 'models/recovery_request.dart' as models show RecoveryRequest;
 import 'models/session.dart' as models show Session;
 import 'models/signed_out_session.dart' as models show SignedOutSession;
 
@@ -102,6 +105,119 @@ class AuthClient {
       cancelToken: cancelToken,
     );
     return models.OidcAuthorization.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Begin confirming at the identity provider, which asks the person to sign in again.
+  ///
+  /// The browser returns to return_to with identity=confirmed, or with the reason it was not.
+  /// Either way the session here goes on.
+  Future<models.OidcAuthorization> startOidcReauthentication({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    models.OidcReauthenticateRequest? body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/oidc/reauthenticate/",
+      options: _options,
+      data: body == null ? null : convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.OidcAuthorization.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Confirm with the account's password. The session goes on, with fresh proof.
+  Future<models.Session> reauthenticate({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required models.ReauthenticateRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/reauthenticate/",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.Session.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Sign an administrator in with a link an operator made on the server.
+  ///
+  /// Opening the link only shows a page, so a link preview cannot use it up. This does.
+  Future<models.Session> useRecoveryLink({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+    required models.RecoveryRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/auth/recovery/",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.Session.fromJson(response.data as Map<String, Object?>);
   }
 
   /// The browser's own session. Clients start here.

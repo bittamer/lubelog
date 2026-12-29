@@ -5,9 +5,10 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from django.core.management import call_command
 from django.db import connection, transaction
 from django.utils import timezone
+
+from apps.accounts import sessions
 
 from .models import BackgroundJob, JobStatus
 
@@ -26,7 +27,7 @@ class Job:
 
 # Jobs must be safe to repeat. A worker that dies midway leaves the work for another attempt.
 JOBS: dict[str, Job] = {
-    "clear_sessions": Job(lambda: call_command("clearsessions"), every=timedelta(days=1)),
+    "clear_sessions": Job(sessions.clear_expired, every=timedelta(days=1)),
 }
 
 

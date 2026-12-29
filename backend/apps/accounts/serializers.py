@@ -1,10 +1,13 @@
+from datetime import datetime
 from typing import Any
 
 from rest_framework import serializers
 
-from .models import User
+from .models import SessionMethod, User, UserSession
 from .modes import AuthMode
-from .sessions import Method
+from .sessions import expires_at
+
+_SHARED = "End the session sooner, because other people use this device."
 
 
 class UserSerializer(serializers.ModelSerializer[User]):
@@ -25,7 +28,22 @@ class SessionSerializer(serializers.Serializer[Any]):
     )
     user = UserSerializer(allow_null=True, help_text="Null while signed out.")
     session_method = serializers.ChoiceField(
-        choices=Method.choices, allow_null=True, help_text="Null while signed out."
+        choices=SessionMethod.choices, allow_null=True, help_text="Null while signed out."
+    )
+    is_shared_device = serializers.BooleanField(
+        help_text="Whether this session ends sooner because the device is shared."
+    )
+    reauthenticated_at = serializers.DateTimeField(
+        allow_null=True, help_text="When this person last proved who they are. Null if unknown."
+    )
+    recently_authenticated = serializers.BooleanField(
+        help_text="Whether that is recent enough for a sensitive action now."
+    )
+    can_use_password = serializers.BooleanField(
+        help_text="Whether the account can confirm with a password, and change it."
+    )
+    can_use_provider = serializers.BooleanField(
+        help_text="Whether the account can confirm at the identity provider."
     )
     oidc_provider_name = serializers.CharField(
         allow_null=True, help_text="Label for the provider's button. Null in local mode."
@@ -46,12 +64,16 @@ class SignedOutSessionSerializer(SessionSerializer):
     )
 
 
-class OidcLoginSerializer(serializers.Serializer[Any]):
+class OidcReauthenticateSerializer(serializers.Serializer[Any]):
     return_to = serializers.CharField(
         default="/",
         allow_blank=True,
-        help_text="Path to open after signing in. Anything outside the app becomes Home.",
+        help_text="Path to open afterwards. Anything outside the app becomes Home.",
     )
+
+
+class OidcLoginSerializer(OidcReauthenticateSerializer):
+    shared_device = serializers.BooleanField(default=False, help_text=_SHARED)
 
 
 class OidcAuthorizationSerializer(serializers.Serializer[Any]):
@@ -61,3 +83,49 @@ class OidcAuthorizationSerializer(serializers.Serializer[Any]):
 class LoginSerializer(serializers.Serializer[Any]):
     username = serializers.CharField(max_length=150)
     password = serializers.CharField(max_length=1024, trim_whitespace=False, write_only=True)
+    shared_device = serializers.BooleanField(default=False, help_text=_SHARED)
+
+
+class ReauthenticateSerializer(serializers.Serializer[Any]):
+    password = serializers.CharField(max_length=1024, trim_whitespace=False, write_only=True)
+
+
+class RecoverySerializer(serializers.Serializer[Any]):
+    token = serializers.CharField(max_length=128, write_only=True)
+
+
+class PasswordChangeSerializer(serializers.Serializer[Any]):
+    new_password = serializers.CharField(max_length=1024, trim_whitespace=False, write_only=True)
+    revoke_others = serializers.BooleanField(
+        default=True, help_text="Also sign this account out of its other devices."
+    )
+
+
+class ActiveSessionSerializer(serializers.ModelSerializer[UserSession]):
+    is_current = serializers.SerializerMethodField(help_text="The session that asked.")
+    device_label = serializers.CharField(help_text="Browser and system. Empty when unknown.")
+    expires_at = serializers.SerializerMethodField(help_text="When it ends without further use.")
+
+    class Meta:
+        model = UserSession
+        fields = (
+            "id",
+            "method",
+            "device_label",
+            "is_shared_device",
+            "is_current",
+            "established_at",
+            "last_seen_at",
+            "expires_at",
+        )
+        read_only_fields = fields
+
+    def get_is_current(self, record: UserSession) -> bool:
+        return bool(record.session_key == self.context["session_key"])
+
+    def get_expires_at(self, record: UserSession) -> datetime:
+        return expires_at(record)
+
+
+class ActiveSessionListSerializer(serializers.Serializer[Any]):
+    sessions = ActiveSessionSerializer(many=True)

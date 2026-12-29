@@ -2,23 +2,30 @@
 
 class OidcLoginRequest {
   const OidcLoginRequest({
-    /// Path to open after signing in. Anything outside the app becomes Home.
+    /// Path to open afterwards. Anything outside the app becomes Home.
     this.returnTo = "/",
+
+    /// End the session sooner, because other people use this device.
+    this.sharedDevice = false,
     this.additionalProperties = const {},
   });
 
   factory OidcLoginRequest.fromJson(Map<String, Object?> json) => OidcLoginRequest(
     returnTo: json.containsKey("return_to") ? json["return_to"] as String : "/",
+    sharedDevice: json.containsKey("shared_device") ? json["shared_device"] as bool : false,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     },
   );
 
-  /// Path to open after signing in. Anything outside the app becomes Home.
+  /// Path to open afterwards. Anything outside the app becomes Home.
   final String returnTo;
 
-  static const _knownKeys = <String>{"return_to"};
+  /// End the session sooner, because other people use this device.
+  final bool sharedDevice;
+
+  static const _knownKeys = <String>{"return_to", "shared_device"};
 
   final Map<String, Object?> additionalProperties;
 
@@ -26,5 +33,6 @@ class OidcLoginRequest {
     for (final entry in additionalProperties.entries)
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     "return_to": this.returnTo,
+    "shared_device": this.sharedDevice,
   };
 }

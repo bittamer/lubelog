@@ -1,7 +1,7 @@
 """Sign-in pages that the browser or the provider opens directly, outside the JSON API."""
 
 import logging
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY
@@ -23,10 +23,21 @@ _NOT_THE_APP = ("/api/", "/auth/", "/admin", "/signed-out", "/sign-in")
 @require_GET
 def callback(request: HttpRequest) -> HttpResponse:
     """Receive the browser back from the provider. A failure leaves any existing session alone."""
+    visit = None
     try:
-        return HttpResponseRedirect(services.sign_in_with_provider(request))
+        if not modes.allows_oidc():
+            raise oidc.Refused(oidc.Reason.INVALID_STATE, "the installation switched to local mode")
+        visit = oidc.resume(request)
+        if visit.confirms:
+            services.confirm_with_provider(request, visit)
+            return _back_to(visit.return_to, "confirmed")
+        services.sign_in_with_provider(request, visit)
+        return HttpResponseRedirect(visit.return_to)
     except oidc.Refused as refusal:
         logger.warning("oidc.refused reason=%s detail=%s", refusal.reason, refusal)
+        # Somebody who only confirms who they are is still signed in.
+        if visit and visit.confirms and SESSION_KEY in request.session:
+            return _back_to(visit.return_to, refusal.reason)
         return _to_sign_in(refusal.reason)
 
 
@@ -89,6 +100,14 @@ def safe_path(value: str) -> str:
     ):
         return "/"
     return urlsplit(value)._replace(fragment="").geturl()
+
+
+def _back_to(path: str, identity: str) -> HttpResponse:
+    """Return to the page that needed proof and say what came of it."""
+    parts = urlsplit(path)
+    query = [pair for pair in parse_qsl(parts.query) if pair[0] != "identity"]
+    query.append(("identity", identity))
+    return HttpResponseRedirect(parts._replace(query=urlencode(query)).geturl())
 
 
 def _to_sign_in(notice: str) -> HttpResponse:

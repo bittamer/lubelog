@@ -6,9 +6,19 @@ Support local, hybrid and OIDC-only modes. Use OIDC only for ordinary users on t
 
 Provision authorized users with a personal garage on first sign-in. Use issuer and subject for identity, never automatic email matching. Populate display name and email when available. Allow optional group restriction. Disable public local registration by default.
 
-Use secure server-managed cookies with sliding 30-day sessions and a configurable absolute limit, 180 days by default. Persist sessions on personal devices and offer shared-device mode. List active sessions, allow revocation and require recent authentication for sensitive actions. See [offline access](offline.md) for disconnected use.
+Use secure server-managed cookies with sliding 30-day sessions and a configurable absolute limit, 180 days by default. Persist sessions on personal devices and offer shared-device mode, which ends a session after an hour without use and after 12 hours in any case. List active sessions, allow revocation and require recent authentication for sensitive actions. See [offline access](offline.md) for disconnected use.
 
-Provide server-side recovery commands to create temporary local administrators, repair identity links, restore administrative access and revoke sessions. Avoid permanent alternative sign-in routes in OIDC-only mode.
+Every signed-in session has a row in `UserSession`. That row holds its limits, its method and its latest proof, and a session without one is refused. Create and end sessions only through `apps/accounts/sessions.py`. Clients see the row's ID, never the session key.
+
+Server-side commands create temporary administrators, repair identity links, restore administrative access and revoke sessions. A recovery link works once, for 15 minutes, in every mode. Only its hash is stored, and opening the page does not use it up. Its session has the limits of a shared device. The app never offers recovery, so OIDC-only mode keeps no permanent alternative sign-in route. See [local setup](local-setup.md#recover-access).
+
+## Recent proof
+
+Call `require_recent_authentication(request)` from `apps/accounts/sessions.py` in every sensitive action, before anything changes. It answers 403 with `reauthentication_required` when the last proof is older than 10 minutes. The app then asks and tries again through `withRecentProof` or `ConfirmIdentity`. So far this protects changing a password, revoking other sessions and deleting a vehicle for good.
+
+- A password proves the account that is signed in and leaves its session as it is.
+- The identity provider is asked with `prompt=login` and `max_age=0`. The answer needs a fresh `auth_time` and must name an identity of the signed-in account. Any other account is refused, and nobody is signed in or created.
+- A normal provider sign-in counts from its `auth_time`. Without that claim it proves nothing, because the provider may have remembered the person without asking.
 
 ## Garages
 

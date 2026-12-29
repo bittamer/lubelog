@@ -10,7 +10,7 @@ import pytest
 from django.contrib.sessions.models import Session
 from django.db import connection
 
-from apps.accounts import oidc, sessions
+from apps.accounts import oidc
 from apps.accounts.models import OidcIdentity, User
 from apps.garages.models import Garage, GarageMembership
 
@@ -243,6 +243,17 @@ def test_state_is_single_use_and_belongs_to_one_browser(
     assert browser.callback(answer) == "/"
     assert browser.callback(answer) == notice("invalid_state")
     assert browser.session()["user"] is not None  # The failed repeat ended nothing.
+
+
+def test_a_sign_in_begun_before_an_upgrade_has_to_start_again(
+    browser: Browser, provider: FakeProvider
+) -> None:
+    answer = provider.approve(browser.start_oidc())
+    row = Session.objects.get()
+    data = row.get_decoded()
+    del data[f"_state_provider_{answer['state']}"]["data"]["started_at"]
+    Session.objects.update(session_data=Session.objects.encode(data))
+    assert browser.callback(answer) == notice("invalid_state")
 
 
 @pytest.mark.parametrize(
@@ -520,7 +531,7 @@ def test_signing_out_of_both_ends_this_session_first(
     browser: Browser, provider: FakeProvider
 ) -> None:
     browser.oidc(provider)
-    id_token = Session.objects.get().get_decoded()[sessions.POLICY]["id_token"]
+    id_token = Session.objects.get().get_decoded()["odx.id_token"]
     body = browser.post("auth/logout/", {"include_provider": True}).json()
     assert body["user"] is None
     assert body["logout_url"] == "http://localhost:8080/auth/provider-logout"
@@ -587,6 +598,15 @@ def test_the_provider_can_end_a_single_session(
     assert ended(provider, provider.logout_token(sid="first")) == 200
     assert browser.get("me/").status_code == 401
     assert second.get("me/").status_code == 200
+
+
+def test_an_unusable_provider_session_id_counts_as_none(
+    browser: Browser, provider: FakeProvider
+) -> None:
+    browser.oidc(provider, sid="s" * 256)
+    assert browser.record.oidc_session_id == ""
+    assert ended(provider, provider.logout_token(sid="another")) == 200
+    assert browser.get("me/").status_code == 401
 
 
 def test_a_late_logout_spares_a_newer_session(browser: Browser, provider: FakeProvider) -> None:

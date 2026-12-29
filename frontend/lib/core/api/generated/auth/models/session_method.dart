@@ -2,9 +2,11 @@
 
 /// * `password` - Password
 /// * `oidc` - Oidc
+/// * `recovery` - Recovery
 enum SessionMethod {
   password("password"),
-  oidc("oidc");
+  oidc("oidc"),
+  recovery("recovery");
 
   const SessionMethod(this.value);
 

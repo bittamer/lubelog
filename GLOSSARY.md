@@ -51,6 +51,24 @@ _Avoid_: SSO, OAuth server
 The issuer and subject by which an identity provider names one person. It opens exactly one account.
 _Avoid_: Email, linked email
 
+**Session**:
+One browser where an account is signed in. Its owner sees it as a device and can end it.
+_Avoid_: Login, token
+
+**Shared device**:
+A device other people use too, as said at sign-in. Its session ends sooner.
+
+**Recent proof**:
+A sign-in or confirmation a few minutes old at most, which sensitive actions need.
+_Avoid_: Sudo mode, step-up
+
+**Recovery link**:
+A link an operator makes on the server that signs one administrator in once.
+_Avoid_: Magic link, password reset
+
+**Temporary administrator**:
+An administrator an operator creates to regain access. It stops working by itself.
+
 **Vehicle**:
 A car or motorcycle, including an electric car or motorcycle.
 

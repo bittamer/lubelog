@@ -18,8 +18,8 @@ final _detailed = {
 };
 final _pictured = {..._detailed, 'photo_version': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0009'};
 
-/// Compare sign-in with docs/design/auth-signin.html, vehicles with docs/design/vehicles.html and the rest
-/// with docs/design/app-shell.html. Update with "flutter test --update-goldens".
+/// Compare sign-in and recovery with auth-signin.html in docs/design, sessions, confirming and deleting with
+/// sessions-security.html, vehicles with vehicles.html and the rest with app-shell.html. Update with "flutter test --update-goldens".
 void main() {
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
     testWidgets('sign-in, ${theme.name}', (tester) async {
@@ -49,6 +49,50 @@ void main() {
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
       });
     }
+
+    testWidgets('a shared device and a recovery link, ${theme.name}', (tester) async {
+      await launch(tester, FakeServer(), theme: theme);
+      await tapVisible(tester, find.byType(TickRow));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/sign-in-shared-${theme.name}.png'));
+      await tester.pumpWidget(const SizedBox());
+
+      await launch(
+        tester,
+        FakeServer(mode: 'oidc'),
+        theme: theme,
+        at: '/auth/recovery?token=spent',
+      );
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/recovery-${theme.name}.png'));
+      await tapVisible(tester, find.byType(ActionButton).first);
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/recovery-spent-${theme.name}.png'));
+    });
+
+    testWidgets('sessions, confirming and deleting, ${theme.name}', (tester) async {
+      final server = FakeServer(signedIn: true, vehicles: [avanza])..proven = false;
+      Future<void> golden(String name) =>
+          expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      await launch(tester, server, theme: theme, at: '/settings/sessions', size: const Size(412, 1000));
+      await golden('sessions');
+      await tapVisible(tester, find.widgetWithText(TextButton, 'Sign out other devices').first);
+      await golden('confirm');
+      await tester.pumpWidget(const SizedBox());
+
+      await launch(tester, server, theme: theme, at: '/vehicles/a/delete');
+      await golden('vehicle-delete');
+      await tapVisible(tester, find.byType(ActionButton).hitTestable().first);
+      await golden('vehicle-delete-confirm');
+      await tester.pumpWidget(const SizedBox());
+
+      final saved = {'language': 'id', 'theme': theme.name};
+      await launch(tester, server, at: '/settings/sessions', size: const Size(280, 1200), saved: saved);
+      await golden('sessions-id-280');
+      await tester.pumpWidget(const SizedBox());
+
+      final provided = FakeServer(signedIn: true, mode: 'oidc', method: 'oidc');
+      const back = '/settings/sessions?identity=different_account';
+      await launch(tester, provided, theme: theme, at: back, size: const Size(1180, 720));
+      await golden('sessions-provider-wide');
+    });
 
     testWidgets('settings in a provider session, ${theme.name}', (tester) async {
       final server = FakeServer(signedIn: true, mode: 'hybrid', method: 'oidc');

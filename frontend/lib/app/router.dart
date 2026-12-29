@@ -4,14 +4,18 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
+import '../features/auth/presentation/confirm_identity.dart';
+import '../features/auth/presentation/recovery_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/capture/presentation/add_sheet.dart';
 import '../features/care/presentation/care_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
 import '../features/history/presentation/history_screen.dart';
 import '../features/settings/presentation/about_screen.dart';
+import '../features/settings/presentation/sessions_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/statistics/presentation/stats_screen.dart';
+import '../features/vehicles/presentation/delete_vehicle_sheet.dart';
 import '../features/vehicles/presentation/vehicle_form_screen.dart';
 import '../features/vehicles/presentation/vehicle_profile_screen.dart';
 import '../features/vehicles/presentation/vehicle_sheet.dart';
@@ -23,19 +27,28 @@ import 'shell.dart';
 abstract final class Routes {
   static const home = '/', history = '/history', care = '/care', stats = '/stats';
   static const settings = '/settings', about = '/settings/about';
+  static const sessions = '/settings/sessions';
   static const signIn = '/sign-in';
+
+  /// Only an operator's link leads here. Django serves the app at this address too.
+  static const recovery = '/auth/recovery';
   static const vehicles = '/vehicles', newVehicle = '/vehicles/new';
   static String vehicle(String id) => '$vehicles/$id';
   static String editVehicle(String id) => '${vehicle(id)}/edit';
 }
 
-/// Sheets open over any page, at that page's address plus one of these.
+/// Sheets open at the address of the page under them plus one of these.
 enum Sheet {
   add('add'),
-  vehicles('choose-vehicle');
+  vehicles('choose-vehicle'),
+  confirm('confirm', everywhere: false),
+  deleteVehicle('delete', everywhere: false);
 
-  const Sheet(this.segment);
+  const Sheet(this.segment, {this.everywhere = true});
   final String segment;
+
+  /// Whether every page can open it, or only the ones that say so.
+  final bool everywhere;
 }
 
 const _openedInApp = 'opened-in-app';
@@ -81,19 +94,23 @@ final requestedPageProvider = Provider((ref) => RequestedPage());
 final routerProvider = Provider<GoRouter>((ref) {
   final navigator = GlobalKey<NavigatorState>();
 
+  GoRoute sheetRoute(Sheet sheet) => GoRoute(
+    path: sheet.segment,
+    parentNavigatorKey: navigator,
+    pageBuilder: (context, state) => SheetPage(
+      key: state.pageKey,
+      child: switch (sheet) {
+        Sheet.add => AddSheet(state: state),
+        Sheet.vehicles => VehicleSheet(state: state),
+        Sheet.confirm => ConfirmSheet(state: state),
+        Sheet.deleteVehicle => DeleteVehicleSheet(state: state, vehicleId: state.pathParameters['id']!),
+      },
+    ),
+  );
+
   List<RouteBase> sheets() => [
     for (final sheet in Sheet.values)
-      GoRoute(
-        path: sheet.segment,
-        parentNavigatorKey: navigator,
-        pageBuilder: (context, state) => SheetPage(
-          key: state.pageKey,
-          child: switch (sheet) {
-            Sheet.add => AddSheet(state: state),
-            Sheet.vehicles => VehicleSheet(state: state),
-          },
-        ),
-      ),
+      if (sheet.everywhere) sheetRoute(sheet),
   ];
 
   StatefulShellBranch branch(String path, Widget screen, {List<RouteBase> routes = const []}) => StatefulShellBranch(
@@ -119,7 +136,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final signingIn = state.matchedLocation == Routes.signIn;
       switch (ref.read(authControllerProvider)) {
-        case SignedOut(:final chosen) when !signingIn:
+        case SignedOut(:final chosen) when !signingIn && state.matchedLocation != Routes.recovery:
           ref.read(requestedPageProvider).address = chosen ? Routes.home : state.uri.toString();
           return Routes.signIn;
         case SignedIn() when signingIn:
@@ -149,6 +166,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                 pageBuilder: (context, state) => const NoTransitionPage(child: AboutScreen()),
                 routes: sheets(),
               ),
+              GoRoute(
+                path: 'sessions',
+                pageBuilder: (context, state) =>
+                    NoTransitionPage(child: SessionsScreen(outcome: state.uri.queryParameters['identity'])),
+                routes: [...sheets(), sheetRoute(Sheet.confirm)],
+              ),
             ],
           ),
           branch(
@@ -162,6 +185,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     NoTransitionPage(child: VehicleProfileScreen(vehicleId: state.pathParameters['id']!)),
                 routes: [
                   ...sheets(),
+                  sheetRoute(Sheet.deleteVehicle),
                   form('edit', (state) => VehicleFormScreen(state: state, vehicleId: state.pathParameters['id'])),
                 ],
               ),
@@ -174,6 +198,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         // The server adds a notice after a provider sign-in that did not work out.
         pageBuilder: (context, state) =>
             NoTransitionPage(child: SignInScreen(notice: state.uri.queryParameters['notice'])),
+      ),
+      GoRoute(
+        path: Routes.recovery,
+        pageBuilder: (context, state) =>
+            NoTransitionPage(child: RecoveryScreen(token: state.uri.queryParameters['token'] ?? '')),
       ),
     ],
   );

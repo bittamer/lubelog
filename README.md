@@ -2,7 +2,7 @@
 
 A self-hosted vehicle tracker for car and motorcycle owners. Record activity offline, understand costs and efficiency, and keep up with maintenance.
 
-Under construction. So far you can run the app locally, create an administrator, sign in with a password, return to your personal garage, install the app and move around it in English or Indonesian, and back up and restore the database. Vehicles and records come next.
+Under construction. So far you can run the app locally, create an administrator, sign in with a password or Pocket ID, manage your sessions and vehicles, install the app and move around it in English or Indonesian, and back up and restore the database. Records come next.
 
 ## Run it
 
