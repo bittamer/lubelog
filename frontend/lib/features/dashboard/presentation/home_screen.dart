@@ -16,6 +16,7 @@ import '../../../core/storage/local_database.dart';
 import '../../garage/presentation/personal_garage_panel.dart';
 import '../../history/domain/timeline.dart';
 import '../../history/presentation/record_row.dart';
+import '../../sync/domain/sync_controller.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicle_art.dart';
@@ -158,7 +159,13 @@ class _VehicleDashboard extends ConsumerWidget {
     final signal = Signal.of(context);
     final strings = Strings.of(context);
     final latest = ref.watch(latestReadingProvider(vehicle.id));
-    final complete = ref.watch(timelineCompleteProvider);
+    final complete = ref.watch(historyCompleteProvider(vehicle.id));
+    final account = ref.watch(accountIdProvider);
+    final away =
+        latest == null &&
+        !complete &&
+        account != null &&
+        ref.watch(syncProvider(account)).problem == SyncProblem.unreachable;
     return PageBody(
       inset: Space.sm,
       children: [
@@ -190,6 +197,7 @@ class _VehicleDashboard extends ConsumerWidget {
                 const SizedBox(height: 14),
               ] else
                 const SizedBox(height: 18),
+              if (away) ...[Notice(strings.historyUnreachable, tone: NoticeTone.problem), const SizedBox(height: 18)],
               ActionButton(
                 label: strings.addTitle,
                 style: ActionStyle.outlined,

@@ -8,6 +8,21 @@ Cache profiles, thumbnails, complete structured history for accessible active ve
 
 Allow new records, receipts, edits to unsent entries and maintenance completion through new records. Require the server for changes to synchronized records, vehicle or schedule management, sharing and administration.
 
+**Built so far.** Every answer about the session says how long this device may open its copies: `ODX_OFFLINE_DAYS`, 30 by default, but never longer than the session itself, and nothing on a shared device or after a recovery link. Without an answer within 2.5 seconds the app opens the copies of whoever was here last. Once that time is over it says that the copy is locked until the server answers. A session that ended on the server closes the copies at the next contact. [ADR 18](adr/0018-offline-garage-copies.md) explains the choices.
+
+| Kept on the device | How complete |
+| --- | --- |
+| Garage, vehicle profiles | All of them, archived ones too |
+| Photos | A copy of at most 640 pixels for each active vehicle, and for others once shown |
+| Records of active vehicles | All, refreshed at launch, resume, reconnection and after failures |
+| Records of an archived vehicle | None until somebody opens its history or taps its row in History, then all |
+| Record counts by vehicle and month | All, with the time they were counted |
+| Language, units, appearance, last used vehicle | Per account in this browser |
+
+History marks a month as partial when the counts name records the device lacks. If nothing was ever counted, it says that months may be partial. A garage or history that never arrived is reported as not on this device, never as empty.
+
+Signing out removes every copy and keeps only records the server has not confirmed. The warnings, export and discard choices around that, and clearing copies on request, come with [#26](https://github.com/bittamer/lubelog/issues/26).
+
 ## Save and retry
 
 Validate and persist a new record locally with a permanent client-generated identifier before acknowledging success, even online. Update local history, dashboards and reminders immediately. Mark provisional results until accepted. Shared visibility follows server acceptance once household sharing ships.
@@ -34,4 +49,16 @@ Retain pending files and automatically cache recent attachments within a budget.
 
 Reclaim recent attachments and derived analytics first, then thumbnails, then replaceable records and schedules. Protect drafts and pending submissions and files ahead of all replaceable caches. Never automatically discard unsynchronized work. Report local persistence failures immediately.
 
-Browser storage can be evicted and closed-app background delivery varies by browser. See [storage limits](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) and [background synchronization](https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API).
+Closed-app background delivery varies by browser. See [background synchronization](https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API).
+
+### What a browser may delete
+
+A browser clears an origin as a whole: records, photos, preferences and the app itself, including records that still wait. After a sync on a personal device the app asks the browser to keep its storage, at most once a week until it agrees. The sync sheet shows the outcome as Protected or as something the browser may clear. A refusal changes nothing else.
+
+| Browser | Answer to the request | Without that promise |
+| --- | --- | --- |
+| Chrome, Edge | Decided silently from how much the app is used | Cleared when the disk runs low, least recently used sites first. Up to 60% of the disk for one site. |
+| Safari, and every browser on iOS that uses WebKit | Decided silently. Opening the app from the home screen counts in its favor. | The same 60%. With cross-site tracking prevention on, Safari also deletes what a site stored after seven days of browser use without a tap or click there. |
+| Firefox | Asks the owner | Cleared when the disk runs low. 10% of the disk or 10 GiB, whichever is less. |
+
+Even protected storage goes when the owner clears website data or removes the app, and private windows lose it when they close. Someone who logs rarely in a Safari tab should therefore add the app to the home screen and sync before staying away. The table follows [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) and [WebKit](https://webkit.org/blog/14403/updates-to-storage-policy/). Neither promises that a home-screen app is exempt from the seven-day rule.

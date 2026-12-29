@@ -20,6 +20,7 @@ class Configuration {
     required this.sharedSessionIdleMinutes,
     required this.sharedSessionAbsoluteHours,
     required this.reauthMinutes,
+    required this.offlineDays,
     required this.database,
     required this.worker,
     required this.backup,
@@ -36,6 +37,7 @@ class Configuration {
     sharedSessionIdleMinutes: json["shared_session_idle_minutes"] as int,
     sharedSessionAbsoluteHours: json["shared_session_absolute_hours"] as int,
     reauthMinutes: json["reauth_minutes"] as int,
+    offlineDays: json["offline_days"] as int,
     database: DatabaseConfig.fromJson(json["database"] as Map<String, Object?>),
     worker: WorkerConfig.fromJson(json["worker"] as Map<String, Object?>),
     backup: BackupConfig.fromJson(json["backup"] as Map<String, Object?>),
@@ -67,6 +69,8 @@ class Configuration {
 
   final int reauthMinutes;
 
+  final int offlineDays;
+
   final DatabaseConfig database;
 
   final WorkerConfig worker;
@@ -84,6 +88,7 @@ class Configuration {
     "shared_session_idle_minutes",
     "shared_session_absolute_hours",
     "reauth_minutes",
+    "offline_days",
     "database",
     "worker",
     "backup",
@@ -103,6 +108,7 @@ class Configuration {
     "shared_session_idle_minutes": this.sharedSessionIdleMinutes,
     "shared_session_absolute_hours": this.sharedSessionAbsoluteHours,
     "reauth_minutes": this.reauthMinutes,
+    "offline_days": this.offlineDays,
     "database": this.database.toJson(),
     "worker": this.worker.toJson(),
     "backup": this.backup.toJson(),

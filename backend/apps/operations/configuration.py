@@ -37,6 +37,7 @@ def current() -> dict[str, Any]:
         "shared_session_idle_minutes": settings.SHARED_SESSION_IDLE_SECONDS // 60,
         "shared_session_absolute_hours": settings.SHARED_SESSION_ABSOLUTE_SECONDS // 3600,
         "reauth_minutes": settings.REAUTH_SECONDS // 60,
+        "offline_days": settings.OFFLINE_SECONDS // settings.DAY,
         "database": {
             "host": database["HOST"],
             "port": int(database["PORT"]),

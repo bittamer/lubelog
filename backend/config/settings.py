@@ -39,6 +39,8 @@ SHARED_SESSION_IDLE_SECONDS = env.positive_int("ODX_SHARED_SESSION_IDLE_MINUTES"
 SHARED_SESSION_ABSOLUTE_SECONDS = env.positive_int("ODX_SHARED_SESSION_ABSOLUTE_HOURS", 12) * 3600
 # How long a sign-in or a confirmation counts as recent for a sensitive action.
 REAUTH_SECONDS = env.positive_int("ODX_REAUTH_MINUTES", 10) * 60
+# How long a device may open its own copies after the server last recognized its session.
+OFFLINE_SECONDS = env.positive_int("ODX_OFFLINE_DAYS", 30) * DAY
 
 INSTALLED_APPS = [
     "django.contrib.auth",
@@ -170,6 +172,7 @@ SPECTACULAR_SETTINGS = {
         "GarageRole": "apps.garages.models.Role",
         "SessionMethod": "apps.accounts.models.SessionMethod",
         "HealthStatus": "config.health.HealthStatus",
+        "PhotoSize": "apps.vehicles.serializers.PhotoSize",
         "Powertrain": "apps.vehicles.models.Powertrain",
         "ReadingUnit": "apps.records.models.ReadingUnit",
         "RecordType": "apps.records.models.RecordType",

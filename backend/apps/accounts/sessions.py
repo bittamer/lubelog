@@ -251,6 +251,14 @@ def expires_at(record: UserSession) -> datetime:
     return min(ends)
 
 
+def offline_seconds(record: UserSession) -> int:
+    """How long this device may open its own copies without asking. Never beyond the session."""
+    if record.is_shared_device or record.method == SessionMethod.RECOVERY:
+        return 0
+    left = int((expires_at(record) - timezone.now()).total_seconds())
+    return max(0, min(settings.OFFLINE_SECONDS, left))
+
+
 def _proved_at(claims: oidc.Claims, now: datetime) -> datetime | None:
     """A provider that remembers the person signs them in without asking. That proves nothing."""
     if claims.auth_time is None:

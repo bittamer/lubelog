@@ -124,6 +124,7 @@ def test_links_are_for_administrators(sari: User, owner: User) -> None:
 
 def test_a_recovery_session_is_short(browser: Browser, owner: User) -> None:
     answer = redeem(browser, token_in(run("recover_admin", "--username", "owner")))
+    assert answer.json()["offline_access_seconds"] == 0
     assert answer.cookies["odx_session"]["max-age"] == 3600
     browser.age(established_at=12 * 3600)
     assert browser.get("me/").status_code == 401

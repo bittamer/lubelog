@@ -380,7 +380,7 @@ abstract class Strings {
   /// No description provided for @exampleNote.
   ///
   /// In en, this message translates to:
-  /// **'Example figures. These choices stay in this browser.'**
+  /// **'Example figures. This browser keeps these choices for your account.'**
   String get exampleNote;
 
   /// No description provided for @about.
@@ -1714,6 +1714,96 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Sync: can’t reach Odometrix'**
   String get syncLabelOffline;
+
+  /// No description provided for @copyLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This device hasn’t reached Odometrix for too long, so its copy of your garage is locked. Connect to open it. Unsynced records are kept.'**
+  String get copyLocked;
+
+  /// No description provided for @vehiclesNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Your vehicles aren’t on this device yet. Connect to Odometrix once, and they open without it from then on.'**
+  String get vehiclesNotHere;
+
+  /// No description provided for @partial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial'**
+  String get partial;
+
+  /// No description provided for @recordsAway.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record isn’t on this device} other{{count} records aren’t on this device}}'**
+  String recordsAway(int count);
+
+  /// No description provided for @recordCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record} other{{count} records}}'**
+  String recordCount(int count);
+
+  /// No description provided for @counted.
+  ///
+  /// In en, this message translates to:
+  /// **'Counted {when}.'**
+  String counted(String when);
+
+  /// No description provided for @archivedOnDemand.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived vehicles load when you ask.'**
+  String get archivedOnDemand;
+
+  /// No description provided for @archivedUncounted.
+  ///
+  /// In en, this message translates to:
+  /// **'Records of archived vehicles aren’t on this device, so some months may be partial.'**
+  String get archivedUncounted;
+
+  /// No description provided for @archivedLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach Odometrix. {name}’s records load once you’re connected.'**
+  String archivedLoadFailed(String name);
+
+  /// No description provided for @recordsNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'These records aren’t on this device yet. Connect to Odometrix to load them.'**
+  String get recordsNotHere;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get loading;
+
+  /// No description provided for @storageKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected'**
+  String get storageKept;
+
+  /// No description provided for @storageEvictable.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser may clear it'**
+  String get storageEvictable;
+
+  /// No description provided for @storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get storage;
+
+  /// No description provided for @syncCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Until Odometrix answers, you see this device’s copy from the last sync.'**
+  String get syncCopy;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

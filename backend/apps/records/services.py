@@ -1,11 +1,14 @@
 """Record operations. Saving the same submission again returns what the first one saved."""
 
+from collections import Counter
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import APIException, NotFound, PermissionDenied
 
@@ -87,6 +90,25 @@ def create_reading(
             return existing, False
         raise
     return record, True
+
+
+def summarize(garage: Garage, time_zone: str) -> dict[str, Any]:
+    """How many records each vehicle has by month, so that a device can tell what it lacks."""
+    try:
+        zone = ZoneInfo(time_zone)
+    except (KeyError, ValueError, OSError):  # Browsers may know zones this server does not.
+        time_zone, zone = "UTC", ZoneInfo("UTC")
+    as_of = timezone.now()
+    found = garage.records.filter(deleted_at=None).values_list("vehicle_id", "occurred_at")
+    months = Counter((vehicle, f"{at.astimezone(zone):%Y-%m}") for vehicle, at in found)
+    return {
+        "as_of": as_of,
+        "time_zone": time_zone,
+        "months": [
+            {"vehicle_id": vehicle, "month": month, "records": count}
+            for (vehicle, month), count in sorted(months.items())
+        ],
+    }
 
 
 def _saved_before(

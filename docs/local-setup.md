@@ -21,11 +21,11 @@ The web process migrates the database, then serves the app and its API at `ODX_P
 
 ## Install on a phone
 
-Open the app in Chrome on Android or Safari on iOS and add it to the home screen. Browsers allow this only over HTTPS or on `localhost`. After one complete visit the app also opens without a connection. Until [#13](https://github.com/bittamer/lubelog/issues/13) it then shows that Odometrix can't be reached. Readings saved while the app was open wait safely on the phone and go out once it reaches the server.
+Open the app in Chrome on Android or Safari on iOS and add it to the home screen. Browsers allow this only over HTTPS or on `localhost`. After one complete visit it also opens without a connection, with the vehicles and history from its last sync. Readings saved meanwhile wait on the phone and go out once it reaches the server. [Offline use](offline.md#device-access) lists what is kept and [what a browser may delete](offline.md#what-a-browser-may-delete).
 
 Records are kept in the browser's private storage. A browser without it, or a proxy that changes the isolation headers, can't save records, and the form says so.
 
-Language, units and appearance are kept in each browser. Account settings come later.
+Language, units and appearance are kept for each account in each browser. Account settings come later.
 
 ## Create the first administrator
 
@@ -68,6 +68,7 @@ The browser holds an opaque HttpOnly cookie. Sessions live in PostgreSQL.
 | `ODX_SHARED_SESSION_IDLE_MINUTES` | 60 | The same without use, for a device marked as shared at sign-in and for a recovery link. |
 | `ODX_SHARED_SESSION_ABSOLUTE_HOURS` | 12 | The same in any case, for those sessions. |
 | `ODX_REAUTH_MINUTES` | 10 | How long a sign-in or confirmation counts as recent. |
+| `ODX_OFFLINE_DAYS` | 30 | How long a personal device opens its copy of the garage without reaching the server, and never longer than its session. A shorter time reaches a device at its next contact. |
 
 A shorter limit also reaches sessions that are already open. **Settings > Sessions and security** lists where an account is signed in, signs out other devices and changes the password. Those changes, and deleting a vehicle for good, ask again who you are when the last proof is not recent.
 
@@ -168,7 +169,7 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
 
-After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After changing a table in `frontend/lib/core/storage/local_database.dart`, run `dart run build_runner build` in `frontend/` and commit the generated file. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html), [sessions](design/sessions-security.html), [vehicles](design/vehicles.html) and [odometer reading](design/capture-reading.html) mockups.
+After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After changing a table in `frontend/lib/core/storage/local_database.dart`, run `dart run build_runner build` in `frontend/` and commit the generated file. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html), [sessions](design/sessions-security.html), [vehicles](design/vehicles.html), [odometer reading](design/capture-reading.html) and [offline garage](design/offline-garage.html) mockups.
 
 The web build downloads SQLite and Drift's worker once and checks them against `frontend/web-assets.sha256`. The app itself never loads anything from another host. Upgrade them together with `drift` and `sqlite3` in `pubspec.yaml`, as `tools/web-assets.sh` explains.
 

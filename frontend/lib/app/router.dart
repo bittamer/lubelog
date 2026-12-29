@@ -36,6 +36,7 @@ abstract final class Routes {
   static const recovery = '/auth/recovery';
   static const vehicles = '/vehicles', newVehicle = '/vehicles/new';
   static String vehicle(String id) => '$vehicles/$id';
+  static String vehicleHistory(String id) => '$vehicles/$id/history';
   static String editVehicle(String id) => '${vehicle(id)}/edit';
 
   /// The form for an odometer reading, over the page at [location].
@@ -198,6 +199,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   ...covers(),
                   sheetRoute(Sheet.deleteVehicle),
+                  GoRoute(
+                    path: 'history',
+                    pageBuilder: (context, state) =>
+                        NoTransitionPage(child: VehicleHistoryScreen(vehicleId: state.pathParameters['id']!)),
+                    routes: covers(),
+                  ),
                   form('edit', (state) => VehicleFormScreen(state: state, vehicleId: state.pathParameters['id'])),
                 ],
               ),

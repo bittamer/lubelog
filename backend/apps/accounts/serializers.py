@@ -33,6 +33,10 @@ class SessionSerializer(serializers.Serializer[Any]):
     is_shared_device = serializers.BooleanField(
         help_text="Whether this session ends sooner because the device is shared."
     )
+    offline_access_seconds = serializers.IntegerField(
+        help_text="How long from now this device may open its own copies without the server. "
+        "Zero while signed out, on a shared device and after a recovery link. Then keep no copies."
+    )
     reauthenticated_at = serializers.DateTimeField(
         allow_null=True, help_text="When this person last proved who they are. Null if unknown."
     )

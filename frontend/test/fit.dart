@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odometrix/app/design/controls.dart';
 import 'package:odometrix/app/design/page_body.dart';
+import 'package:odometrix/app/platform/page_memory.dart' as page;
 
 import 'support.dart';
 
@@ -21,6 +22,7 @@ const everyPage = [
   '/history/choose-vehicle',
   '/vehicles',
   '/vehicles/l',
+  '/vehicles/v/history',
   '/vehicles/l/edit',
   '/vehicles/l/delete',
   '/vehicles/new',
@@ -55,6 +57,9 @@ final _records = [
   readingRecord('two', vehicle: 'v', at: '2026-09-14T01:20:00Z', value: '12345.6', unit: 'mi', km: '19868.3'),
 ];
 
+/// Pages that look different once the server is gone.
+const _offlinePages = ['/', '/history', '/history/sync', '/vehicles', '/vehicles/v', '/vehicles/v/history'];
+
 /// Test every page and sheet at [widths]. The files that call this run side by side.
 void testFit(List<double> widths) {
   final signIn = [
@@ -79,6 +84,45 @@ void testFit(List<double> widths) {
             for (final button in find.byType(TextButton).evaluate()) {
               expect(button.size!.height, greaterThanOrEqualTo(46), reason: '$at in $language');
               expect(button.size!.width, lessThanOrEqualTo(width));
+            }
+            await tester.pumpWidget(const SizedBox());
+          }
+        }
+      }
+    });
+  }
+
+  for (final width in widths) {
+    testWidgets('opening without the server fits ${width.toInt()} px', (tester) async {
+      for (final language in ['en', 'id']) {
+        for (final scale in [1.0, 2.0]) {
+          for (final here in [true, false]) {
+            final server = FakeServer(signedIn: true, vehicles: [_long, xsr, vario], records: _records)
+              ..garageReachable = here;
+            final storage = FakeStorage();
+            await launch(tester, server, size: Size(width, 640), textScale: scale, storage: storage);
+            final account = {'account': page.savedPreferences['account']!, 'language': language, 'theme': 'light'};
+            server.reachable = false;
+            for (final (at, now) in [
+              for (final at in _offlinePages) (at, DateTime.now()),
+              ('/', DateTime.now().add(const Duration(days: 31))), // The copy is locked.
+            ]) {
+              await tester.pumpWidget(const SizedBox());
+              await launch(
+                tester,
+                server,
+                size: Size(width, 640),
+                textScale: scale,
+                storage: storage,
+                at: at,
+                now: now,
+                saved: account,
+                storageKept: false,
+              );
+              for (final button in find.byType(TextButton).evaluate()) {
+                expect(button.size!.height, greaterThanOrEqualTo(46), reason: '$at in $language');
+                expect(button.size!.width, lessThanOrEqualTo(width));
+              }
             }
             await tester.pumpWidget(const SizedBox());
           }

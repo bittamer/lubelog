@@ -25,7 +25,7 @@ void main() {
     final container = await launch(
       tester,
       FakeServer(signedIn: true),
-      saved: {'language': 'id', 'theme': 'light', 'distance': 'mi', 'volume': 'gallon'},
+      saved: {'language': 'id', 'theme': 'light', kept('distance'): 'mi', kept('volume'): 'gallon'},
     );
     expect(find.text('Beranda'), findsOneWidget);
     expect(container.read(appearanceProvider), ThemeMode.light);
@@ -36,7 +36,7 @@ void main() {
     final container = await launch(
       tester,
       FakeServer(signedIn: true),
-      saved: {'language': 'xx', 'theme': 'neon', 'distance': '', 'volume': 'barrel'},
+      saved: {'language': 'xx', 'theme': 'neon', kept('distance'): '', kept('volume'): 'barrel'},
     );
     expect(find.text('Home'), findsOneWidget);
     expect(container.read(appearanceProvider), ThemeMode.system);
@@ -59,7 +59,37 @@ void main() {
     await tapVisible(tester, find.text('gal (AS)'));
     shows(['11.646 mi', '106,8 mi/gal', '3,7 mi/kWh', 'Rp 3.064.000']);
     await tapVisible(tester, find.text('Terang'));
-    expect(page.savedPreferences, {'theme': 'light', 'language': 'id', 'distance': 'mi', 'volume': 'gallon'});
+    expect(page.savedPreferences..remove('account'), {
+      // Also without an account, for the loading and sign-in screens.
+      'theme': 'light',
+      'language': 'id',
+      kept('theme'): 'light',
+      kept('language'): 'id',
+      kept('distance'): 'mi',
+      kept('volume'): 'gallon',
+    });
+  });
+
+  testWidgets('each account in one browser has choices of its own', (tester) async {
+    await launch(
+      tester,
+      FakeServer(),
+      saved: {'language': 'id', kept('language'): 'en', kept('distance'): 'mi', 'language@budi': 'id'},
+      at: '/settings',
+    );
+    expect(find.widgetWithText(TextButton, 'Masuk'), findsOneWidget, reason: 'as whoever was here last');
+    await enterCredentials(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Masuk'));
+    await settle(tester);
+    await openSettings(tester);
+    expect(find.text('11,646\u00a0mi'), findsOneWidget);
+    expect(page.savedPreferences['language'], 'en', reason: 'the next loading screen follows');
+    await tester.pumpWidget(const SizedBox());
+
+    final budi = FakeServer(signedIn: true);
+    budi.user = {...budi.user, 'id': 'budi'};
+    await launch(tester, budi, saved: {...page.savedPreferences}, at: '/settings');
+    expect(find.text('18.742\u00a0km'), findsOneWidget);
   });
 
   testWidgets('a message already on screen changes language with the rest', (tester) async {

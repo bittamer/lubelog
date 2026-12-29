@@ -158,7 +158,7 @@ class StringsId extends Strings {
   String get spending => 'Pengeluaran';
 
   @override
-  String get exampleNote => 'Angka contoh. Pilihan ini tersimpan di browser ini.';
+  String get exampleNote => 'Angka contoh. Browser ini menyimpan pilihan ini untuk akun Anda.';
 
   @override
   String get about => 'Tentang Odometrix';
@@ -898,4 +898,66 @@ class StringsId extends Strings {
 
   @override
   String get syncLabelOffline => 'Sinkronisasi: Odometrix tidak dapat dihubungi';
+
+  @override
+  String get copyLocked =>
+      'Perangkat ini terlalu lama tidak menghubungi Odometrix, jadi salinan garasi Anda dikunci. Sambungkan untuk membukanya. Catatan yang belum sinkron tetap disimpan.';
+
+  @override
+  String get vehiclesNotHere =>
+      'Kendaraan Anda belum ada di perangkat ini. Sambungkan ke Odometrix sekali, dan setelah itu bisa dibuka tanpa koneksi.';
+
+  @override
+  String get partial => 'Sebagian';
+
+  @override
+  String recordsAway(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count catatan belum ada di perangkat ini',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String recordCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count catatan');
+    return '$_temp0';
+  }
+
+  @override
+  String counted(String when) {
+    return 'Dihitung $when.';
+  }
+
+  @override
+  String get archivedOnDemand => 'Kendaraan yang diarsipkan dimuat saat diminta.';
+
+  @override
+  String get archivedUncounted =>
+      'Catatan kendaraan yang diarsipkan tidak ada di perangkat ini, jadi beberapa bulan mungkin hanya sebagian.';
+
+  @override
+  String archivedLoadFailed(String name) {
+    return 'Odometrix tidak dapat dihubungi. Catatan $name dimuat setelah Anda tersambung.';
+  }
+
+  @override
+  String get recordsNotHere => 'Catatan ini belum ada di perangkat ini. Sambungkan ke Odometrix untuk memuatnya.';
+
+  @override
+  String get loading => 'Memuat…';
+
+  @override
+  String get storageKept => 'Dilindungi';
+
+  @override
+  String get storageEvictable => 'Dapat dihapus browser';
+
+  @override
+  String get storage => 'Penyimpanan';
+
+  @override
+  String get syncCopy => 'Sampai Odometrix menjawab, Anda melihat salinan perangkat ini dari sinkronisasi terakhir.';
 }

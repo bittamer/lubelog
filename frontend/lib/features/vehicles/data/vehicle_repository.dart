@@ -42,9 +42,12 @@ class VehicleRepository {
   Future<void> delete(Vehicle vehicle) =>
       ApiFailure.guard(() => _api.vehicles.deleteVehicle(garageId: vehicle.garageId, vehicleId: vehicle.id));
 
-  Future<Uint8List> photo(String garageId, String vehicleId) => ApiFailure.guard(
-    () async => Uint8List.fromList(await _api.vehicles.getVehiclePhoto(garageId: garageId, vehicleId: vehicleId)),
-  );
+  Future<Uint8List> photo(String garageId, String vehicleId, {GetVehiclePhotoSize size = GetVehiclePhotoSize.full}) =>
+      ApiFailure.guard(
+        () async => Uint8List.fromList(
+          await _api.vehicles.getVehiclePhoto(garageId: garageId, vehicleId: vehicleId, size: size),
+        ),
+      );
 
   Future<Vehicle> replacePhoto(Vehicle vehicle, Uint8List bytes) => ApiFailure.guard(
     () => _api.vehicles.replaceVehiclePhoto(

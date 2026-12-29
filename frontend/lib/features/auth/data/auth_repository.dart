@@ -51,5 +51,4 @@ class AuthRepository {
 
   Future<SignedOutSession> signOut({required bool includeProvider}) =>
       ApiFailure.guard(() => _api.auth.logout(body: LogoutRequest(includeProvider: includeProvider)));
-  Future<User> me() => ApiFailure.guard(_api.accounts.getMe);
 }

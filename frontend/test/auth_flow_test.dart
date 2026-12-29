@@ -23,7 +23,6 @@ void main() {
     await openSettings(tester);
     expect(find.text('Sari Wulandari'), findsOneWidget);
     expect(find.text('Installation administrator'), findsOneWidget);
-    expect(server.requests, contains('GET /api/v1/me/'));
 
     await tapVisible(tester, find.text('Sign out'));
     expect(find.byType(SignInScreen), findsOneWidget);

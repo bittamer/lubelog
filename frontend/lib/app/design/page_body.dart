@@ -145,31 +145,41 @@ class EmptyDestination extends StatelessWidget {
   final SignalIcons icon;
 
   @override
+  Widget build(BuildContext context) => PageBody(
+    children: [
+      PageTitle(title),
+      const SizedBox(height: 20),
+      EmptyNote(icon: icon, heading: heading, text: text),
+    ],
+  );
+}
+
+/// The part of an empty page that says what will appear.
+class EmptyNote extends StatelessWidget {
+  const EmptyNote({super.key, required this.icon, required this.heading, required this.text});
+  final String heading, text;
+  final SignalIcons icon;
+
+  @override
   Widget build(BuildContext context) {
     final signal = Signal.of(context);
-    return PageBody(
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PageTitle(title),
-        const SizedBox(height: 20),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SignalIcon(icon, size: 30, color: signal.action),
-            const SizedBox(width: 18),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    heading,
-                    style: sans(17, weight: FontWeight.w600, height: 1.25, color: signal.ink),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(text, style: sans(15, color: signal.muted)),
-                ],
+        SignalIcon(icon, size: 30, color: signal.action),
+        const SizedBox(width: 18),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                heading,
+                style: sans(17, weight: FontWeight.w600, height: 1.25, color: signal.ink),
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(text, style: sans(15, color: signal.muted)),
+            ],
+          ),
         ),
       ],
     );

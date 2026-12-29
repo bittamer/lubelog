@@ -81,3 +81,28 @@ class NewReadingSerializer(serializers.Serializer[Any]):
 
 class RecordFilterSerializer(serializers.Serializer[Any]):
     vehicle_id = serializers.UUIDField(required=False, help_text="Only this vehicle's records.")
+    active_only = serializers.BooleanField(
+        default=False, help_text="Leave out the records of archived vehicles."
+    )
+
+
+class SummaryFilterSerializer(serializers.Serializer[Any]):
+    time_zone = serializers.CharField(
+        default="UTC",
+        max_length=64,
+        help_text="Where months begin, such as Asia/Jakarta. An unknown name counts as UTC.",
+    )
+
+
+class MonthSummarySerializer(serializers.Serializer[Any]):
+    vehicle_id = serializers.UUIDField()
+    month = serializers.RegexField(r"^\d{4}-\d{2}$", help_text="Such as 2026-12.")
+    records = serializers.IntegerField(min_value=1)
+
+
+class HistorySummarySerializer(serializers.Serializer[Any]):
+    as_of = serializers.DateTimeField(help_text="When this was counted.")
+    time_zone = serializers.CharField(help_text="The one the months follow.")
+    months = MonthSummarySerializer(
+        many=True, help_text="Every month with records, by vehicle. Archived vehicles included."
+    )

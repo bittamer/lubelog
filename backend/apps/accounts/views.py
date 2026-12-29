@@ -46,6 +46,7 @@ def _session(request: Request) -> dict[str, Any]:
         "user": user if signed_in else None,
         "session_method": record.method if record else None,
         "is_shared_device": record is not None and record.is_shared_device,
+        "offline_access_seconds": sessions.offline_seconds(record) if record else 0,
         "reauthenticated_at": record.reauthenticated_at if record else None,
         "recently_authenticated": record is not None and sessions.is_recent(record),
         "can_use_password": isinstance(user, User) and services.has_password(user),

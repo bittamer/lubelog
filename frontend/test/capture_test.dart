@@ -268,10 +268,10 @@ void main() {
     expect(target(), 'XSR 155');
     // Somebody else used this browser meanwhile. This account's own last vehicle still comes first.
     await tester.pumpWidget(const SizedBox());
-    await launch(tester, server, storage: storage, saved: {'vehicle': 'not-mine'}, at: '/add');
+    await launch(tester, server, storage: storage, saved: {kept('vehicle'): 'not-mine'}, at: '/add');
     expect(target(), 'XSR 155');
     await tester.pumpWidget(const SizedBox());
-    await launch(tester, server, storage: storage, saved: {'vehicle': 'i'}, at: '/add');
+    await launch(tester, server, storage: storage, saved: {kept('vehicle'): 'i'}, at: '/add');
     expect(target(), 'Ioniq 5');
     expect(button('Fuel'), findsNothing);
     expect(find.text('Charging'), findsOneWidget);
@@ -279,7 +279,7 @@ void main() {
 
   testWidgets('miles are kept as entered, in the language of the owner', (tester) async {
     final server = FakeServer(signedIn: true, vehicles: [xsr]), storage = FakeStorage();
-    await launch(tester, server, storage: storage, saved: {'language': 'id', 'distance': 'mi'}, at: '/odometer');
+    await launch(tester, server, storage: storage, saved: {'language': 'id', kept('distance'): 'mi'}, at: '/odometer');
     expect(find.text('Angka odometer'), findsOneWidget);
     expect(find.text('mi'), findsOneWidget);
     await tester.enterText(numberField, '11.645,7');
@@ -343,8 +343,10 @@ void main() {
     await launch(tester, server, at: '/history');
     expect(find.text('December 2026'), findsOneWidget);
     expect(find.text('November 2026'), findsOneWidget);
+    expect(find.byType(RecordRow), findsNWidgets(2));
+    // An archived vehicle keeps its place in the timeline, and its records come when asked for.
+    await tapVisible(tester, find.widgetWithText(TextButton, '1 record isn’t on this device'));
     expect(find.byType(RecordRow), findsNWidgets(3));
-    // An archived vehicle keeps its place in the timeline.
     expect(find.textContaining('Vario 125 ·'), findsOneWidget);
     await tapVisible(tester, find.widgetWithText(TextButton, 'All vehicles').first);
     await tapVisible(tester, find.widgetWithText(TextButton, 'Avanza').last);

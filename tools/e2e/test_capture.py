@@ -133,15 +133,14 @@ def test_an_offline_reading_survives_a_reload_and_arrives_once(rider: NewOwner) 
 
     page.reload()
     phone.ready()
-    # Browsing without the server comes with issue #13. The record is on the device regardless.
-    expect(said(page, "Can’t reach Odometrix")).to_be_visible()
+    expect(said(page, "18,742\u00a0km").first).to_be_visible()
+    expect(said(page, "Pending").first).to_be_visible()
     stored = page.evaluate(STORED)
     assert any(name.startswith("drift_db/") and size > 0 for name, size in stored.items()), stored
 
-    # The app starts again, yet the reading itself cannot get out.
+    # The server is back, yet the reading itself cannot get out.
     page.route(READINGS, lambda route: route.abort())
     phone.context.set_offline(False)
-    phone.button("Try again").click()
     expect(said(page, "18,742\u00a0km").first).to_be_visible()
     expect(said(page, "Pending").first).to_be_visible()
     phone.button("Home").click()

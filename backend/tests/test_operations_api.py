@@ -55,6 +55,7 @@ def test_an_administrator_sees_settings_and_masked_secrets(
         "shared_session_idle_minutes": 60,
         "shared_session_absolute_hours": 12,
         "reauth_minutes": 10,
+        "offline_days": 30,
         "database": {
             "host": database["HOST"],
             "port": int(str(database["PORT"])),

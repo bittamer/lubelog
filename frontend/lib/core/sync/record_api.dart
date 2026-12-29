@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/platform/page.dart';
 import '../api/api_failure.dart';
 import '../api/generated/odometrix_api.dart';
 import '../api/transport.dart';
@@ -14,8 +15,17 @@ class RecordApi {
   final OdometrixApi _api;
   final Dio _dio;
 
-  Future<List<TimelineRecord>> all(String garageId) =>
-      ApiFailure.guard(() async => (await _api.records.listRecords(garageId: garageId)).records);
+  /// The complete history of every active vehicle.
+  Future<List<TimelineRecord>> active(String garageId) =>
+      ApiFailure.guard(() async => (await _api.records.listRecords(garageId: garageId, activeOnly: true)).records);
+
+  /// The complete history of one vehicle, archived or not.
+  Future<List<TimelineRecord>> ofVehicle(String garageId, String vehicleId) =>
+      ApiFailure.guard(() async => (await _api.records.listRecords(garageId: garageId, vehicleId: vehicleId)).records);
+
+  /// How many records every vehicle has, by month on this device's calendar.
+  Future<HistorySummary> summary(String garageId) =>
+      ApiFailure.guard(() => _api.records.summarizeHistory(garageId: garageId, timeZone: timeZone));
 
   /// Send a reading. The answer is the same for the first time and for a repeat. Anything but a
   /// complete answer about this very record counts as none.

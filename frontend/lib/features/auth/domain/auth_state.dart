@@ -10,7 +10,10 @@ class Restoring extends AuthState {
 }
 
 class RestoreFailed extends AuthState {
-  const RestoreFailed();
+  const RestoreFailed({this.locked = false});
+
+  /// This device has copies, but went without the server for longer than it may.
+  final bool locked;
 }
 
 /// How this installation lets people in.
@@ -42,6 +45,8 @@ class SignedIn extends AuthState {
     this.throughProvider = false,
     this.canUsePassword = false,
     this.canUseProvider = false,
+    this.keepsCopies = false,
+    this.confirmed = true,
   });
   final User user;
   final SignInOptions options;
@@ -52,11 +57,9 @@ class SignedIn extends AuthState {
   /// How this account can prove again who it is. After a recovery link perhaps neither.
   final bool canUsePassword, canUseProvider;
 
-  SignedIn withUser(User user) => SignedIn(
-    user,
-    options,
-    throughProvider: throughProvider,
-    canUsePassword: canUsePassword,
-    canUseProvider: canUseProvider,
-  );
+  /// Whether the garage may stay on this device to be opened without the server. Never on a shared one.
+  final bool keepsCopies;
+
+  /// False while the app shows this device's copies and the server has yet to answer.
+  final bool confirmed;
 }

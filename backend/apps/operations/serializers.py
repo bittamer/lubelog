@@ -49,6 +49,7 @@ class ConfigurationSerializer(serializers.Serializer[Any]):
     shared_session_idle_minutes = serializers.IntegerField()
     shared_session_absolute_hours = serializers.IntegerField()
     reauth_minutes = serializers.IntegerField()
+    offline_days = serializers.IntegerField()
     database = DatabaseConfigSerializer()
     worker = WorkerConfigSerializer()
     backup = BackupConfigSerializer()

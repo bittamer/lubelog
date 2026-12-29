@@ -24,6 +24,8 @@ Use full-screen forms for creation and editing, with an accessible save action, 
 
 Review changes to capture, the timeline and sync status against the [odometer reading mockup](design/capture-reading.html). The five-second target runs from tapping Add to the confirmed save, and `tools/e2e.sh` measures it.
 
+Review changes to what the app shows without the server, and to partial months, against the [offline garage mockup](design/offline-garage.html). Being offline shows as one small icon in the header, never as a banner. Say that something is not on this device only where it would otherwise look empty or complete.
+
 ## History and analysis
 
 Group the unified timeline by month with spending totals. Provide category, date and tag filters, description and note search, and dense tables where useful on wider screens. Restore filters and scroll position when returning from a detail.

@@ -32,10 +32,12 @@ class OdometrixApp extends ConsumerWidget {
         light: Theme.of(context).brightness == Brightness.light,
         language: Localizations.localeOf(context).languageCode,
       );
-      // Without an answer from the server no route is right, so keep the address and wait here.
+      // Without an answer from the server, or copies to open, no route is right, so keep the address and wait here.
       return switch (ref.watch(authControllerProvider)) {
-        Restoring() => const _StartScreen(failed: false),
-        RestoreFailed() => const _StartScreen(failed: true),
+        Restoring() => const _StartScreen(),
+        RestoreFailed(:final locked) => _StartScreen(
+          problem: (strings) => locked ? strings.copyLocked : strings.cantConnect,
+        ),
         SignedOut() || SignedIn() => child!,
       };
     },
@@ -43,8 +45,8 @@ class OdometrixApp extends ConsumerWidget {
 }
 
 class _StartScreen extends ConsumerWidget {
-  const _StartScreen({required this.failed});
-  final bool failed;
+  const _StartScreen({this.problem});
+  final String Function(Strings strings)? problem;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => PageColumn(
@@ -53,11 +55,11 @@ class _StartScreen extends ConsumerWidget {
       const SizedBox(height: 20),
       const Align(alignment: Alignment.centerLeft, child: Wordmark(width: 132)),
       const SizedBox(height: Space.xl),
-      if (failed) Notice(Strings.of(context).cantConnect, tone: NoticeTone.problem),
+      if (problem case final problem?) Notice(problem(Strings.of(context)), tone: NoticeTone.problem),
       const SizedBox(height: Space.lg),
       ActionButton(
-        label: failed ? Strings.of(context).tryAgain : Strings.of(context).connecting,
-        onPressed: failed ? ref.read(authControllerProvider.notifier).restore : null,
+        label: problem == null ? Strings.of(context).connecting : Strings.of(context).tryAgain,
+        onPressed: problem == null ? null : ref.read(authControllerProvider.notifier).restore,
       ),
     ],
   );

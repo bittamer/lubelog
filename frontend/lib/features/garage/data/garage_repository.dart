@@ -1,16 +1,45 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_failure.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/api/transport.dart';
+import '../../../core/storage/local_store.dart';
+import '../../auth/presentation/auth_controller.dart';
 
 final garageRepositoryProvider = Provider((ref) => GarageRepository(ref.watch(apiProvider)));
 
 /// The signed-in account's personal garage. Keyed by account, so that signing in as someone else
 /// can never show the previous person's garage, not even while loading.
-final personalGarageProvider = FutureProvider.autoDispose.family<Garage, String>(
-  (ref, accountId) async => (await ref.watch(garageRepositoryProvider).garages()).personalGarage,
+///
+/// It starts with this device's copy. [PersonalGarage.refresh] brings what the server says.
+final personalGarageProvider = AsyncNotifierProvider.autoDispose.family<PersonalGarage, Garage, String>(
+  PersonalGarage.new,
 );
+
+class PersonalGarage extends AsyncNotifier<Garage> {
+  PersonalGarage(this._accountId);
+  final String _accountId;
+
+  @override
+  Future<Garage> build() async => await ref.watch(localStoreProvider(_accountId)).garage() ?? await _fetch();
+
+  /// Throws [ApiFailure] without an answer, and then changes nothing.
+  Future<Garage> refresh() async {
+    final garage = await _fetch();
+    if (ref.mounted) state = AsyncData(garage);
+    return garage;
+  }
+
+  Future<Garage> _fetch() async {
+    final garage = (await ref.read(garageRepositoryProvider).garages()).personalGarage;
+    if (ref.mounted && ref.read(keepsCopiesProvider)) {
+      unawaited(ref.read(localStoreProvider(_accountId)).keepGarage(garage));
+    }
+    return garage;
+  }
+}
 
 /// Garage calls. Every failure is an [ApiFailure].
 class GarageRepository {

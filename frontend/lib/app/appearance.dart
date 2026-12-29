@@ -3,17 +3,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/l10n/generated/strings.dart';
 import 'design/controls.dart';
-import 'platform/page.dart';
+import 'preferences.dart';
 
 final appearanceProvider = NotifierProvider<AppearanceController, ThemeMode>(AppearanceController.new);
 
-/// Light, dark or whatever the device uses. Kept in this browser until account settings exist.
+/// Light, dark or whatever the device uses. Kept in this browser for each
+/// account until account settings exist.
 class AppearanceController extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() => ThemeMode.values.asNameMap()[readPreference('theme')] ?? ThemeMode.system;
+  ThemeMode build() => ThemeMode.values.asNameMap()[readChoice(ref, 'theme')] ?? ThemeMode.system;
 
   void choose(ThemeMode mode) {
-    savePreference('theme', mode.name);
+    saveChoice(ref, 'theme', mode.name);
     state = mode;
   }
 }

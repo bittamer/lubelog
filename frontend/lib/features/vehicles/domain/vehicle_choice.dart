@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/platform/page.dart';
+import '../../../app/preferences.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import 'vehicles.dart';
 
@@ -16,7 +17,7 @@ class VehicleChoice extends Notifier<String?> {
   }
 
   void choose(String? id) {
-    if (id != null) rememberVehicle(id);
+    if (id != null) rememberVehicle(ref.read(accountIdProvider), id);
     state = id;
   }
 }
@@ -30,12 +31,12 @@ final chosenVehicleProvider = Provider.autoDispose<Vehicle?>((ref) {
   return active.where((vehicle) => vehicle.id == id).firstOrNull;
 });
 
-/// The last used vehicle stays in this browser, as a first suggestion for a new record.
-void rememberVehicle(String id) => savePreference('vehicle', id);
+/// The vehicle [account] used last stays in this browser, as a first suggestion for a new record.
+void rememberVehicle(String? account, String id) => savePreference(own(account, 'vehicle'), id);
 
-/// The last vehicle chosen in this browser. After somebody else used it, that one is not in
-/// [active], and the vehicle this account [logged] last stands in.
-Vehicle? lastUsedVehicle(List<Vehicle> active, {String? logged}) {
+/// The vehicle [account] used last here. When that one is no longer [active], the vehicle it [logged]
+/// last stands in.
+Vehicle? lastUsedVehicle(String? account, List<Vehicle> active, {String? logged}) {
   Vehicle? find(String? id) => active.where((vehicle) => vehicle.id == id).firstOrNull;
-  return find(readPreference('vehicle')) ?? find(logged) ?? active.firstOrNull;
+  return find(readPreference(own(account, 'vehicle'))) ?? find(logged) ?? active.firstOrNull;
 }

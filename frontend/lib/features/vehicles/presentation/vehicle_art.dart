@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -35,16 +37,22 @@ extension PowertrainText on Powertrain {
 /// The owner's photo, or the class silhouette without one, while it loads and when it cannot load.
 /// The name is always beside it, so screen readers skip the picture.
 class VehiclePicture extends ConsumerWidget {
-  const VehiclePicture(this.vehicle, {super.key, required this.silhouetteWidth});
+  const VehiclePicture(this.vehicle, {super.key, required this.silhouetteWidth, this.large = false});
   final Vehicle vehicle;
   final double silhouetteWidth;
+
+  /// Whether the small copy is only good enough until the photo itself is here.
+  final bool large;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final version = vehicle.photoVersion;
-    final photo = version == null
-        ? null
-        : ref.watch(vehiclePhotoProvider((garageId: vehicle.garageId, vehicleId: vehicle.id, version: version))).value;
+    Uint8List? photo;
+    if (version != null) {
+      final key = (garageId: vehicle.garageId, vehicleId: vehicle.id, version: version);
+      final small = ref.watch(vehicleThumbnailProvider(key)).value;
+      photo = (large ? ref.watch(vehiclePhotoProvider(key)).value : null) ?? small;
+    }
     final silhouette = Center(
       child: Padding(
         padding: const EdgeInsets.all(Space.xs),
@@ -147,7 +155,11 @@ class VehicleIdentity extends StatelessWidget {
               height: (constraints.maxWidth * .54).clamp(140, 260),
               child: ClipRRect(
                 borderRadius: BorderRadius.vertical(top: Radii.well.topLeft),
-                child: VehiclePicture(vehicle, silhouetteWidth: (constraints.maxWidth * .72).clamp(0, 290)),
+                child: VehiclePicture(
+                  vehicle,
+                  large: true,
+                  silhouetteWidth: (constraints.maxWidth * .72).clamp(0, 290),
+                ),
               ),
             ),
           ),

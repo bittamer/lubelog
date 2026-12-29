@@ -384,6 +384,7 @@ def test_strangers_and_administrators_cannot_tell_records_exist(
     calls: list[Callable[[Garage], Any]] = [
         lambda g: outsider.get(timeline(g)),
         lambda g: outsider.get(f"{timeline(g)}?vehicle_id={vehicle.pk}"),
+        lambda g: outsider.get(f"{timeline(g)}summary/"),
         lambda g: outsider.post(readings(g), reading(vehicle)),
         lambda g: outsider.post(readings(g), {}),
     ]
@@ -416,6 +417,7 @@ def test_anonymous_requests_are_refused(garage: Garage, vehicle: Vehicle, browse
     browser.session()
     for response in (
         browser.get(timeline(garage)),
+        browser.get(f"{timeline(garage)}summary/"),
         browser.post(readings(garage), reading(vehicle)),
     ):
         assert (response.status_code, response.json()["code"]) == (401, "not_authenticated")
@@ -495,6 +497,64 @@ def test_the_timeline_takes_the_same_queries_however_long(
         save(garage, sari, vehicle)
     with django_assert_num_queries(5):
         mine.get(timeline(garage))
+
+
+def test_active_records_leave_out_archived_vehicles(
+    mine: Browser, garage: Garage, vehicle: Vehicle, sari: User
+) -> None:
+    sold = add_vehicle(garage, "Vario 125")
+    kept, _ = save(garage, sari, vehicle)
+    old, _ = save(garage, sari, sold)
+    set_archived(sold, actor=sari, archived=True)
+
+    def ids(query: str) -> set[str]:
+        return {record["id"] for record in mine.get(timeline(garage) + query).json()["records"]}
+
+    assert ids("") == ids("?active_only=false") == {str(kept.pk), str(old.pk)}
+    assert ids("?active_only=true") == {str(kept.pk)}
+    assert ids(f"?vehicle_id={sold.pk}") == {str(old.pk)}
+
+
+def test_the_summary_counts_months_where_the_owner_lives(
+    mine: Browser, garage: Garage, vehicle: Vehicle, sari: User, budi: User
+) -> None:
+    sold = add_vehicle(garage, "Vario 125")
+    # Already December in Jakarta, seven hours ahead.
+    evening = datetime(2026, 11, 30, 18, tzinfo=UTC)
+    for target, at in ((vehicle, evening), (vehicle, evening + timedelta(days=3)), (sold, evening)):
+        save(garage, sari, target, occurred_at=at)
+    removed, _ = save(garage, sari, sold, occurred_at=evening)
+    Record.objects.filter(pk=removed.pk).update(deleted_at=evening)
+    set_archived(sold, actor=sari, archived=True)
+    theirs = ensure_personal_garage(budi)
+    save(theirs, budi, add_vehicle(theirs, "Avanza"), occurred_at=evening)
+
+    def months(zone: str) -> tuple[str, dict[tuple[str, str], int]]:
+        answer = mine.get(f"{timeline(garage)}summary/{zone}").json()
+        assert datetime.fromisoformat(answer["as_of"]) <= datetime.now(UTC)
+        found = {
+            (entry["vehicle_id"], entry["month"]): entry["records"] for entry in answer["months"]
+        }
+        return answer["time_zone"], found
+
+    mine_, sold_ = str(vehicle.pk), str(sold.pk)
+    assert months("?time_zone=Asia/Jakarta") == (
+        "Asia/Jakarta",
+        {(mine_, "2026-12"): 2, (sold_, "2026-12"): 1},
+    )
+    in_utc = {(mine_, "2026-11"): 1, (mine_, "2026-12"): 1, (sold_, "2026-11"): 1}
+    # Nothing a browser calls its zone may stop it from syncing.
+    for zone in (
+        "",
+        "?time_zone=Mars/Olympus",
+        "?time_zone=America",
+        "?time_zone=../../etc/passwd",
+    ):
+        assert months(zone) == ("UTC", in_utc)
+
+
+def test_an_empty_garage_has_an_empty_summary(mine: Browser, garage: Garage) -> None:
+    assert mine.get(f"{timeline(garage)}summary/").json()["months"] == []
 
 
 # What the database itself refuses

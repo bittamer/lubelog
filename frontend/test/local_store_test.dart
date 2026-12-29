@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +14,24 @@ import 'package:odometrix/core/sync/sync_engine.dart';
 import 'support.dart';
 
 const garage = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0002';
+
+/// The tables as version 1 made them, with one record that still waits.
+const _version1 =
+    '''
+CREATE TABLE local_records (garage_id TEXT NOT NULL, client_id TEXT NOT NULL, server_id TEXT NULL,
+  vehicle_id TEXT NOT NULL, record_type TEXT NOT NULL, occurred_at INTEGER NOT NULL,
+  description TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', total_amount TEXT NULL,
+  currency TEXT NOT NULL DEFAULT '', author_id TEXT NULL, version INTEGER NULL, entered_value TEXT NULL,
+  entered_unit TEXT NULL, odometer_km TEXT NULL, sync_status TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0, last_error TEXT NULL, created_local_at INTEGER NOT NULL,
+  PRIMARY KEY (garage_id, client_id));
+CREATE INDEX local_records_timeline ON local_records (garage_id, occurred_at);
+CREATE TABLE local_meta (name TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (name));
+INSERT INTO local_records (garage_id, client_id, vehicle_id, record_type, occurred_at, entered_value,
+  entered_unit, odometer_km, sync_status, created_local_at)
+  VALUES ('$garage', 'old', 'x', 'reading', 1766000000000, '18204', 'km', '18204', 'pending', 1766000000000);
+PRAGMA user_version = 1;
+''';
 
 NewReading reading(String id, {String value = '18742.5', String notes = '', String vehicle = 'x'}) => NewReading(
   clientId: id,
@@ -121,6 +141,20 @@ void main() {
       expect(await records(), hasLength(1));
     });
 
+    test('a file the page before still holds is opened a moment later', () async {
+      await store.addReading(reading('one'));
+      await store.close();
+      storage.held = 2;
+      store = LocalStore(storage.open, 'sari');
+      expect(await records(), hasLength(1));
+      await store.close();
+
+      storage.held = 4;
+      store = LocalStore(storage.open, 'sari');
+      await expectLater(records(), throwsException, reason: 'not forever');
+      expect(await records(), hasLength(1));
+    });
+
     test('without safe storage every call says so', () async {
       storage.missing = true;
       await expectLater(store.addReading(reading('one')), throwsA(isA<StorageUnavailable>()));
@@ -149,6 +183,129 @@ void main() {
       expect(await budi.watchRecords(garage).first, isEmpty);
       expect(await budi.watchLastVehicle().first, isNull);
       expect(storage.names, ['odometrix-sari', 'odometrix-budi']);
+    });
+  });
+
+  group('copies', () {
+    final parked = Vehicle.fromJson({...avanza, 'photo_version': 'v1'});
+    final kept = Uint8List.fromList([1, 2, 3]);
+
+    test('a garage, its vehicles and photos survive a restart', () async {
+      expect(await store.garage(), isNull);
+      expect(await store.vehicles(garage), isNull);
+      await store.keepGarage(Garage.fromJson(server.garage));
+      await store.keepVehicles(garage, [parked, Vehicle.fromJson(vario)]);
+      await store.keepPhoto('a', 'v1', kept);
+      await store.close();
+      store = LocalStore(storage.open, 'sari');
+      expect((await store.garage())!.name, 'My garage');
+      final [first, second] = (await store.vehicles(garage))!;
+      expect(first.toJson(), parked.toJson());
+      expect(second.archivedAt, isNotNull);
+      expect(await store.photo('a', 'v1'), kept);
+      expect(await store.photo('a', 'v2'), isNull);
+    });
+
+    test('an empty garage is not a missing one, and another garage is', () async {
+      await store.keepVehicles(garage, []);
+      expect(await store.vehicles(garage), isEmpty);
+      expect(await store.vehicles('elsewhere'), isNull);
+    });
+
+    test('a replaced photo and one of a vehicle that left are dropped', () async {
+      for (final id in ['a', 'gone']) {
+        await store.keepPhoto(id, '$id-1', kept);
+      }
+      await store.keepVehicles(garage, [
+        Vehicle.fromJson({...avanza, 'photo_version': 'a-1'}),
+      ]);
+      expect(await store.photo('gone', 'gone-1'), isNull);
+      expect(await store.photo('a', 'a-1'), kept);
+      await store.keepVehicles(garage, [
+        Vehicle.fromJson({...avanza, 'photo_version': 'a-2'}),
+      ]);
+      expect(await store.photo('a', 'a-1'), isNull);
+    });
+
+    test('a copy that cannot be kept or read stops nothing', () async {
+      await store.keepGarage(Garage.fromJson(server.garage));
+      storage.full = true;
+      await store.keepVehicles(garage, [parked]);
+      await store.keepPhoto('a', 'v1', kept);
+      expect(await store.vehicles(garage), isNull);
+      storage.full = false;
+      await store.close();
+      storage.missing = true;
+      store = LocalStore(storage.open, 'sari');
+      await store.keepVehicles(garage, [parked]);
+      expect(await store.garage(), isNull);
+      expect(await store.photo('a', 'v1'), isNull);
+    });
+
+    test('a copy another version wrote differently counts as absent', () async {
+      storage.plant('odometrix-sari', _version1);
+      storage.plant('odometrix-budi', "$_version1 INSERT INTO local_meta VALUES ('garage', '{}'), ('vehicles', 'x');");
+      final budi = LocalStore(storage.open, 'budi');
+      addTearDown(budi.close);
+      expect(await budi.garage(), isNull);
+      expect(await budi.vehicles(garage), isNull);
+    });
+
+    test('accounts never see each other’s copies', () async {
+      final budi = LocalStore(storage.open, 'budi');
+      addTearDown(budi.close);
+      await store.keepGarage(Garage.fromJson(server.garage));
+      await store.keepVehicles(garage, [parked]);
+      await store.keepPhoto('a', 'v1', kept);
+      expect(await budi.garage(), isNull);
+      expect(await budi.vehicles(garage), isNull);
+      expect(await budi.photo('a', 'v1'), isNull);
+    });
+
+    test('clearing copies leaves only what the server lacks', () async {
+      server.records = [readingRecord('theirs')];
+      await engine.pull(garage);
+      await store.keepGarage(Garage.fromJson(server.garage));
+      await store.keepVehicles(garage, [parked]);
+      await store.keepPhoto('a', 'v1', kept);
+      await store.markSynced(DateTime.now());
+      await store.addReading(reading('waiting'));
+      await store.addReading(reading('refused'));
+      await store.endAttempt((await records()).firstWhere((r) => r.clientId == 'refused'), 'invalid', refused: true);
+      await store.clearCopies();
+      expect((await records()).map((record) => record.clientId), unorderedEquals(['waiting', 'refused']));
+      expect(storage.rows('local_photos'), isEmpty);
+      expect(storage.rows('local_meta'), isEmpty);
+    });
+
+    test('a deleted vehicle takes its synced records along', () async {
+      server.records = [readingRecord('one'), readingRecord('two', vehicle: 'a')];
+      await engine.pull(garage);
+      await store.addReading(reading('waiting'));
+      await store.forgetVehicle('x');
+      expect((await records()).map((record) => record.clientId), unorderedEquals(['two', 'waiting']));
+    });
+
+    test('storage from the version before keeps its records, wherever the upgrade is cut off', () async {
+      var killed = 0;
+      for (var changes = 0; ; changes++) {
+        storage = FakeStorage()
+          ..plant('odometrix-sari', _version1)
+          ..changesLeft = changes;
+        final first = LocalStore(storage.open, 'sari');
+        final survived = await first.watchLastVehicle().first.then((_) => true, onError: (_) => false);
+        await first.close();
+        storage.changesLeft = null;
+        store = LocalStore(storage.open, 'sari');
+        final [waiting] = await records();
+        expect((waiting.clientId, waiting.syncStatus, waiting.enteredValue), ('old', SyncStatus.pending, '18204'));
+        await store.keepPhoto('a', 'v1', kept);
+        expect(await store.photo('a', 'v1'), kept, reason: 'cut off after $changes changes');
+        await store.close();
+        if (survived) break;
+        killed++;
+      }
+      expect(killed, greaterThan(1));
     });
   });
 
@@ -229,6 +386,29 @@ void main() {
         await expectLater(engine.push(), throwsA(isA<ApiFailure>()));
         expect((await records()).single.syncStatus, SyncStatus.pending, reason: code);
       }
+    });
+
+    test('fetching leaves archived vehicles to those who ask, and counts them', () async {
+      server
+        ..vehicles = [xsr, vario]
+        ..records = [readingRecord('ride'), readingRecord('sold', vehicle: 'v')];
+      await engine.pull(garage);
+      expect((await records()).map((record) => record.clientId), ['ride']);
+      final summary = (await store.watchSummary().first)!;
+      expect({for (final month in summary.months) month.vehicleId: month.records}, {'x': 1, 'v': 1});
+      await engine.load(garage, 'v');
+      expect((await records()).map((record) => record.clientId), unorderedEquals(['ride', 'sold']));
+    });
+
+    test('a fetch that fails halfway changes nothing', () async {
+      server.records = [readingRecord('one')];
+      await engine.pull(garage);
+      server
+        ..records = [readingRecord('one'), readingRecord('two')]
+        ..recordsReachable = false;
+      await expectLater(engine.pull(garage), throwsA(isA<ApiFailure>()));
+      expect(await records(), hasLength(1));
+      expect((await store.watchSummary().first)!.months.single.records, 1);
     });
 
     test('fetching adds and updates, and leaves waiting records alone', () async {

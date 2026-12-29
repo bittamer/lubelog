@@ -85,7 +85,11 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
 
   Vehicle? _suggested() =>
       ref.read(chosenVehicleProvider) ??
-      lastUsedVehicle(ref.read(vehiclesProvider), logged: ref.read(lastLoggedProvider).value);
+      lastUsedVehicle(
+        ref.read(accountIdProvider),
+        ref.read(vehiclesProvider),
+        logged: ref.read(lastLoggedProvider).value,
+      );
 
   @override
   void dispose() {
@@ -138,7 +142,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       });
     }
     // It is in storage. Nothing below may claim otherwise.
-    rememberVehicle(vehicle.id);
+    rememberVehicle(account, vehicle.id);
     if (messenger.mounted) confirmSaved(messenger, savedAs);
     if (mounted) _close();
     unawaited(sync.sync(pull: false));
