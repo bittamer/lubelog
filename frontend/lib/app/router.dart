@@ -49,6 +49,7 @@ abstract final class Routes {
   static String record(String clientId) => '${_over(history, Sheet.record.segment)}?record=$clientId';
 
   /// Forms for a new record, over the page at [location].
+  static String fuel(String location) => _over(location, 'fuel');
   static String expense(String location) => _over(location, 'expense');
   static String reading(String location) => _over(location, 'odometer');
   static String maintenance(String location) => _over(location, 'maintenance');
@@ -170,6 +171,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   List<RouteBase> covers() => [
     for (final sheet in Sheet.values)
       if (sheet.everywhere) sheetRoute(sheet),
+    form('fuel', (state) => ReadingFormScreen(state: state, fuel: true), routes: [file()]),
     form('expense', (state) => ExpenseFormScreen(state: state), routes: [file()]),
     form('odometer', (state) => ReadingFormScreen(state: state), routes: [file()]),
     form('maintenance', (state) => ReadingFormScreen(state: state, maintenance: true), routes: [file()]),

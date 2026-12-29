@@ -27,6 +27,7 @@ class StorageUnavailable implements Exception {
 /// A submission in the owner's units. The record and any observation share one identity.
 class NewRecord {
   NewRecord({
+    this.fuel,
     this.maintenance,
     this.description = '',
     required this.clientId,
@@ -49,14 +50,17 @@ class NewRecord {
   final Decimal? value, km, end, totalAmount;
   final DistanceUnit? unit;
   final String description;
+  final Fuel? fuel;
+  String? get fuelJson => fuel == null ? null : jsonEncode(fuel!.toJson());
   final Maintenance? maintenance;
   String? get maintenanceJson => maintenance == null ? null : jsonEncode(maintenance);
   final MeterChange change;
   final Expense? expense;
-  RecordType get type => switch ((maintenance, expense)) {
-    (null, null) => RecordType.reading,
-    (Maintenance(), null) => RecordType.maintenance,
-    (null, Expense()) => RecordType.expense,
+  RecordType get type => switch ((maintenance, expense, fuel)) {
+    (null, null, null) => RecordType.reading,
+    (Maintenance(), null, null) => RecordType.maintenance,
+    (null, Expense(), null) => RecordType.expense,
+    (null, null, Fuel()) => RecordType.fuel,
     _ => throw StateError('One record cannot contain multiple detail types.'),
   };
   String? get expenseJson => expense == null ? null : jsonEncode(expense!.toJson());
@@ -66,6 +70,7 @@ class NewRecord {
       record.vehicleId == vehicleId &&
       record.occurredAt == occurredAt &&
       record.description == description &&
+      record.fuelJson == fuelJson &&
       record.maintenanceJson == maintenanceJson &&
       record.enteredValue == value?.toString() &&
       record.enteredUnit == unit &&
@@ -437,6 +442,7 @@ class LocalStore {
             notes: Value(entry.notes),
             totalAmount: Value(entry.totalAmount?.toString()),
             currency: Value(entry.currency),
+            fuelJson: Value(entry.fuelJson),
             expenseJson: Value(entry.expenseJson),
             description: Value(entry.description),
             maintenanceJson: Value(entry.maintenanceJson),
@@ -574,6 +580,7 @@ class LocalStore {
     notes: record.notes,
     totalAmount: _exact(record.totalAmount),
     maintenanceJson: record.maintenance == null ? null : jsonEncode(record.maintenance),
+    fuelJson: record.fuel == null ? null : jsonEncode(record.fuel!.toJson()),
     expenseJson: record.expense == null ? null : jsonEncode(record.expense!.toJson()),
     currency: record.currency,
     authorId: record.authorId,
@@ -593,4 +600,8 @@ class LocalStore {
 
   /// The API writes 18742.0 for 18742.
   static String? _exact(String? number) => number == null ? null : '${Decimal.parse(number)}';
+}
+
+extension FuelRecord on LocalRecord {
+  Fuel? get fuel => fuelJson == null ? null : Fuel.fromJson(jsonDecode(fuelJson!) as Map<String, Object?>);
 }

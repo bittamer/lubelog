@@ -1360,4 +1360,62 @@ class StringsEn extends Strings {
   String visitBelow(String reading, String moment) {
     return 'Lower than the $reading of $moment. Check the number and date.';
   }
+
+  @override
+  String get logFuel => 'Log fuel';
+
+  @override
+  String get saveFuel => 'Save fuel';
+
+  @override
+  String get fuelGrade => 'Fuel grade';
+
+  @override
+  String get fuelTotal => 'Total';
+
+  @override
+  String get fuelVolume => 'Volume';
+
+  @override
+  String get fuelPrice => 'Price';
+
+  @override
+  String get fuelStation => 'Station';
+
+  @override
+  String get fuelLevel => 'Tank after filling';
+
+  @override
+  String get fillUnknown => 'Unknown';
+
+  @override
+  String get fillFull => 'Full';
+
+  @override
+  String get fillPartial => 'Partial';
+
+  @override
+  String get fuelMissed => 'Missed a previous fill-up';
+
+  @override
+  String get fuelCalculated => 'Calculated';
+
+  @override
+  String get previousPrice => 'Use previous price';
+
+  @override
+  String get fuelRequired => 'Enter a volume or total.';
+
+  @override
+  String get fuelInvalid =>
+      'Check the amounts. Use a positive volume, up to six decimal places for volume and price, and three for total.';
+
+  @override
+  String get fuelTooLong => 'Use up to 100 characters for grade and 200 for station.';
+
+  @override
+  String get fuelReading => 'Odometer (optional)';
+
+  @override
+  String get fuelUnavailable => 'Choose a vehicle that takes fuel.';
 }

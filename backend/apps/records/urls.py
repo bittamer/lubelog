@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     DistanceView,
     ExpenseListView,
+    FuelListView,
     HistorySummaryView,
     MaintenanceListView,
     ReadingListView,
@@ -12,6 +13,7 @@ from .views import (
 _LIST = "garages/<uuid:garage_id>/records/"
 
 urlpatterns = [
+    path(f"{_LIST}fuel/", FuelListView.as_view()),
     path(_LIST, RecordListView.as_view()),
     path(f"{_LIST}summary/", HistorySummaryView.as_view()),
     path(f"{_LIST}readings/", ReadingListView.as_view()),

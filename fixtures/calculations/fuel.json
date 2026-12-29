@@ -1,0 +1,7 @@
+[
+  {"volume":"2.125","unit_price":"12345.6789","total":"26234.568","calculated":"total"},
+  {"volume":"3","unit_price":"3.333333","total":"10","calculated":"unit_price"},
+  {"volume":"0.166667","unit_price":"6","total":"1","calculated":"volume"},
+  {"volume":"1","unit_price":"0.0005","total":"0.001","calculated":"total"},
+  {"volume":"5","unit_price":"0","total":"0","calculated":"unit_price"}
+]

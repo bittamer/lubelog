@@ -49,6 +49,7 @@ class RecordApi {
   /// The generated call takes only the first success status in the contract, and this one has two:
   /// 201 when the record is new and 200 when the server already had it.
   Future<TimelineRecord> sendRecord(LocalRecord record) => ApiFailure.guard(() async {
+    final fuel = record.fuel;
     final expense = record.expense;
     final (path, data) = switch (RecordType.fromJson(record.recordType)) {
       RecordType.maintenance => (
@@ -65,6 +66,24 @@ class RecordApi {
           reading: record.enteredValue == null
               ? null
               : VisitReadingRequest(
+                  enteredValue: record.enteredValue!,
+                  enteredUnit: ReadingUnit.fromJson(record.enteredUnit!.name),
+                ),
+        ).toJson(),
+      ),
+      RecordType.fuel => (
+        'fuel',
+        NewFuelRequest(
+          clientId: record.clientId,
+          vehicleId: record.vehicleId,
+          occurredAt: record.occurredAt,
+          notes: record.notes,
+          totalAmount: record.totalAmount,
+          currency: record.currency,
+          fuel: FuelRequest.fromJson(fuel!.toJson()),
+          reading: record.enteredValue == null
+              ? null
+              : LinkedReadingRequest(
                   enteredValue: record.enteredValue!,
                   enteredUnit: ReadingUnit.fromJson(record.enteredUnit!.name),
                 ),
@@ -111,6 +130,7 @@ class RecordApi {
         answer.garageId != record.garageId ||
         answer.vehicleId != record.vehicleId ||
         answer.recordType.value != record.recordType ||
+        (answer.fuel == null) != (record.fuelJson == null) ||
         (answer.maintenance == null) != (record.maintenanceJson == null) ||
         (answer.reading == null) != (record.enteredValue == null) ||
         (answer.expense == null) != (expense == null) ||

@@ -867,6 +867,74 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/records/fuel/:
+    post:
+      operationId: create_fuel
+      description: Add a fill-up. Repeating a request returns the same record with
+        200 instead of 201. A reading that contradicts others is saved and flagged
+        in the vehicle's distance. A client_id that already belongs to different content
+        gets 409 with the code conflict, and an archived vehicle 409 with vehicle_archived.
+        Viewers cannot add records.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - records
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewFuelRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineRecord'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineRecord'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/garages/{garage_id}/records/maintenance/:
     post:
       operationId: create_maintenance
@@ -1888,6 +1956,18 @@ components:
       - database-only
       type: string
       description: '* `database-only` - Database Only'
+    CalculatedEnum:
+      enum:
+      - none
+      - volume
+      - unit_price
+      - total
+      type: string
+      description: |-
+        * `none` - None
+        * `volume` - Volume
+        * `unit_price` - Unit price
+        * `total` - Total
     ChangePage:
       type: object
       properties:
@@ -2041,6 +2121,84 @@ components:
           maxLength: 80
       required:
       - category
+    FillEnum:
+      enum:
+      - unknown
+      - partial
+      - full
+      type: string
+      description: |-
+        * `unknown` - Unknown
+        * `partial` - Partial
+        * `full` - Full
+    Fuel:
+      type: object
+      properties:
+        volume:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,6})?$
+        unit:
+          $ref: '#/components/schemas/UnitEnum'
+        unit_price:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+        grade:
+          type: string
+          default: ''
+          maxLength: 100
+        station:
+          type: string
+          default: ''
+          maxLength: 200
+        fill:
+          $ref: '#/components/schemas/FillEnum'
+        missed:
+          type: boolean
+          default: false
+        calculated:
+          $ref: '#/components/schemas/CalculatedEnum'
+      required:
+      - unit
+    FuelRequest:
+      type: object
+      properties:
+        volume:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,6})?$
+        unit:
+          $ref: '#/components/schemas/UnitEnum'
+        unit_price:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,6})?$
+        grade:
+          type: string
+          default: ''
+          maxLength: 100
+        station:
+          type: string
+          default: ''
+          maxLength: 200
+        fill:
+          $ref: '#/components/schemas/FillEnum'
+        missed:
+          type: boolean
+          default: false
+        calculated:
+          $ref: '#/components/schemas/CalculatedEnum'
+      required:
+      - unit
     Garage:
       type: object
       properties:
@@ -2150,6 +2308,18 @@ components:
       - attachment_max_mb
       - default_language
       - offline_days
+    LinkedReadingRequest:
+      type: object
+      properties:
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        entered_unit:
+          $ref: '#/components/schemas/ReadingUnit'
+      required:
+      - entered_unit
+      - entered_value
     LoginRequest:
       type: object
       properties:
@@ -2315,6 +2485,42 @@ components:
       - expense
       - occurred_at
       - total_amount
+      - vehicle_id
+    NewFuelRequest:
+      type: object
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        notes:
+          type: string
+          maxLength: 5000
+        total_amount:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        currency:
+          type: string
+          default: ''
+          maxLength: 3
+        fuel:
+          $ref: '#/components/schemas/FuelRequest'
+        reading:
+          oneOf:
+          - $ref: '#/components/schemas/LinkedReadingRequest'
+          - type: 'null'
+      required:
+      - client_id
+      - fuel
+      - occurred_at
       - vehicle_id
     NewMaintenanceRequest:
       type: object
@@ -2726,11 +2932,13 @@ components:
       enum:
       - reading
       - maintenance
+      - fuel
       - expense
       type: string
       description: |-
         * `reading` - Reading
         * `maintenance` - Maintenance
+        * `fuel` - Fuel
         * `expense` - Expense
     RecoveryRequest:
       type: object
@@ -2966,6 +3174,10 @@ components:
           oneOf:
           - $ref: '#/components/schemas/Maintenance'
           - type: 'null'
+        fuel:
+          oneOf:
+          - $ref: '#/components/schemas/Fuel'
+          - type: 'null'
         expense:
           oneOf:
           - $ref: '#/components/schemas/Expense'
@@ -2977,6 +3189,7 @@ components:
       - currency
       - description
       - expense
+      - fuel
       - garage_id
       - id
       - maintenance
@@ -2988,6 +3201,14 @@ components:
       - updated_at
       - vehicle_id
       - version
+    UnitEnum:
+      enum:
+      - litre
+      - gallon
+      type: string
+      description: |-
+        * `litre` - Litre
+        * `gallon` - US gallon
     User:
       type: object
       properties:

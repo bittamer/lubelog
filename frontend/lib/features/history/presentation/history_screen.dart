@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -130,7 +130,7 @@ List<HistoryGap> _gapsOf(WidgetRef ref, String? vehicleId) => [
     if (vehicleId == null || gap.vehicleId == vehicleId) gap,
 ];
 
-class _Timeline extends ConsumerWidget {
+class _Timeline extends ConsumerStatefulWidget {
   const _Timeline({
     required this.vehicleId,
     required this.gaps,
@@ -151,14 +151,45 @@ class _Timeline extends ConsumerWidget {
   final bool explained;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Timeline> createState() => _TimelineState();
+}
+
+class _TimelineState extends ConsumerState<_Timeline> {
+  String? _grade;
+
+  @override
+  Widget build(BuildContext context) {
+    final vehicleId = widget.vehicleId, gaps = widget.gaps, names = widget.names, explained = widget.explained;
     final strings = Strings.of(context);
     final formats = ref.watch(formatsProvider);
     final timeline = ref.watch(timelineProvider);
     final months = <String, (List<LocalRecord>, List<HistoryGap>)>{};
     (List<LocalRecord>, List<HistoryGap>) month(String key) => months[key] ??= ([], []);
-    for (final record in timeline.value ?? const <LocalRecord>[]) {
-      if (vehicleId == null || record.vehicleId == vehicleId) month(monthKey(record.occurredAt)).$1.add(record);
+    final records = (timeline.value ?? const <LocalRecord>[]).where(
+      (record) => vehicleId == null || record.vehicleId == vehicleId,
+    );
+    final grades = {
+      for (final record in records)
+        if (record.fuel?.grade case final grade? when grade.isNotEmpty) grade,
+    };
+    final selected = grades.contains(_grade) ? _grade : null;
+    final top = [
+      ...widget.top,
+      if (grades.isNotEmpty)
+        Wrap(
+          spacing: Space.sm,
+          children: [
+            for (final grade in grades)
+              FilterChip(
+                label: Text(grade),
+                selected: selected == grade,
+                onSelected: (enabled) => setState(() => _grade = enabled ? grade : null),
+              ),
+          ],
+        ),
+    ];
+    for (final record in records) {
+      if (selected == null || record.fuel?.grade == selected) month(monthKey(record.occurredAt)).$1.add(record);
     }
     for (final gap in gaps) {
       month(gap.month).$2.add(gap);

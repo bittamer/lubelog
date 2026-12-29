@@ -58,6 +58,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     final path = switch (kind) {
       RecordKind.odometer => Routes.reading(beneath),
       RecordKind.maintenance => Routes.maintenance(beneath),
+      RecordKind.fuel => Routes.fuel(beneath),
       RecordKind.expense => Routes.expense(beneath),
       _ => null,
     };

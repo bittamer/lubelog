@@ -10,12 +10,13 @@ from zoneinfo import ZoneInfo
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.exceptions import APIException, NotFound, PermissionDenied
+from rest_framework.exceptions import APIException, NotFound, PermissionDenied, ValidationError
 
 from apps.accounts.models import User
 from apps.garages.models import Garage, GarageMembership, Role
+from apps.vehicles.models import Powertrain
 
-from .models import MeterChange, ReadingDetail, ReadingUnit, Record, RecordType
+from .models import FuelDetail, MeterChange, ReadingDetail, ReadingUnit, Record, RecordType
 
 
 class SubmissionConflict(APIException):
@@ -72,8 +73,54 @@ def create_reading(
         "notes": notes,
     }
 
+    return _create(garage, actor, client_id, common, details, None)
+
+
+@transaction.atomic
+def create_fuel(
+    garage: Garage,
+    *,
+    actor: User,
+    vehicle_id: UUID,
+    client_id: UUID,
+    occurred_at: datetime,
+    fuel: dict[str, Any],
+    total_amount: Decimal | None,
+    currency: str,
+    reading: dict[str, Any] | None = None,
+    notes: str = "",
+) -> tuple[Record, bool]:
+    require_writer(garage.pk, actor)
+    common = {
+        "vehicle_id": vehicle_id,
+        "record_type": RecordType.FUEL.value,
+        "occurred_at": occurred_at,
+        "notes": notes,
+        "total_amount": total_amount,
+        "currency": currency,
+    }
+    if reading:
+        reading = {
+            **reading,
+            "odometer_km": ReadingUnit(reading["entered_unit"]).to_km(reading["entered_value"]),
+        }
+    if total_amount is not None:
+        garage = Garage.objects.select_for_update(no_key=True).get(pk=garage.pk)
+    return _create(garage, actor, client_id, common, reading, fuel)
+
+
+def _create(
+    garage: Garage,
+    actor: User,
+    client_id: UUID,
+    common: dict[str, Any],
+    details: dict[str, Any] | None,
+    fuel: dict[str, Any] | None,
+) -> tuple[Record, bool]:
+    vehicle_id = common["vehicle_id"]
+
     def saved_before() -> Record | None:
-        return _saved_before(garage, client_id, common, details)
+        return _saved_before(garage, client_id, common, details, fuel=fuel)
 
     # Whoever archives the vehicle takes this lock too. A repeated request waits here until the
     # first one is done.
@@ -86,12 +133,23 @@ def create_reading(
         raise NotFound
     if vehicle.is_archived:
         raise VehicleArchived
+    if fuel is not None and vehicle.powertrain == Powertrain.BATTERY_ELECTRIC:
+        raise ValidationError("This vehicle does not take fuel.")
+    if common.get("total_amount") is not None:
+        if garage.currency != common["currency"]:
+            raise ValidationError({"currency": ["Use the garage currency."]})
+        if not garage.currency_locked:
+            garage.currency_locked = True
+            garage.save(update_fields=["currency_locked"])
     try:
         with transaction.atomic():
             record = Record.objects.create(
                 garage=garage, author=actor, client_id=client_id, **common
             )
-            ReadingDetail.objects.create(record=record, **details)
+            if details is not None:
+                ReadingDetail.objects.create(record=record, **details)
+            if fuel is not None:
+                FuelDetail.objects.create(record=record, **fuel)
     except IntegrityError:
         # The same client_id for another vehicle holds another lock, and was faster.
         if existing := saved_before():
@@ -125,14 +183,20 @@ def _saved_before(
     common: dict[str, Any],
     details: dict[str, Any] | None,
     expense: dict[str, str] | None = None,
+    fuel: dict[str, Any] | None = None,
 ) -> Record | None:
     """The record this client_id already made. Refuses one that says something else."""
-    record = garage.records.select_related("reading", "expense").filter(client_id=client_id).first()
+    record = (
+        garage.records.select_related("reading", "fuel", "expense")
+        .filter(client_id=client_id)
+        .first()
+    )
     if record is None:
         return None
     for saved, submitted in (
         (record, common),
         (getattr(record, "reading", None), details),
+        (getattr(record, "fuel", None), fuel),
         (getattr(record, "expense", None), expense),
     ):
         if (saved is None) != (submitted is None):

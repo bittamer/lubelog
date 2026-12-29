@@ -23,6 +23,7 @@ class RecordType(models.TextChoices):
 
     READING = "reading"
     MAINTENANCE = "maintenance"
+    FUEL = "fuel"
     EXPENSE = "expense"
 
 
@@ -239,3 +240,50 @@ class ExpenseDetail(models.Model):
 
     def __str__(self) -> str:
         return self.label or self.get_category_display()
+
+
+class FuelDetail(models.Model):
+    """One fill-up. Its total, currency and optional reading belong to the same record."""
+
+    record = models.OneToOneField(
+        Record, primary_key=True, on_delete=models.CASCADE, related_name="fuel"
+    )
+    volume = models.DecimalField(max_digits=14, decimal_places=6, null=True, blank=True)
+    unit = models.CharField(max_length=6, choices=[("litre", "Litre"), ("gallon", "US gallon")])
+    unit_price = models.DecimalField(max_digits=20, decimal_places=6, null=True, blank=True)
+    calculated = models.CharField(
+        max_length=10,
+        default="none",
+        choices=[
+            ("none", "None"),
+            ("volume", "Volume"),
+            ("unit_price", "Unit price"),
+            ("total", "Total"),
+        ],
+    )
+    grade = models.CharField(max_length=100, blank=True)
+    station = models.CharField(max_length=200, blank=True)
+    fill = models.CharField(
+        max_length=7,
+        choices=[("unknown", "Unknown"), ("partial", "Partial"), ("full", "Full")],
+        default="unknown",
+    )
+    missed = models.BooleanField(default=False)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=Q(volume__gt=0, unit_price__gte=0), name="records_fuel_quantities"
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    unit__in=("litre", "gallon"),
+                    fill__in=("unknown", "partial", "full"),
+                    calculated__in=("none", "total", "volume", "unit_price"),
+                ),
+                name="records_fuel_choices",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Fuel at {self.record.occurred_at:%Y-%m-%d %H:%M}"

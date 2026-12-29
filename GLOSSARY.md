@@ -5,7 +5,10 @@ Owners track the use, upkeep and cost of their vehicles over time.
 ## Language
 
 **Fill-up**:
-A single occasion when fuel is added to a vehicle, including a partial tank.
+A single occasion when fuel is added to a vehicle, including a partial tank. Full, Partial and Unknown describe the tank after this purchase. A missed fill-up means fuel was added since the last recorded purchase without being logged.
+
+**Fuel grade**:
+The owner's name for a kind of fuel, such as RON 92. A previous price for the same grade and unit can be offered at the next fill-up.
 _Avoid_: Gas record
 
 **Odometer reading**:

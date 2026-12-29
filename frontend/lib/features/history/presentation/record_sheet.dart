@@ -14,6 +14,7 @@ import '../../attachments/presentation/attached_files.dart';
 import '../../capture/domain/expense.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../capture/domain/maintenance.dart';
+import 'fuel_summary.dart';
 import '../domain/timeline.dart';
 
 /// One record and the files kept with it.
@@ -36,7 +37,9 @@ class RecordSheet extends ConsumerWidget {
     final visit = record?.visit;
     return SheetFrame(
       state: state,
-      title: (strings) => visit == null
+      title: (strings) => record?.fuelJson != null
+          ? strings.fuel
+          : visit == null
           ? record?.expense?.title(strings) ?? strings.odometerReading
           : visitKind(visit.category, strings),
       builder: (context, strings, close) {
@@ -49,6 +52,8 @@ class RecordSheet extends ConsumerWidget {
         }
         final odometer = record.odometer(formats);
         return [
+          if (record.fuel case final fuel?)
+            Text(fuelSummary(record, fuel, strings, formats, detailed: true), style: sans(17, color: signal.ink)),
           if (visit != null) ...[
             Text(record.description, style: sans(20, color: signal.ink)),
             Text(record.visitPrice(strings, formats), style: reading(26, color: signal.ink)),
