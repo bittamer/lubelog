@@ -6,6 +6,7 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/change_page.dart' as models show ChangePage;
 import 'models/history_summary.dart' as models show HistorySummary;
+import 'models/new_maintenance_request.dart' as models show NewMaintenanceRequest;
 import 'models/new_reading_request.dart' as models show NewReadingRequest;
 import 'models/timeline.dart' as models show Timeline;
 import 'models/timeline_record.dart' as models show TimelineRecord;
@@ -103,6 +104,50 @@ class RecordsClient {
       cancelToken: cancelToken,
     );
     return models.Timeline.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// One visit. Only total_amount contributes to spending. Retrying the same client_id returns 200. Different content or an archived vehicle gets 409.
+  Future<models.TimelineRecord> createMaintenance({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String garageId,
+    required models.NewMaintenanceRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(garageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/records/maintenance/",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.TimelineRecord.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Add an odometer reading. Repeating a request returns the same record with 200 instead of 201. A reading that contradicts others is saved and flagged in the vehicle's distance. A client_id that already belongs to different content gets 409 with the code conflict, and an archived vehicle 409 with vehicle_archived. Viewers cannot add records.

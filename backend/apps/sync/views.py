@@ -78,9 +78,9 @@ def page(garage: Garage, limit: int, cursor: UUID = START) -> dict[str, Any]:
     files = dict.fromkeys(row.target for row in batch if row.kind == "attachment")
     records = {
         record.client_id: record
-        for record in garage.records.filter(client_id__in=keys, deleted_at=None).select_related(
-            "reading", "vehicle"
-        )
+        for record in garage.records.filter(client_id__in=keys, deleted_at=None)
+        .select_related("reading", "vehicle", "maintenance")
+        .prefetch_related("maintenance__items")
     }
     attachments = {
         file.client_id: file

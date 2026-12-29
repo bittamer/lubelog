@@ -156,7 +156,7 @@ A file on a device that the server has too. It can be deleted whenever room is n
 A fill-up or charging session.
 
 **Maintenance record**:
-Completed service, repair or upgrade work on a vehicle.
+One visit for service, repair or an upgrade. Its optional total is the amount spent, including any work items.
 
 **Expense record**:
 A standalone cost such as insurance, registration, parking or a toll.
@@ -168,7 +168,7 @@ An unscheduled reminder for work the owner intends to perform.
 A named kind of work such as an oil change. A single visit can cover several tasks, and the same task can recur across visits.
 
 **Work item**:
-An optional description and amount within a maintenance visit.
+One task described within a maintenance visit, with an optional amount. Its amount never adds to the visit total.
 
 **Maintenance schedule**:
 A recurring rule for when work is due, based on elapsed time, distance traveled or the first threshold reached.

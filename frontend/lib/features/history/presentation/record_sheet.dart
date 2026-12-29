@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +11,7 @@ import '../../../app/sheet.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import '../../attachments/presentation/attached_files.dart';
 import '../../vehicles/domain/vehicles.dart';
+import '../../capture/domain/maintenance.dart';
 import '../domain/timeline.dart';
 
 /// One record and the files kept with it.
@@ -29,9 +31,10 @@ class RecordSheet extends ConsumerWidget {
         .value
         ?.where((Vehicle vehicle) => vehicle.id == record?.vehicleId)
         .firstOrNull;
+    final visit = record?.visit;
     return SheetFrame(
       state: state,
-      title: (strings) => strings.odometerReading,
+      title: (strings) => visit == null ? strings.odometerReading : visitKind(visit.category, strings),
       builder: (context, strings, close) {
         if (record == null) {
           return [
@@ -42,6 +45,20 @@ class RecordSheet extends ConsumerWidget {
         }
         final odometer = record.odometer(formats);
         return [
+          if (visit != null) ...[
+            Text(record.description, style: sans(20, color: signal.ink)),
+            Text(record.visitPrice(strings, formats), style: reading(26, color: signal.ink)),
+            if (visit.workshop.isNotEmpty) Text(visit.workshop, style: sans(16, color: signal.ink)),
+            for (final item in visit.items ?? const <WorkItem>[])
+              Text(
+                [
+                  item.description,
+                  if (item.amount != null) visitMoney(Decimal.parse(item.amount!), record.currency, formats),
+                ].join(' · '),
+                style: sans(15, color: signal.ink),
+              ),
+            if (visit.tags?.isNotEmpty ?? false) Text(visit.tags!.join(', '), style: sans(14, color: signal.muted)),
+          ],
           if (odometer != null) Text(formats.odometerText(odometer), style: reading(30, color: signal.ink)),
           Text([?vehicle?.name, formats.moment(record.occurredAt)].join(' · '), style: sans(13, color: signal.muted)),
           if (record.notes.isNotEmpty)

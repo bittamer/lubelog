@@ -38,8 +38,6 @@ enum RecordKind {
   };
 }
 
-/// The kinds of record. Only the odometer has its form so far. The others arrive with issues #17 to
-/// #21, and until then say they cannot be logged instead of pretending to save.
 class AddSheet extends ConsumerStatefulWidget {
   const AddSheet({super.key, required this.state});
   final GoRouterState state;
@@ -56,11 +54,11 @@ class _AddSheetState extends ConsumerState<AddSheet> {
   bool _picking = false;
 
   void _open(RecordKind kind, Vehicle target) {
-    if (kind != RecordKind.odometer) return setState(() => _asked = kind);
+    if (kind != RecordKind.odometer && kind != RecordKind.maintenance) return setState(() => _asked = kind);
     // The form starts with the vehicle this sheet shows, and takes its place in the history.
     rememberVehicle(ref.read(accountIdProvider), target.id);
     final beneath = beneathSheet(widget.state);
-    final path = Routes.reading(beneath);
+    final path = kind == RecordKind.maintenance ? Routes.maintenance(beneath) : Routes.reading(beneath);
     Router.neglect(
       context,
       // Without the page underneath in the history, Back must not be trusted to reach it.

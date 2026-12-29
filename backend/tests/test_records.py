@@ -113,6 +113,7 @@ def test_a_reading_is_one_record_with_its_details(
         "version": 1,
         "created_at": saved["created_at"],
         "updated_at": saved["updated_at"],
+        "maintenance": None,
         "reading": {
             "entered_value": "18742.5",
             "entered_unit": "km",

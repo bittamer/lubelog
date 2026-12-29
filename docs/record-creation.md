@@ -11,11 +11,11 @@ Use the [mobile capture flow](mobile-experience.md). Show the target vehicle and
 
 ## Maintenance
 
-Select Service, Repair or Upgrade for the visit. Show work performed, odometer, total, date and receipt action up front. Expand for workshop, notes, itemization, tags and exact time. Allow zero-cost work.
+The [maintenance form](design/maintenance.html) starts on Service. Choose Repair or Upgrade when appropriate. A description alone is enough. Show work performed, odometer, total, date and receipt action up front. Expand for workshop, notes, itemization, tags and exact time. Allow zero-cost work.
 
 Offer common tasks suited to the vehicle class and powertrain, recent choices first. Allow custom tasks. Use task history to find replacements without registering parts.
 
-Use one visit category. Allow several task descriptions and optional item amounts. The final saved total is authoritative. Count it once.
+Use one visit category. Allow several task descriptions and optional item amounts. The final saved total is authoritative. Count it once. Leave it blank when unknown, even with priced items. Enter zero for free work. The [visit currency](adr/0024-maintenance-amounts.md) applies to every amount.
 
 Show an inline completion option for linked schedules. Preselect unambiguous matches, preview the next threshold and require confirmation before a backdated entry changes a schedule. Restart actual-completion intervals from the service date and reading. Preserve fixed targets for fixed schedules.
 

@@ -1208,4 +1208,99 @@ class StringsId extends Strings {
 
   @override
   String get recordGone => 'Catatan ini tidak ada di perangkat ini.';
+
+  @override
+  String get visitService => 'Servis';
+
+  @override
+  String get visitRepair => 'Perbaikan';
+
+  @override
+  String get visitUpgrade => 'Modifikasi';
+
+  @override
+  String get visitKind => 'Jenis kunjungan';
+
+  @override
+  String get visitWork => 'Pekerjaan';
+
+  @override
+  String get visitTotal => 'Total';
+
+  @override
+  String get visitPriceHint => 'Kosongkan jika tidak diketahui. Isi 0 jika gratis.';
+
+  @override
+  String get visitReading => 'Odometer (opsional)';
+
+  @override
+  String get visitMore => 'Bengkel, pekerjaan, dan lainnya';
+
+  @override
+  String get visitHint => 'Biaya tiap pekerjaan tidak mengubah total.';
+
+  @override
+  String get visitWorkshop => 'Bengkel';
+
+  @override
+  String get visitTags => 'Label (pisahkan dengan koma)';
+
+  @override
+  String get visitTask => 'Pekerjaan tambahan';
+
+  @override
+  String get visitAdd => 'Tambah pekerjaan';
+
+  @override
+  String get visitAmount => 'Biaya';
+
+  @override
+  String get visitOil => 'Ganti oli';
+
+  @override
+  String get visitChain => 'Servis rantai';
+
+  @override
+  String get visitTires => 'Ganti ban';
+
+  @override
+  String get visitRotate => 'Rotasi ban';
+
+  @override
+  String get visitBrakes => 'Servis rem';
+
+  @override
+  String get visitBattery => 'Periksa baterai';
+
+  @override
+  String get visitSave => 'Simpan kunjungan';
+
+  @override
+  String get visitMissing => 'Jelaskan pekerjaan yang dilakukan.';
+
+  @override
+  String get visitInvalid => 'Periksa pekerjaan dan biaya. Gunakan maksimal 14 digit bulat dan 3 desimal.';
+
+  @override
+  String get visitLength => 'Batasi deskripsi dan bengkel hingga 200 karakter, tiap label 100, dan catatan 5000.';
+
+  @override
+  String get visitUnknown => 'Total tidak diketahui';
+
+  @override
+  String get visitFree => 'Gratis';
+
+  @override
+  String get visitFailed => 'Belum tersimpan. Isian masih ada. Kosongkan ruang atau hapus berkas lalu coba lagi.';
+
+  @override
+  String get visitDate => 'Tanggal';
+
+  @override
+  String get visitTime => 'Waktu';
+
+  @override
+  String visitBelow(String reading, String moment) {
+    return 'Lebih rendah dari $reading pada $moment. Periksa angka dan tanggal.';
+  }
 }

@@ -24,9 +24,29 @@ class StorageUnavailable implements Exception {
   String toString() => 'StorageUnavailable($reason)';
 }
 
-/// A reading as the owner entered it, before the server has seen it.
-class NewReading {
+/// A standalone reading always has an odometer value.
+class NewReading extends NewRecord {
   NewReading({
+    required super.clientId,
+    required super.garageId,
+    required super.vehicleId,
+    required super.occurredAt,
+    required Decimal value,
+    required DistanceUnit unit,
+    required Decimal km,
+    super.change,
+    super.end,
+    super.notes,
+  }) : super(value: value, unit: unit, km: km);
+}
+
+/// A submission as the owner entered it. A visit can carry a reading of its own.
+class NewRecord {
+  NewRecord({
+    this.maintenance,
+    this.description = '',
+    this.totalAmount,
+    this.currency = '',
     required this.clientId,
     required this.garageId,
     required this.vehicleId,
@@ -41,8 +61,12 @@ class NewReading {
 
   final String clientId, garageId, vehicleId, notes;
   final DateTime occurredAt;
-  final Decimal value, km;
-  final DistanceUnit unit;
+  final String description, currency;
+  final Decimal? totalAmount, value, km;
+  final DistanceUnit? unit;
+  final Maintenance? maintenance;
+  String? get maintenanceJson => maintenance == null ? null : jsonEncode(maintenance);
+  String get recordType => (maintenance == null ? RecordType.reading : RecordType.maintenance).value;
 
   /// What happened to the odometer since the reading before, and where it stopped, in [unit].
   final MeterChange change;
@@ -51,7 +75,12 @@ class NewReading {
   bool matches(LocalRecord record) =>
       record.vehicleId == vehicleId &&
       record.occurredAt == occurredAt &&
-      record.enteredValue == '$value' &&
+      record.recordType == recordType &&
+      record.description == description &&
+      record.currency == currency &&
+      record.totalAmount == totalAmount?.toString() &&
+      record.maintenanceJson == maintenanceJson &&
+      record.enteredValue == value?.toString() &&
       record.enteredUnit == unit &&
       record.meterChange == change &&
       record.meterEnd == end?.toString() &&
@@ -329,19 +358,21 @@ class LocalStore {
     database.localRecords,
   )..where((record) => record.garageId.equals(garageId) & record.clientId.equals(clientId))).getSingleOrNull();
 
-  /// Store a reading that waits for the server, and return the id it waits under. Returns only once
-  /// it is in storage. Throws otherwise, and trying again with the same [NewReading.clientId] is safe.
+  Future<String> addReading(NewReading reading) => addRecord(reading);
+
+  /// Store an entry that waits for the server, and return the id it waits under. Returns only once
+  /// it is in storage. Throws otherwise, and trying again with the same [NewRecord.clientId] is safe.
   ///
-  /// [alongside] saves what belongs to the reading in the same transaction, and [complete] tells
+  /// [alongside] saves what belongs to the entry in the same transaction, and [complete] tells
   /// whether storage already holds all of that.
-  Future<String> addReading(
-    NewReading reading, {
+  Future<String> addRecord(
+    NewRecord entry, {
     Future<void> Function(LocalDatabase database, String clientId)? alongside,
     Future<bool> Function(LocalDatabase database, String clientId)? complete,
   }) async {
     try {
       return await write((database) async {
-        final clientId = await _add(database, reading);
+        final clientId = await _add(database, entry);
         await alongside?.call(database, clientId);
         return clientId;
       });
@@ -349,9 +380,9 @@ class LocalStore {
       // Storage may have it with only the answer lost.
       try {
         final database = await _ready();
-        final stored = await _find(database, reading.garageId, reading.clientId);
-        if (stored != null && reading.matches(stored) && (await complete?.call(database, reading.clientId) ?? true)) {
-          return reading.clientId;
+        final stored = await _find(database, entry.garageId, entry.clientId);
+        if (stored != null && entry.matches(stored) && (await complete?.call(database, entry.clientId) ?? true)) {
+          return entry.clientId;
         }
       } on Object {
         // Nothing can be read back, so nothing is confirmed.
@@ -360,11 +391,11 @@ class LocalStore {
     }
   }
 
-  Future<String> _add(LocalDatabase database, NewReading reading) async {
-    var clientId = reading.clientId;
-    final before = await _find(database, reading.garageId, clientId);
+  Future<String> _add(LocalDatabase database, NewRecord entry) async {
+    var clientId = entry.clientId;
+    final before = await _find(database, entry.garageId, clientId);
     if (before != null && before.attempts > 0) {
-      if (reading.matches(before)) return clientId;
+      if (entry.matches(before)) return clientId;
       // An earlier try got further than it seemed, and the server may have that version by now.
       clientId = const Uuid().v4();
     }
@@ -372,22 +403,26 @@ class LocalStore {
         .into(database.localRecords)
         .insertOnConflictUpdate(
           LocalRecordsCompanion.insert(
-            garageId: reading.garageId,
+            garageId: entry.garageId,
             clientId: clientId,
-            vehicleId: reading.vehicleId,
-            recordType: RecordType.reading.value,
-            occurredAt: reading.occurredAt,
-            notes: Value(reading.notes),
-            enteredValue: Value('${reading.value}'),
-            enteredUnit: Value(reading.unit),
-            odometerKm: Value('${reading.km}'),
-            meterChange: Value(reading.change),
-            meterEnd: Value(reading.end?.toString()),
+            vehicleId: entry.vehicleId,
+            recordType: entry.recordType,
+            occurredAt: entry.occurredAt,
+            notes: Value(entry.notes),
+            description: Value(entry.description),
+            maintenanceJson: Value(entry.maintenanceJson),
+            totalAmount: Value(entry.totalAmount?.toString()),
+            currency: Value(entry.currency),
+            enteredValue: Value(entry.value?.toString()),
+            enteredUnit: Value(entry.unit),
+            odometerKm: Value(entry.km?.toString()),
+            meterChange: Value(entry.change),
+            meterEnd: Value(entry.end?.toString()),
             syncStatus: SyncStatus.pending,
             createdLocalAt: DateTime.now(),
           ),
         );
-    await _setMeta(database, _lastVehicle, reading.vehicleId);
+    await _setMeta(database, _lastVehicle, entry.vehicleId);
     return clientId;
   }
 
@@ -510,7 +545,8 @@ class LocalStore {
     occurredAt: _milliseconds(record.occurredAt),
     description: record.description,
     notes: record.notes,
-    totalAmount: record.totalAmount,
+    totalAmount: _exact(record.totalAmount),
+    maintenanceJson: record.maintenance == null ? null : jsonEncode(record.maintenance),
     currency: record.currency,
     authorId: record.authorId,
     version: record.version,

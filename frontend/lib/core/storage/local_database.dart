@@ -32,6 +32,7 @@ class LocalRecords extends Table {
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get totalAmount => text().nullable()();
   TextColumn get currency => text().withDefault(const Constant(''))();
+  TextColumn get maintenanceJson => text().nullable()();
   TextColumn get authorId => text().nullable()();
   IntColumn get version => integer().nullable()();
 
@@ -122,7 +123,7 @@ class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -139,6 +140,7 @@ class LocalDatabase extends _$LocalDatabase {
         await migrator.addColumn(localRecords, localRecords.meterEnd);
       }
       if (from < 4) await migrator.createTable(localAttachments);
+      if (from < 5) await migrator.addColumn(localRecords, localRecords.maintenanceJson);
       await customStatement('PRAGMA user_version = $to');
     }),
     // Drift's file system flushes the marker that retires a journal only at this level. Without it a

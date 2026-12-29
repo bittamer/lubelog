@@ -83,15 +83,17 @@ class AttachmentStore {
   )..where((row) => row.garageId.equals(garageId) & row.clientId.equals(clientId))).getSingleOrNull();
 
   /// Store a reading together with its files, all or nothing. See [LocalStore.addReading].
-  Future<String> addReading(NewReading reading, List<NewFile> files) => _withRoom(() async {
+  Future<String> addReading(NewReading reading, List<NewFile> files) => addRecord(reading, files);
+
+  Future<String> addRecord(NewRecord entry, List<NewFile> files) => _withRoom(() async {
     final written = await _writeAll(files);
     final replaced = <String>[];
     try {
-      return await _store.addReading(
-        reading,
-        alongside: (database, record) async => replaced.addAll(await _attach(database, reading, record, written)),
+      return await _store.addRecord(
+        entry,
+        alongside: (database, record) async => replaced.addAll(await _attach(database, entry, record, written)),
         complete: (database, record) async {
-          final rows = await _of(database, reading.garageId, record).get();
+          final rows = await _of(database, entry.garageId, record).get();
           final stored = {for (final row in rows) row.clientId};
           return stored.length == files.length && files.every((file) => stored.contains(file.clientId));
         },
@@ -113,13 +115,13 @@ class AttachmentStore {
   /// seemed to fail. Returns the files that belong to nothing any more.
   static Future<List<String>> _attach(
     LocalDatabase database,
-    NewReading reading,
+    NewRecord entry,
     String record,
     Map<NewFile, String> files,
   ) async {
     final wanted = {for (final file in files.keys) file.clientId};
     final dropped = [
-      for (final row in await _of(database, reading.garageId, record).get())
+      for (final row in await _of(database, entry.garageId, record).get())
         if (row.attempts == 0 && !wanted.contains(row.clientId)) row,
     ];
     for (final row in dropped) {
@@ -128,10 +130,10 @@ class AttachmentStore {
     final replaced = [for (final row in dropped) ?row.file];
     for (final MapEntry(key: file, value: name) in files.entries) {
       var clientId = file.clientId;
-      final before = await _find(database, reading.garageId, clientId);
+      final before = await _find(database, entry.garageId, clientId);
       if (before != null && before.attempts > 0) {
         if (before.recordClientId == record) continue;
-        // It is on its way with the version of the reading that seemed to fail.
+        // It is on its way with the version of the entry that seemed to fail.
         clientId = const Uuid().v4();
       } else if (before?.file case final old?) {
         replaced.add(old);
@@ -141,8 +143,8 @@ class AttachmentStore {
         file,
         name,
         clientId: clientId,
-        garageId: reading.garageId,
-        vehicleId: reading.vehicleId,
+        garageId: entry.garageId,
+        vehicleId: entry.vehicleId,
         recordClientId: record,
       );
     }

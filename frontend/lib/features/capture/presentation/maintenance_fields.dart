@@ -1,0 +1,156 @@
+import 'package:decimal/decimal.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/design/controls.dart';
+import '../../../app/design/signal.dart';
+import '../../../core/api/generated/odometrix_api.dart';
+import '../../../core/l10n/formats.dart';
+import '../../../core/l10n/generated/strings.dart';
+import '../domain/maintenance.dart';
+
+class _Task {
+  _Task(String name) : description = TextEditingController(text: name);
+  final TextEditingController description;
+  final amount = TextEditingController();
+
+  void dispose() {
+    description.dispose();
+    amount.dispose();
+  }
+}
+
+/// The visit fields share the form's vehicle, timestamp, reading, notes and files.
+class VisitDraft {
+  VisitDraft(this.currency);
+  final String currency;
+  final work = TextEditingController(), total = TextEditingController();
+  final workshop = TextEditingController(), tags = TextEditingController();
+  final _tasks = <_Task>[];
+  VisitCategory category = VisitCategory.service;
+  bool open = false;
+
+  void dispose() {
+    for (final field in [work, total, workshop, tags]) {
+      field.dispose();
+    }
+    for (final task in _tasks) {
+      task.dispose();
+    }
+  }
+
+  List<String> get labels =>
+      tags.text.split(',').map((tag) => tag.trim()).where((tag) => tag.isNotEmpty).toSet().toList();
+
+  String? problem(Strings strings, Formats formats, String notes) {
+    if (work.text.trim().isEmpty) return strings.visitMissing;
+    if ([work, workshop, ..._tasks.map((task) => task.description)].any((field) => field.text.trim().length > 200) ||
+        notes.trim().length > 5000 ||
+        labels.any((tag) => tag.length > 100)) {
+      return strings.visitLength;
+    }
+    if (_tasks.any((task) => task.description.text.trim().isEmpty)) return strings.visitInvalid;
+    for (final field in [total, ..._tasks.map((task) => task.amount)]) {
+      if (field.text.trim().isEmpty) continue;
+      final amount = formats.read(field.text);
+      if (amount == null || amount.scale > 3 || amount >= Decimal.parse('100000000000000')) return strings.visitInvalid;
+    }
+    return null;
+  }
+
+  Maintenance detail(Formats formats) => Maintenance(
+    category: category,
+    workshop: workshop.text.trim(),
+    tags: labels,
+    items: [
+      for (final task in _tasks)
+        WorkItem(description: task.description.text.trim(), amount: formats.read(task.amount.text)?.toStringAsFixed(3)),
+    ],
+  );
+
+  String get amountCurrency =>
+      total.text.trim().isNotEmpty || _tasks.any((task) => task.amount.text.trim().isNotEmpty) ? currency : '';
+
+  static const _gap = SizedBox(height: Space.md);
+  static const _numeric = TextInputType.numberWithOptions(decimal: true);
+
+  List<Widget> primary(BuildContext context, List<String> suggestions, StateSetter update) {
+    final s = Strings.of(context);
+    final signal = Signal.of(context);
+    return [
+      SegmentedChoice(
+        label: s.visitKind,
+        options: {for (final kind in VisitCategory.values) kind: visitKind(kind, s)},
+        selected: category,
+        onSelected: (kind) => update(() => category = kind),
+      ),
+      _gap,
+      LabelledField(label: s.visitWork, controller: work, capitalization: TextCapitalization.sentences),
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final task in suggestions)
+              TextButton(
+                onPressed: () => update(() {
+                  if (work.text.trim().isEmpty) {
+                    work.text = task;
+                  } else if (work.text.trim() != task && !_tasks.any((row) => row.description.text.trim() == task)) {
+                    _tasks.add(_Task(task));
+                    open = true;
+                  }
+                }),
+                child: Text(task, style: sans(15, color: signal.action)),
+              ),
+          ],
+        ),
+      ),
+      LabelledField(label: s.inUnit(s.visitTotal, currency), controller: total, keyboard: _numeric),
+      const SizedBox(height: 4),
+      Text(s.visitPriceHint, style: sans(13, color: signal.muted)),
+      _gap,
+    ];
+  }
+
+  List<Widget> extra(Strings s, StateSetter update, Widget time, Widget notes) => [
+    Disclosure(title: s.visitMore, hint: s.visitHint, open: open, onPressed: () => update(() => open = !open)),
+    if (open) ...[
+      _gap,
+      time,
+      _gap,
+      LabelledField(label: s.visitWorkshop, controller: workshop, capitalization: TextCapitalization.words),
+      for (final task in _tasks) ...[
+        _gap,
+        LabelledField(
+          key: ObjectKey(task),
+          label: s.visitTask,
+          controller: task.description,
+          capitalization: TextCapitalization.sentences,
+        ),
+        _gap,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: LabelledField(
+                label: s.inUnit(s.visitAmount, currency),
+                controller: task.amount,
+                keyboard: _numeric,
+              ),
+            ),
+            TextButton(
+              onPressed: () => update(() {
+                _tasks.remove(task);
+                task.dispose();
+              }),
+              child: Text(s.remove),
+            ),
+          ],
+        ),
+      ],
+      TextButton(onPressed: () => update(() => _tasks.add(_Task(''))), child: Text(s.visitAdd)),
+      LabelledField(label: s.visitTags, controller: tags),
+      _gap,
+      notes,
+    ],
+  ];
+}

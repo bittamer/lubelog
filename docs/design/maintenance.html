@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odometrix · Maintenance</title>
+<style>
+@font-face{font-family:Barlow;src:url(../../frontend/assets/fonts/Barlow-Regular.ttf)}
+@font-face{font-family:Barlow;font-weight:600;src:url(../../frontend/assets/fonts/Barlow-SemiBold.ttf)}
+@font-face{font-family:Dial;src:url(../../frontend/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#cdd0d2;display:flex;justify-content:center;flex-wrap:wrap;gap:18px;font:16px Barlow,sans-serif}
+article{--act:#c04405;--on:#fff;--bg:#eef0f1;--pan:#fff;--line:#d0d4d7;--ink:#141618;--mut:#565c61;
+background:var(--bg);color:var(--ink);width:min(390px,100%);height:min(844px,100dvh);display:flex;flex-direction:column}
+.dark{--act:#ff7433;--on:#1c0a02;--bg:#161616;--pan:#212121;--line:#343434;--ink:#f5f4f2;--mut:#aaa8a5}
+header,footer{background:var(--pan);padding:16px;font:600 21px Barlow}
+header span,small{float:right;color:var(--mut)}
+main{padding:16px;overflow:auto;flex:1}
+section,nav,button{border:1px solid var(--line);border-radius:10px;background:var(--pan);padding:12px;margin:6px 0 14px;min-height:48px}
+nav{display:flex;padding:3px}b{flex:1;padding:10px;text-align:center;border-radius:7px}
+.active,button{background:var(--act);color:var(--on)}
+button{width:100%;font:600 17px Barlow;margin:0}
+aside,summary{color:var(--act);font-weight:600;min-height:46px;padding:12px 0}
+em{font:22px Dial;color:var(--ink)}summary{border-top:1px solid var(--line)}
+small{font:15px Barlow}
+</style>
+<article>
+<header>Maintenance <span>×</span></header>
+<main>
+<section><small>Change ⌄</small><strong>Yamaha XSR 155</strong></section>
+<nav><b class="active">Service</b><b>Repair</b><b>Upgrade</b></nav>
+Work performed<section>Oil change</section>
+<aside>Oil change　 ·　 Chain service　 ·　 Tires</aside>
+Total (IDR)<section><em>125,000</em></section>
+Odometer (optional)<section><small>km</small><em>18,742</em></section>
+Date<section><small>⌄</small>29 Dec 2026</section>
+<aside>＋ Photo or PDF</aside>
+<details><summary>Workshop, tasks and more</summary>
+Time<section>14:30</section>
+Workshop<section>Bandung Motor</section>
+Tasks<section><small>100,000　×</small>Engine oil</section>
+<section><small>25,000　×</small>Labor</section>
+<aside>＋ Add task</aside>
+Tags<section>engine, annual</section>
+Notes<section>New filter next time</section>
+</details>
+</main>
+<footer><button>Save visit</button></footer>
+</article>
+<script>
+const dark=document.querySelector('article').cloneNode(true)
+dark.className='dark'
+dark.querySelector('details').open=true
+document.body.append(dark)
+dark.querySelector('main').scrollTop=1000
+</script>
+</html>
