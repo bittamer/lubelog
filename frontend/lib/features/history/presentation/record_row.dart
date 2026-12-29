@@ -14,6 +14,7 @@ import '../../../core/storage/local_store.dart';
 import '../../attachments/domain/attachments.dart';
 import '../../capture/domain/maintenance.dart';
 import '../../capture/domain/expense.dart';
+import '../../capture/domain/charging.dart';
 import 'fuel_summary.dart';
 import '../domain/timeline.dart';
 import '../domain/vehicle_distance.dart';
@@ -96,7 +97,9 @@ class RecordRow extends ConsumerWidget {
               width: 34,
               child: Center(
                 child: SignalIcon(
-                  record.fuelJson != null
+                  record.chargingJson != null
+                      ? SignalIcons.charging
+                      : record.fuelJson != null
                       ? SignalIcons.fuel
                       : expense != null
                       ? SignalIcons.expense
@@ -122,7 +125,14 @@ class RecordRow extends ConsumerWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 9,
                     children: [
-                      if (record.fuel case final fuel?) ...[
+                      if (record.chargingJson != null) ...[
+                        Text(
+                          '${strings.charging} · ${record.sessionSummary(strings, formats)}',
+                          style: reading(22, height: 1.15, color: signal.ink),
+                        ),
+                        if (odometer != null)
+                          Text(formats.odometerText(odometer), style: sans(14, color: signal.muted)),
+                      ] else if (record.fuel case final fuel?) ...[
                         Text(
                           '${strings.fuel} · ${fuelSummary(record, fuel, strings, formats)}',
                           style: reading(22, height: 1.15, color: signal.ink),

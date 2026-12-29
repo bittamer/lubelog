@@ -11,6 +11,7 @@ Review the [fuel form](design/fuel.html) in both Signal themes. The ten-second t
 - Accept a fill-up with volume or total cost. Keep odometer visible and optional. Any two of volume, unit price and total calculate the third. Label calculated fields. Suggest the previous price for that fuel type without confirming it automatically.
 - Offer Full, Partial and Unknown. Default to Unknown even on Repeat. Remember the last fuel type. Allow missed fills, receipts and notes. Suggest recent fuel types and stations, accept free text and support filtering by fuel type. Skip external prices and automatic location tracking.
 - Use one charging form for home, public, workplace and other locations. Require energy delivered in kWh or a known cost, including explicitly free sessions. Support reusable tariffs, calculated cost, odometer, start and end battery percentages, duration, power in kW and AC/DC.
+- Offer up to three [recent tariffs](adr/0023-charging-tariffs.md) for the selected location type. Selecting one or typing a rate calculates the cost when energy is known. A typed total overrides the calculation. Leave both rate and total blank for unknown cost. Enter zero for free charging.
 - Count partial information wherever valid. Unknown fuel volume invalidates consumption for the affected interval. See [analytics](analytics.md).
 
 ## Maintenance

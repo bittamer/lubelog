@@ -1419,4 +1419,77 @@ class StringsId extends Strings {
 
   @override
   String get fuelUnavailable => 'Pilih kendaraan yang menggunakan BBM.';
+
+  @override
+  String get logCharging => 'Catat pengisian daya';
+
+  @override
+  String get saveCharging => 'Simpan pengisian daya';
+
+  @override
+  String get chargeLocation => 'Lokasi pengisian';
+
+  @override
+  String get chargeHome => 'Rumah';
+
+  @override
+  String get chargePublic => 'Umum';
+
+  @override
+  String get chargeWork => 'Kantor';
+
+  @override
+  String get chargeOther => 'Lainnya';
+
+  @override
+  String get chargeEnergy => 'Energi yang diterima (kWh)';
+
+  @override
+  String get chargeTariff => 'Tarif per kWh';
+
+  @override
+  String get chargeReuse => 'Pakai tarif sebelumnya';
+
+  @override
+  String get chargeTotal => 'Biaya total';
+
+  @override
+  String get chargeFree => 'Masukkan 0 untuk pengisian gratis.';
+
+  @override
+  String get chargeCalculated => 'Total hasil perhitungan';
+
+  @override
+  String get chargePower => 'Daya (kW)';
+
+  @override
+  String get chargeMinutes => 'Durasi (menit)';
+
+  @override
+  String get chargeStart => 'Baterai awal (%)';
+
+  @override
+  String get chargeEnd => 'Baterai akhir (%)';
+
+  @override
+  String get chargeCurrent => 'Arus';
+
+  @override
+  String get chargeUnknown => 'Tidak tahu';
+
+  @override
+  String get chargeOdometer => 'Odometer (opsional)';
+
+  @override
+  String get chargeVehicle => 'Pilih kendaraan listrik atau hibrida plug-in.';
+
+  @override
+  String get chargeNotSaved =>
+      'Belum tersimpan. Perangkat ini tidak dapat menyimpan sesi pengisian daya. Isian Anda masih ada di sini. Kosongkan sebagian ruang, lalu coba lagi.';
+
+  @override
+  String get chargeRequired => 'Masukkan energi atau biaya total, termasuk 0 jika gratis.';
+
+  @override
+  String get chargeInvalid => 'Periksa nilai untuk';
 }

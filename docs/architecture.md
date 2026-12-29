@@ -73,6 +73,8 @@ Use a supported Django LTS with DRF, drf-spectacular, psycopg, boto3 and Pillow.
 
 Use a common record containing identity, vehicle, timestamp, description, applicable cost, author and sync metadata. Link typed energy, maintenance, expense, reading and note details with relational constraints. Distinguish fuel and charging fields. Maintenance can own several work items.
 
+Post charging sessions to `/api/v1/garages/{garage_id}/records/charging/`. The nested `charging` detail holds location, energy in kWh, optional power in kW and session measurements. An optional nested `reading` carries the entered value and unit. Both share one client ID and one timeline record. A known or calculated `total_amount` requires the garage currency. See [charging tariffs](adr/0023-charging-tariffs.md) and the [shared examples](../fixtures/calculations/charging.json).
+
 Use PostgreSQL NUMERIC, Python Decimal and exact decimal strings over JSON. Use decimal arithmetic in Dart for precision-sensitive operations. Preserve original quantities, explicit units and currency codes. Test rounding across runtimes.
 
 Publish a versioned REST API under `/api/v1/` for auth, garages, vehicles, records, schedules, reminders, analytics, attachments, notifications, sync and system operations. Use consistent errors, explicit filters and cursor pagination. Generate the Flutter client from OpenAPI.

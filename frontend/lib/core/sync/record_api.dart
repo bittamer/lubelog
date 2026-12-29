@@ -89,6 +89,24 @@ class RecordApi {
                 ),
         ).toJson(),
       ),
+      RecordType.charging => (
+        'charging',
+        NewChargingRequest(
+          clientId: record.clientId,
+          vehicleId: record.vehicleId,
+          occurredAt: record.occurredAt,
+          charging: ChargingRequest.fromJson(jsonDecode(record.chargingJson!) as Map<String, Object?>),
+          totalAmount: record.totalAmount,
+          currency: record.currency,
+          reading: record.enteredValue == null
+              ? null
+              : SessionReadingRequest(
+                  enteredValue: record.enteredValue!,
+                  enteredUnit: ReadingUnit.fromJson(record.enteredUnit!.name),
+                ),
+          notes: record.notes,
+        ).toJson(),
+      ),
       RecordType.expense => (
         'expenses',
         NewExpenseRequest(
@@ -131,6 +149,7 @@ class RecordApi {
         answer.vehicleId != record.vehicleId ||
         answer.recordType.value != record.recordType ||
         (answer.fuel == null) != (record.fuelJson == null) ||
+        (answer.charging == null) != (record.chargingJson == null) ||
         (answer.maintenance == null) != (record.maintenanceJson == null) ||
         (answer.reading == null) != (record.enteredValue == null) ||
         (answer.expense == null) != (expense == null) ||

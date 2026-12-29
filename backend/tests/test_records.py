@@ -105,6 +105,7 @@ def test_a_reading_is_one_record_with_its_details(
         "client_id": body["client_id"],
         "record_type": "reading",
         "fuel": None,
+        "charging": None,
         "expense": None,
         "occurred_at": "2026-12-29T07:05:00.125000Z",
         "description": "",

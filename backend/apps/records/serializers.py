@@ -4,6 +4,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
+from .charging import ChargingSerializer
 from .distance import DistanceProblem
 from .expenses import ExpenseSerializer
 from .fuel import Exact, FuelSerializer, complete_purchase
@@ -61,6 +62,7 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
     )
     maintenance = MaintenanceSerializer(read_only=True, allow_null=True)
     fuel = FuelSerializer(read_only=True, allow_null=True)
+    charging = ChargingSerializer(read_only=True, allow_null=True)
     expense = ExpenseSerializer(read_only=True, allow_null=True)
     reading = ReadingSerializer(
         read_only=True,
@@ -88,6 +90,7 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
             "reading",
             "maintenance",
             "fuel",
+            "charging",
             "expense",
         )
         read_only_fields = fields

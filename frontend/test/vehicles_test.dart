@@ -227,8 +227,6 @@ void main() {
       expect(inSheet('Ioniq 5'), findsOneWidget);
       expect(find.text('Fuel'), findsNothing);
       expect(find.text('Charging'), findsOneWidget);
-      await tester.tap(find.text('Charging'));
-      await tester.pump();
 
       await tester.tap(inSheet('Ioniq 5'));
       await settle(tester);

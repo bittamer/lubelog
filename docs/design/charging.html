@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Charging · Signal orange</title>
+<style>
+@font-face{font-family:Barlow;src:url(../../frontend/assets/fonts/Barlow-Regular.ttf)}
+@font-face{font-family:Barlow;src:url(../../frontend/assets/fonts/Barlow-SemiBold.ttf);font-weight:bold}
+@font-face{font-family:Condensed;src:url(../../frontend/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;background:#cdd0d2;display:flex;flex-wrap:wrap;justify-content:center;gap:16px;font:16px Barlow,sans-serif}
+main{--ac:#ff7433;--on:#1c0a02;--pan:#212121;--line:#343434;--mut:#aaa8a5;background:#161616;color:#f5f4f2;width:min(100%,360px);padding:16px}
+main+main{--ac:#c04405;--on:white;--pan:white;--line:#d0d4d7;--mut:#565c61;background:#eef0f1;color:#141618}
+header,section,div{display:flex;align-items:center;gap:10px}
+header{font:26px Condensed;margin-bottom:20px}
+article,label{display:block;background:var(--pan);border:1px solid var(--line);padding:10px 12px;border-radius:10px;margin-bottom:12px;flex:1}
+label,small{color:var(--mut);font-size:14px}
+strong{display:block;color:var(--ink,#f5f4f2);font-size:19px;margin-top:4px}
+main+main{--ink:#141618}
+span{margin-left:auto;color:var(--mut);font:14px Barlow}
+b{color:var(--ac)}
+p{font-weight:bold}
+button{background:var(--ac);color:var(--on);width:100%;border:none;border-radius:10px;font:bold 17px Barlow;height:52px;margin:10px 0}
+</style>
+<main>
+<header>←　Log charging</header>
+<article><div><b>ϟ</b> Ioniq 5 <span>Change　⌄</span></div></article>
+<div>Today <span>18:40　›</span></div>
+<p>Location</p>
+<article><section><b>Home</b>　Public　Work　Other</section></article>
+<label>Energy delivered<strong>18.5 <span>kWh</span></strong></label>
+<label>Tariff per kWh<strong>1,500 <span>IDR</span></strong></label>
+<b>↺　Home · 1,500 IDR/kWh</b>
+<p></p>
+<label>Total cost · Calculated<strong>27,750 <span>IDR</span></strong></label>
+<small>Enter 0 for a free session.</small>
+<p>Session details　⌄</p>
+<section><label>Power (kW)<strong>7.4</strong></label><label>Duration (min)<strong>150</strong></label></section>
+<section><label>Battery start (%)<strong>30</strong></label><label>Battery end (%)<strong>55</strong></label></section>
+<article><div>Current <span><b>AC</b>　　 DC</span></div></article>
+<label>Odometer (optional)<strong>12,890 <span>km</span></strong></label>
+<article>＋　Attach receipt</article>
+<button>Save charging session</button>
+</main>
+<script>
+const light=document.querySelector('main').cloneNode(true)
+light.querySelectorAll('label')[2].innerHTML='Total cost<strong>0 <span>IDR</span></strong>'
+light.querySelector('article b').textContent='ϟ'
+light.querySelector('section').innerHTML='Home　Public　<b>Work</b>　Other'
+light.querySelectorAll('label')[1].innerHTML='Tariff per kWh<strong>— <span>IDR</span></strong>'
+light.querySelector('main > b').remove()
+document.querySelector('main').after(light)
+</script></html>

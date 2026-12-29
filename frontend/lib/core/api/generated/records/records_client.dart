@@ -6,6 +6,7 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/change_page.dart' as models show ChangePage;
 import 'models/history_summary.dart' as models show HistorySummary;
+import 'models/new_charging_request.dart' as models show NewChargingRequest;
 import 'models/new_expense_request.dart' as models show NewExpenseRequest;
 import 'models/new_fuel_request.dart' as models show NewFuelRequest;
 import 'models/new_maintenance_request.dart' as models show NewMaintenanceRequest;
@@ -106,6 +107,50 @@ class RecordsClient {
       cancelToken: cancelToken,
     );
     return models.Timeline.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Save one plug-in session with kWh or total cost (zero means free). A tariff and energy calculate an omitted total to three decimal places. Include garage currency for any known or calculated cost. Retrying the same client_id returns the saved record.
+  Future<models.TimelineRecord> createCharging({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String garageId,
+    required models.NewChargingRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(garageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/records/charging/",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.TimelineRecord.fromJson(response.data as Map<String, Object?>);
   }
 
   /// Record a payment in garage currency. Exact retries return 200. Changed content, an archived vehicle or a currency mismatch return 409.

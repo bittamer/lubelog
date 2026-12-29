@@ -24,6 +24,7 @@ class RecordType(models.TextChoices):
     READING = "reading"
     MAINTENANCE = "maintenance"
     FUEL = "fuel"
+    CHARGING = "charging"
     EXPENSE = "expense"
 
 
@@ -287,3 +288,52 @@ class FuelDetail(models.Model):
 
     def __str__(self) -> str:
         return f"Fuel at {self.record.occurred_at:%Y-%m-%d %H:%M}"
+
+
+class ChargingLocation(models.TextChoices):
+    HOME = "home"
+    WORKPLACE = "workplace"
+    PUBLIC = "public"
+    OTHER = "other"
+
+
+class ChargingCurrent(models.TextChoices):
+    AC = "ac", "AC"
+    DC = "dc", "DC"
+
+
+class ChargingDetail(models.Model):
+    record = models.OneToOneField(
+        Record, primary_key=True, on_delete=models.CASCADE, related_name="charging"
+    )
+    location = models.CharField(max_length=9, choices=ChargingLocation.choices)
+    energy_kwh = models.DecimalField(max_digits=9, decimal_places=3, null=True, blank=True)
+    power_kw = models.DecimalField(max_digits=9, decimal_places=3, null=True, blank=True)
+    tariff_per_kwh = models.DecimalField(max_digits=14, decimal_places=6, null=True, blank=True)
+    battery_start = models.PositiveSmallIntegerField(null=True, blank=True)
+    battery_end = models.PositiveSmallIntegerField(null=True, blank=True)
+    duration_minutes = models.PositiveIntegerField(null=True, blank=True)
+    current = models.CharField(max_length=2, choices=ChargingCurrent.choices, null=True, blank=True)  # noqa: DJ001
+
+    class Meta:
+        constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=Q(location__in=ChargingLocation.values), name="charging_location"
+            ),
+            models.CheckConstraint(
+                condition=Q(current__in=ChargingCurrent.values), name="charging_current"
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    energy_kwh__gt=0, power_kw__gt=0, duration_minutes__gt=0, tariff_per_kwh__gte=0
+                ),
+                name="charging_quantities",
+            ),
+            models.CheckConstraint(
+                condition=Q(battery_start__lte=100, battery_end__lte=100),
+                name="charging_percentages",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.location} ({self.record_id})"

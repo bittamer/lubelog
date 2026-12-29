@@ -59,6 +59,7 @@ class _AddSheetState extends ConsumerState<AddSheet> {
       RecordKind.odometer => Routes.reading(beneath),
       RecordKind.maintenance => Routes.maintenance(beneath),
       RecordKind.fuel => Routes.fuel(beneath),
+      RecordKind.charging => Routes.charging(beneath),
       RecordKind.expense => Routes.expense(beneath),
       _ => null,
     };

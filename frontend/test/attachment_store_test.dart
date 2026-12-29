@@ -193,6 +193,7 @@ void main() {
         ..execute('ALTER TABLE local_records DROP COLUMN maintenance_json')
         ..execute('ALTER TABLE local_records DROP COLUMN expense_json')
         ..execute('ALTER TABLE local_records DROP COLUMN fuel_json')
+        ..execute('ALTER TABLE local_records DROP COLUMN charging_json')
         ..execute('PRAGMA user_version = 3');
       goBack();
       // Killed at every step of the change in turn, then opened again.
@@ -210,7 +211,7 @@ void main() {
         if (survived) break;
         goBack();
       }
-      expect(file.userVersion, 7);
+      expect(file.userVersion, 8);
     });
   });
 

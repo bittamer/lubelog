@@ -28,6 +28,7 @@ class StorageUnavailable implements Exception {
 class NewRecord {
   NewRecord({
     this.fuel,
+    this.charging,
     this.maintenance,
     this.description = '',
     required this.clientId,
@@ -52,15 +53,18 @@ class NewRecord {
   final String description;
   final Fuel? fuel;
   String? get fuelJson => fuel == null ? null : jsonEncode(fuel!.toJson());
+  final Charging? charging;
+  String? get chargingJson => charging == null ? null : jsonEncode(charging!.toJson());
   final Maintenance? maintenance;
   String? get maintenanceJson => maintenance == null ? null : jsonEncode(maintenance);
   final MeterChange change;
   final Expense? expense;
-  RecordType get type => switch ((maintenance, expense, fuel)) {
-    (null, null, null) => RecordType.reading,
-    (Maintenance(), null, null) => RecordType.maintenance,
-    (null, Expense(), null) => RecordType.expense,
-    (null, null, Fuel()) => RecordType.fuel,
+  RecordType get type => switch ((maintenance, expense, fuel, charging)) {
+    (null, null, null, null) => RecordType.reading,
+    (Maintenance(), null, null, null) => RecordType.maintenance,
+    (null, Expense(), null, null) => RecordType.expense,
+    (null, null, Fuel(), null) => RecordType.fuel,
+    (null, null, null, Charging()) => RecordType.charging,
     _ => throw StateError('One record cannot contain multiple detail types.'),
   };
   String? get expenseJson => expense == null ? null : jsonEncode(expense!.toJson());
@@ -71,6 +75,7 @@ class NewRecord {
       record.occurredAt == occurredAt &&
       record.description == description &&
       record.fuelJson == fuelJson &&
+      record.chargingJson == chargingJson &&
       record.maintenanceJson == maintenanceJson &&
       record.enteredValue == value?.toString() &&
       record.enteredUnit == unit &&
@@ -443,6 +448,7 @@ class LocalStore {
             totalAmount: Value(entry.totalAmount?.toString()),
             currency: Value(entry.currency),
             fuelJson: Value(entry.fuelJson),
+            chargingJson: Value(entry.chargingJson),
             expenseJson: Value(entry.expenseJson),
             description: Value(entry.description),
             maintenanceJson: Value(entry.maintenanceJson),
@@ -581,6 +587,7 @@ class LocalStore {
     totalAmount: _exact(record.totalAmount),
     maintenanceJson: record.maintenance == null ? null : jsonEncode(record.maintenance),
     fuelJson: record.fuel == null ? null : jsonEncode(record.fuel!.toJson()),
+    chargingJson: record.charging == null ? null : jsonEncode(record.charging!.toJson()),
     expenseJson: record.expense == null ? null : jsonEncode(record.expense!.toJson()),
     currency: record.currency,
     authorId: record.authorId,
