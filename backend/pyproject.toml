@@ -1,0 +1,58 @@
+[project]
+name = "odometrix"
+version = "0.1.0"
+description = "Odometrix API, authentication and web service"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "brotli>=1.2",
+    "django>=5.2.20,<5.3",
+    "djangorestframework>=3.18,<3.19",
+    "drf-spectacular>=0.30,<0.31",
+    "gunicorn>=27,<28",
+    "psycopg[binary]>=3.3,<4",
+    "whitenoise>=6.12,<7",
+]
+
+[dependency-groups]
+dev = [
+    "django-stubs[compatible-mypy]>=5.2",
+    "djangorestframework-stubs>=3.16",
+    "mypy",
+    "pytest>=9",
+    "pytest-django>=4.14",
+    "ruff>=0.17",
+]
+e2e = ["playwright==1.66.1", "pytest>=9", "pytest-xdist>=3.8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "S", "UP", "DJ", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"**/migrations/*" = ["E501", "RUF012"]
+
+[tool.mypy]
+strict = true
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+exclude = ["migrations/", "\\.venv/"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["whitenoise.*"]
+ignore_missing_imports = true
+
+[tool.django-stubs]
+django_settings_module = "tests.settings"

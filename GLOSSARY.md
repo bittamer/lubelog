@@ -33,6 +33,10 @@ The garage each user receives when joining.
 **Member**:
 A user who belongs to a garage. The Member role grants record and reminder management within that garage.
 
+**Administrator**:
+A user who runs the installation and its accounts. The role grants no access to garages.
+_Avoid_: Owner, operator
+
 **Vehicle**:
 A car or motorcycle, including an electric car or motorcycle.
 

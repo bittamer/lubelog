@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Formatting, lint, types and behavior tests for Django. The tests use a real PostgreSQL.
+set -euo pipefail
+cd "$(dirname "$0")/../backend"
+uv sync --locked --quiet
+uv run --locked ruff format --config pyproject.toml --check . ../tools/e2e
+uv run --locked ruff check .
+# The allowed character is the apostrophe the app itself shows.
+uv run --locked ruff check --config pyproject.toml --extend-ignore S \
+  --config "lint.allowed-confusables = ['’']" ../tools/e2e
+uv run --locked mypy .
+../tools/with-postgres.sh uv run --locked pytest "$@"

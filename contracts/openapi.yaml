@@ -1,0 +1,223 @@
+openapi: 3.1.0
+info:
+  title: Odometrix API
+  version: '1'
+  description: Same-origin API for the Odometrix client.
+paths:
+  /api/v1/auth/login/:
+    post:
+      operationId: login
+      description: Sign in with a local password. Refused when the installation is
+        OIDC-only.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: logout
+      description: End this browser's session. Repeating it is harmless.
+      tags:
+      - auth
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/auth/session/:
+    get:
+      operationId: get_session
+      description: The browser's own session. Clients start here.
+      tags:
+      - auth
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/health/:
+    get:
+      operationId: get_health
+      description: Ready when the process answers and PostgreSQL does too.
+      tags:
+      - system
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+  /api/v1/me/:
+    get:
+      operationId: get_me
+      description: The signed-in account.
+      tags:
+      - accounts
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+components:
+  schemas:
+    ApiError:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Stable identifier for clients to act on.
+        detail:
+          type: string
+          description: Explanation in English.
+        field_errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: Messages by field name. Empty unless validation failed.
+      required:
+      - code
+      - detail
+      - field_errors
+    AuthMode:
+      enum:
+      - local
+      - hybrid
+      - oidc
+      type: string
+      description: |-
+        * `local` - Local
+        * `hybrid` - Hybrid
+        * `oidc` - Oidc
+    Health:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/HealthStatus'
+      required:
+      - status
+    HealthStatus:
+      enum:
+      - ok
+      - unavailable
+      type: string
+      description: |-
+        * `ok` - Ok
+        * `unavailable` - Unavailable
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+      required:
+      - password
+      - username
+    Session:
+      type: object
+      properties:
+        auth_mode:
+          $ref: '#/components/schemas/AuthMode'
+        csrf_token:
+          type: string
+          description: Send in X-CSRFToken with every write. Changes at sign-in.
+        user:
+          oneOf:
+          - $ref: '#/components/schemas/User'
+          - type: 'null'
+          description: Null while signed out.
+      required:
+      - auth_mode
+      - csrf_token
+      - user
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        display_name:
+          type: string
+        email:
+          type: string
+          format: email
+        is_administrator:
+          type: boolean
+          description: Runs the installation. Grants no access to other garages.
+      required:
+      - display_name
+      - email
+      - id
+      - is_administrator
+      - username
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: odx_session
+      description: Named __Host-odx_session over HTTPS. Writes also need the session's
+        csrf_token in the X-CSRFToken header.

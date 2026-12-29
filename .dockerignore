@@ -1,8 +1,15 @@
-.s3_secrets
-.env
-.git
-deploy/installation.local.md
-deploy/backup.env
-deploy/media/
-deploy/backups/
-deploy/postgres/
+# Send only what the Dockerfile copies.
+*
+!backend
+!frontend
+!tools/build-web.sh
+!deploy/entrypoint.sh
+**/.env*
+**/.venv
+**/.dart_tool
+**/.idea
+**/__pycache__
+**/.*_cache
+backend/tests
+frontend/build
+frontend/test

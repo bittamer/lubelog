@@ -2,11 +2,13 @@
 
 Use separate application and reverse proxy hosts. Nginx Proxy Manager handles public routing and TLS certificates. Keep installation-specific hostnames and routing details in private operator notes.
 
-Use HTTPS for production browser access and localhost for development. This is the intended topology. No deployment or proxy changes have been made as part of design.
+See the [local setup guide](local-setup.md) to build, start and bootstrap an installation. Use HTTPS for production browser access and localhost for development. This is the intended topology. No deployment or proxy changes have been made as part of design.
 
 ## Routing and services
 
 Forward the single web and API origin from the proxy to the application host over Tailscale. Restrict upstream access to the trusted proxy and accept forwarded headers only on that path. Keep PostgreSQL on the private application network.
+
+Django sends every security and isolation header. Do not add Cross-Origin-Opener-Policy, Cross-Origin-Embedder-Policy or Content-Security-Policy at the proxy, because a duplicated opener policy turns off the isolation that offline storage needs. Forward the public Host header unchanged. Cookies and trusted origins follow ODX_PUBLIC_ORIGIN, so Django reads no forwarded headers. Let the proxy send HSTS.
 
 Docker Compose runs three services. The web process serves Flutter, Django and authentication. A worker using the same image runs reminders, notification delivery and maintenance jobs with PostgreSQL-backed scheduling. PostgreSQL is the third service. Use local persistent storage for the database, backups and authenticated media including vehicle photos, attachments and thumbnails. Use Django's storage abstraction for media.
 

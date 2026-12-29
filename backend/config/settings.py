@@ -1,0 +1,151 @@
+"""Odometrix settings. Every deployment value comes from the environment."""
+
+import os
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from . import env, web
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DAY = 24 * 60 * 60
+
+DEBUG = False
+SECRET_KEY = env.required("ODX_SECRET_KEY")
+
+# The origin decides hosts, cookie flags and trusted origins. Forwarded headers never do.
+PUBLIC_ORIGIN = env.public_origin("ODX_PUBLIC_ORIGIN")
+SECURE = PUBLIC_ORIGIN.startswith("https://")
+ALLOWED_HOSTS = [urlsplit(PUBLIC_ORIGIN).hostname or ""]
+CSRF_TRUSTED_ORIGINS = [PUBLIC_ORIGIN]
+
+# local: passwords. hybrid: passwords and one OIDC provider. oidc: the provider only.
+AUTH_MODE = env.choice("ODX_AUTH_MODE", "local", ("local", "hybrid", "oidc"))
+SESSION_IDLE_SECONDS = env.positive_int("ODX_SESSION_IDLE_DAYS", 30) * DAY
+SESSION_ABSOLUTE_SECONDS = env.positive_int("ODX_SESSION_ABSOLUTE_DAYS", 180) * DAY
+
+INSTALLED_APPS = [
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "rest_framework",
+    "drf_spectacular",
+    "apps.accounts",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "config.middleware.ResponseHeadersMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "apps.accounts.middleware.SessionPolicyMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+USE_TZ = True
+TIME_ZONE = "UTC"
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "HOST": env.required("ODX_DB_HOST"),
+        "PORT": os.environ.get("ODX_DB_PORT") or "5432",
+        "NAME": os.environ.get("ODX_DB_NAME") or "odometrix",
+        "USER": os.environ.get("ODX_DB_USER") or "odometrix",
+        "PASSWORD": env.required("ODX_DB_PASSWORD"),
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
+        "OPTIONS": {"connect_timeout": 5},
+    }
+}
+
+AUTH_USER_MODEL = "accounts.User"
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": f"django.contrib.auth.password_validation.{name}", "OPTIONS": options}
+    for name, options in (
+        ("UserAttributeSimilarityValidator", {"user_attributes": ("username", "display_name")}),
+        ("MinimumLengthValidator", {"min_length": 12}),
+        ("CommonPasswordValidator", {}),
+        ("NumericPasswordValidator", {}),
+    )
+]
+
+# A __Host- cookie must be Secure with Path=/ and no Domain, so a sibling host cannot plant one.
+SESSION_COOKIE_NAME = "__Host-odx_session" if SECURE else "odx_session"
+SESSION_COOKIE_SECURE = SECURE
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"  # Strict would lose the session on the return from a provider.
+SESSION_COOKIE_AGE = SESSION_IDLE_SECONDS
+CSRF_COOKIE_NAME = "__Host-odx_csrf" if SECURE else "odx_csrf"
+CSRF_COOKIE_SECURE = SECURE
+CSRF_COOKIE_HTTPONLY = True  # The client reads the token from the session endpoint.
+CSRF_COOKIE_SAMESITE = "Lax"
+
+# Django is the only source of these headers. The proxy must not add its own copies, because a
+# duplicated opener policy turns cross-origin isolation off.
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+CONTENT_SECURITY_POLICY = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self' 'wasm-unsafe-eval'",
+        "style-src 'self' 'unsafe-inline'",  # Flutter positions its text fields with inline styles.
+        "img-src 'self' data: blob:",
+        "worker-src 'self' blob:",  # Skwasm starts its render thread from a blob.
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]
+)
+
+# The built Flutter app, served from the same origin as the API.
+WEB_ROOT = Path(os.environ.get("ODX_WEB_ROOT") or BASE_DIR.parent / "frontend" / "build" / "web")
+STATIC_URL = "/django-static/"
+WHITENOISE_ROOT = WEB_ROOT if WEB_ROOT.is_dir() else None
+WHITENOISE_ALLOW_ALL_ORIGINS = False
+WHITENOISE_IMMUTABLE_FILE_TEST = web.is_immutable
+WHITENOISE_ADD_HEADERS_FUNCTION = web.add_static_headers
+
+REST_FRAMEWORK = {
+    # Both defaults close new endpoints. A public endpoint has to say so.
+    "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.CookieSessionAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "config.errors.exception_handler",
+    "UNAUTHENTICATED_USER": "django.contrib.auth.models.AnonymousUser",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Odometrix API",
+    "DESCRIPTION": "Same-origin API for the Odometrix client.",
+    "VERSION": "1",
+    # 3.0 cannot say "this object or null" in a way that client generators honor.
+    "OAS_VERSION": "3.1.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": "/api/v1",
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "config.schema.drop_direction_flags",
+    ],
+    "ENUM_NAME_OVERRIDES": {
+        "AuthMode": "apps.accounts.modes.AuthMode",
+        "HealthStatus": "config.health.HealthStatus",
+    },
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+}
