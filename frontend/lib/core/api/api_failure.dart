@@ -4,14 +4,15 @@ import 'generated/odometrix_api.dart';
 
 /// Why a request did not succeed, in terms a screen can act on.
 class ApiFailure implements Exception {
-  const ApiFailure(this.code);
+  const ApiFailure(this.code, {this.fields = const {}});
 
   factory ApiFailure.from(Object error) {
     if (error is ApiFailure) return error;
     final body = error is DioException ? error.response?.data : null;
     if (body is Map<String, Object?>) {
       try {
-        return ApiFailure(ApiError.fromJson(body).code);
+        final answer = ApiError.fromJson(body);
+        return ApiFailure(answer.code, fields: answer.fieldErrors.keys.toSet());
       } on Object {
         // Something between the app and Django answered, such as a proxy's own error page.
       }
@@ -36,7 +37,13 @@ class ApiFailure implements Exception {
   static const passwordSignInDisabled = 'password_sign_in_disabled';
   static const providerUnavailable = 'provider_unavailable';
 
+  static const photoTooLarge = 'photo_too_large';
+  static const invalidPhoto = 'invalid_photo';
+
   final String code;
+
+  /// The names of the fields the server refused.
+  final Set<String> fields;
 
   @override
   String toString() => 'ApiFailure($code)';

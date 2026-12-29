@@ -1,9 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:odometrix/app/design/controls.dart';
 
 import 'support.dart';
 
-/// Compare sign-in with docs/design/auth-signin.html and the rest with docs/design/app-shell.html. Update with "flutter test --update-goldens".
+final _detailed = {
+  ...avanza,
+  'make': 'Toyota',
+  'model': 'Avanza 1.5 G',
+  'license_plate': 'D 1482 AFK',
+  'fuel_tank_litres': '43.00',
+  'purchased_at': '2022-03-14',
+  'purchase_price': '251900000.000',
+  'purchase_currency': 'IDR',
+  'purchase_odometer_km': 12,
+  'notes': 'Spare key with Ibu.',
+};
+final _pictured = {..._detailed, 'photo_version': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0009'};
+
+/// Compare sign-in with docs/design/auth-signin.html, vehicles with docs/design/vehicles.html and the rest
+/// with docs/design/app-shell.html. Update with "flutter test --update-goldens".
 void main() {
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
     testWidgets('sign-in, ${theme.name}', (tester) async {
@@ -54,6 +70,67 @@ void main() {
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
       });
     }
+
+    for (final (name, at, size, vehicles) in [
+      ('vehicle', '/', const Size(412, 844), [xsr]),
+      ('all-vehicles', '/', const Size(412, 844), [avanza, xsr, ioniq, vario]),
+      ('all-vehicles-wide', '/', const Size(1180, 720), [avanza, xsr, ioniq, vario]),
+      ('vehicle-selector', '/care/choose-vehicle', const Size(412, 844), [avanza, xsr, ioniq, vario]),
+      ('add-electric', '/add', const Size(412, 844), [ioniq]),
+      ('add-any', '/add', const Size(412, 844), [outlander, xsr]),
+      ('vehicles', '/vehicles', const Size(412, 844), [avanza, xsr, ioniq, vario]),
+      ('vehicle-profile', '/vehicles/a', const Size(412, 1500), [_detailed, vario]),
+      ('vehicle-archived', '/vehicles/v', const Size(412, 1000), [_detailed, vario]),
+      ('vehicle-edit', '/vehicles/a/edit', const Size(412, 1900), [_detailed]),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        final server = FakeServer(signedIn: true, vehicles: vehicles);
+        await launch(tester, server, theme: theme, at: at, size: size);
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
+
+    testWidgets('an incomplete new vehicle, ${theme.name}', (tester) async {
+      await launch(tester, FakeServer(signedIn: true), theme: theme, at: '/vehicles/new', size: const Size(412, 900));
+      await tapVisible(tester, find.byType(ActionButton).last);
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/vehicle-new-${theme.name}.png'));
+    });
+
+    for (final (name, at) in [
+      ('vehicle', '/'),
+      ('vehicle-new', '/vehicles/new'),
+      ('vehicle-selector', '/choose-vehicle'),
+    ]) {
+      testWidgets('$name on the narrowest phone in Indonesian, ${theme.name}', (tester) async {
+        await launch(
+          tester,
+          FakeServer(signedIn: true, vehicles: [_detailed, if (name == 'vehicle-selector') xsr]),
+          at: at,
+          size: const Size(280, 900),
+          saved: {'language': 'id', 'theme': theme.name},
+        );
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-id-280-${theme.name}.png'));
+      });
+    }
+
+    testWidgets('new vehicle on the narrowest phone, ${theme.name}', (tester) async {
+      await launch(tester, FakeServer(signedIn: true), theme: theme, at: '/vehicles/new', size: const Size(280, 900));
+      await tapVisible(tester, find.widgetWithText(TextButton, 'Combustion'));
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/vehicle-new-280-${theme.name}.png'));
+    });
+
+    testWidgets('a photo and the calendar, ${theme.name}', (tester) async {
+      final server = FakeServer(signedIn: true, vehicles: [_pictured, xsr])..photos['a'] = smallPhoto;
+      await launch(tester, server, theme: theme, at: '/choose-vehicle');
+      await showPhotos(tester);
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/vehicle-photo-${theme.name}.png'));
+
+      await launch(tester, server, theme: theme, at: '/vehicles/a/edit', size: const Size(412, 1900));
+      await tapVisible(tester, find.byType(DateField).first);
+      tester.view.physicalSize = const Size(412, 844);
+      await showPhotos(tester);
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/calendar-${theme.name}.png'));
+    });
 
     testWidgets('settings on the narrowest phone in Indonesian, ${theme.name}', (tester) async {
       await launch(

@@ -6,7 +6,7 @@ Use a monorepo with coordinated releases. Keep Django in `backend/`, Flutter in 
 
 ## Flutter
 
-Organize by feature under `lib/features/` with auth, garage, dashboard, history, capture, care, statistics and settings. Add presentation, data and domain layers where they serve the feature. Keep routing, bootstrap and theming in `app/` and shared API, local persistence, sync and localization in `core/`. Use Riverpod for reactive state and dependencies. Separate persisted data, application state and temporary UI state.
+Organize by feature under `lib/features/` with auth, garage, vehicles, dashboard, history, capture, care, statistics and settings. Add presentation, data and domain layers where they serve the feature. Keep routing, bootstrap and theming in `app/` and shared API, local persistence, sync and localization in `core/`. Use Riverpod for reactive state and dependencies. Separate persisted data, application state and temporary UI state.
 
 Keep an internal design system for [Signal orange](mobile-experience.md). Define light and dark tokens for type, colors, spacing, radii, elevation and motion. Share gauges, odometers, metric displays, charts, status indicators, selectors, timeline rows, numeric inputs, attachment controls and adaptive navigation. Use custom painters for instruments.
 
@@ -15,6 +15,8 @@ Prototype Drift with SQLite in mobile browsers before committing to its web stor
 Candidate packages include flutter_riverpod, go_router, drift, dio, freezed, json_serializable, intl, Flutter localization, fl_chart, flutter_svg, image_picker, file_picker and uuid. Validate compatible versions during implementation.
 
 Keep user-visible text in `frontend/lib/core/l10n/arb/`, in English and Indonesian, and run `tools/l10n.sh` after changing it. Write amounts and measurements through `Formats`, which takes exact decimals in kilometres, litres and kilowatt-hours. Gallons are US gallons. A rate without distance or fuel is missing, never zero.
+
+Pages that belong to one address sit in the shell. Full-screen forms cover it and open through `openForm`, so Back and Close return to the page they came from. An unfinished vehicle form stays in memory until it is saved, started over or the owner signs out. It does not survive a reload. Reach the browser itself only through `lib/app/platform/`.
 
 `frontend/web/sw.js` keeps the app shell for offline launches. `tools/build-web.sh` gives it the build id and the file list after renaming the renderer directory. It keeps one build at a time and only the renderer the browser uses, never API answers. Pages come from the server first, so a new release appears at the next online launch. Paths under `/api/`, `/admin/` and `/auth/`, and `/signed-out`, always go to the server. Add any other server-rendered path to `SERVER_PAGE` there.
 
@@ -36,6 +38,10 @@ One modular monolith and PostgreSQL database. Organize Django configuration in `
 | operations | Background jobs, backups, restoration, health checks and masked configuration |
 
 Use explicit domain services for cross-model operations. Save maintenance details, work items, supplied readings, reminder completion, schedule advancement and resulting sync changes atomically. Keep transport validation in serializers and views. Avoid hidden business workflows in Django signals.
+
+Vehicle photos live under `MEDIA_ROOT`, with names the server chooses. No URL maps to that directory. The photo endpoint checks garage membership on every request and tells browsers to ask again before showing a stored copy. An upload is decoded, limited to 1600 pixels and encoded again as JPEG, which removes its location and other metadata. The uploaded file itself is not kept. Receipts and documents need their originals, so they must not reuse this step.
+
+Creating a vehicle accepts a `submission_id` chosen by the client. Repeating a request whose answer was lost returns the same vehicle.
 
 Use a supported Django LTS with DRF, drf-spectacular, psycopg, boto3 and Pillow. Use uv, pytest, pytest-django, Ruff, mypy and django-stubs. Confirm Python, PostgreSQL and package versions before implementation.
 

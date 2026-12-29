@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-/// Line icons on a 24 grid, copied from docs/design/app-shell.html as SVG path data.
+/// Line icons on a 24 grid, copied from docs/design/app-shell.html and vehicles.html as SVG path data.
 enum SignalIcons {
   home('M3.5 10.5L12 4l8.5 6.5V20h-17zM7.5 20v-6h9v6M7.5 17h9'),
   history('M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4.5v4h4M12 7.5V12l3 2'),
@@ -21,7 +21,13 @@ enum SignalIcons {
   odometer('M3 7.5h18v9H3zM9 7.5v9M15 7.5v9M18 10.5v3'),
   note('M5 4h14v11l-5 5H5zM14 20v-5h5M8.5 8.5h7M8.5 12h4'),
   close('M6 6l12 12M18 6L6 18'),
-  outside('M14 4h6v6M20 4l-9 9M18 14v6H4V6h6');
+  outside('M14 4h6v6M20 4l-9 9M18 14v6H4V6h6'),
+  up('M6 14.5l6-6 6 6'),
+  edit('M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5'),
+  archive('M3.5 4.5h17v4h-17zM5 8.5V20h14V8.5M9.5 12.5h5'),
+  camera('M3.5 7.5h4L9 5h6l1.5 2.5h4V19h-17zM8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0'),
+  lock('M5 10.5h14V20H5zM8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2'),
+  date('M4 5.5h16V20H4zM4 10h16M8 3.5v4M16 3.5v4');
 
   const SignalIcons(this._data);
   final String _data;
@@ -63,7 +69,7 @@ class _IconPainter extends CustomPainter {
   bool shouldRepaint(_IconPainter old) => old.icon != icon || old.color != color;
 }
 
-/// The part of SVG path syntax the icons use: M, L, H, V, A and Z, absolute or relative.
+/// The part of SVG path syntax the drawings use: M, L, H, V, C, A and Z, absolute or relative.
 Path parsePath(String data) {
   final path = Path();
   final tokens = RegExp(r'[A-Za-z]|-?\d*\.?\d+').allMatches(data).map((match) => match[0]!).toList();
@@ -88,6 +94,10 @@ Path parsePath(String data) {
       case 'V':
         at = Offset(at.dx, origin.dy + number());
         path.lineTo(at.dx, at.dy);
+      case 'C':
+        final first = origin + Offset(number(), number()), second = origin + Offset(number(), number());
+        at = origin + Offset(number(), number());
+        path.cubicTo(first.dx, first.dy, second.dx, second.dy, at.dx, at.dy);
       case 'A':
         final radius = Radius.elliptical(number(), number());
         final rotation = number(), large = number() == 1, clockwise = number() == 1;

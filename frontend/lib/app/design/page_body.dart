@@ -49,6 +49,49 @@ class PageTitle extends StatelessWidget {
   );
 }
 
+/// The way up from a page that sits below another one.
+class BackLink extends StatelessWidget {
+  const BackLink(this.label, {super.key, required this.onPressed});
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final signal = Signal.of(context);
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Transform.translate(
+        offset: const Offset(-Space.sm, 0),
+        child: TextButton(
+          onPressed: onPressed,
+          style: ButtonStyle(
+            minimumSize: const WidgetStatePropertyAll(Size(touchTarget, touchTarget)),
+            padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: Space.sm)),
+            foregroundColor: WidgetStatePropertyAll(signal.action),
+            overlayColor: WidgetStatePropertyAll(signal.action.withValues(alpha: .1)),
+            shape: WidgetStateProperty.resolveWith(
+              (states) => RoundedRectangleBorder(
+                borderRadius: Radii.control,
+                side: states.contains(WidgetState.focused) ? BorderSide(color: signal.ink, width: 2) : BorderSide.none,
+              ),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: Space.xs,
+            children: [
+              SignalIcon(SignalIcons.left, size: 18, color: signal.action),
+              Flexible(
+                child: Text(label, style: sans(15, weight: FontWeight.w600)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key});
   final String text;
@@ -115,6 +158,7 @@ class ActionRow extends StatelessWidget {
   const ActionRow({
     super.key,
     this.leading,
+    this.picture,
     required this.title,
     this.subtitle,
     this.trailing,
@@ -122,6 +166,9 @@ class ActionRow extends StatelessWidget {
     required this.onPressed,
   });
   final SignalIcons? leading, trailing;
+
+  /// Takes the place of [leading].
+  final Widget? picture;
   final String title;
   final String? subtitle;
 
@@ -152,7 +199,10 @@ class ActionRow extends StatelessWidget {
           ),
           child: Row(
             children: [
-              if (leading case final icon?) ...[
+              if (picture case final picture?) ...[
+                picture,
+                const SizedBox(width: Space.md),
+              ] else if (leading case final icon?) ...[
                 SizedBox(
                   width: 34,
                   child: Center(child: SignalIcon(icon, size: 26, color: signal.action)),

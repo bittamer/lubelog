@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:odometrix/app/design/icons.dart';
 import 'package:odometrix/core/l10n/formats.dart';
 import 'package:odometrix/core/l10n/units.dart';
@@ -79,6 +80,61 @@ void main() {
       expect(id.costPerDistance(d('50000'), 'IDR', d(none)), isNull);
       expect(id.fuelEfficiency(d('100'), d(none)), isNull);
       expect(id.chargingEfficiency(d('100'), d(none)), isNull);
+    }
+  });
+
+  test('dates follow the language', () async {
+    await initializeDateFormatting();
+    expect(const Formats('en', Units()).date('2022-05-14'), 'May 14, 2022');
+    expect(const Formats('id', Units()).date('2022-05-14'), '14 Mei 2022');
+    expect(isoDay(DateTime(2022, 5, 4)), '2022-05-04');
+  });
+
+  test('typed numbers are read in the language, and never guessed', () {
+    const cases = {
+      '12': ('12', '12'),
+      ' 1 234 ': ('1234', '1234'),
+      '251,900,000': ('251900000', null),
+      '251.900.000': (null, '251900000'),
+      '251,900,000.125': ('251900000.125', null),
+      '251.900.000,125': (null, '251900000.125'),
+      // Three digits after a separator are a group in one language and a fraction in the other.
+      '1,500': ('1500', '1.500'),
+      '1.500': ('1.500', '1500'),
+      // One or two can only be a fraction.
+      '45.5': ('45.5', '45.5'),
+      '45,5': ('45.5', '45.5'),
+      '1000,500': (null, '1000.500'),
+      '1,50,000': (null, null),
+      '-5': (null, null),
+      '1e5': (null, null),
+      '.5': (null, null),
+      '5.': (null, null),
+      'twelve': (null, null),
+      '': (null, null),
+    };
+    for (final MapEntry(key: typed, value: (en, id)) in cases.entries) {
+      for (final (language, expected) in [('en', en), ('id', id)]) {
+        final value = Formats(language, const Units()).read(typed);
+        expect(value, expected == null ? isNull : d(expected), reason: '"$typed" in $language');
+      }
+    }
+  });
+
+  test('what a field shows is read back as the same value', () {
+    for (final language in ['en', 'id']) {
+      final formats = Formats(language, const Units());
+      for (final value in ['0', '12', '1500', '1.5', '1.125', '251900000.125', '99999999999999.999']) {
+        expect(formats.read(formats.write(d(value))), d(value), reason: '$value in $language');
+      }
+      final american = Formats(language, const Units(distance: DistanceUnit.mi, volume: VolumeUnit.gallon));
+      for (final miles in [0, 1, 7, 10000, 123456]) {
+        final km = american.toKm(Decimal.fromInt(miles));
+        expect(american.read(american.writeDistance(km)), Decimal.fromInt(miles));
+      }
+      for (final gallons in ['13', '13.2', '3.17']) {
+        expect(american.read(american.writeVolume(american.toLitres(d(gallons)))), d(gallons));
+      }
     }
   });
 

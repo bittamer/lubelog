@@ -11,6 +11,7 @@ dependencies = [
     "drf-spectacular>=0.30,<0.31",
     "gunicorn>=27,<28",
     "joserfc>=1.8,<2",
+    "pillow>=12,<13",
     "psycopg[binary]>=3.3,<4",
     "requests>=2.32,<3",
     "whitenoise>=6.12,<7",

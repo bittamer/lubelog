@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:js_interop';
+import 'dart:typed_data';
 
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:web/web.dart' as web;
@@ -29,6 +31,43 @@ void visitPage(String url) {
     }).toJS,
   );
   web.window.location.assign(url);
+}
+
+/// Let the owner choose or take a photo. Null when they cancel. A file over [maxBytes] is not read,
+/// so its bytes are null. Naming the types makes iOS convert its own format to JPEG.
+Future<({int size, Uint8List? bytes})?> pickPhoto({required int maxBytes}) {
+  final done = Completer<({int size, Uint8List? bytes})?>();
+  final input = web.HTMLInputElement()
+    ..type = 'file'
+    ..accept = 'image/jpeg,image/png,image/webp';
+  input.style.display = 'none';
+
+  Future<void> read() async {
+    try {
+      final file = input.files?.item(0);
+      if (file == null) return done.complete();
+      final bytes = file.size > maxBytes ? null : (await file.arrayBuffer().toDart).toDart.asUint8List();
+      done.complete((size: file.size, bytes: bytes));
+    } on Object catch (error, trace) {
+      done.completeError(error, trace);
+    } finally {
+      input.remove();
+    }
+  }
+
+  input
+    ..addEventListener('change', ((web.Event _) => unawaited(read())).toJS)
+    ..addEventListener(
+      'cancel',
+      ((web.Event _) {
+        input.remove();
+        done.complete();
+      }).toJS,
+    );
+  // Safari forgets an input that is not part of the page.
+  web.document.body!.append(input);
+  input.click();
+  return done.future;
 }
 
 /// Do what the browser's Back button does. False when there is no browser to ask.

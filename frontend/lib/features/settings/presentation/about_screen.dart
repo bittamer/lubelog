@@ -26,39 +26,7 @@ class AboutScreen extends StatelessWidget {
     );
     return PageBody(
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Transform.translate(
-            offset: const Offset(-Space.sm, 0),
-            child: TextButton(
-              onPressed: () => context.go(Routes.settings),
-              style: ButtonStyle(
-                minimumSize: const WidgetStatePropertyAll(Size(touchTarget, touchTarget)),
-                padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: Space.sm)),
-                foregroundColor: WidgetStatePropertyAll(signal.action),
-                overlayColor: WidgetStatePropertyAll(signal.action.withValues(alpha: .1)),
-                shape: WidgetStateProperty.resolveWith(
-                  (states) => RoundedRectangleBorder(
-                    borderRadius: Radii.control,
-                    side: states.contains(WidgetState.focused)
-                        ? BorderSide(color: signal.ink, width: 2)
-                        : BorderSide.none,
-                  ),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: Space.xs,
-                children: [
-                  SignalIcon(SignalIcons.left, size: 18, color: signal.action),
-                  Flexible(
-                    child: Text(strings.settings, style: sans(15, weight: FontWeight.w600)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        BackLink(strings.settings, onPressed: () => context.go(Routes.settings)),
         PageTitle(strings.about),
         const SizedBox(height: 14),
         Well(

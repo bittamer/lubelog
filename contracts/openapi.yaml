@@ -238,6 +238,481 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/vehicles/:
+    get:
+      operationId: list_vehicles
+      description: Active vehicles, and archived ones on request.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: include_archived
+        schema:
+          type: boolean
+          default: false
+        description: Also list archived vehicles.
+      tags:
+      - vehicles
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VehicleList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+    post:
+      operationId: create_vehicle
+      description: Only the name, class and powertrain are required. Only the owner
+        can.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vehicles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewVehicleRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/vehicles/{vehicle_id}/:
+    get:
+      operationId: get_vehicle
+      description: One vehicle in a garage the signed-in account belongs to.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: vehicle_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vehicles
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+    patch:
+      operationId: update_vehicle
+      description: Change the fields that are sent. Null or an empty string clears
+        an optional one. Only the owner can.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: vehicle_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vehicles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVehicleDetailsRequest'
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+    delete:
+      operationId: delete_vehicle
+      description: Permanent deletion is unavailable. The owner always gets 403 with
+        the code permanent_deletion_unavailable and nothing changes. Archive the vehicle
+        instead.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: vehicle_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vehicles
+      security:
+      - sessionCookie: []
+      responses:
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/vehicles/{vehicle_id}/archive/:
+    post:
+      operationId: archive_vehicle
+      description: Hide the vehicle from active use and keep everything it holds.
+        Repeating this changes nothing. Only the owner can.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: vehicle_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vehicles
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/vehicles/{vehicle_id}/photo/:
+    get:
+      operationId: get_vehicle_photo
+      description: The photo as a JPEG without metadata. 404 when there is none.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: vehicle_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vehicles
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+    put:
+      operationId: replace_vehicle_photo
+      description: Store a photo in place of any earlier one. It is resized and encoded
+        again, which removes its location and other metadata. Only the owner can.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: vehicle_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vehicles
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PhotoUploadRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+    delete:
+      operationId: remove_vehicle_photo
+      description: Delete the photo. Repeating this changes nothing. Only the owner
+        can.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: vehicle_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vehicles
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/vehicles/{vehicle_id}/unarchive/:
+    post:
+      operationId: unarchive_vehicle
+      description: Return the vehicle to active use. Repeating this changes nothing.
+        Only the owner can.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: vehicle_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - vehicles
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Vehicle'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/health/:
     get:
       operationId: get_health
@@ -528,6 +1003,93 @@ components:
           type: boolean
           default: false
           description: Also end the session at the identity provider.
+    NewVehicleRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        vehicle_class:
+          $ref: '#/components/schemas/VehicleClass'
+        powertrain:
+          $ref: '#/components/schemas/Powertrain'
+        make:
+          type: string
+          maxLength: 60
+        model:
+          type: string
+          maxLength: 60
+        year:
+          type:
+          - integer
+          - 'null'
+          maximum: 2100
+          minimum: 1885
+        license_plate:
+          type: string
+          maxLength: 20
+        vin:
+          type: string
+          maxLength: 32
+        fuel_tank_litres:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+        battery_capacity_kwh:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+        notes:
+          type: string
+          maxLength: 5000
+        purchased_at:
+          type:
+          - string
+          - 'null'
+          format: date
+        purchase_price:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        purchase_odometer_km:
+          type:
+          - integer
+          - 'null'
+          maximum: 2147483647
+          minimum: 0
+        sold_at:
+          type:
+          - string
+          - 'null'
+          format: date
+        sale_price:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        sale_odometer_km:
+          type:
+          - integer
+          - 'null'
+          maximum: 2147483647
+          minimum: 0
+        submission_id:
+          type: string
+          format: uuid
+          description: A new random UUID for each vehicle. Sending it again after
+            a lost answer returns the vehicle it already added.
+      required:
+      - name
+      - powertrain
+      - vehicle_class
     NullEnum:
       type: 'null'
     OidcAuthorization:
@@ -557,6 +1119,105 @@ components:
           type: string
           minLength: 1
           maxLength: 3
+    PatchedVehicleDetailsRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        vehicle_class:
+          $ref: '#/components/schemas/VehicleClass'
+        powertrain:
+          $ref: '#/components/schemas/Powertrain'
+        make:
+          type: string
+          maxLength: 60
+        model:
+          type: string
+          maxLength: 60
+        year:
+          type:
+          - integer
+          - 'null'
+          maximum: 2100
+          minimum: 1885
+        license_plate:
+          type: string
+          maxLength: 20
+        vin:
+          type: string
+          maxLength: 32
+        fuel_tank_litres:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+        battery_capacity_kwh:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+        notes:
+          type: string
+          maxLength: 5000
+        purchased_at:
+          type:
+          - string
+          - 'null'
+          format: date
+        purchase_price:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        purchase_odometer_km:
+          type:
+          - integer
+          - 'null'
+          maximum: 2147483647
+          minimum: 0
+        sold_at:
+          type:
+          - string
+          - 'null'
+          format: date
+        sale_price:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        sale_odometer_km:
+          type:
+          - integer
+          - 'null'
+          maximum: 2147483647
+          minimum: 0
+    PhotoUploadRequest:
+      type: object
+      properties:
+        photo:
+          type: string
+          format: binary
+          description: JPEG, PNG or WebP, up to 15 MB and 64 megapixels.
+      required:
+      - photo
+    Powertrain:
+      enum:
+      - combustion
+      - hybrid
+      - plug_in_hybrid
+      - battery_electric
+      type: string
+      description: |-
+        * `combustion` - Combustion
+        * `hybrid` - Hybrid
+        * `plug_in_hybrid` - Plug In Hybrid
+        * `battery_electric` - Battery Electric
     Readiness:
       type: object
       properties:
@@ -694,6 +1355,150 @@ components:
       - id
       - is_administrator
       - username
+    Vehicle:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        garage_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        vehicle_class:
+          allOf:
+          - $ref: '#/components/schemas/VehicleClass'
+        powertrain:
+          allOf:
+          - $ref: '#/components/schemas/Powertrain'
+        make:
+          type: string
+        model:
+          type: string
+        year:
+          type:
+          - integer
+          - 'null'
+        license_plate:
+          type: string
+        vin:
+          type: string
+        fuel_tank_litres:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+        battery_capacity_kwh:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,5}(?:\.\d{0,2})?$
+        notes:
+          type: string
+        purchased_at:
+          type:
+          - string
+          - 'null'
+          format: date
+        purchase_price:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        purchase_odometer_km:
+          type:
+          - integer
+          - 'null'
+        sold_at:
+          type:
+          - string
+          - 'null'
+          format: date
+        sale_price:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        sale_odometer_km:
+          type:
+          - integer
+          - 'null'
+        purchase_currency:
+          type: string
+          description: The garage's currency when the price was saved. Empty without
+            a price.
+        sale_currency:
+          type: string
+          description: The garage's currency when the price was saved. Empty without
+            a price.
+        photo_version:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Changes with the photo. Null without one, so draw the class
+            silhouette.
+        archived_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Null while the vehicle is active.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - archived_at
+      - battery_capacity_kwh
+      - created_at
+      - fuel_tank_litres
+      - garage_id
+      - id
+      - license_plate
+      - make
+      - model
+      - name
+      - notes
+      - photo_version
+      - powertrain
+      - purchase_currency
+      - purchase_odometer_km
+      - purchase_price
+      - purchased_at
+      - sale_currency
+      - sale_odometer_km
+      - sale_price
+      - sold_at
+      - updated_at
+      - vehicle_class
+      - vin
+      - year
+    VehicleClass:
+      enum:
+      - car
+      - motorcycle
+      type: string
+      description: |-
+        * `car` - Car
+        * `motorcycle` - Motorcycle
+    VehicleList:
+      type: object
+      properties:
+        vehicles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vehicle'
+          description: Oldest first.
+      required:
+      - vehicles
     WorkerConfig:
       type: object
       properties:

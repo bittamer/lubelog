@@ -36,6 +36,8 @@ services:
     ports:
       - "${ODX_BIND_ADDRESS:-127.0.0.1}:${ODX_PORT:-8080}:8000"
     networks: [edge, private]
+    volumes:
+      - media:/media # Private. Only signed-in members of a garage reach its photos.
     healthcheck:
       test: ["CMD", "python", "healthcheck.py"]
       interval: 15s
@@ -55,6 +57,7 @@ services:
     networks: [private]
     volumes:
       - backups:/backups
+      - media:/media
     healthcheck:
       # PostgreSQL answers and holds a fresh heartbeat from this container.
       test: ["CMD", "python", "worker_healthcheck.py"]
@@ -90,4 +93,5 @@ networks:
 
 volumes:
   database:
+  media:
   backups:

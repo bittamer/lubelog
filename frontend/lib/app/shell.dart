@@ -5,7 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../core/l10n/generated/strings.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
-import '../features/garage/domain/vehicle_choice.dart';
+import '../features/vehicles/domain/vehicle_choice.dart';
+import '../features/vehicles/domain/vehicles.dart';
 import 'design/icons.dart';
 import 'design/signal.dart';
 import 'design/wordmark.dart';
@@ -30,7 +31,14 @@ class _AppShellState extends ConsumerState<AppShell> {
   void initState() {
     super.initState();
     final auth = ref.read(authControllerProvider.notifier);
-    _lifecycle = AppLifecycleListener(onResume: auth.refresh);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        auth.refresh();
+        if (ref.read(accountIdProvider) case final account?) {
+          ref.read(garageVehiclesProvider(account).notifier).refresh();
+        }
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) => auth.refresh());
   }
 
@@ -46,11 +54,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (ref.watch(authControllerProvider) is! SignedIn) return ColoredBox(color: Signal.of(context).surface);
     final last = ref.watch(destinationProvider);
     final index = widget.navigation.currentIndex;
-    final inSettings = index >= Destination.values.length;
-    final navigation = _Navigation(
-      current: inSettings ? null : Destination.values[index],
-      onAdd: () => openSheet(context, Sheet.add, widget.location),
-    );
+    final inSettings = index == Destination.values.length;
+    final current = Destination.values.elementAtOrNull(index);
+    final navigation = _Navigation(current: current, onAdd: () => openSheet(context, Sheet.add, widget.location));
     final header = _Header(
       inSettings: inSettings,
       onVehicles: () => openSheet(context, Sheet.vehicles, widget.location),
@@ -104,6 +110,7 @@ class _Header extends ConsumerWidget {
     final signal = Signal.of(context);
     final strings = Strings.of(context);
     final width = MediaQuery.sizeOf(context).width;
+    final chosen = ref.watch(chosenVehicleProvider);
     final wide = width >= railBreakpoint, slim = width < 340;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -136,10 +143,10 @@ class _Header extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     spacing: 6,
                     children: [
-                      if (!slim) SignalIcon(SignalIcons.garage, size: 17, color: signal.ink),
+                      if (!slim && chosen == null) SignalIcon(SignalIcons.garage, size: 17, color: signal.ink),
                       Flexible(
                         child: Text(
-                          ref.watch(chosenVehicleProvider)?.name ?? strings.allVehicles,
+                          chosen?.name ?? strings.allVehicles,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: sans(15, weight: FontWeight.w600),
@@ -169,7 +176,7 @@ OutlinedBorder _focusable(Signal signal, Set<WidgetState> states, {BorderSide re
 class _Navigation {
   const _Navigation({required this.current, required this.onAdd});
 
-  /// Null while Settings is open.
+  /// Null while Settings or the vehicles are open.
   final Destination? current;
   final VoidCallback onAdd;
 }

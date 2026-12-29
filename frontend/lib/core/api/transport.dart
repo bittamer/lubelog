@@ -62,6 +62,8 @@ class SessionInterceptor extends Interceptor {
         // sending the request again is safe.
         try {
           await OdometrixApi(_dio).auth.getSession();
+          // A sent form cannot be sent twice.
+          if (options.data case final FormData form) options.data = form.clone();
           return handler.resolve(await _dio.fetch<dynamic>(options..extra[_retried] = true));
         } on DioException catch (error) {
           return handler.next(error);

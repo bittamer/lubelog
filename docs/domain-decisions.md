@@ -6,7 +6,7 @@ The accepted [scope audit](owner-scope.md) supersedes earlier proposals for deta
 
 - Require accounts, streamline first setup, support persistent sessions and allow administrators to disable public registration. Support OpenID Connect with documented setup and integration testing for [Pocket ID v3](https://github.com/pocket-id/pocket-id/releases/tag/v3.5.0).
 - Keep personal garages isolated in 1.0. Household sharing follows later. See [access and household sharing](access.md) for roles and account policies.
-- Archive hides a vehicle from active views and stops reminders. Keep purchase and sale information on the vehicle. Support export. Permanent deletion is separate.
+- Archive hides a vehicle from active views and stops reminders. Keep purchase and sale information on the vehicle. Support export. Permanent deletion is separate. The API refuses it with `permanent_deletion_unavailable` until [#7](https://github.com/bittamer/lubelog/issues/7) provides the recent-authentication check.
 
 ## Vehicles
 

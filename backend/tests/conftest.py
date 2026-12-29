@@ -1,8 +1,10 @@
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
 from django.test import Client
+from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
 
 from apps.accounts.models import User
 
@@ -33,8 +35,8 @@ class Browser:
             content_type="application/json",
             headers={"X-CSRFToken": self.token, **headers},
         )
-        if response.status_code == 200 and "csrf_token" in response.json():
-            self.token = response.json()["csrf_token"]
+        if response.status_code == 200:  # Signing in or out replaces the token.
+            self.token = response.json().get("csrf_token", self.token)
         return response
 
     def patch(self, path: str, body: Any) -> Any:
@@ -42,6 +44,17 @@ class Browser:
             f"/api/v1/{path}",
             data=body,
             content_type="application/json",
+            headers={"X-CSRFToken": self.token},
+        )
+
+    def delete(self, path: str) -> Any:
+        return self.http.delete(f"/api/v1/{path}", headers={"X-CSRFToken": self.token})
+
+    def upload(self, path: str, **files: Any) -> Any:
+        return self.http.put(
+            f"/api/v1/{path}",
+            data=encode_multipart(BOUNDARY, files),
+            content_type=MULTIPART_CONTENT,
             headers={"X-CSRFToken": self.token},
         )
 
@@ -67,6 +80,13 @@ class Browser:
 
     def oidc(self, provider: "FakeProvider", return_to: str = "/", **claims: Any) -> str:
         return self.callback(provider.approve(self.start_oidc(return_to), **claims))
+
+
+@pytest.fixture(autouse=True)
+def media(tmp_path: Path, settings: Any) -> Path:
+    """Every test has its own media directory, so none writes into a real one."""
+    settings.MEDIA_ROOT = tmp_path / "media"
+    return tmp_path / "media"
 
 
 @pytest.fixture

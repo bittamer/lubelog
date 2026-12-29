@@ -1,8 +1,9 @@
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from uuid import uuid4
 
 import pytest
-from phone import NewPhone, Phone
+from phone import NewPhone, Phone, add_account
 from playwright.sync_api import Browser, sync_playwright
 
 
@@ -12,6 +13,21 @@ def browser() -> Iterator[Browser]:
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
         yield browser
         browser.close()
+
+
+@pytest.fixture
+def new_owner(new_phone: NewPhone) -> Callable[..., Phone]:
+    """A signed-in phone whose account and garage no other test shares."""
+
+    def create(*arguments: object, **options: object) -> Phone:
+        phone = new_phone(*arguments, **options)
+        phone.username = f"rider-{uuid4().hex[:8]}"
+        add_account(phone.username)
+        phone.open("/")
+        phone.sign_in()
+        return phone
+
+    return create
 
 
 @pytest.fixture

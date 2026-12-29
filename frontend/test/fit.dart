@@ -1,0 +1,84 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:odometrix/app/design/controls.dart';
+import 'package:odometrix/app/design/page_body.dart';
+
+import 'support.dart';
+
+const everyPage = [
+  '/',
+  '/history',
+  '/care',
+  '/stats',
+  '/settings',
+  '/settings/about',
+  '/add',
+  '/history/choose-vehicle',
+  '/vehicles',
+  '/vehicles/l',
+  '/vehicles/l/edit',
+  '/vehicles/new',
+];
+
+final _long = vehicle(
+  'l',
+  'Mitsubishi Xpander Cross Premium 2024',
+  powertrain: 'plug_in_hybrid',
+  more: {
+    'make': 'Mitsubishi Motors Krama Yudha Indonesia',
+    'model': 'Xpander Cross Premium CVT Two Tone',
+    'year': 2024,
+    'license_plate': 'AB 1234 XYZ',
+    'vin': 'MK2NCXTATNN0000000000000000000000',
+    'fuel_tank_litres': '45.00',
+    'battery_capacity_kwh': '13.80',
+    'notes': 'Kunci cadangan di laci.',
+    'purchased_at': '2024-09-30',
+    'purchase_price': '335900000.000',
+    'purchase_currency': 'IDR',
+    'purchase_odometer_km': 12,
+    'sold_at': '2026-12-01',
+    'sale_price': '278500000.000',
+    'sale_currency': 'IDR',
+    'sale_odometer_km': 48612,
+  },
+);
+
+/// Test every page and sheet at [widths]. The files that call this run side by side.
+void testFit(List<double> widths) {
+  // Every page and sheet, in both languages. An overflow throws here too.
+  for (final width in widths) {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('the shell fits ${width.toInt()} px at ${scale}x text', (tester) async {
+        for (final language in ['en', 'id']) {
+          for (final at in everyPage) {
+            await launch(
+              tester,
+              FakeServer(signedIn: true, vehicles: [_long, xsr, vario]),
+              size: Size(width, 640),
+              textScale: scale,
+              at: at,
+              saved: {'language': language, 'theme': 'dark'},
+            );
+            // Saving nothing marks every field that is required.
+            if (at.endsWith('/new')) {
+              await tapVisible(tester, find.byType(ActionButton).last);
+              for (var i = 0; i < 4; i++) {
+                await tapVisible(tester, find.byType(Disclosure).at(i));
+              }
+            }
+            // A choice adds a message to the Add sheet.
+            if (at == '/add') await tapVisible(tester, find.byType(ActionRow).last);
+            // Whatever can be tapped is tall enough for a thumb, and no wider than the window.
+            for (final button in find.byType(TextButton).evaluate()) {
+              final size = button.size!;
+              expect(size.height, greaterThanOrEqualTo(46), reason: '$at in $language');
+              expect(size.width, lessThanOrEqualTo(width));
+            }
+            await tester.pumpWidget(const SizedBox());
+          }
+        }
+      });
+    }
+  }
+}

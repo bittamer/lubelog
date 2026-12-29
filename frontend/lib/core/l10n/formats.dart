@@ -5,6 +5,9 @@ import 'package:rational/rational.dart';
 
 import 'units.dart';
 
+/// The calendar day of [day], as the API writes it.
+String isoDay(DateTime day) => DateFormat('yyyy-MM-dd', 'en').format(day);
+
 /// Writes amounts and measurements for one language and one person's units.
 ///
 /// Quantities arrive in kilometres, litres and kilowatt-hours. Values stay exact until the last
@@ -29,6 +32,38 @@ class Formats {
   String volume(Decimal litres) => _measure(_volume(litres), volumeUnit, places: 2);
 
   String energy(Decimal kwh) => _measure(kwh.toRational(), 'kWh', places: 2);
+
+  /// A calendar date such as 14 Mar 2022, from the 2022-03-14 the API uses.
+  String date(String iso) => DateFormat.yMMMd(language).format(DateTime.parse(iso));
+
+  /// A number for a text field. [read] turns it back into the same value.
+  String write(Decimal value) => _number(value.toRational(), minPlaces: 0, places: value.scale);
+  String writeDistance(int km) => _number(_distance(Decimal.fromInt(km)), minPlaces: 0, places: 0);
+  String writeVolume(Decimal litres) => _number(_volume(litres), minPlaces: 0, places: 2);
+
+  /// The number somebody typed, or null when it is not clearly one. Both separators are understood
+  /// where only one reading makes sense, because phone keyboards rarely follow the app's language.
+  Decimal? read(String typed) {
+    final symbols = NumberFormat.decimalPattern(language).symbols;
+    final (group, point) = (symbols.GROUP_SEP, symbols.DECIMAL_SEP);
+    var text = typed.replaceAll(RegExp(r'\s'), '');
+    final grouped = RegExp('^\\d{1,3}(${RegExp.escape(group)}\\d{3})+(?!\\d)');
+    if (grouped.firstMatch(text) case final match?) {
+      text = match[0]!.replaceAll(group, '') + text.substring(match.end);
+    } else if (RegExp('^\\d+${RegExp.escape(group)}(\\d{1,2}|\\d{4,})\$').hasMatch(text)) {
+      text = text.replaceFirst(group, point);
+    }
+    return RegExp('^\\d+(${RegExp.escape(point)}\\d+)?\$').hasMatch(text)
+        ? Decimal.parse(text.replaceFirst(point, '.'))
+        : null;
+  }
+
+  /// Whole kilometres from a distance in the chosen unit, and litres from a volume in the chosen unit.
+  int toKm(Decimal distance) =>
+      (units.distance == DistanceUnit.km ? distance.toRational() : distance.toRational() * _kmPerMile).round().toInt();
+  Decimal toLitres(Decimal volume) => units.volume == VolumeUnit.litre
+      ? volume
+      : Decimal.fromBigInt((volume.toRational() * _litresPerGallon * Rational.fromInt(100)).round()).shift(-2);
 
   String? costPerDistance(Decimal cost, String currency, Decimal km) {
     final rate = _rate(cost.toRational(), _distance(km));

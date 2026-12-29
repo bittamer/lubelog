@@ -10,6 +10,7 @@ __pycache__/
 .dart_tool/
 build/
 deploy/media/
+backend/media/
 deploy/postgres/
 deploy/backups/
 

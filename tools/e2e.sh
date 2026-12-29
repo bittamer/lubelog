@@ -25,6 +25,9 @@ trap cleanup EXIT
 if [ "${1:-}" = --no-build ]; then shift; else docker compose build; fi
 docker compose up --detach --wait --wait-timeout 120
 
+# An override in COMPOSE_FILE may name another image, so that two checkouts can test side by side.
+image=$(docker compose config --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["services"]["web"]["image"])')
+
 fail() { echo "$*" >&2; exit 1; }
 inspect() { docker inspect --format "$2" "$(docker compose ps --quiet "$1")"; }
 # A caller may use another tag through COMPOSE_FILE, for instance to leave odometrix:local alone.

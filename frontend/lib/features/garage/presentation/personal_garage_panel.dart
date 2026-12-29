@@ -5,6 +5,7 @@ import '../../../app/design/controls.dart';
 import '../../../app/design/fact_panel.dart';
 import '../../../app/design/signal.dart';
 import '../../../core/api/generated/odometrix_api.dart';
+import '../../../core/l10n/generated/strings.dart';
 import '../data/garage_repository.dart';
 
 /// The garage an owner returns to: its name, its currency and what they may do there.
@@ -14,26 +15,26 @@ class PersonalGaragePanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final strings = Strings.of(context);
     final garage = personalGarageProvider(accountId);
+    FactPanel panel(String name, String currency, String role) =>
+        FactPanel(label: strings.yourGarage, title: name, facts: {strings.currency: currency, strings.yourRole: role});
     return switch (ref.watch(garage)) {
-      AsyncValue(:final value?) => _panel(value.name, value.currency, switch (value.role) {
-        GarageRole.owner => 'Owner',
-        GarageRole.member => 'Member',
-        GarageRole.viewer => 'Viewer',
+      AsyncValue(:final value?) => panel(value.name, value.currency, switch (value.role) {
+        GarageRole.owner => strings.roleOwner,
+        GarageRole.member => strings.roleMember,
+        GarageRole.viewer => strings.roleViewer,
       }),
       // The same height as the answer, so nothing below it jumps.
-      AsyncValue(isLoading: true) => _panel('Opening…', '', ''),
+      AsyncValue(isLoading: true) => panel(strings.opening, '', ''),
       _ => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Notice('Can’t open your garage. Check your connection.', tone: NoticeTone.problem),
+          Notice(strings.garageUnreachable, tone: NoticeTone.problem),
           const SizedBox(height: Space.md),
-          ActionButton(label: 'Try again', style: ActionStyle.outlined, onPressed: () => ref.invalidate(garage)),
+          ActionButton(label: strings.tryAgain, style: ActionStyle.outlined, onPressed: () => ref.invalidate(garage)),
         ],
       ),
     };
   }
-
-  static Widget _panel(String name, String currency, String role) =>
-      FactPanel(label: 'Your garage', title: name, facts: {'Currency': currency, 'Your role': role});
 }

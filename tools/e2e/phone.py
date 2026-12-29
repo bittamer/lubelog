@@ -2,6 +2,7 @@
 
 import os
 import re
+import subprocess
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -26,6 +27,7 @@ class Phone:
     console: list[str] = field(default_factory=list)
     foreign: list[str] = field(default_factory=list)
     refusals_expected: bool = False
+    username: str = "owner"
 
     def watch(self, page: Page) -> None:
         def on_console(message: object) -> None:
@@ -60,7 +62,7 @@ class Phone:
         """Use the phone keyboard's own path: fill, Next, fill, Done."""
         self.page.get_by_role("textbox", name="Username").click()
         self.page.keyboard.press("ControlOrMeta+a")
-        self.page.keyboard.type("owner", delay=15)
+        self.page.keyboard.type(self.username, delay=15)
         self.page.keyboard.press("Enter")
         expect(self.page.get_by_role("textbox", name="Password")).to_be_focused()
         self.page.keyboard.press("ControlOrMeta+a")
@@ -87,6 +89,23 @@ class Phone:
 
 
 NewPhone = Callable[..., Phone]
+
+
+def compose(*arguments: str) -> str:
+    """Run Docker Compose against the installation under test."""
+    return subprocess.run(
+        ["docker", "compose", *arguments], check=True, capture_output=True, text=True
+    ).stdout
+
+
+def add_account(username: str) -> None:
+    """A second person on this installation. No sign-up exists, so use the operator's shell."""
+    script = (
+        "from os import environ; from apps.accounts.models import User;"
+        f"User.objects.create_user({username!r}, environ['PASSWORD'])"
+    )
+    environment = f"PASSWORD={PASSWORD}"
+    compose("exec", "-T", "--env", environment, "web", "python", "manage.py", "shell", "-c", script)
 
 
 def said(page: Page, text: str) -> Locator:

@@ -37,8 +37,7 @@ def test_an_owner_moves_around_and_reads_about(
         at(phone, f"{path.rstrip('/')}/add")
         expect(page.get_by_role("heading", name="Add a record")).to_be_visible()
         if name == "Home":
-            page.get_by_role("button", name=re.compile("^Fuel")).click()
-            expect(said(page, "Fuel can’t be logged yet")).to_be_visible()
+            expect(page.get_by_text("Every record belongs to a vehicle")).to_be_visible()
             phone.shot(f"add-{theme}-{width}")
         page.go_back()
         at(phone, path)

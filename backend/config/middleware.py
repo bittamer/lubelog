@@ -18,5 +18,6 @@ class ResponseHeadersMiddleware:
         response["Cross-Origin-Embedder-Policy"] = "require-corp"
         response["Cross-Origin-Resource-Policy"] = "same-origin"
         if request.path.startswith(("/api/", "/auth/")):
-            response["Cache-Control"] = "no-store"
+            # Only a view that names its own policy, such as a photo, may be kept anywhere.
+            response.headers.setdefault("Cache-Control", "no-store")
         return response

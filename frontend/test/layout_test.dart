@@ -1,54 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:odometrix/app/design/page_body.dart';
 import 'package:odometrix/features/auth/presentation/ignition_dial.dart';
-import 'package:odometrix/features/garage/domain/vehicle_choice.dart';
 import 'package:odometrix/features/settings/presentation/settings_screen.dart';
 
 import 'support.dart';
 
-const everyPage = [
-  '/',
-  '/history',
-  '/care',
-  '/stats',
-  '/settings',
-  '/settings/about',
-  '/add',
-  '/history/choose-vehicle',
-];
-
 void main() {
-  // Every page and sheet, in both languages. An overflow throws here too.
-  for (final width in [280.0, 320.0, 360.0, 430.0, 720.0, 834.0, 1440.0]) {
-    for (final scale in [1.0, 2.0]) {
-      testWidgets('the shell fits ${width.toInt()} px at ${scale}x text', (tester) async {
-        for (final language in ['en', 'id']) {
-          for (final at in everyPage) {
-            await launch(
-              tester,
-              FakeServer(signedIn: true),
-              size: Size(width, 640),
-              textScale: scale,
-              at: at,
-              saved: {'language': language, 'theme': 'dark'},
-              vehicles: const [VehicleSummary(id: 'l', name: 'Mitsubishi Xpander Cross Premium 2024')],
-            );
-            // A choice adds a message to the Add sheet.
-            if (at == '/add') await tapVisible(tester, find.byType(ActionRow).last);
-            // Whatever can be tapped is tall enough for a thumb, and no wider than the window.
-            for (final button in find.byType(TextButton).evaluate()) {
-              final size = button.size!;
-              expect(size.height, greaterThanOrEqualTo(46), reason: '$at in $language');
-              expect(size.width, lessThanOrEqualTo(width));
-            }
-            await tester.pumpWidget(const SizedBox());
-          }
-        }
-      });
-    }
-  }
-
   testWidgets('a phone on its side can still reach every destination', (tester) async {
     await launch(tester, FakeServer(signedIn: true), size: const Size(780, 320));
     await tapVisible(tester, find.widgetWithText(TextButton, 'Stats'));
