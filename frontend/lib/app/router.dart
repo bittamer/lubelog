@@ -46,6 +46,14 @@ String beneathSheet(GoRouterState state) {
   return cut == 0 ? Routes.home : path.substring(0, cut);
 }
 
+/// The page a visitor asked for before sign-in replaced it. The identity provider's round trip
+/// loads the app again, so the server has to carry this back.
+class RequestedPage {
+  String address = Routes.home;
+}
+
+final requestedPageProvider = Provider((ref) => RequestedPage());
+
 final routerProvider = Provider<GoRouter>((ref) {
   final navigator = GlobalKey<NavigatorState>();
 
@@ -78,11 +86,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: navigator,
     redirect: (context, state) {
       final signingIn = state.matchedLocation == Routes.signIn;
-      return switch (ref.read(authControllerProvider)) {
-        SignedOut() when !signingIn => Routes.signIn,
-        SignedIn() when signingIn => Routes.home,
-        _ => null,
-      };
+      switch (ref.read(authControllerProvider)) {
+        case SignedOut(:final chosen) when !signingIn:
+          ref.read(requestedPageProvider).address = chosen ? Routes.home : state.uri.toString();
+          return Routes.signIn;
+        case SignedIn() when signingIn:
+          return Routes.home;
+        default:
+          return null;
+      }
     },
     onException: (context, state, router) => router.go(Routes.home),
     routes: [
@@ -111,7 +123,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.signIn,
-        pageBuilder: (context, state) => const NoTransitionPage(child: SignInScreen()),
+        // The server adds a notice after a provider sign-in that did not work out.
+        pageBuilder: (context, state) =>
+            NoTransitionPage(child: SignInScreen(notice: state.uri.queryParameters['notice'])),
       ),
     ],
   );

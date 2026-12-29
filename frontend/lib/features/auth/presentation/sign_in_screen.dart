@@ -6,6 +6,7 @@ import '../../../app/appearance.dart';
 import '../../../app/design/controls.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/design/wordmark.dart';
+import '../../../app/router.dart';
 import '../../../core/api/api_failure.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../domain/auth_state.dart';
@@ -13,7 +14,10 @@ import 'auth_controller.dart';
 import 'ignition_dial.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
-  const SignInScreen({super.key});
+  const SignInScreen({super.key, this.notice});
+
+  /// Why the last visit to the identity provider ended here, as browser.py and oidc.py name it.
+  final String? notice;
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
@@ -24,7 +28,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _password = TextEditingController();
   final _usernameFocus = FocusNode();
   final _passwordFocus = FocusNode();
-  bool _busy = false;
+  bool _signingIn = false, _leaving = false;
   String Function(Strings)? _problem;
 
   /// The fields themselves are at fault, rather than the connection.
@@ -40,14 +44,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   }
 
   Future<void> _submit() async {
-    if (_busy) return;
+    if (_signingIn || _leaving) return;
     if (_username.text.trim().isEmpty || _password.text.isEmpty) {
       _show((strings) => strings.signInIncomplete, wrong: true);
       (_username.text.trim().isEmpty ? _usernameFocus : _passwordFocus).requestFocus();
       return;
     }
     setState(() {
-      _busy = true;
+      _signingIn = true;
       _problem = null;
       _wrong = false;
     });
@@ -56,7 +60,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       TextInput.finishAutofillContext(); // Lets the browser offer to save the password.
     } on ApiFailure catch (failure) {
       if (!mounted) return;
-      _busy = false;
+      _signingIn = false;
       switch (failure.code) {
         case ApiFailure.invalidCredentials:
           _show((strings) => strings.signInWrong, wrong: true);
@@ -72,6 +76,32 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
   }
 
+  Future<void> _openProvider() async {
+    if (_signingIn || _leaving) return;
+    setState(() {
+      _leaving = true;
+      _problem = null;
+      _wrong = false;
+    });
+    try {
+      // Stay busy afterwards. The browser is on its way to another page.
+      await ref.read(authControllerProvider.notifier).openProvider(ref.read(requestedPageProvider).address);
+    } on ApiFailure catch (failure) {
+      if (!mounted) return;
+      _leaving = false;
+      _show(switch (failure.code) {
+        ApiFailure.providerUnavailable => (strings) => strings.providerDown(_provider),
+        ApiFailure.unreachable => (strings) => strings.signInUnreachable,
+        _ => (strings) => strings.signInFailed,
+      });
+    }
+  }
+
+  String get _provider => switch (ref.read(authControllerProvider)) {
+    SignedOut(options: SignInOptions(:final provider?)) => provider,
+    _ => '',
+  };
+
   void _show(String Function(Strings) problem, {bool wrong = false}) => setState(() {
     _problem = problem;
     _wrong = wrong;
@@ -82,12 +112,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final signal = Signal.of(context);
     final strings = Strings.of(context);
     final auth = ref.watch(authControllerProvider);
-    final allowsPassword = auth is! SignedOut || auth.allowsPassword;
-    final ended = auth is SignedOut && auth.sessionEnded;
-    final problem = _problem;
+    final options = auth is SignedOut ? auth.options : null;
+    final provider = options?.provider;
+    final allowsPassword = options?.allowsPassword ?? true;
+    final busy = _signingIn || _leaving;
+    final (String, NoticeTone)? notice = switch (_problem) {
+      final problem? => (problem(strings), NoticeTone.problem),
+      null when busy => null,
+      null => switch (_returned(strings, provider)) {
+        null when auth is SignedOut && auth.sessionEnded => (strings.sessionEnded, NoticeTone.information),
+        final returned => returned,
+      },
+    };
     // An open keyboard, or a phone on its side, needs the room the dial takes.
-    final height = MediaQuery.sizeOf(context).height - MediaQuery.viewInsetsOf(context).bottom;
-    final tight = height < 600;
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final tight = MediaQuery.sizeOf(context).height - keyboard < 600;
+    // Whoever is typing has chosen the password, so the other way in makes room for the fields.
+    final showProvider = provider != null && !(tight && keyboard > 0);
 
     return PageColumn(
       footer: const [AppearancePicker()],
@@ -96,7 +137,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           padding: EdgeInsets.only(top: tight ? 20 : Space.lg),
           child: tight
               ? const Align(alignment: Alignment.centerLeft, child: Wordmark(width: 132))
-              : IgnitionDial(running: _busy),
+              : IgnitionDial(running: busy),
         ),
         SizedBox(height: tight ? Space.lg : Space.xl),
         Semantics(
@@ -106,20 +147,32 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             style: sans(tight ? 20 : 24, weight: FontWeight.w600, height: 1.2, color: signal.ink),
           ),
         ),
-        if (problem != null || (ended && !_busy))
+        if (notice case (final text, final tone))
           Padding(
             padding: const EdgeInsets.only(top: 14),
-            child: problem != null
-                ? Notice(problem(strings), tone: NoticeTone.problem)
-                : Notice(strings.sessionEnded, tone: NoticeTone.information),
+            child: Notice(text, tone: tone),
           ),
+        if (showProvider) ...[
+          const SizedBox(height: Space.lg),
+          ActionButton(
+            label: _leaving ? strings.openingProvider(provider) : strings.signInWith(provider),
+            onPressed: busy ? null : _openProvider,
+          ),
+          if (allowsPassword)
+            Padding(padding: const EdgeInsets.only(top: 20), child: _Divided(strings.orPassword))
+          else
+            Padding(
+              padding: const EdgeInsets.only(top: Space.md),
+              child: Text(strings.providerHelp(provider), style: sans(14, color: signal.muted)),
+            ),
+        ],
         if (allowsPassword)
           AutofillGroup(
             key: const ValueKey('password-form'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: Space.lg),
+                SizedBox(height: showProvider ? Space.md : Space.lg),
                 // The fields stay editable while signing in. Making a focused field read-only closes the
                 // phone keyboard, and breaks Flutter's web text input when a screen reader is on.
                 LabelledField(
@@ -142,16 +195,63 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   onSubmitted: _submit,
                 ),
                 const SizedBox(height: 22),
-                ActionButton(label: _busy ? strings.signingIn : strings.signIn, onPressed: _busy ? null : _submit),
+                ActionButton(
+                  label: _signingIn ? strings.signingIn : strings.signIn,
+                  style: provider == null ? ActionStyle.filled : ActionStyle.outlined,
+                  onPressed: busy ? null : _submit,
+                ),
               ],
             ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Text(strings.passwordOffHelp, style: sans(15, color: signal.ink)),
           ),
       ],
+    );
+  }
+
+  /// What to say after coming back from [provider]. An unknown notice says nothing.
+  (String, NoticeTone)? _returned(Strings strings, String? provider) {
+    if (provider == null) return null;
+    const problem = NoticeTone.problem, information = NoticeTone.information;
+    return switch (widget.notice) {
+      'access_denied' => (strings.providerCancelled(provider), information),
+      'not_allowed' => (strings.providerRefused(provider), problem),
+      'account_disabled' => (strings.accountDisabled, problem),
+      'provider_unavailable' => (strings.providerDown(provider), problem),
+      'invalid_state' => (strings.signInExpired, problem),
+      'invalid_response' => (strings.providerUnverified(provider), problem),
+      'signed_out' => (strings.signedOut, information),
+      'provider_still_signed_in' => (strings.providerStillSignedIn(provider), problem),
+      _ => null,
+    };
+  }
+}
+
+/// A line with words in the middle.
+class _Divided extends StatelessWidget {
+  const _Divided(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final signal = Signal.of(context);
+    final line = Expanded(
+      child: SizedBox(height: 1, child: ColoredBox(color: signal.line)),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        spacing: Space.md,
+        children: [
+          line,
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth * .8),
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: sans(14, weight: FontWeight.w500, color: signal.muted),
+            ),
+          ),
+          line,
+        ],
+      ),
     );
   }
 }

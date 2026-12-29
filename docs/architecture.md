@@ -16,7 +16,7 @@ Candidate packages include flutter_riverpod, go_router, drift, dio, freezed, jso
 
 Keep user-visible text in `frontend/lib/core/l10n/arb/`, in English and Indonesian, and run `tools/l10n.sh` after changing it. Write amounts and measurements through `Formats`, which takes exact decimals in kilometres, litres and kilowatt-hours. Gallons are US gallons. A rate without distance or fuel is missing, never zero.
 
-`frontend/web/sw.js` keeps the app shell for offline launches. `tools/build-web.sh` gives it the build id and the file list after renaming the renderer directory. It keeps one build at a time and only the renderer the browser uses, never API answers. Pages come from the server first, so a new release appears at the next online launch. Paths under `/api/` and `/admin/` always go to the server. Add any other server-rendered path to `SERVER_PAGE` there.
+`frontend/web/sw.js` keeps the app shell for offline launches. `tools/build-web.sh` gives it the build id and the file list after renaming the renderer directory. It keeps one build at a time and only the renderer the browser uses, never API answers. Pages come from the server first, so a new release appears at the next online launch. Paths under `/api/`, `/admin/` and `/auth/`, and `/signed-out`, always go to the server. Add any other server-rendered path to `SERVER_PAGE` there.
 
 ## Django
 

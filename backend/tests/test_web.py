@@ -65,6 +65,8 @@ def test_client_routes_get_the_shell_and_missing_files_do_not(web: Client) -> No
     for path in ("/main.dart.js", "/assets/gone.png"):
         assert web.get(path).status_code == 404
     assert web.post("/").status_code == 405
+    # A mistyped sign-in address must not look like the app.
+    assert web.get("/auth/nothing").status_code == 404
 
 
 def test_unknown_api_paths_answer_in_json(web: Client) -> None:
@@ -117,6 +119,9 @@ def load_settings(**env: str) -> subprocess.CompletedProcess[str]:
         "ODX_PUBLIC_ORIGIN": "http://localhost:8080",
         "ODX_DB_HOST": "db",
         "ODX_DB_PASSWORD": "synthetic",
+        "ODX_OIDC_ISSUER": "https://id.example.com",
+        "ODX_OIDC_CLIENT_ID": "synthetic",
+        "ODX_OIDC_CLIENT_SECRET": "synthetic",
     }
     return subprocess.run(
         [sys.executable, "-c", script], cwd=BACKEND, env=base | env, capture_output=True, text=True
@@ -145,3 +150,32 @@ def test_bad_deployment_settings_stop_the_server(name: str, value: str) -> None:
     result = load_settings(**{name: value})
     assert result.returncode != 0
     assert name in result.stderr.splitlines()[-1]
+
+
+@pytest.mark.parametrize("mode", ["hybrid", "oidc"])
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("ODX_OIDC_ISSUER", ""),
+        ("ODX_OIDC_CLIENT_ID", ""),
+        ("ODX_OIDC_CLIENT_SECRET", ""),
+        ("ODX_OIDC_ISSUER", "http://id.example.com"),
+        ("ODX_OIDC_ISSUER", "https://id.example.com?tenant=1"),
+        ("ODX_OIDC_ISSUER", "https://id.example.com/.well-known/openid-configuration"),
+        ("ODX_OIDC_ISSUER", "https://user@id.example.com"),
+    ],
+)
+def test_provider_settings_matter_only_with_a_provider(mode: str, name: str, value: str) -> None:
+    result = load_settings(**{name: value, "ODX_AUTH_MODE": mode})
+    assert result.returncode != 0
+    assert name in result.stderr.splitlines()[-1]
+    assert load_settings(**{name: value}).returncode == 0
+
+
+@pytest.mark.parametrize(
+    "issuer",
+    ["http://id.localhost:1411", "http://127.0.0.1:1411/", "https://id.example.com/realms/home/"],
+)
+def test_an_issuer_may_be_local_or_have_a_path(issuer: str) -> None:
+    result = load_settings(ODX_OIDC_ISSUER=issuer, ODX_AUTH_MODE="hybrid")
+    assert result.returncode == 0, result.stderr

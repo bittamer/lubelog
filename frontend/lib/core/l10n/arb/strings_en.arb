@@ -92,5 +92,88 @@
   "signInFailed": "Odometrix couldn’t sign you in. Try again.",
   "sessionEnded": "Your session ended. Sign in again to continue.",
   "passwordOff": "Password sign-in is off on this installation.",
-  "passwordOffHelp": "Password sign-in is off on this installation. Ask the person who runs it how to sign in."
+  "signInWith": "Sign in with {provider}",
+  "@signInWith": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "openingProvider": "Opening {provider}…",
+  "@openingProvider": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "orPassword": "or use a password",
+  "providerHelp": "{provider} confirms who you are, then brings you back here.",
+  "@providerHelp": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "providerCancelled": "You cancelled signing in with {provider}. Nothing changed.",
+  "@providerCancelled": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "providerRefused": "Your {provider} account isn’t allowed in here. If it asked to share your groups, try again and allow that. Otherwise ask the person who runs Odometrix.",
+  "@providerRefused": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "accountDisabled": "This account is turned off. Ask the person who runs Odometrix.",
+  "providerDown": "Can’t reach {provider} right now. Try again in a few minutes.",
+  "@providerDown": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "signInExpired": "That sign-in expired or was already used. Try again.",
+  "providerUnverified": "Odometrix couldn’t verify the answer from {provider}. Try again.",
+  "@providerUnverified": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "signedOut": "You’re signed out.",
+  "providerStillSignedIn": "You’re signed out here. {provider} didn’t respond, so you’re still signed in there.",
+  "@providerStillSignedIn": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "signOutProvider": "Sign out of {provider} too",
+  "@signOutProvider": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "signOutProviderHelp": "On a shared device, sign out of {provider} too. Otherwise the next person can open your account without signing in.",
+  "@signOutProviderHelp": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  }
 }

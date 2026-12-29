@@ -1,5 +1,7 @@
-from typing import cast
+import logging
+from typing import Any, cast
 
+from django.conf import settings
 from django.contrib.auth import logout
 from django.middleware.csrf import get_token
 from drf_spectacular.utils import extend_schema
@@ -10,22 +12,32 @@ from rest_framework.views import APIView
 
 from config.errors import ApiErrorSerializer
 
-from . import modes, services
+from . import browser, modes, oidc, services, sessions
+from .authentication import OidcSignInDisabled, ProviderUnavailable
 from .models import User
-from .serializers import LoginSerializer, SessionSerializer, UserSerializer
+from .serializers import (
+    LoginSerializer,
+    LogoutSerializer,
+    OidcAuthorizationSerializer,
+    OidcLoginSerializer,
+    SessionSerializer,
+    SignedOutSessionSerializer,
+    UserSerializer,
+)
+
+logger = logging.getLogger(__name__)
 
 
-def _session(request: Request) -> Response:
+def _session(request: Request) -> dict[str, Any]:
     user = request._request.user
-    return Response(
-        SessionSerializer(
-            {
-                "auth_mode": modes.current(),
-                "csrf_token": get_token(request._request),
-                "user": user if user.is_authenticated else None,
-            }
-        ).data
-    )
+    signed_in = user.is_authenticated
+    return {
+        "auth_mode": modes.current(),
+        "csrf_token": get_token(request._request),
+        "user": user if signed_in else None,
+        "session_method": sessions.method_of(request._request.session) if signed_in else None,
+        "oidc_provider_name": settings.OIDC_PROVIDER_NAME if modes.allows_oidc() else None,
+    }
 
 
 class SessionView(APIView):
@@ -37,7 +49,7 @@ class SessionView(APIView):
         operation_id="get_session", tags=["auth"], auth=[], responses={200: SessionSerializer}
     )
     def get(self, request: Request) -> Response:
-        return _session(request)
+        return Response(SessionSerializer(_session(request)).data)
 
 
 class LoginView(APIView):
@@ -61,11 +73,49 @@ class LoginView(APIView):
         data = LoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         services.sign_in_with_password(request._request, **data.validated_data)
-        return _session(request)
+        return Response(SessionSerializer(_session(request)).data)
+
+
+class OidcLoginView(APIView):
+    """Begin a sign-in through the identity provider. Refused in local mode.
+
+    The provider has to answer first, so an outage shows in the app instead of on a dead page.
+    """
+
+    permission_classes = (AllowAny,)
+
+    @extend_schema(
+        operation_id="start_oidc_login",
+        tags=["auth"],
+        auth=[],
+        request=OidcLoginSerializer,
+        responses={
+            200: OidcAuthorizationSerializer,
+            400: ApiErrorSerializer,
+            403: ApiErrorSerializer,
+            503: ApiErrorSerializer,
+        },
+    )
+    def post(self, request: Request) -> Response:
+        if not modes.allows_oidc():
+            raise OidcSignInDisabled
+        data = OidcLoginSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return_to = browser.safe_path(data.validated_data["return_to"])
+        try:
+            url = oidc.start(request._request, return_to)
+        except oidc.Refused as refusal:
+            logger.warning("oidc.unavailable detail=%s", refusal)
+            raise ProviderUnavailable from refusal
+        browser.expire_anonymous(request._request, browser.FLOW_SECONDS)
+        return Response(OidcAuthorizationSerializer({"authorization_url": url}).data)
 
 
 class LogoutView(APIView):
-    """End this browser's session. Repeating it is harmless."""
+    """End this browser's session. Repeating it is harmless.
+
+    The session here always ends first. Ending the provider's session is a second, optional step.
+    """
 
     permission_classes = (AllowAny,)
 
@@ -73,12 +123,24 @@ class LogoutView(APIView):
         operation_id="logout",
         tags=["auth"],
         auth=[],
-        request=None,
-        responses={200: SessionSerializer, 403: ApiErrorSerializer},
+        request=LogoutSerializer,
+        responses={
+            200: SignedOutSessionSerializer,
+            400: ApiErrorSerializer,
+            403: ApiErrorSerializer,
+        },
     )
     def post(self, request: Request) -> Response:
+        data = LogoutSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        id_token = request._request.session.get(sessions.POLICY, {}).get("id_token")
         logout(request._request)
-        return _session(request)
+        logout_url = None
+        if data.validated_data["include_provider"] and id_token:
+            logout_url = browser.prepare_provider_logout(request._request, id_token)
+        return Response(
+            SignedOutSessionSerializer({**_session(request), "logout_url": logout_url}).data
+        )
 
 
 class MeView(APIView):

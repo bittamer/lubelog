@@ -13,7 +13,15 @@ from apps.accounts.models import User
 from .conftest import PASSWORD, Browser
 
 DAY = 24 * 60 * 60
-PUBLIC = {"health/", "live/", "ready/", "auth/session/", "auth/login/", "auth/logout/"}
+PUBLIC = {
+    "health/",
+    "live/",
+    "ready/",
+    "auth/session/",
+    "auth/login/",
+    "auth/oidc/login/",
+    "auth/logout/",
+}
 
 
 def api_routes() -> set[str]:
@@ -158,7 +166,7 @@ def test_missing_fields_are_named(browser: Browser, db: None) -> None:
     assert set(response.json()["field_errors"]) == {"username", "password"}
 
 
-@pytest.mark.parametrize("path", ["auth/login/", "auth/logout/"])
+@pytest.mark.parametrize("path", ["auth/login/", "auth/oidc/login/", "auth/logout/"])
 def test_a_write_without_the_csrf_token_is_refused(browser: Browser, sari: User, path: str) -> None:
     browser.session()
     browser.token = ""

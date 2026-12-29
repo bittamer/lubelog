@@ -4,12 +4,15 @@ version = "0.1.0"
 description = "Odometrix API, authentication and web service"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "authlib>=1.10,<1.11",
     "brotli>=1.2",
     "django>=5.2.20,<5.3",
     "djangorestframework>=3.18,<3.19",
     "drf-spectacular>=0.30,<0.31",
     "gunicorn>=27,<28",
+    "joserfc>=1.8,<2",
     "psycopg[binary]>=3.3,<4",
+    "requests>=2.32,<3",
     "whitenoise>=6.12,<7",
 ]
 

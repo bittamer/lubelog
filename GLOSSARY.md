@@ -43,6 +43,14 @@ A user who can see a garage without changing anything in it.
 A user who runs the installation and its accounts. The role grants no access to garages.
 _Avoid_: Owner, operator
 
+**Identity provider**:
+The service that confirms who someone is, such as Pocket ID. An installation uses at most one.
+_Avoid_: SSO, OAuth server
+
+**Provider identity**:
+The issuer and subject by which an identity provider names one person. It opens exactly one account.
+_Avoid_: Email, linked email
+
 **Vehicle**:
 A car or motorcycle, including an electric car or motorcycle.
 

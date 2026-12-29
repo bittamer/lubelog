@@ -13,18 +13,33 @@ class RestoreFailed extends AuthState {
   const RestoreFailed();
 }
 
-class SignedOut extends AuthState {
-  const SignedOut(this.mode, {this.sessionEnded = false});
+/// How this installation lets people in.
+class SignInOptions {
+  const SignInOptions(this.mode, {this.provider});
   final AuthMode mode;
 
-  /// The session ended by itself, so the screen should explain why it appeared.
-  final bool sessionEnded;
+  /// The identity provider's name, unless the installation has none.
+  final String? provider;
 
   bool get allowsPassword => mode != AuthMode.oidc;
 }
 
+class SignedOut extends AuthState {
+  const SignedOut(this.options, {this.sessionEnded = false, this.chosen = false});
+  final SignInOptions options;
+
+  /// The session ended by itself, so the screen should explain why it appeared.
+  final bool sessionEnded;
+
+  /// The person just signed out, so the next sign-in starts at Home and not on the page they left.
+  final bool chosen;
+}
+
 class SignedIn extends AuthState {
-  const SignedIn(this.user, this.mode);
+  const SignedIn(this.user, this.options, {this.throughProvider = false});
   final User user;
-  final AuthMode mode;
+  final SignInOptions options;
+
+  /// The identity provider may still have a session of its own.
+  final bool throughProvider;
 }

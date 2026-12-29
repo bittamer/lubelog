@@ -78,5 +78,18 @@
   "signInFailed": "Odometrix gagal memproses. Coba lagi.",
   "sessionEnded": "Sesi Anda berakhir. Masuk lagi untuk melanjutkan.",
   "passwordOff": "Masuk dengan kata sandi dinonaktifkan di instalasi ini.",
-  "passwordOffHelp": "Masuk dengan kata sandi dinonaktifkan di instalasi ini. Tanyakan cara masuk kepada pengelolanya."
+  "signInWith": "Masuk dengan {provider}",
+  "openingProvider": "Membuka {provider}…",
+  "orPassword": "atau gunakan kata sandi",
+  "providerHelp": "{provider} memastikan identitas Anda, lalu membawa Anda kembali ke sini.",
+  "providerCancelled": "Anda membatalkan masuk dengan {provider}. Tidak ada yang berubah.",
+  "providerRefused": "Akun {provider} Anda tidak diizinkan masuk ke sini. Jika diminta membagikan grup Anda, coba lagi dan izinkan. Jika tidak, tanyakan kepada pengelola Odometrix.",
+  "accountDisabled": "Akun ini dinonaktifkan. Tanyakan kepada pengelola Odometrix.",
+  "providerDown": "{provider} sedang tidak dapat dihubungi. Coba lagi beberapa menit lagi.",
+  "signInExpired": "Proses masuk itu sudah kedaluwarsa atau sudah dipakai. Coba lagi.",
+  "providerUnverified": "Odometrix tidak dapat memverifikasi jawaban dari {provider}. Coba lagi.",
+  "signedOut": "Anda sudah keluar.",
+  "providerStillSignedIn": "Anda sudah keluar di sini. {provider} tidak merespons, jadi Anda masih masuk di sana.",
+  "signOutProvider": "Keluar dari {provider} juga",
+  "signOutProviderHelp": "Di perangkat bersama, keluar juga dari {provider}. Jika tidak, orang berikutnya dapat membuka akun Anda tanpa masuk."
 }

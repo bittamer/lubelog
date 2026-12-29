@@ -557,11 +557,89 @@ abstract class Strings {
   /// **'Password sign-in is off on this installation.'**
   String get passwordOff;
 
-  /// No description provided for @passwordOffHelp.
+  /// No description provided for @signInWith.
   ///
   /// In en, this message translates to:
-  /// **'Password sign-in is off on this installation. Ask the person who runs it how to sign in.'**
-  String get passwordOffHelp;
+  /// **'Sign in with {provider}'**
+  String signInWith(String provider);
+
+  /// No description provided for @openingProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening {provider}…'**
+  String openingProvider(String provider);
+
+  /// No description provided for @orPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'or use a password'**
+  String get orPassword;
+
+  /// No description provided for @providerHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} confirms who you are, then brings you back here.'**
+  String providerHelp(String provider);
+
+  /// No description provided for @providerCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'You cancelled signing in with {provider}. Nothing changed.'**
+  String providerCancelled(String provider);
+
+  /// No description provided for @providerRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Your {provider} account isn’t allowed in here. If it asked to share your groups, try again and allow that. Otherwise ask the person who runs Odometrix.'**
+  String providerRefused(String provider);
+
+  /// No description provided for @accountDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is turned off. Ask the person who runs Odometrix.'**
+  String get accountDisabled;
+
+  /// No description provided for @providerDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach {provider} right now. Try again in a few minutes.'**
+  String providerDown(String provider);
+
+  /// No description provided for @signInExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'That sign-in expired or was already used. Try again.'**
+  String get signInExpired;
+
+  /// No description provided for @providerUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometrix couldn’t verify the answer from {provider}. Try again.'**
+  String providerUnverified(String provider);
+
+  /// No description provided for @signedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re signed out.'**
+  String get signedOut;
+
+  /// No description provided for @providerStillSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'You’re signed out here. {provider} didn’t respond, so you’re still signed in there.'**
+  String providerStillSignedIn(String provider);
+
+  /// No description provided for @signOutProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of {provider} too'**
+  String signOutProvider(String provider);
+
+  /// No description provided for @signOutProviderHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'On a shared device, sign out of {provider} too. Otherwise the next person can open your account without signing in.'**
+  String signOutProviderHelp(String provider);
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

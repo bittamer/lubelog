@@ -22,6 +22,16 @@ CSRF_TRUSTED_ORIGINS = [PUBLIC_ORIGIN]
 
 # local: passwords. hybrid: passwords and one OIDC provider. oidc: the provider only.
 AUTH_MODE = env.choice("ODX_AUTH_MODE", "local", ("local", "hybrid", "oidc"))
+# Local mode has no provider and needs none of these.
+OIDC_ISSUER = env.issuer("ODX_OIDC_ISSUER") if AUTH_MODE != "local" else ""
+OIDC_CLIENT_ID = env.required("ODX_OIDC_CLIENT_ID") if AUTH_MODE != "local" else ""
+OIDC_CLIENT_SECRET = (
+    env.required("ODX_OIDC_CLIENT_SECRET")
+    if AUTH_MODE != "local"
+    else os.environ.get("ODX_OIDC_CLIENT_SECRET", "")
+)
+OIDC_ALLOWED_GROUP = os.environ.get("ODX_OIDC_ALLOWED_GROUP", "").strip()
+OIDC_PROVIDER_NAME = os.environ.get("ODX_OIDC_PROVIDER_NAME", "").strip() or "Pocket ID"
 SESSION_IDLE_SECONDS = env.positive_int("ODX_SESSION_IDLE_DAYS", 30) * DAY
 SESSION_ABSOLUTE_SECONDS = env.positive_int("ODX_SESSION_ABSOLUTE_DAYS", 180) * DAY
 
@@ -145,6 +155,7 @@ SPECTACULAR_SETTINGS = {
         "AuthMode": "apps.accounts.modes.AuthMode",
         "BackupScope": "apps.operations.configuration.BackupScope",
         "GarageRole": "apps.garages.models.Role",
+        "SessionMethod": "apps.accounts.sessions.Method",
         "HealthStatus": "config.health.HealthStatus",
         "WorkerStatus": "apps.operations.worker.WorkerStatus",
     },

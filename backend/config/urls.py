@@ -1,5 +1,7 @@
 from django.urls import URLPattern, URLResolver, include, path, re_path
 
+from apps.accounts.urls import browser_urlpatterns
+
 from .health import HealthView
 from .web import app
 
@@ -12,8 +14,9 @@ api_v1: list[URLPattern | URLResolver] = [
 
 urlpatterns = [
     path("api/v1/", include(api_v1)),
-    # Every other path belongs to the client's router, except unknown API paths.
-    re_path(r"^(?!api/)(?P<path>.*)$", app),
+    *browser_urlpatterns,
+    # Every other path belongs to the client's router, except unknown API and sign-in paths.
+    re_path(r"^(?!api/|auth/)(?P<path>.*)$", app),
 ]
 
 handler404 = "config.errors.not_found"

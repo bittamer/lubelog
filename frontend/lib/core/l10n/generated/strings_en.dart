@@ -251,6 +251,64 @@ class StringsEn extends Strings {
   String get passwordOff => 'Password sign-in is off on this installation.';
 
   @override
-  String get passwordOffHelp =>
-      'Password sign-in is off on this installation. Ask the person who runs it how to sign in.';
+  String signInWith(String provider) {
+    return 'Sign in with $provider';
+  }
+
+  @override
+  String openingProvider(String provider) {
+    return 'Opening $provider…';
+  }
+
+  @override
+  String get orPassword => 'or use a password';
+
+  @override
+  String providerHelp(String provider) {
+    return '$provider confirms who you are, then brings you back here.';
+  }
+
+  @override
+  String providerCancelled(String provider) {
+    return 'You cancelled signing in with $provider. Nothing changed.';
+  }
+
+  @override
+  String providerRefused(String provider) {
+    return 'Your $provider account isn’t allowed in here. If it asked to share your groups, try again and allow that. Otherwise ask the person who runs Odometrix.';
+  }
+
+  @override
+  String get accountDisabled => 'This account is turned off. Ask the person who runs Odometrix.';
+
+  @override
+  String providerDown(String provider) {
+    return 'Can’t reach $provider right now. Try again in a few minutes.';
+  }
+
+  @override
+  String get signInExpired => 'That sign-in expired or was already used. Try again.';
+
+  @override
+  String providerUnverified(String provider) {
+    return 'Odometrix couldn’t verify the answer from $provider. Try again.';
+  }
+
+  @override
+  String get signedOut => 'You’re signed out.';
+
+  @override
+  String providerStillSignedIn(String provider) {
+    return 'You’re signed out here. $provider didn’t respond, so you’re still signed in there.';
+  }
+
+  @override
+  String signOutProvider(String provider) {
+    return 'Sign out of $provider too';
+  }
+
+  @override
+  String signOutProviderHelp(String provider) {
+    return 'On a shared device, sign out of $provider too. Otherwise the next person can open your account without signing in.';
+  }
 }

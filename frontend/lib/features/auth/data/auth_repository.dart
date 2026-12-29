@@ -17,6 +17,13 @@ class AuthRepository {
       body: LoginRequest(username: username, password: password),
     ),
   );
-  Future<Session> signOut() => ApiFailure.guard(_api.auth.logout);
+
+  /// The provider's address for the browser to open. Fails if the provider does not answer.
+  Future<String> startProviderSignIn(String returnTo) async =>
+      (await ApiFailure.guard(() => _api.auth.startOidcLogin(body: OidcLoginRequest(returnTo: returnTo))))
+          .authorizationUrl;
+
+  Future<SignedOutSession> signOut({required bool includeProvider}) =>
+      ApiFailure.guard(() => _api.auth.logout(body: LogoutRequest(includeProvider: includeProvider)));
   Future<User> me() => ApiFailure.guard(_api.accounts.getMe);
 }

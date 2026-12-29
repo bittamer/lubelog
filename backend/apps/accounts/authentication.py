@@ -21,6 +21,18 @@ class PasswordSignInDisabled(APIException):
     default_detail = "This installation does not accept passwords."
 
 
+class OidcSignInDisabled(APIException):
+    status_code = status.HTTP_403_FORBIDDEN
+    default_code = "oidc_sign_in_disabled"
+    default_detail = "This installation has no identity provider."
+
+
+class ProviderUnavailable(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_code = "provider_unavailable"
+    default_detail = "The identity provider does not answer. Try again later."
+
+
 class CookieSessionAuthentication(SessionAuthentication):
     """Session cookie authentication that also protects anonymous writes such as sign-in.
 
