@@ -14,7 +14,7 @@ Allow new records, receipts, edits to unsent entries and maintenance completion 
 | --- | --- |
 | Garage, vehicle profiles | All of them, archived ones too |
 | Photos | A copy of at most 640 pixels for each active vehicle, and for others once shown |
-| Records of active vehicles | All, refreshed at launch, resume, reconnection and after failures |
+| Records of active vehicles | All, refreshed at launch, resume, reconnection, after writes and once a minute while active |
 | Records of an archived vehicle | None until somebody opens its history or taps its row in History, then all |
 | Record counts by vehicle and month | All, with the time they were counted |
 | Language, units, appearance, last used vehicle | Per account in this browser |
@@ -28,6 +28,8 @@ Signing out removes every copy and keeps only records the server has not confirm
 Validate and persist a new record locally with a permanent client-generated identifier before acknowledging success, even online. Update local history, dashboards and reminders immediately. Mark provisional results until accepted. Shared visibility follows server acceptance once household sharing ships.
 
 Try the server on save, launch, resume, reconnection, periodically while active and on manual retry. Use increasing delays during outages. Check server reachability independently of general connectivity. Use background sync where available and retry in the foreground on return.
+
+The device picks up changes one page at a time. An interrupted transfer resumes from the last page saved with its [cursor](adr/0021-garage-changes.md). Failed attempts wait five seconds, then twice as long each time up to five minutes. Returning to the app or coming online tries again immediately.
 
 On cursor expiry, rebuild cached history and Care data without replacing drafts, queued records, pending attachment bytes or unsent completions. Verify that an interrupted refresh can resume without advancing an occurrence twice.
 

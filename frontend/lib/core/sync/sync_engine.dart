@@ -76,23 +76,39 @@ class SyncEngine {
 
   /// Bring in what other devices saved for active vehicles, plus attachment metadata. Archived
   /// vehicles' records wait for [load]; attachment bytes come when they are opened.
-  Future<void> pull(String garageId) async {
-    late AttachmentList attachments;
-    await Future.wait([
-      _fetch(garageId, () => _api.active(garageId)),
-      _attachmentApi.all(garageId).then((found) => attachments = found),
-    ]);
-    await _attachments.merge(garageId, attachments);
+  Future<void> pull(String garageId, {Future<void> Function()? refreshVehicles}) async {
+    var previous = await _store.cursor(garageId);
+    var restarted = false;
+    while (true) {
+      late ChangePage page;
+      try {
+        page = await _api.changes(garageId, previous);
+      } on ApiFailure catch (failure) {
+        if (previous == null || restarted || failure.code != 'cursor_expired') rethrow;
+        // Keep the old position until the first replacement page reaches storage.
+        restarted = true;
+        page = await _api.changes(garageId, null);
+      }
+      if (page.vehiclesChanged) await refreshVehicles?.call();
+      final summary = !page.more && page.cursor != previous ? await _api.summary(garageId) : null;
+      if (!await _attachments.applyPage(page, previous, summary)) {
+        // Another tab moved ahead while the page was in flight.
+        previous = await _store.cursor(garageId);
+        if (previous == null) return;
+        continue;
+      }
+      if (!page.more) return;
+      previous = page.cursor;
+    }
   }
 
   /// Bring in the whole history of one vehicle.
-  Future<void> load(String garageId, String vehicleId) => _fetch(garageId, () => _api.ofVehicle(garageId, vehicleId));
-
-  Future<void> _fetch(String garageId, Future<List<TimelineRecord>> Function() records) async {
-    // Counted first. A record saved in between then makes this device hold more than the count, never
-    // less, so nothing looks missing that is not.
-    final summary = await _api.summary(garageId);
-    await _store.merge(garageId, await records());
-    await _store.keepSummary(summary);
+  Future<void> load(String garageId, String vehicleId) async {
+    while (true) {
+      final previous = await _store.cursor(garageId);
+      final summary = await _api.summary(garageId);
+      final records = await _api.ofVehicle(garageId, vehicleId);
+      if (await _store.mergeHistory(garageId, previous, records, summary)) return;
+    }
   }
 }

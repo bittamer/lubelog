@@ -18,9 +18,6 @@ class AttachmentApi {
   // Browsers count the whole transfer against this, and phones are often on a slow connection.
   static Options get _patient => Options(receiveTimeout: const Duration(minutes: 3));
 
-  Future<AttachmentList> all(String garageId) =>
-      ApiFailure.guard(() => _api.attachments.listAttachments(garageId: garageId));
-
   /// Send a file. The answer is the same for the first time and for a repeat. Anything but a
   /// complete answer about this very file counts as none.
   Future<Attachment> send(LocalAttachment attachment, Uint8List bytes) => ApiFailure.guard(() async {

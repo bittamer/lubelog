@@ -2,12 +2,14 @@ from django.urls import URLPattern, URLResolver, include, path, re_path
 
 from apps.accounts.urls import browser_urlpatterns
 from apps.operations.administration import site
+from apps.sync.views import ChangesView
 
 from .health import HealthView
 from .web import app
 
 api_v1: list[URLPattern | URLResolver] = [
     path("health/", HealthView.as_view()),
+    path("garages/<uuid:garage_id>/changes/", ChangesView.as_view()),
     path("", include("apps.accounts.urls")),
     path("", include("apps.garages.urls")),
     path("", include("apps.vehicles.urls")),

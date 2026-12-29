@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +14,7 @@ import '../../../core/storage/attachment_store.dart';
 import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/confirm_identity.dart';
+import '../../sync/domain/sync_controller.dart';
 import '../domain/vehicles.dart';
 import 'vehicles_state.dart';
 
@@ -37,6 +40,7 @@ class _DeleteVehicleSheetState extends ConsumerState<DeleteVehicleSheet> {
       _failed = false;
     });
     final files = ref.read(attachmentStoreProvider(account));
+    final sync = ref.read(syncProvider(account).notifier);
     try {
       await ref.read(garageVehiclesProvider(account).notifier).delete(vehicle);
       try {
@@ -44,6 +48,7 @@ class _DeleteVehicleSheetState extends ConsumerState<DeleteVehicleSheet> {
       } on Object {
         // The server names them as removed at the next sync.
       }
+      unawaited(sync.sync(pull: false));
       // The sheet and the profile under it have nothing left to show.
       if (mounted) Router.neglect(context, () => context.go(Routes.vehicles));
     } on ApiFailure catch (failure) {

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/platform/page.dart';
@@ -33,6 +34,7 @@ class SyncController extends Notifier<SyncState> {
   SyncController(this._accountId);
   final String _accountId;
 
+  static const pollInterval = Duration(minutes: 1);
   static const firstRetry = Duration(seconds: 5), longestRetry = Duration(minutes: 5);
 
   late SyncEngine _engine;
@@ -64,8 +66,8 @@ class SyncController extends Notifier<SyncState> {
     return SyncState(problem: confirmed ? null : SyncProblem.unreachable);
   }
 
-  /// Send what waits, then fetch what is new unless [pull] is false. A request during a pass adds
-  /// another one behind it, so nothing saved meanwhile is left out.
+  /// Always exchange changes. With [pull], refresh profiles even without a vehicle change.
+  /// Queue requests during a pass so nothing saved meanwhile is left out.
   Future<void> sync({bool pull = true, bool refusedToo = false}) async {
     // Signed out meanwhile. What waits here goes out after the next sign-in.
     if (!ref.mounted) return;
@@ -93,11 +95,23 @@ class SyncController extends Notifier<SyncState> {
     state = SyncState(problem: problem);
     if (problem == null) {
       _failures = 0;
+      _schedule(pollInterval);
       return;
     }
     final wait = firstRetry * (1 << _failures.clamp(0, 6));
     _failures++;
-    _retry = Timer(wait < longestRetry ? wait : longestRetry, () => unawaited(sync(pull: false)));
+    _schedule(wait < longestRetry ? wait : longestRetry);
+  }
+
+  void _schedule(Duration delay) {
+    // The shell requests an immediate pass on resume. A hidden page needs no wakeups.
+    _retry = Timer(delay, () {
+      if (WidgetsBinding.instance.lifecycleState
+          case AppLifecycleState.hidden || AppLifecycleState.paused || AppLifecycleState.inactive) {
+        return;
+      }
+      unawaited(sync(pull: false));
+    });
   }
 
   /// Signed out, or somebody else signed in.
@@ -115,10 +129,8 @@ class SyncController extends Notifier<SyncState> {
     final pull = _pull, refusedToo = _refusedToo;
     _pull = _refusedToo = false;
     try {
-      if (pull) {
-        await ref.read(authControllerProvider.notifier).check();
-        if (_left) return null;
-      }
+      await ref.read(authControllerProvider.notifier).check();
+      if (_left) return null;
       Object? unsent;
       try {
         await _engine.push(refusedToo: refusedToo);
@@ -128,16 +140,18 @@ class SyncController extends Notifier<SyncState> {
         // Without storage the garage can still be up to date on the screen.
         unsent = error;
       }
-      if (pull && !_left) {
+      if (!_left) {
         final garage = personalGarageProvider(_accountId);
         // A garage that failed to open stays failed until it is asked for again.
         final id =
             (ref.read(garage).hasError ? await ref.read(garage.notifier).refresh() : await ref.read(garage.future)).id;
         if (_left) return null;
+        final vehicles = ref.read(garageVehiclesProvider(_accountId).notifier);
+        if (pull || unsent != null) await vehicles.refresh();
+        if (_left) return null;
         await Future.wait([
           ref.read(garage.notifier).refresh(),
-          ref.read(garageVehiclesProvider(_accountId).notifier).refresh(),
-          if (unsent == null) _engine.pull(id),
+          if (unsent == null) _engine.pull(id, refreshVehicles: vehicles.refresh),
         ]);
       }
       if (unsent != null) {
@@ -150,7 +164,7 @@ class SyncController extends Notifier<SyncState> {
         _swept = true;
         await _attachments.sweep();
       }
-      if (pull && !_left) _afterPull();
+      if (!_left) _afterPull();
       return null;
     } on ApiFailure {
       _pull |= pull;

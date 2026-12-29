@@ -60,6 +60,7 @@ INSTALLED_APPS = [
     "apps.vehicles",
     "apps.records",
     "apps.attachments",
+    "apps.sync",
     "apps.operations",
 ]
 

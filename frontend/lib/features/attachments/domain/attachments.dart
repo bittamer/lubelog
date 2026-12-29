@@ -8,6 +8,7 @@ import '../../../core/storage/attachment_store.dart';
 import '../../../core/storage/local_database.dart';
 import '../../../core/sync/attachment_api.dart';
 import '../../garage/data/garage_repository.dart';
+import '../../sync/domain/sync_controller.dart';
 import '../../vehicles/domain/vehicles.dart';
 
 /// Every photo and PDF of the signed-in account's garage, oldest first. Those still waiting for the
@@ -56,7 +57,8 @@ final openedFileProvider = FutureProvider.autoDispose.family<OpenedFile, String>
   var file = await store.find(garage.id, clientId);
   if (file == null) {
     // Opened by its address before this device ever heard of it.
-    await store.merge(garage.id, await api.all(garage.id));
+    if (!ref.mounted) throw const ApiFailure(ApiFailure.notAuthenticated);
+    await ref.read(syncProvider(account).notifier).sync();
     file = await store.find(garage.id, clientId);
   }
   if (file == null) throw const ApiFailure(ApiFailure.notFound);
