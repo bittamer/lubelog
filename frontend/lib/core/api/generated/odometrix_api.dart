@@ -2,7 +2,7 @@
 
 import 'package:dio/dio.dart' as transport;
 
-import 'exports.dart' as clients show AccountsClient, AuthClient, SystemClient;
+import 'exports.dart' as clients show AccountsClient, AuthClient, OperationsClient, SystemClient;
 
 export 'exports.dart';
 
@@ -21,5 +21,6 @@ final class OdometrixApi {
 
   late final clients.AccountsClient accounts = clients.AccountsClient(_client);
   late final clients.AuthClient auth = clients.AuthClient(_client);
+  late final clients.OperationsClient operations2 = clients.OperationsClient(_client);
   late final clients.SystemClient system = clients.SystemClient(_client);
 }

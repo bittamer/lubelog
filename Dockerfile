@@ -34,7 +34,12 @@ COPY --from=web /src/frontend/build/web /srv/web
 RUN /opt/venv/bin/python -m whitenoise.compress --quiet /srv/web
 
 FROM python:3.13-slim-trixie
-RUN useradd --system --uid 10001 --no-create-home odometrix
+# Debian trixie ships the client for PostgreSQL 17, the version in compose.yaml. Backups need it.
+RUN apt-get update && apt-get install --yes --no-install-recommends postgresql-client-17 \
+    && rm -rf /var/lib/apt/lists/*
+# A new volume mounted on /backups takes its owner and mode from this directory.
+RUN useradd --system --uid 10001 --no-create-home odometrix \
+    && install --directory --owner odometrix --group odometrix --mode 700 /backups
 COPY --from=python /opt/venv /opt/venv
 COPY --from=python /srv/web /srv/web
 COPY --chmod=u=rwX,go=rX backend /app

@@ -8,5 +8,6 @@ case "${1:-web}" in
     exec gunicorn config.wsgi --bind 0.0.0.0:8000 --workers "${ODX_WEB_WORKERS:-2}" --threads 4 \
       --worker-tmp-dir /dev/shm --no-control-socket --access-logfile -
     ;;
+  worker) exec python manage.py run_worker ;;
   *) exec "$@" ;;
 esac

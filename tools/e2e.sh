@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build the image, start a disposable Compose installation, create its administrator with the
-# operator command and drive it with a phone-sized browser. Removes the installation afterwards.
+# operator command and drive it with a phone-sized browser. Then back it up, delete everything,
+# restore the backup and sign in again. Removes the installation afterwards.
 #   tools/e2e.sh [--no-build] [pytest arguments]
 # CHROMIUM_PATH selects a browser binary. ODX_SCREENSHOTS names a directory for screenshots.
 set -euo pipefail
@@ -24,15 +25,60 @@ trap cleanup EXIT
 if [ "${1:-}" = --no-build ]; then shift; else docker compose build; fi
 docker compose up --detach --wait --wait-timeout 120
 
+fail() { echo "$*" >&2; exit 1; }
+inspect() { docker inspect --format "$2" "$(docker compose ps --quiet "$1")"; }
+for service in web worker; do
+  [ "$(inspect "$service" '{{.State.Health.Status}}')" = healthy ] || fail "$service is not healthy"
+  [ "$(inspect "$service" '{{.Config.Image}}')" = odometrix:local ] || fail "$service runs another image"
+done
+[ "$(inspect web '{{.Image}}')" = "$(inspect worker '{{.Image}}')" ] || fail "The images differ"
+private="${COMPOSE_PROJECT_NAME}_private"
+[ "$(docker network inspect --format '{{.Internal}}' "$private")" = true ] || fail "$private has a way out"
+for service in worker db; do
+  networks=$(inspect "$service" '{{range $name, $_ := .NetworkSettings.Networks}}{{$name}} {{end}}')
+  [ "$networks" = "$private " ] || fail "$service joins $networks"
+  [ "$(inspect "$service" '{{len .HostConfig.PortBindings}}')" = 0 ] || fail "$service publishes a port"
+done
+docker compose logs worker | grep 'job.finished .*name=clear_sessions status=succeeded' >/dev/null ||
+  fail "The worker did not run its job"
+echo "Web and worker are healthy from one image. The worker and PostgreSQL are private."
+
 export ODX_E2E_PASSWORD
 ODX_E2E_PASSWORD=$(head -c 18 /dev/urandom | base64)
 printf '%s\n' "$ODX_E2E_PASSWORD" | docker compose exec -T web \
   python manage.py bootstrap_admin --username owner --display-name 'Sari Wulandari' --password-stdin
 if printf 'another-Passphrase-77\n' | docker compose exec -T web \
   python manage.py bootstrap_admin --username intruder --password-stdin; then
-  echo "A second administrator was created" >&2
-  exit 1
+  fail "A second administrator was created"
 fi
 
-ODX_E2E_ORIGIN=$ODX_PUBLIC_ORIGIN uv run --project backend --locked --group e2e \
-  pytest --config-file tools/e2e/pytest.ini tools/e2e "$@"
+browse() {
+  ODX_E2E_ORIGIN=$ODX_PUBLIC_ORIGIN uv run --project backend --locked --group e2e \
+    pytest --config-file tools/e2e/pytest.ini tools/e2e "$@"
+}
+browse "$@"
+
+operate() { docker compose run --rm --no-deps -T "$@"; }
+# Take a backup and copy it off the installation.
+docker compose exec -T worker python manage.py backup_database --output /backups/e2e.tar.gz
+docker compose exec -T worker cat /backups/e2e.tar.gz >"$work/e2e.tar.gz"
+tar --extract --gzip --to-stdout --file "$work/e2e.tar.gz" manifest.json | grep '"scope": "database-only"'
+
+# Rehearse the restore in a separate database, beside the live one.
+docker compose exec -T db createdb --username odometrix rehearsal
+operate --env ODX_DB_NAME=rehearsal worker python manage.py restore_database --input /backups/e2e.tar.gz
+operate --env ODX_DB_NAME=rehearsal worker python manage.py bootstrap_admin --username owner --if-missing |
+  grep 'already exists' || fail "The rehearsal has no administrator"
+
+# Lose the database, the backup volume and every container. Start again from the copy.
+docker compose down --volumes --timeout 5
+docker compose up --detach --wait db
+operate worker sh -c 'cat > /backups/e2e.tar.gz' <"$work/e2e.tar.gz"
+operate worker sh -c 'head -c 5000 /backups/e2e.tar.gz > /backups/cut.tar.gz'
+if operate worker python manage.py restore_database --input /backups/cut.tar.gz --yes; then
+  fail "A damaged backup was accepted"
+fi
+operate worker python manage.py restore_database --input /backups/e2e.tar.gz
+docker compose up --detach --wait --wait-timeout 120
+browse -k 'signs_in_reloads or masked'
+echo "Recovered the installation from its backup."

@@ -4,8 +4,8 @@ set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")/../backend"
 uv sync --locked --quiet
-uv run --locked ruff format --config pyproject.toml --check . ../tools/e2e
-uv run --locked ruff check .
+uv run --locked ruff format --config pyproject.toml --check . ../tools/e2e ../fixtures
+uv run --locked ruff check . ../fixtures
 # The allowed character is the apostrophe the app itself shows.
 uv run --locked ruff check --config pyproject.toml --extend-ignore S \
   --config "lint.allowed-confusables = ['’']" ../tools/e2e

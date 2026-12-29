@@ -2,31 +2,35 @@
 # See docs/local-setup.md.
 name: odometrix
 
+# Web and worker run from the one local image with the same settings and restrictions.
+x-app: &app
+  image: odometrix:local
+  pull_policy: never # The image exists only where it was built or loaded.
+  init: true
+  restart: unless-stopped
+  environment:
+    ODX_SECRET_KEY: ${ODX_SECRET_KEY:?Set ODX_SECRET_KEY in .env}
+    ODX_PUBLIC_ORIGIN: ${ODX_PUBLIC_ORIGIN:?Set ODX_PUBLIC_ORIGIN in .env}
+    ODX_AUTH_MODE: ${ODX_AUTH_MODE:-local}
+    ODX_SESSION_IDLE_DAYS: ${ODX_SESSION_IDLE_DAYS:-30}
+    ODX_SESSION_ABSOLUTE_DAYS: ${ODX_SESSION_ABSOLUTE_DAYS:-180}
+    ODX_DB_HOST: db
+    ODX_DB_PASSWORD: ${ODX_DB_PASSWORD:?Set ODX_DB_PASSWORD in .env}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 services:
   web:
-    image: odometrix:local
+    <<: *app
     build: .
-    pull_policy: never # The image exists only where it was built or loaded.
-    init: true
-    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      ODX_SECRET_KEY: ${ODX_SECRET_KEY:?Set ODX_SECRET_KEY in .env}
-      ODX_PUBLIC_ORIGIN: ${ODX_PUBLIC_ORIGIN:?Set ODX_PUBLIC_ORIGIN in .env}
-      ODX_AUTH_MODE: ${ODX_AUTH_MODE:-local}
-      ODX_SESSION_IDLE_DAYS: ${ODX_SESSION_IDLE_DAYS:-30}
-      ODX_SESSION_ABSOLUTE_DAYS: ${ODX_SESSION_ABSOLUTE_DAYS:-180}
-      ODX_DB_HOST: db
-      ODX_DB_PASSWORD: ${ODX_DB_PASSWORD:?Set ODX_DB_PASSWORD in .env}
     ports:
       - "${ODX_BIND_ADDRESS:-127.0.0.1}:${ODX_PORT:-8080}:8000"
     networks: [edge, private]
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
     healthcheck:
       test: ["CMD", "python", "healthcheck.py"]
       interval: 15s
@@ -34,6 +38,26 @@ services:
       retries: 4
       start_period: 60s
       start_interval: 1s
+
+  worker:
+    <<: *app
+    command: [worker]
+    depends_on:
+      db:
+        condition: service_healthy
+      web:
+        condition: service_healthy # Web owns the migrations.
+    networks: [private]
+    volumes:
+      - backups:/backups
+    healthcheck:
+      # PostgreSQL answers and holds a fresh heartbeat from this container.
+      test: ["CMD", "python", "worker_healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
 
   db:
     image: postgres:17-alpine
@@ -61,3 +85,4 @@ networks:
 
 volumes:
   database:
+  backups:

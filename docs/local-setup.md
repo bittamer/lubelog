@@ -15,7 +15,7 @@ Before the first start, open `.env` and check two settings:
 - `ODX_PUBLIC_ORIGIN` is the exact address people open. It must use HTTPS unless the host is `localhost`. Every other host name is refused.
 - `ODX_AUTH_MODE` is `local`, `hybrid` or `oidc`.
 
-The web process migrates the database, then serves the app and its API at `ODX_PUBLIC_ORIGIN`, by default <http://localhost:8080>. PostgreSQL has no published port.
+The web process migrates the database, then serves the app and its API at `ODX_PUBLIC_ORIGIN`, by default <http://localhost:8080>. The worker then starts from the same image and runs scheduled jobs. Neither it nor PostgreSQL has a published port or a route to the internet.
 
 ## Create the first administrator
 
@@ -51,26 +51,77 @@ An administrator runs the installation. That role gives no access to another per
 
 The browser holds an opaque HttpOnly cookie. Sessions live in PostgreSQL. One ends after 30 days without use, and after 180 days in any case. Change these with `ODX_SESSION_IDLE_DAYS` and `ODX_SESSION_ABSOLUTE_DAYS`.
 
+## Health and configuration
+
+| Path under `/api/v1/` | Answers |
+| --- | --- |
+| `live/` | The web process responds. |
+| `health/` | Web and PostgreSQL respond. The web container's health check uses it. |
+| `ready/` | Web, PostgreSQL and a worker seen in the last minute. Returns 503 otherwise. |
+| `operations/config/` | Deployment settings, for signed-in administrators only. Secrets appear as the same fixed mask. |
+
+`docker compose ps` shows the health of each container. `docker compose logs worker` shows each job. A failed job is tried three times, and its last error stays in the `operations_backgroundjob` table. So far the only scheduled job removes expired sessions once a day.
+
+## Back up the database
+
+**This backup covers the database only:** accounts, sessions, jobs and, once they exist, vehicle records. It does not include photos or attachments, and nothing copies it off this computer. Complete archives come with [issue #47](https://github.com/bittamer/lubelog/issues/47) and replication to IDrive e2 with [issue #48](https://github.com/bittamer/lubelog/issues/48).
+
+```sh
+docker compose exec worker python manage.py backup_database --output /backups/2026-12-29.tar.gz
+mkdir -p deploy/backups
+(umask 077; docker compose exec -T worker cat /backups/2026-12-29.tar.gz > deploy/backups/2026-12-29.tar.gz)
+```
+
+The first command writes to the `backups` volume, which `docker compose down --volumes` deletes. The last one makes a copy outside Docker. Git and the image build ignore `deploy/backups/`. Keep another copy on a different machine.
+
+The archive holds password hashes and personal data, so treat it as private. It holds no deployment secrets. Keep a copy of `.env` separately.
+
+## Restore a backup
+
+A restore replaces the whole database. It checks the archive first. If the archive is damaged or does not restore cleanly, the current database stays as it was. An archive contains SQL, so restore only files you made yourself. The checksum finds damage, not forgery.
+
+```sh
+docker compose stop web worker
+docker compose run --rm --no-deps -T worker sh -c 'cat > /backups/restore.tar.gz' < deploy/backups/2026-12-29.tar.gz
+docker compose run --rm --no-deps worker python manage.py restore_database --input /backups/restore.tar.gz
+docker compose up --detach --wait
+```
+
+If the database already has tables, the command stops and asks for `--yes`. After losing the database, run `docker compose up --detach --wait db` first instead of stopping web and worker.
+
+An older backup is migrated to the current version. One from a newer version is refused. Sessions from the backup work again, including any that were signed out since. A new `ODX_SECRET_KEY` ends them all.
+
+To rehearse without touching the live database, restore into another one:
+
+```sh
+docker compose exec db createdb --username odometrix rehearsal
+docker compose run --rm --no-deps --env ODX_DB_NAME=rehearsal worker \
+  python manage.py restore_database --input /backups/2026-12-29.tar.gz
+docker compose exec db dropdb --username odometrix rehearsal
+```
+
 ## Stop or start over
 
 ```sh
 docker compose down             # keeps the database
-docker compose down --volumes   # deletes the database and every account in it
+docker compose down --volumes   # deletes the database, every account and the backups volume
 ```
 
 A new `ODX_DB_PASSWORD` in `.env` does not reach an existing database volume. Change the PostgreSQL role as well.
 
 ## Checks
 
-Development also needs Flutter 3.50.2 and [uv](https://docs.astral.sh/uv/). All checks run on your computer.
+Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the PostgreSQL client tools, version 17 or newer. All checks run on your computer.
 
 | Command | Checks |
 | --- | --- |
 | `tools/check-backend.sh` | Ruff, mypy, and pytest against a disposable PostgreSQL |
 | `tools/api.sh --check` | The OpenAPI schema is valid, and the committed schema and Dart client match Django |
 | `tools/check-frontend.sh` | Dart formatting, analysis, widget tests and goldens |
-| `tools/e2e.sh` | Builds the image, starts a disposable installation, bootstraps it and drives it with a phone-sized Chromium |
+| `tools/e2e.sh` | Builds the image, starts a disposable installation, bootstraps it and drives it with a phone-sized Chromium. Then backs it up, deletes it, restores it and signs in again |
 | `tools/check.sh` | All of the above |
+
+`tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
 
 After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [mockup](design/auth-signin.html).
 

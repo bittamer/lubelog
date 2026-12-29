@@ -2,11 +2,11 @@
 
 A self-hosted vehicle tracker for car and motorcycle owners. Record activity offline, understand costs and efficiency, and keep up with maintenance.
 
-Under construction. So far you can run the app locally, create an administrator and sign in with a password. Vehicles and records come next.
+Under construction. So far you can run the app locally, create an administrator, sign in with a password, and back up and restore the database. Vehicles and records come next.
 
 ## Run it
 
-Follow the [local setup guide](docs/local-setup.md). It covers Docker Compose, the first administrator, sign-in modes and the local checks.
+Follow the [local setup guide](docs/local-setup.md). It covers Docker Compose, the first administrator, sign-in modes, backups and the local checks.
 
 ## Design guide
 

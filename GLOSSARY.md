@@ -40,6 +40,19 @@ _Avoid_: Owner, operator
 **Vehicle**:
 A car or motorcycle, including an electric car or motorcycle.
 
+## Installation
+
+**Database-only backup**:
+A copy of accounts, sessions and records without photos or attachments.
+_Avoid_: Full backup
+
+**Complete backup**:
+A copy of the database and every original photo and attachment.
+
+**Background job**:
+Work the installation does by itself, such as removing expired sessions.
+_Avoid_: Task, planned work
+
 ## History
 
 **Vehicle timeline**:

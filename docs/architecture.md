@@ -2,7 +2,7 @@
 
 ## Repository
 
-Use a monorepo with coordinated releases. Keep Django in `backend/`, Flutter in `frontend/`, the generated schema in `contracts/openapi.yaml`, deployment settings in `deploy/`, utilities in `tools/` and Compose at the root. The original application stays on `legacy-lubelogger` at `b515838bf084d5c26a759b1d33ed476df6d93db8`. The independent main history starts with the design baseline.
+Use a monorepo with coordinated releases. Keep Django in `backend/`, Flutter in `frontend/`, the generated schema in `contracts/openapi.yaml`, deployment settings in `deploy/`, utilities in `tools/`, synthetic legacy sources in `fixtures/` and Compose at the root. The original application stays on `legacy-lubelogger` at `b515838bf084d5c26a759b1d33ed476df6d93db8`. The independent main history starts with the design baseline.
 
 ## Flutter
 
@@ -29,7 +29,7 @@ One modular monolith and PostgreSQL database. Organize Django configuration in `
 | attachments | Private media storage and access |
 | notifications | Preferences and delivery |
 | sync | Authorized changes, versions and retry protection |
-| operations | Backups, restoration and health checks |
+| operations | Background jobs, backups, restoration, health checks and masked configuration |
 
 Use explicit domain services for cross-model operations. Save maintenance details, work items, supplied readings, reminder completion, schedule advancement and resulting sync changes atomically. Keep transport validation in serializers and views. Avoid hidden business workflows in Django signals.
 

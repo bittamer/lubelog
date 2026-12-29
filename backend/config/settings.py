@@ -1,6 +1,7 @@
 """Odometrix settings. Every deployment value comes from the environment."""
 
 import os
+import tomllib
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -8,6 +9,7 @@ from . import env, web
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DAY = 24 * 60 * 60
+VERSION: str = tomllib.loads((BASE_DIR / "pyproject.toml").read_text())["project"]["version"]
 
 DEBUG = False
 SECRET_KEY = env.required("ODX_SECRET_KEY")
@@ -30,6 +32,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "apps.accounts",
+    "apps.operations",
 ]
 
 MIDDLEWARE = [
@@ -139,13 +142,19 @@ SPECTACULAR_SETTINGS = {
     ],
     "ENUM_NAME_OVERRIDES": {
         "AuthMode": "apps.accounts.modes.AuthMode",
+        "BackupScope": "apps.operations.configuration.BackupScope",
         "HealthStatus": "config.health.HealthStatus",
+        "WorkerStatus": "apps.operations.worker.WorkerStatus",
     },
 }
 
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "formatters": {
+        "event": {"format": "%(asctime)s level=%(levelname)s logger=%(name)s %(message)s"},
+    },
+    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "event"}},
     "root": {"handlers": ["console"], "level": "WARNING"},
+    "loggers": {"apps": {"level": "INFO"}},
 }
