@@ -1,3 +1,4 @@
+import re
 import time
 from collections.abc import Callable
 from typing import Any
@@ -103,7 +104,7 @@ def test_every_endpoint_outside_the_public_list_rejects_anonymous_requests(
     protected = api_routes() - PUBLIC
     assert {"me/", "operations/config/"} <= protected
     for route in protected:
-        response = browser.get(route.replace("<uuid:garage_id>", str(uuid4())))
+        response = browser.get(re.sub(r"<uuid:\w+>", str(uuid4()), route))
         assert response.status_code == 401, route
         assert response.json()["code"] == "not_authenticated"
         assert response["WWW-Authenticate"] == "Session"

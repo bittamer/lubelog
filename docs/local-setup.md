@@ -15,6 +15,8 @@ Before the first start, open `.env` and check two settings:
 - `ODX_PUBLIC_ORIGIN` is the exact address people open. It must use HTTPS unless the host is `localhost`. Every other host name is refused.
 - `ODX_AUTH_MODE` is `local`, `hybrid` or `oidc`.
 
+Vehicle photos are kept in the `media` volume. `ODX_MEDIA_ROOT` moves them when Django runs outside Docker, where the default is `backend/media/`. Only signed-in members of a garage can load its photos.
+
 The web process migrates the database, then serves the app and its API at `ODX_PUBLIC_ORIGIN`, by default <http://localhost:8080>. The worker then starts from the same image and runs scheduled jobs. Neither it nor PostgreSQL has a published port or a route to the internet.
 
 ## Install on a phone
@@ -70,7 +72,7 @@ The browser holds an opaque HttpOnly cookie. Sessions live in PostgreSQL. One en
 
 ## Back up the database
 
-**This backup covers the database only:** accounts, sessions, jobs and, once they exist, vehicle records. It does not include photos or attachments, and nothing copies it off this computer. Complete archives come with [issue #47](https://github.com/bittamer/lubelog/issues/47) and replication to IDrive e2 with [issue #48](https://github.com/bittamer/lubelog/issues/48).
+**This backup covers the database only:** accounts, sessions, jobs and, once they exist, vehicle records. It does not include photos or attachments, and nothing copies it off this computer. After a restore without the `media` volume, vehicles show a silhouette in place of a lost photo. Add the photo again to replace it. Complete archives come with [issue #47](https://github.com/bittamer/lubelog/issues/47) and replication to IDrive e2 with [issue #48](https://github.com/bittamer/lubelog/issues/48).
 
 ```sh
 docker compose exec worker python manage.py backup_database --output /backups/2026-12-29.tar.gz
@@ -109,8 +111,8 @@ docker compose exec db dropdb --username odometrix rehearsal
 ## Stop or start over
 
 ```sh
-docker compose down             # keeps the database
-docker compose down --volumes   # deletes the database, every account and the backups volume
+docker compose down             # keeps the database and photos
+docker compose down --volumes   # deletes the database, every account, all photos and the backups volume
 ```
 
 A new `ODX_DB_PASSWORD` in `.env` does not reach an existing database volume. Change the PostgreSQL role as well.
@@ -129,6 +131,8 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
 
-After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html) and [app shell](design/app-shell.html) mockups.
+After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html) and [vehicles](design/vehicles.html) mockups.
+
+The browser test uses the image `odometrix:local`. To test two checkouts at once, give one another image name for web and worker in an extra file and name both files in `COMPOSE_FILE`.
 
 The browser test needs Chromium. Run `uv run --project backend --group e2e playwright install chromium` once, or set `CHROMIUM_PATH`.

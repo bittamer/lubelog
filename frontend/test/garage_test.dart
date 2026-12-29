@@ -34,7 +34,7 @@ void main() {
   testWidgets('a garage that cannot be opened says so and can be retried', (tester) async {
     final server = FakeServer(signedIn: true)..garageReachable = false;
     await launch(tester, server);
-    expect(find.textContaining('Can’t open your garage'), findsOneWidget);
+    expect(find.textContaining('Can’t open your vehicles'), findsOneWidget);
     expect(find.text('IDR'), findsNothing);
     expect(find.text('Try again'), findsOneWidget);
 
@@ -42,7 +42,7 @@ void main() {
     await tester.tap(find.text('Try again'));
     await settle(tester);
     expect(find.text('My garage'), findsOneWidget);
-    expect(find.textContaining('Can’t open your garage'), findsNothing);
+    expect(find.textContaining('Can’t open your'), findsNothing);
   });
 
   testWidgets('another account never sees the previous garage, even while loading', (tester) async {

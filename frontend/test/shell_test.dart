@@ -10,14 +10,13 @@ import 'package:odometrix/app/platform/page_memory.dart' as page;
 import 'package:odometrix/app/preferences.dart';
 import 'package:odometrix/core/l10n/units.dart';
 import 'package:odometrix/features/auth/presentation/sign_in_screen.dart';
-import 'package:odometrix/features/garage/domain/vehicle_choice.dart';
+import 'package:odometrix/features/vehicles/domain/vehicle_choice.dart';
 import 'package:odometrix/features/settings/domain/about.dart';
 
 import 'support.dart';
 
 const phone = Size(393, 852);
 const desktop = Size(1180, 800);
-const avanza = VehicleSummary(id: 'a', name: 'Avanza'), xsr = VehicleSummary(id: 'x', name: 'XSR 155');
 
 /// What each destination says while it is empty, to tell the pages apart.
 const pages = {
@@ -155,7 +154,7 @@ void main() {
 
   testWidgets('choosing what to add says it cannot be logged yet', (tester) async {
     final semantics = tester.ensureSemantics();
-    await launch(tester, FakeServer(signedIn: true));
+    await launch(tester, FakeServer(signedIn: true, vehicles: [outlander]));
     await go(tester, 'Add');
     for (final kind in ['Fuel', 'Charging', 'Maintenance', 'Expense', 'Odometer', 'Note']) {
       await tapVisible(tester, destination(kind));
@@ -166,17 +165,22 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('the selector is honest about an empty garage', (tester) async {
+  testWidgets('the selector and Add are honest about an empty garage', (tester) async {
     await launch(tester, FakeServer(signedIn: true));
     await go(tester, 'All vehicles');
     expect(find.text('Choose a vehicle'), findsOneWidget);
     expect(find.descendant(of: sheet, matching: find.text('No vehicles yet')), findsOneWidget);
-    await go(tester, 'All vehicles');
-    expect(sheet, findsNothing);
+    expect(find.descendant(of: sheet, matching: find.text('Add vehicle')), findsOneWidget);
+    expect(find.text('Manage vehicles'), findsNothing);
+    await tester.tap(iconButton(SignalIcons.close));
+    await settle(tester);
+    await go(tester, 'Add');
+    expect(find.textContaining('Every record belongs to a vehicle'), findsOneWidget);
+    expect(find.text('Fuel'), findsNothing);
   });
 
   testWidgets('a chosen vehicle stays chosen while the destination, language, units and theme change', (tester) async {
-    final container = await launch(tester, FakeServer(signedIn: true), vehicles: const [avanza, xsr]);
+    final container = await launch(tester, FakeServer(signedIn: true, vehicles: [avanza, xsr]));
     await go(tester, 'History');
     await go(tester, 'All vehicles');
     await tapVisible(tester, find.text('XSR 155'));
@@ -202,15 +206,16 @@ void main() {
   });
 
   testWidgets('a vehicle that has left the garage falls back to All vehicles', (tester) async {
-    final container = await launch(tester, FakeServer(signedIn: true), vehicles: const [avanza]);
+    final container = await launch(tester, FakeServer(signedIn: true, vehicles: [avanza, xsr]));
     container.read(vehicleChoiceProvider.notifier).choose('gone');
     await tester.pumpAndSettle();
-    expect(find.text('All vehicles'), findsOneWidget);
+    expect(container.read(chosenVehicleProvider), isNull);
+    expect(find.text('All vehicles'), findsWidgets);
   });
 
   testWidgets('signing out forgets the chosen vehicle, and Back neither reveals nor traps', (tester) async {
     final browser = FakeBrowser(tester);
-    final container = await launch(tester, FakeServer(signedIn: true), vehicles: const [avanza]);
+    final container = await launch(tester, FakeServer(signedIn: true, vehicles: [avanza, xsr]));
     container.read(vehicleChoiceProvider.notifier).choose('a');
     await go(tester, 'History');
     await openSettings(tester);

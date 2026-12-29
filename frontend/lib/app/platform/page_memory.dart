@@ -1,13 +1,24 @@
+import 'dart:typed_data';
+
 /// What a browser would have kept. Tests clear and inspect these.
 final savedPreferences = <String, String>{};
 final openedLinks = <String>[];
 void Function()? browserBack;
+
+/// What the owner picks the next time a photo is asked for. Null when they cancel.
+Uint8List? nextPhoto;
 
 String? readPreference(String name) => savedPreferences[name];
 void savePreference(String name, String value) => savedPreferences[name] = value;
 void paintPage({required bool light, required String language}) {}
 void usePathUrls() {}
 void openLink(String url) => openedLinks.add(url);
+
+Future<({int size, Uint8List? bytes})?> pickPhoto({required int maxBytes}) async {
+  final photo = nextPhoto;
+  if (photo == null) return null;
+  return (size: photo.length, bytes: photo.length > maxBytes ? null : photo);
+}
 
 bool stepBack() {
   browserBack?.call();

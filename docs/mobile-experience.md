@@ -8,7 +8,9 @@ Use a bottom bar on phones and an adaptive rail on larger screens. Home, History
 
 The selector opens a sheet with photos, names, odometers and maintenance indicators, plus actions to add vehicles and manage the garage. Keep the overview reachable here. Switching between vehicles and All vehicles preserves the current destination. All vehicles combines the timeline and maintenance queue across the garage and supports aggregate spending and comparisons in Stats.
 
-Windows at least 720 px wide get the rail. Settings is not a destination. The header button opens it and returns to the last destination. Sheets have addresses of their own, such as `/history/add`, so Back closes the sheet and leaves the page underneath alone. Review changes to the shell against the [app shell mockup](design/app-shell.html).
+Windows at least 720 px wide get the rail. Settings is not a destination. The header button opens it and returns to the last destination. Sheets have addresses of their own, such as `/history/add`, so Back closes the sheet and leaves the page underneath alone. Review changes to the shell against the [app shell mockup](design/app-shell.html) and changes to vehicle screens against the [vehicles mockup](design/vehicles.html).
+
+Manage vehicles lists active and archived ones. Choosing from the selector on one of those pages returns to the last destination.
 
 ## Vehicle dashboard
 

@@ -37,8 +37,7 @@ class StringsEn extends Strings {
   String get noVehicles => 'No vehicles yet';
 
   @override
-  String get homeEmpty =>
-      'Adding vehicles isn’t available in this version. Once you have one, its odometer, spending and upcoming work appear here.';
+  String get homeEmpty => 'A name, a class and a powertrain are enough to start. Everything else can wait.';
 
   @override
   String get historyEmptyTitle => 'Nothing logged yet';
@@ -253,4 +252,283 @@ class StringsEn extends Strings {
   @override
   String get passwordOffHelp =>
       'Password sign-in is off on this installation. Ask the person who runs it how to sign in.';
+
+  @override
+  String get vehicles => 'Vehicles';
+
+  @override
+  String get addVehicle => 'Add vehicle';
+
+  @override
+  String get manageVehicles => 'Manage vehicles';
+
+  @override
+  String get noActiveVehicles => 'No active vehicles';
+
+  @override
+  String get noActiveVehiclesHelp => 'Restore an archived vehicle or add another one.';
+
+  @override
+  String get openingVehicles => 'Opening your vehicles…';
+
+  @override
+  String get vehiclesUnreachable => 'Can’t open your vehicles. Check your connection.';
+
+  @override
+  String get vehicleGone => 'This vehicle isn’t in your garage.';
+
+  @override
+  String get addNeedsVehicle => 'Every record belongs to a vehicle, so add one first.';
+
+  @override
+  String get changeVehicle => 'Change vehicle';
+
+  @override
+  String get car => 'Car';
+
+  @override
+  String get motorcycle => 'Motorcycle';
+
+  @override
+  String get combustion => 'Combustion';
+
+  @override
+  String get hybrid => 'Hybrid';
+
+  @override
+  String get plugInHybrid => 'Plug-in hybrid';
+
+  @override
+  String get batteryElectric => 'Battery electric';
+
+  @override
+  String get noOdometer => 'No odometer reading yet';
+
+  @override
+  String get vehicleEmptyTitle => 'Nothing logged yet';
+
+  @override
+  String get vehicleEmpty =>
+      'Your first record starts this vehicle’s history. A fill-up without an odometer reading counts too.';
+
+  @override
+  String get vehicleProfile => 'Vehicle profile';
+
+  @override
+  String get vehicleProfileHint => 'Details, ownership and archive';
+
+  @override
+  String get yourGarage => 'Your garage';
+
+  @override
+  String get currency => 'Currency';
+
+  @override
+  String get yourRole => 'Your role';
+
+  @override
+  String get roleMember => 'Member';
+
+  @override
+  String get roleViewer => 'Viewer';
+
+  @override
+  String get opening => 'Opening…';
+
+  @override
+  String get garageUnreachable => 'Can’t open your garage. Check your connection.';
+
+  @override
+  String get newVehicle => 'New vehicle';
+
+  @override
+  String get editVehicle => 'Edit vehicle';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get nameMissing => 'Enter a name.';
+
+  @override
+  String get vehicleClass => 'Class';
+
+  @override
+  String get classMissing => 'Choose a class.';
+
+  @override
+  String get powertrain => 'Powertrain';
+
+  @override
+  String get powertrainMissing => 'Choose a powertrain.';
+
+  @override
+  String get photo => 'Photo';
+
+  @override
+  String get photoHint => 'JPEG, PNG or WebP, up to 15 MB. Location data is removed.';
+
+  @override
+  String get addPhoto => 'Add photo';
+
+  @override
+  String get replacePhoto => 'Replace photo';
+
+  @override
+  String get removePhoto => 'Remove photo';
+
+  @override
+  String get photoTooLarge => 'That photo is too large. Choose one up to 15 MB and 64 megapixels.';
+
+  @override
+  String get photoInvalid => 'That file can’t be used. Choose a JPEG, PNG or WebP photo.';
+
+  @override
+  String get specifications => 'Specifications';
+
+  @override
+  String get specificationsHint => 'Make, model, plate and capacity';
+
+  @override
+  String get ownership => 'Ownership';
+
+  @override
+  String get ownershipHint => 'Purchase and sale details';
+
+  @override
+  String get notes => 'Notes';
+
+  @override
+  String get make => 'Make';
+
+  @override
+  String get model => 'Model';
+
+  @override
+  String get year => 'Year';
+
+  @override
+  String get licensePlate => 'License plate';
+
+  @override
+  String get vin => 'VIN or frame number';
+
+  @override
+  String get fuelTank => 'Fuel tank';
+
+  @override
+  String get batteryCapacity => 'Battery capacity';
+
+  @override
+  String get purchaseDate => 'Purchase date';
+
+  @override
+  String get purchasePrice => 'Purchase price';
+
+  @override
+  String get purchaseOdometer => 'Odometer at purchase';
+
+  @override
+  String get saleDate => 'Sale date';
+
+  @override
+  String get salePrice => 'Sale price';
+
+  @override
+  String get saleOdometer => 'Odometer at sale';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String clear(String field) {
+    return 'Clear $field';
+  }
+
+  @override
+  String inUnit(String field, String unit) {
+    return '$field ($unit)';
+  }
+
+  @override
+  String numberInvalid(String example) {
+    return 'Enter a number, such as $example.';
+  }
+
+  @override
+  String get yearInvalid => 'Enter a year from 1885 to 2100.';
+
+  @override
+  String get saleBeforePurchase => 'The sale can’t come before the purchase.';
+
+  @override
+  String get valueRefused => 'Check this value.';
+
+  @override
+  String get saveVehicle => 'Save vehicle';
+
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get saving => 'Saving…';
+
+  @override
+  String get checkFields => 'Some fields need attention.';
+
+  @override
+  String get saveUnreachable =>
+      'Can’t confirm the save. Your entries are still here, and trying again won’t add a second vehicle.';
+
+  @override
+  String get saveFailed => 'Odometrix couldn’t save this. Your entries are still here. Try again.';
+
+  @override
+  String get photoNotSaved => 'The vehicle is saved, but its photo isn’t.';
+
+  @override
+  String get draftRestored => 'These are your unsaved changes from before.';
+
+  @override
+  String get startOver => 'Start over';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get archiveVehicle => 'Archive vehicle';
+
+  @override
+  String get archiveHint => 'Hides it from Home, the selector and Add. Its history is kept.';
+
+  @override
+  String get restoreVehicle => 'Restore vehicle';
+
+  @override
+  String get archived => 'Archived';
+
+  @override
+  String archivedOn(String date) {
+    return 'Archived on $date. Its history is kept, and nothing new can be logged until you restore it.';
+  }
+
+  @override
+  String get changeFailed => 'Can’t reach Odometrix, so nothing changed. Try again.';
+
+  @override
+  String get permanentDeletion => 'Permanent deletion';
+
+  @override
+  String get permanentDeletionHelp =>
+      'Not available yet. Deleting a vehicle for good will first ask you to confirm who you are, and this version can’t do that. Archive it instead.';
+
+  @override
+  String activeCount(int count) {
+    return '$count active';
+  }
+
+  @override
+  String archivedCount(int count) {
+    return '$count archived';
+  }
 }

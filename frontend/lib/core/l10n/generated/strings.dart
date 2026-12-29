@@ -146,7 +146,7 @@ abstract class Strings {
   /// No description provided for @homeEmpty.
   ///
   /// In en, this message translates to:
-  /// **'Adding vehicles isn’t available in this version. Once you have one, its odometer, spending and upcoming work appear here.'**
+  /// **'A name, a class and a powertrain are enough to start. Everything else can wait.'**
   String get homeEmpty;
 
   /// No description provided for @historyEmptyTitle.
@@ -562,6 +562,534 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Password sign-in is off on this installation. Ask the person who runs it how to sign in.'**
   String get passwordOffHelp;
+
+  /// No description provided for @vehicles.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicles'**
+  String get vehicles;
+
+  /// No description provided for @addVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add vehicle'**
+  String get addVehicle;
+
+  /// No description provided for @manageVehicles.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage vehicles'**
+  String get manageVehicles;
+
+  /// No description provided for @noActiveVehicles.
+  ///
+  /// In en, this message translates to:
+  /// **'No active vehicles'**
+  String get noActiveVehicles;
+
+  /// No description provided for @noActiveVehiclesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore an archived vehicle or add another one.'**
+  String get noActiveVehiclesHelp;
+
+  /// No description provided for @openingVehicles.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening your vehicles…'**
+  String get openingVehicles;
+
+  /// No description provided for @vehiclesUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t open your vehicles. Check your connection.'**
+  String get vehiclesUnreachable;
+
+  /// No description provided for @vehicleGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This vehicle isn’t in your garage.'**
+  String get vehicleGone;
+
+  /// No description provided for @addNeedsVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every record belongs to a vehicle, so add one first.'**
+  String get addNeedsVehicle;
+
+  /// No description provided for @changeVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change vehicle'**
+  String get changeVehicle;
+
+  /// No description provided for @car.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get car;
+
+  /// No description provided for @motorcycle.
+  ///
+  /// In en, this message translates to:
+  /// **'Motorcycle'**
+  String get motorcycle;
+
+  /// No description provided for @combustion.
+  ///
+  /// In en, this message translates to:
+  /// **'Combustion'**
+  String get combustion;
+
+  /// No description provided for @hybrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Hybrid'**
+  String get hybrid;
+
+  /// No description provided for @plugInHybrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Plug-in hybrid'**
+  String get plugInHybrid;
+
+  /// No description provided for @batteryElectric.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery electric'**
+  String get batteryElectric;
+
+  /// No description provided for @noOdometer.
+  ///
+  /// In en, this message translates to:
+  /// **'No odometer reading yet'**
+  String get noOdometer;
+
+  /// No description provided for @vehicleEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged yet'**
+  String get vehicleEmptyTitle;
+
+  /// No description provided for @vehicleEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first record starts this vehicle’s history. A fill-up without an odometer reading counts too.'**
+  String get vehicleEmpty;
+
+  /// No description provided for @vehicleProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle profile'**
+  String get vehicleProfile;
+
+  /// No description provided for @vehicleProfileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Details, ownership and archive'**
+  String get vehicleProfileHint;
+
+  /// No description provided for @yourGarage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your garage'**
+  String get yourGarage;
+
+  /// No description provided for @currency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get currency;
+
+  /// No description provided for @yourRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Your role'**
+  String get yourRole;
+
+  /// No description provided for @roleMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get roleMember;
+
+  /// No description provided for @roleViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewer'**
+  String get roleViewer;
+
+  /// No description provided for @opening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening…'**
+  String get opening;
+
+  /// No description provided for @garageUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t open your garage. Check your connection.'**
+  String get garageUnreachable;
+
+  /// No description provided for @newVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'New vehicle'**
+  String get newVehicle;
+
+  /// No description provided for @editVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit vehicle'**
+  String get editVehicle;
+
+  /// No description provided for @name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @nameMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get nameMissing;
+
+  /// No description provided for @vehicleClass.
+  ///
+  /// In en, this message translates to:
+  /// **'Class'**
+  String get vehicleClass;
+
+  /// No description provided for @classMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a class.'**
+  String get classMissing;
+
+  /// No description provided for @powertrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Powertrain'**
+  String get powertrain;
+
+  /// No description provided for @powertrainMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a powertrain.'**
+  String get powertrainMissing;
+
+  /// No description provided for @photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get photo;
+
+  /// No description provided for @photoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'JPEG, PNG or WebP, up to 15 MB. Location data is removed.'**
+  String get photoHint;
+
+  /// No description provided for @addPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get addPhoto;
+
+  /// No description provided for @replacePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace photo'**
+  String get replacePhoto;
+
+  /// No description provided for @removePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removePhoto;
+
+  /// No description provided for @photoTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That photo is too large. Choose one up to 15 MB and 64 megapixels.'**
+  String get photoTooLarge;
+
+  /// No description provided for @photoInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That file can’t be used. Choose a JPEG, PNG or WebP photo.'**
+  String get photoInvalid;
+
+  /// No description provided for @specifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Specifications'**
+  String get specifications;
+
+  /// No description provided for @specificationsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Make, model, plate and capacity'**
+  String get specificationsHint;
+
+  /// No description provided for @ownership.
+  ///
+  /// In en, this message translates to:
+  /// **'Ownership'**
+  String get ownership;
+
+  /// No description provided for @ownershipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase and sale details'**
+  String get ownershipHint;
+
+  /// No description provided for @notes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get notes;
+
+  /// No description provided for @make.
+  ///
+  /// In en, this message translates to:
+  /// **'Make'**
+  String get make;
+
+  /// No description provided for @model.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get model;
+
+  /// No description provided for @year.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get year;
+
+  /// No description provided for @licensePlate.
+  ///
+  /// In en, this message translates to:
+  /// **'License plate'**
+  String get licensePlate;
+
+  /// No description provided for @vin.
+  ///
+  /// In en, this message translates to:
+  /// **'VIN or frame number'**
+  String get vin;
+
+  /// No description provided for @fuelTank.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel tank'**
+  String get fuelTank;
+
+  /// No description provided for @batteryCapacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery capacity'**
+  String get batteryCapacity;
+
+  /// No description provided for @purchaseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase date'**
+  String get purchaseDate;
+
+  /// No description provided for @purchasePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase price'**
+  String get purchasePrice;
+
+  /// No description provided for @purchaseOdometer.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer at purchase'**
+  String get purchaseOdometer;
+
+  /// No description provided for @saleDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale date'**
+  String get saleDate;
+
+  /// No description provided for @salePrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Sale price'**
+  String get salePrice;
+
+  /// No description provided for @saleOdometer.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer at sale'**
+  String get saleOdometer;
+
+  /// No description provided for @notSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get notSet;
+
+  /// No description provided for @clear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear {field}'**
+  String clear(String field);
+
+  /// No description provided for @inUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{field} ({unit})'**
+  String inUnit(String field, String unit);
+
+  /// No description provided for @numberInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number, such as {example}.'**
+  String numberInvalid(String example);
+
+  /// No description provided for @yearInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a year from 1885 to 2100.'**
+  String get yearInvalid;
+
+  /// No description provided for @saleBeforePurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'The sale can’t come before the purchase.'**
+  String get saleBeforePurchase;
+
+  /// No description provided for @valueRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this value.'**
+  String get valueRefused;
+
+  /// No description provided for @saveVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save vehicle'**
+  String get saveVehicle;
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChanges;
+
+  /// No description provided for @saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get saving;
+
+  /// No description provided for @checkFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Some fields need attention.'**
+  String get checkFields;
+
+  /// No description provided for @saveUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t confirm the save. Your entries are still here, and trying again won’t add a second vehicle.'**
+  String get saveUnreachable;
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometrix couldn’t save this. Your entries are still here. Try again.'**
+  String get saveFailed;
+
+  /// No description provided for @photoNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'The vehicle is saved, but its photo isn’t.'**
+  String get photoNotSaved;
+
+  /// No description provided for @draftRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'These are your unsaved changes from before.'**
+  String get draftRestored;
+
+  /// No description provided for @startOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get startOver;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @archiveVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive vehicle'**
+  String get archiveVehicle;
+
+  /// No description provided for @archiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Hides it from Home, the selector and Add. Its history is kept.'**
+  String get archiveHint;
+
+  /// No description provided for @restoreVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore vehicle'**
+  String get restoreVehicle;
+
+  /// No description provided for @archived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get archived;
+
+  /// No description provided for @archivedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived on {date}. Its history is kept, and nothing new can be logged until you restore it.'**
+  String archivedOn(String date);
+
+  /// No description provided for @changeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach Odometrix, so nothing changed. Try again.'**
+  String get changeFailed;
+
+  /// No description provided for @permanentDeletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanent deletion'**
+  String get permanentDeletion;
+
+  /// No description provided for @permanentDeletionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available yet. Deleting a vehicle for good will first ask you to confirm who you are, and this version can’t do that. Archive it instead.'**
+  String get permanentDeletionHelp;
+
+  /// No description provided for @activeCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active'**
+  String activeCount(int count);
+
+  /// No description provided for @archivedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} archived'**
+  String archivedCount(int count);
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

@@ -9,7 +9,7 @@
   "close": "Close",
   "allVehicles": "All vehicles",
   "noVehicles": "No vehicles yet",
-  "homeEmpty": "Adding vehicles isn’t available in this version. Once you have one, its odometer, spending and upcoming work appear here.",
+  "homeEmpty": "A name, a class and a powertrain are enough to start. Everything else can wait.",
   "historyEmptyTitle": "Nothing logged yet",
   "historyEmpty": "Your records appear here by month, whether you log every fill-up or two services a year.",
   "careEmptyTitle": "Nothing scheduled",
@@ -92,5 +92,138 @@
   "signInFailed": "Odometrix couldn’t sign you in. Try again.",
   "sessionEnded": "Your session ended. Sign in again to continue.",
   "passwordOff": "Password sign-in is off on this installation.",
-  "passwordOffHelp": "Password sign-in is off on this installation. Ask the person who runs it how to sign in."
+  "passwordOffHelp": "Password sign-in is off on this installation. Ask the person who runs it how to sign in.",
+  "vehicles": "Vehicles",
+  "addVehicle": "Add vehicle",
+  "manageVehicles": "Manage vehicles",
+  "noActiveVehicles": "No active vehicles",
+  "noActiveVehiclesHelp": "Restore an archived vehicle or add another one.",
+  "openingVehicles": "Opening your vehicles…",
+  "vehiclesUnreachable": "Can’t open your vehicles. Check your connection.",
+  "vehicleGone": "This vehicle isn’t in your garage.",
+  "addNeedsVehicle": "Every record belongs to a vehicle, so add one first.",
+  "changeVehicle": "Change vehicle",
+  "car": "Car",
+  "motorcycle": "Motorcycle",
+  "combustion": "Combustion",
+  "hybrid": "Hybrid",
+  "plugInHybrid": "Plug-in hybrid",
+  "batteryElectric": "Battery electric",
+  "noOdometer": "No odometer reading yet",
+  "vehicleEmptyTitle": "Nothing logged yet",
+  "vehicleEmpty": "Your first record starts this vehicle’s history. A fill-up without an odometer reading counts too.",
+  "vehicleProfile": "Vehicle profile",
+  "vehicleProfileHint": "Details, ownership and archive",
+  "yourGarage": "Your garage",
+  "currency": "Currency",
+  "yourRole": "Your role",
+  "roleMember": "Member",
+  "roleViewer": "Viewer",
+  "opening": "Opening…",
+  "garageUnreachable": "Can’t open your garage. Check your connection.",
+  "newVehicle": "New vehicle",
+  "editVehicle": "Edit vehicle",
+  "name": "Name",
+  "nameMissing": "Enter a name.",
+  "vehicleClass": "Class",
+  "classMissing": "Choose a class.",
+  "powertrain": "Powertrain",
+  "powertrainMissing": "Choose a powertrain.",
+  "photo": "Photo",
+  "photoHint": "JPEG, PNG or WebP, up to 15 MB. Location data is removed.",
+  "addPhoto": "Add photo",
+  "replacePhoto": "Replace photo",
+  "removePhoto": "Remove photo",
+  "photoTooLarge": "That photo is too large. Choose one up to 15 MB and 64 megapixels.",
+  "photoInvalid": "That file can’t be used. Choose a JPEG, PNG or WebP photo.",
+  "specifications": "Specifications",
+  "specificationsHint": "Make, model, plate and capacity",
+  "ownership": "Ownership",
+  "ownershipHint": "Purchase and sale details",
+  "notes": "Notes",
+  "make": "Make",
+  "model": "Model",
+  "year": "Year",
+  "licensePlate": "License plate",
+  "vin": "VIN or frame number",
+  "fuelTank": "Fuel tank",
+  "batteryCapacity": "Battery capacity",
+  "purchaseDate": "Purchase date",
+  "purchasePrice": "Purchase price",
+  "purchaseOdometer": "Odometer at purchase",
+  "saleDate": "Sale date",
+  "salePrice": "Sale price",
+  "saleOdometer": "Odometer at sale",
+  "notSet": "Not set",
+  "clear": "Clear {field}",
+  "@clear": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "inUnit": "{field} ({unit})",
+  "@inUnit": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "numberInvalid": "Enter a number, such as {example}.",
+  "@numberInvalid": {
+    "placeholders": {
+      "example": {
+        "type": "String"
+      }
+    }
+  },
+  "yearInvalid": "Enter a year from 1885 to 2100.",
+  "saleBeforePurchase": "The sale can’t come before the purchase.",
+  "valueRefused": "Check this value.",
+  "saveVehicle": "Save vehicle",
+  "saveChanges": "Save changes",
+  "saving": "Saving…",
+  "checkFields": "Some fields need attention.",
+  "saveUnreachable": "Can’t confirm the save. Your entries are still here, and trying again won’t add a second vehicle.",
+  "saveFailed": "Odometrix couldn’t save this. Your entries are still here. Try again.",
+  "photoNotSaved": "The vehicle is saved, but its photo isn’t.",
+  "draftRestored": "These are your unsaved changes from before.",
+  "startOver": "Start over",
+  "edit": "Edit",
+  "archiveVehicle": "Archive vehicle",
+  "archiveHint": "Hides it from Home, the selector and Add. Its history is kept.",
+  "restoreVehicle": "Restore vehicle",
+  "archived": "Archived",
+  "archivedOn": "Archived on {date}. Its history is kept, and nothing new can be logged until you restore it.",
+  "@archivedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "changeFailed": "Can’t reach Odometrix, so nothing changed. Try again.",
+  "permanentDeletion": "Permanent deletion",
+  "permanentDeletionHelp": "Not available yet. Deleting a vehicle for good will first ask you to confirm who you are, and this version can’t do that. Archive it instead.",
+  "activeCount": "{count} active",
+  "@activeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "archivedCount": "{count} archived",
+  "@archivedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

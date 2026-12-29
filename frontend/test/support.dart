@@ -13,13 +13,53 @@ import 'package:odometrix/app/platform/page_memory.dart' as page;
 import 'package:odometrix/app/sheet.dart';
 import 'package:odometrix/core/api/transport.dart';
 import 'package:odometrix/features/auth/presentation/auth_controller.dart';
-import 'package:odometrix/features/garage/domain/vehicle_choice.dart';
+
+/// A vehicle as the server answers it, with only what every vehicle has unless [more] says otherwise.
+Map<String, Object?> vehicle(
+  String id,
+  String name, {
+  String type = 'car',
+  String powertrain = 'combustion',
+  bool archived = false,
+  Map<String, Object?> more = const {},
+}) => {
+  'id': id,
+  'garage_id': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0002',
+  'name': name,
+  'vehicle_class': type,
+  'powertrain': powertrain,
+  for (final text in ['make', 'model', 'license_plate', 'vin', 'notes', 'purchase_currency', 'sale_currency']) text: '',
+  for (final value in [
+    'year',
+    'fuel_tank_litres',
+    'battery_capacity_kwh',
+    'purchased_at',
+    'purchase_price',
+    'purchase_odometer_km',
+    'sold_at',
+    'sale_price',
+    'sale_odometer_km',
+    'photo_version',
+  ])
+    value: null,
+  'archived_at': archived ? '2026-12-28T03:00:00Z' : null,
+  'created_at': '2026-12-01T03:00:00Z',
+  'updated_at': '2026-12-01T03:00:00Z',
+  ...more,
+};
+
+final avanza = vehicle('a', 'Avanza', more: {'year': 2022});
+final xsr = vehicle('x', 'XSR 155', type: 'motorcycle');
+final ioniq = vehicle('i', 'Ioniq 5', powertrain: 'battery_electric');
+final outlander = vehicle('o', 'Outlander PHEV', powertrain: 'plug_in_hybrid');
+final vario = vehicle('v', 'Vario 125', type: 'motorcycle', archived: true);
 
 const password = 'synthetic-Passphrase-42';
 
 /// Behaves like the Django endpoints, including the CSRF token that changes at sign-in.
 class FakeServer implements HttpClientAdapter {
-  FakeServer({this.signedIn = false, this.mode = 'local'});
+  FakeServer({this.signedIn = false, this.mode = 'local', List<Map<String, Object?>> vehicles = const []})
+    : vehicles = [...vehicles];
 
   bool signedIn, reachable = true;
   String mode;
@@ -40,6 +80,18 @@ class FakeServer implements HttpClientAdapter {
     'role': 'owner',
   };
 
+  /// Every vehicle, and the photo behind each one that has any.
+  List<Map<String, Object?>> vehicles;
+  final photos = <String, Uint8List>{};
+
+  /// What to answer instead, by "METHOD last/segment", once.
+  final refusals = <String, (int, Map<String, Object?>)>{};
+
+  /// Requests that take effect although their answer gets lost, once.
+  final lostAnswers = <String>{};
+  final bodies = <String, Object?>{};
+  final _submissions = <String, String>{};
+
   /// Only the garage call fails, as when the connection drops just after the session answer.
   bool garageReachable = true;
   final requests = <String>[];
@@ -53,10 +105,10 @@ class FakeServer implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions options, Stream<Uint8List>? body, Future<void>? cancel) async {
     requests.add('${options.method} ${options.path}');
-    final sent = body == null ? '' : utf8.decode([await for (final chunk in body) ...chunk]);
+    final sent = body == null ? '' : utf8.decode([await for (final chunk in body) ...chunk], allowMalformed: true);
     await gate?.future;
     if (!reachable) throw DioException.connectionError(requestOptions: options, reason: 'offline');
-    if (options.method == 'POST' && options.headers['X-CSRFToken'] != 'token-$_token') {
+    if (options.method != 'GET' && options.headers['X-CSRFToken'] != 'token-$_token') {
       return _error(403, 'csrf_failed');
     }
     switch (options.path) {
@@ -82,7 +134,75 @@ class FakeServer implements HttpClientAdapter {
           'garages': [garage],
         });
     }
+    if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'vehicles', ...final rest]
+        when garageId == garage['id']) {
+      if (!signedIn) return _error(401, 'not_authenticated');
+      final parts = rest.where((part) => part.isNotEmpty).toList();
+      final short = '${options.method} ${parts.length > 1 ? parts.last : 'vehicle'}';
+      if (refusals.remove(short) case (final status, final body)?) return _json(status, body);
+      final answer = _vehicles(options, parts, sent);
+      if (lostAnswers.remove(short)) {
+        throw DioException.connectionError(requestOptions: options, reason: 'the answer was lost');
+      }
+      return answer;
+    }
     return _error(404, 'not_found');
+  }
+
+  ResponseBody _vehicles(RequestOptions options, List<String> parts, String sent) {
+    if (parts.isEmpty) {
+      if (options.method == 'GET') {
+        return _json(200, {
+          'vehicles': [
+            for (final entry in vehicles)
+              if (entry['archived_at'] == null || options.uri.queryParameters['include_archived'] == 'true') entry,
+          ],
+        });
+      }
+      final body = jsonDecode(sent) as Map<String, Object?>;
+      bodies['create'] = body;
+      final submission = body.remove('submission_id')! as String;
+      final known = _submissions[submission];
+      if (known == null) {
+        _submissions[submission] = 'new-${_submissions.length + 1}';
+        vehicles = [...vehicles, vehicle(_submissions[submission]!, '', more: body)];
+      }
+      return _json(201, vehicles.firstWhere((entry) => entry['id'] == _submissions[submission]));
+    }
+    final at = vehicles.indexWhere((entry) => entry['id'] == parts.first);
+    if (at < 0) return _error(404, 'not_found');
+    ResponseBody change(Map<String, Object?> values) {
+      vehicles = [...vehicles]..[at] = {...vehicles[at], ...values};
+      return _json(200, vehicles[at]);
+    }
+
+    switch ((options.method, parts.skip(1).firstOrNull)) {
+      case ('GET', 'photo'):
+        final photo = photos[parts.first];
+        if (photo == null) return _error(404, 'not_found');
+        return ResponseBody.fromBytes(
+          photo,
+          200,
+          headers: {
+            'content-type': ['image/jpeg'],
+          },
+        );
+      case ('PUT', 'photo'):
+        photos[parts.first] = smallPhoto;
+        return change({'photo_version': '3f0c4dfc-0f5e-4a56-9d5c-${'${requests.length}'.padLeft(12, '0')}'});
+      case ('DELETE', 'photo'):
+        photos.remove(parts.first);
+        return change({'photo_version': null});
+      case ('PATCH', null):
+        final body = jsonDecode(sent) as Map<String, Object?>;
+        bodies['edit'] = body;
+        return change(body);
+      case ('POST', 'archive'):
+        return change({'archived_at': '2026-12-29T03:00:00Z'});
+      case ('POST', 'unarchive'):
+        return change({'archived_at': null});
+    }
+    return _error(403, 'permanent_deletion_unavailable');
   }
 
   ResponseBody _session() =>
@@ -103,6 +223,15 @@ class FakeServer implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// A small sunset for the photo tests.
+final smallPhoto = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAACAAAAAUEAIAAAAzY3RbAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGYk'
+  'tHRP///////wlY99wAAAAHdElNRQfqDB0JHAWFRGJaAAAAJXRFWHRkYXRlOmNyZWF0ZQAyMDI2LTEyLTI5VDA5OjI4OjA1KzAwOjAw+O9DpgAA'
+  'ACV0RVh0ZGF0ZTptb2RpZnkAMjAyNi0xMi0yOVQwOToyODowNSswMDowMImy+xoAAAAodEVYdGRhdGU6dGltZXN0YW1wADIwMjYtMTItMjlUMD'
+  'k6Mjg6MDUrMDA6MDDep9rFAAAAYUlEQVRIx+2XsQ0AIAgENTE6tqs4gPb2sBSFxiEsyBmZgMs/8MRaW5szYCsV2cPMu40bAF1sgIxXQHZnAyhe'
+  'AfoM8BXAA8AtVBS+hR64A3wLwQHoFsr0MMfPQnQL/X/AuQ4HEleavd4XVgAAAABJRU5ErkJggg==',
+);
+
 /// Start the app the way bootstrap() does: ask for the session, then draw.
 Future<ProviderContainer> launch(
   WidgetTester tester,
@@ -114,7 +243,6 @@ Future<ProviderContainer> launch(
   String at = '/',
   List<Locale> device = const [Locale('en', 'US')],
   Map<String, String> saved = const {},
-  List<VehicleSummary> vehicles = const [],
 }) async {
   tester.view
     ..devicePixelRatio = 1
@@ -123,6 +251,7 @@ Future<ProviderContainer> launch(
     ..clear()
     ..addAll(saved);
   page.openedLinks.clear();
+  page.nextPhoto = null;
   tester.platformDispatcher
     ..defaultRouteNameTestValue = at
     ..localesTestValue = device
@@ -135,7 +264,6 @@ Future<ProviderContainer> launch(
     retry: (_, _) => null,
     overrides: [
       dioProvider.overrideWithValue(Dio(BaseOptions(baseUrl: 'http://localhost'))..httpClientAdapter = server),
-      vehiclesProvider.overrideWithValue(vehicles),
     ],
   );
   addTearDown(container.dispose);
@@ -151,6 +279,14 @@ Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
     await tester.pump();
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Wait until every photo on the screen is decoded, however long that takes.
+Future<void> showPhotos(WidgetTester tester) async {
+  for (final photo in find.byType(Image, skipOffstage: false).evaluate().toList()) {
+    await tester.runAsync(() => precacheImage((photo.widget as Image).image, photo));
   }
   await tester.pumpAndSettle();
 }

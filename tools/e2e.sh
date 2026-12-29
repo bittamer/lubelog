@@ -25,11 +25,14 @@ trap cleanup EXIT
 if [ "${1:-}" = --no-build ]; then shift; else docker compose build; fi
 docker compose up --detach --wait --wait-timeout 120
 
+# An override in COMPOSE_FILE may name another image, so that two checkouts can test side by side.
+image=$(docker compose config --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["services"]["web"]["image"])')
+
 fail() { echo "$*" >&2; exit 1; }
 inspect() { docker inspect --format "$2" "$(docker compose ps --quiet "$1")"; }
 for service in web worker; do
   [ "$(inspect "$service" '{{.State.Health.Status}}')" = healthy ] || fail "$service is not healthy"
-  [ "$(inspect "$service" '{{.Config.Image}}')" = odometrix:local ] || fail "$service runs another image"
+  [ "$(inspect "$service" '{{.Config.Image}}')" = "$image" ] || fail "$service runs another image"
 done
 [ "$(inspect web '{{.Image}}')" = "$(inspect worker '{{.Image}}')" ] || fail "The images differ"
 private="${COMPOSE_PROJECT_NAME}_private"

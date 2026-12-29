@@ -8,11 +8,15 @@ import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/capture/presentation/add_sheet.dart';
 import '../features/care/presentation/care_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
-import '../features/garage/presentation/vehicle_sheet.dart';
 import '../features/history/presentation/history_screen.dart';
 import '../features/settings/presentation/about_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/statistics/presentation/stats_screen.dart';
+import '../features/vehicles/presentation/vehicle_form_screen.dart';
+import '../features/vehicles/presentation/vehicle_profile_screen.dart';
+import '../features/vehicles/presentation/vehicle_sheet.dart';
+import '../features/vehicles/presentation/vehicles_screen.dart';
+import 'platform/page.dart';
 import 'sheet.dart';
 import 'shell.dart';
 
@@ -20,6 +24,9 @@ abstract final class Routes {
   static const home = '/', history = '/history', care = '/care', stats = '/stats';
   static const settings = '/settings', about = '/settings/about';
   static const signIn = '/sign-in';
+  static const vehicles = '/vehicles', newVehicle = '/vehicles/new';
+  static String vehicle(String id) => '$vehicles/$id';
+  static String editVehicle(String id) => '${vehicle(id)}/edit';
 }
 
 /// Sheets open over any page, at that page's address plus one of these.
@@ -39,6 +46,23 @@ void openSheet(BuildContext context, Sheet sheet, String location) =>
 
 /// Whether the history entry before this sheet is the page under it.
 bool openedInApp(GoRouterState state) => state.extra == _openedInApp;
+
+/// Open the full-screen form at [path] from the page at [location].
+void openForm(BuildContext context, String path, String location) => context.go(path, extra: '$_openedFrom$location');
+
+const _openedFrom = 'opened-from ';
+
+/// The page behind this form in the browser's history, or null when it was opened by its address.
+String? openedFrom(GoRouterState state) => switch (state.extra) {
+  final String extra when extra.startsWith(_openedFrom) => extra.substring(_openedFrom.length),
+  _ => null,
+};
+
+/// Step back to the page the form came from. Without one, replace the form with [otherwise].
+void closeForm(BuildContext context, GoRouterState state, String otherwise) {
+  if (openedFrom(state) != null && stepBack()) return;
+  Router.neglect(context, () => context.go(otherwise));
+}
 
 String beneathSheet(GoRouterState state) {
   final path = state.uri.path;
@@ -69,9 +93,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: path,
         pageBuilder: (context, state) => NoTransitionPage(child: screen),
-        routes: [...routes, ...sheets()],
+        // Sheets first, because a vehicle's address would match any other segment.
+        routes: [...sheets(), ...routes],
       ),
     ],
+  );
+
+  // Forms cover the bar and the header.
+  GoRoute form(String path, Widget Function(GoRouterState) screen) => GoRoute(
+    path: path,
+    parentNavigatorKey: navigator,
+    pageBuilder: (context, state) => NoTransitionPage(key: state.pageKey, child: screen(state)),
   );
 
   final router = GoRouter(
@@ -104,6 +136,22 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: 'about',
                 pageBuilder: (context, state) => const NoTransitionPage(child: AboutScreen()),
                 routes: sheets(),
+              ),
+            ],
+          ),
+          branch(
+            Routes.vehicles,
+            const VehiclesScreen(),
+            routes: [
+              form('new', (state) => VehicleFormScreen(state: state)),
+              GoRoute(
+                path: ':id',
+                pageBuilder: (context, state) =>
+                    NoTransitionPage(child: VehicleProfileScreen(vehicleId: state.pathParameters['id']!)),
+                routes: [
+                  ...sheets(),
+                  form('edit', (state) => VehicleFormScreen(state: state, vehicleId: state.pathParameters['id'])),
+                ],
               ),
             ],
           ),

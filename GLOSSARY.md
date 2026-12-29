@@ -46,6 +46,16 @@ _Avoid_: Owner, operator
 **Vehicle**:
 A car or motorcycle, including an electric car or motorcycle.
 
+**Powertrain**:
+What a vehicle runs on: combustion, hybrid, plug-in hybrid or battery electric. It decides whether fuel, charging or both can be logged.
+
+**Active vehicle**:
+A vehicle in current use. It appears in the selector, on Home and when adding a record.
+
+**Archived vehicle**:
+A vehicle hidden from active use with everything it holds kept. Its owner can restore it.
+_Avoid_: Deleted vehicle
+
 ## Installation
 
 **Database-only backup**:

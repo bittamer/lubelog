@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Signal orange tokens from docs/design/odometrix-signal.html.
+/// Signal orange tokens from docs/design/odometrix-signal.html and vehicles.html.
 @immutable
 class Signal extends ThemeExtension<Signal> {
   const Signal._({
@@ -21,6 +21,9 @@ class Signal extends ThemeExtension<Signal> {
     required this.nav,
     required this.drumEdge,
     required this.drumFace,
+    required this.body,
+    required this.glass,
+    required this.badge,
   });
 
   static const dark = Signal._(
@@ -41,6 +44,9 @@ class Signal extends ThemeExtension<Signal> {
     nav: Color(0xff0f0f0f),
     drumEdge: Color(0xff111111),
     drumFace: Color(0xff3a3a3a),
+    body: Color(0xff5b5957),
+    glass: Color(0xff1b1a19),
+    badge: Color(0xff2c2a29),
   );
 
   static const light = Signal._(
@@ -61,6 +67,9 @@ class Signal extends ThemeExtension<Signal> {
     nav: Color(0xffffffff),
     drumEdge: Color(0xff000000),
     drumFace: Color(0xff34383b),
+    body: Color(0xff7d858b),
+    glass: Color(0xffeef0f1),
+    badge: Color(0xffe6e9eb),
   );
 
   /// Status lamps are the same in both themes.
@@ -85,6 +94,9 @@ class Signal extends ThemeExtension<Signal> {
 
   /// An odometer wheel, dark at its edges and lit across the middle.
   final Color drumEdge, drumFace;
+
+  /// A vehicle silhouette, its windows, and the small labels beside it.
+  final Color body, glass, badge;
 
   static Signal of(BuildContext context) => Theme.of(context).extension<Signal>()!;
 
@@ -159,6 +171,20 @@ ThemeData signalTheme(Brightness brightness) {
       surface: signal.surface,
       onSurface: signal.ink,
       error: signal.bad,
+    ),
+    datePickerTheme: DatePickerThemeData(
+      backgroundColor: signal.panel,
+      surfaceTintColor: const Color(0x00000000),
+      headerForegroundColor: signal.ink,
+      headerHeadlineStyle: reading(34),
+      dividerColor: signal.line,
+      weekdayStyle: sans(14, color: signal.muted),
+      dayStyle: sans(15),
+      yearStyle: sans(15),
+      shape: RoundedRectangleBorder(
+        borderRadius: Radii.well,
+        side: BorderSide(color: signal.line),
+      ),
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: signal.action,

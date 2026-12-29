@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "apps.accounts",
     "apps.garages",
+    "apps.vehicles",
     "apps.operations",
 ]
 
@@ -117,6 +118,11 @@ WHITENOISE_ALLOW_ALL_ORIGINS = False
 WHITENOISE_IMMUTABLE_FILE_TEST = web.is_immutable
 WHITENOISE_ADD_HEADERS_FUNCTION = web.add_static_headers
 
+# Owners' photos. No URL points here, so only views that check garage membership can serve them.
+MEDIA_ROOT = Path(os.environ.get("ODX_MEDIA_ROOT") or BASE_DIR / "media")
+FILE_UPLOAD_PERMISSIONS = 0o600
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
+
 REST_FRAMEWORK = {
     # Both defaults close new endpoints. A public endpoint has to say so.
     "DEFAULT_AUTHENTICATION_CLASSES": ["apps.accounts.authentication.CookieSessionAuthentication"],
@@ -146,6 +152,8 @@ SPECTACULAR_SETTINGS = {
         "BackupScope": "apps.operations.configuration.BackupScope",
         "GarageRole": "apps.garages.models.Role",
         "HealthStatus": "config.health.HealthStatus",
+        "Powertrain": "apps.vehicles.models.Powertrain",
+        "VehicleClass": "apps.vehicles.models.VehicleClass",
         "WorkerStatus": "apps.operations.worker.WorkerStatus",
     },
 }

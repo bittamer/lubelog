@@ -37,8 +37,7 @@ class StringsId extends Strings {
   String get noVehicles => 'Belum ada kendaraan';
 
   @override
-  String get homeEmpty =>
-      'Menambahkan kendaraan belum tersedia di versi ini. Setelah ada, odometer, pengeluaran, dan pekerjaan berikutnya tampil di sini.';
+  String get homeEmpty => 'Nama, jenis, dan tenaga penggerak sudah cukup untuk mulai. Sisanya bisa menyusul.';
 
   @override
   String get historyEmptyTitle => 'Belum ada catatan';
@@ -254,4 +253,283 @@ class StringsId extends Strings {
   @override
   String get passwordOffHelp =>
       'Masuk dengan kata sandi dinonaktifkan di instalasi ini. Tanyakan cara masuk kepada pengelolanya.';
+
+  @override
+  String get vehicles => 'Kendaraan';
+
+  @override
+  String get addVehicle => 'Tambah kendaraan';
+
+  @override
+  String get manageVehicles => 'Kelola kendaraan';
+
+  @override
+  String get noActiveVehicles => 'Tidak ada kendaraan aktif';
+
+  @override
+  String get noActiveVehiclesHelp => 'Pulihkan kendaraan yang diarsipkan atau tambahkan yang baru.';
+
+  @override
+  String get openingVehicles => 'Membuka kendaraan Anda…';
+
+  @override
+  String get vehiclesUnreachable => 'Kendaraan Anda tidak dapat dibuka. Periksa koneksi Anda.';
+
+  @override
+  String get vehicleGone => 'Kendaraan ini tidak ada di garasi Anda.';
+
+  @override
+  String get addNeedsVehicle => 'Setiap catatan terkait dengan kendaraan, jadi tambahkan kendaraan dulu.';
+
+  @override
+  String get changeVehicle => 'Ganti kendaraan';
+
+  @override
+  String get car => 'Mobil';
+
+  @override
+  String get motorcycle => 'Sepeda motor';
+
+  @override
+  String get combustion => 'Bensin/diesel';
+
+  @override
+  String get hybrid => 'Hybrid';
+
+  @override
+  String get plugInHybrid => 'Plug-in hybrid';
+
+  @override
+  String get batteryElectric => 'Listrik baterai';
+
+  @override
+  String get noOdometer => 'Belum ada angka odometer';
+
+  @override
+  String get vehicleEmptyTitle => 'Belum ada catatan';
+
+  @override
+  String get vehicleEmpty =>
+      'Catatan pertama memulai riwayat kendaraan ini. Pengisian tanpa angka odometer juga dihitung.';
+
+  @override
+  String get vehicleProfile => 'Profil kendaraan';
+
+  @override
+  String get vehicleProfileHint => 'Detail, kepemilikan, dan arsip';
+
+  @override
+  String get yourGarage => 'Garasi Anda';
+
+  @override
+  String get currency => 'Mata uang';
+
+  @override
+  String get yourRole => 'Peran Anda';
+
+  @override
+  String get roleMember => 'Anggota';
+
+  @override
+  String get roleViewer => 'Pengamat';
+
+  @override
+  String get opening => 'Membuka…';
+
+  @override
+  String get garageUnreachable => 'Garasi Anda tidak dapat dibuka. Periksa koneksi Anda.';
+
+  @override
+  String get newVehicle => 'Kendaraan baru';
+
+  @override
+  String get editVehicle => 'Ubah kendaraan';
+
+  @override
+  String get name => 'Nama';
+
+  @override
+  String get nameMissing => 'Isi nama.';
+
+  @override
+  String get vehicleClass => 'Jenis';
+
+  @override
+  String get classMissing => 'Pilih jenis.';
+
+  @override
+  String get powertrain => 'Tenaga penggerak';
+
+  @override
+  String get powertrainMissing => 'Pilih tenaga penggerak.';
+
+  @override
+  String get photo => 'Foto';
+
+  @override
+  String get photoHint => 'JPEG, PNG, atau WebP, maksimal 15 MB. Data lokasi dihapus.';
+
+  @override
+  String get addPhoto => 'Tambah foto';
+
+  @override
+  String get replacePhoto => 'Ganti foto';
+
+  @override
+  String get removePhoto => 'Hapus foto';
+
+  @override
+  String get photoTooLarge => 'Foto itu terlalu besar. Pilih yang maksimal 15 MB dan 64 megapiksel.';
+
+  @override
+  String get photoInvalid => 'Berkas itu tidak bisa dipakai. Pilih foto JPEG, PNG, atau WebP.';
+
+  @override
+  String get specifications => 'Spesifikasi';
+
+  @override
+  String get specificationsHint => 'Merek, model, pelat, dan kapasitas';
+
+  @override
+  String get ownership => 'Kepemilikan';
+
+  @override
+  String get ownershipHint => 'Detail pembelian dan penjualan';
+
+  @override
+  String get notes => 'Catatan';
+
+  @override
+  String get make => 'Merek';
+
+  @override
+  String get model => 'Model';
+
+  @override
+  String get year => 'Tahun';
+
+  @override
+  String get licensePlate => 'Pelat nomor';
+
+  @override
+  String get vin => 'VIN atau nomor rangka';
+
+  @override
+  String get fuelTank => 'Tangki BBM';
+
+  @override
+  String get batteryCapacity => 'Kapasitas baterai';
+
+  @override
+  String get purchaseDate => 'Tanggal beli';
+
+  @override
+  String get purchasePrice => 'Harga beli';
+
+  @override
+  String get purchaseOdometer => 'Odometer saat beli';
+
+  @override
+  String get saleDate => 'Tanggal jual';
+
+  @override
+  String get salePrice => 'Harga jual';
+
+  @override
+  String get saleOdometer => 'Odometer saat jual';
+
+  @override
+  String get notSet => 'Belum diisi';
+
+  @override
+  String clear(String field) {
+    return 'Kosongkan $field';
+  }
+
+  @override
+  String inUnit(String field, String unit) {
+    return '$field ($unit)';
+  }
+
+  @override
+  String numberInvalid(String example) {
+    return 'Isi angka, misalnya $example.';
+  }
+
+  @override
+  String get yearInvalid => 'Isi tahun antara 1885 dan 2100.';
+
+  @override
+  String get saleBeforePurchase => 'Tanggal jual tidak boleh sebelum tanggal beli.';
+
+  @override
+  String get valueRefused => 'Periksa isian ini.';
+
+  @override
+  String get saveVehicle => 'Simpan kendaraan';
+
+  @override
+  String get saveChanges => 'Simpan perubahan';
+
+  @override
+  String get saving => 'Menyimpan…';
+
+  @override
+  String get checkFields => 'Beberapa isian perlu diperiksa.';
+
+  @override
+  String get saveUnreachable =>
+      'Penyimpanan belum bisa dipastikan. Isian Anda masih ada, dan mencoba lagi tidak menambah kendaraan kedua.';
+
+  @override
+  String get saveFailed => 'Odometrix gagal menyimpan. Isian Anda masih ada. Coba lagi.';
+
+  @override
+  String get photoNotSaved => 'Kendaraan tersimpan, tetapi fotonya belum.';
+
+  @override
+  String get draftRestored => 'Ini perubahan Anda sebelumnya yang belum disimpan.';
+
+  @override
+  String get startOver => 'Mulai dari awal';
+
+  @override
+  String get edit => 'Ubah';
+
+  @override
+  String get archiveVehicle => 'Arsipkan kendaraan';
+
+  @override
+  String get archiveHint => 'Disembunyikan dari Beranda, pilihan kendaraan, dan Tambah. Riwayatnya tetap ada.';
+
+  @override
+  String get restoreVehicle => 'Pulihkan kendaraan';
+
+  @override
+  String get archived => 'Diarsipkan';
+
+  @override
+  String archivedOn(String date) {
+    return 'Diarsipkan pada $date. Riwayatnya tetap ada, dan catatan baru bisa ditambahkan setelah dipulihkan.';
+  }
+
+  @override
+  String get changeFailed => 'Odometrix tidak dapat dihubungi, jadi tidak ada yang berubah. Coba lagi.';
+
+  @override
+  String get permanentDeletion => 'Penghapusan permanen';
+
+  @override
+  String get permanentDeletionHelp =>
+      'Belum tersedia. Menghapus kendaraan selamanya akan meminta konfirmasi identitas, dan versi ini belum bisa melakukannya. Arsipkan saja.';
+
+  @override
+  String activeCount(int count) {
+    return '$count aktif';
+  }
+
+  @override
+  String archivedCount(int count) {
+    return '$count diarsipkan';
+  }
 }

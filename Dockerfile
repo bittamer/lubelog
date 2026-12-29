@@ -37,14 +37,15 @@ FROM python:3.13-slim-trixie
 # Debian trixie ships the client for PostgreSQL 17, the version in compose.yaml. Backups need it.
 RUN apt-get update && apt-get install --yes --no-install-recommends postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/*
-# A new volume mounted on /backups takes its owner and mode from this directory.
+# A new volume mounted on /backups or /media takes its owner and mode from that directory.
 RUN useradd --system --uid 10001 --no-create-home odometrix \
-    && install --directory --owner odometrix --group odometrix --mode 700 /backups
+    && install --directory --owner odometrix --group odometrix --mode 700 /backups /media
 COPY --from=python /opt/venv /opt/venv
 COPY --from=python /srv/web /srv/web
 COPY --chmod=u=rwX,go=rX backend /app
 COPY --chmod=755 deploy/entrypoint.sh /usr/local/bin/odometrix
-ENV PATH="/opt/venv/bin:${PATH}" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 ODX_WEB_ROOT=/srv/web
+ENV PATH="/opt/venv/bin:${PATH}" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 ODX_WEB_ROOT=/srv/web \
+    ODX_MEDIA_ROOT=/media
 WORKDIR /app
 USER odometrix
 EXPOSE 8000

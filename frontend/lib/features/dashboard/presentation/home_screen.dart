@@ -1,57 +1,198 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/design/controls.dart';
 import '../../../app/design/drums.dart';
+import '../../../app/design/icons.dart';
 import '../../../app/design/page_body.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/design/well.dart';
+import '../../../app/router.dart';
+import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/generated/strings.dart';
-import '../../auth/domain/auth_state.dart';
-import '../../auth/presentation/auth_controller.dart';
 import '../../garage/presentation/personal_garage_panel.dart';
+import '../../vehicles/domain/vehicle_choice.dart';
+import '../../vehicles/domain/vehicles.dart';
+import '../../vehicles/presentation/vehicle_art.dart';
+import '../../vehicles/presentation/vehicle_sheet.dart';
+import '../../vehicles/presentation/vehicles_state.dart';
 
-/// Home before there is a vehicle. The overview and vehicle dashboards replace it.
+/// One vehicle, all of them, or the way to add the first. Spending, distance and upcoming work join
+/// once there are records to read them from.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final signal = Signal.of(context);
-    final strings = Strings.of(context);
-    final auth = ref.watch(authControllerProvider);
+    final list = ref.watch(vehicleListProvider);
+    final active = ref.watch(vehiclesProvider);
+    final chosen = ref.watch(chosenVehicleProvider);
+    if (chosen != null) return _VehicleDashboard(chosen, key: ValueKey(chosen.id));
+    if (active.isNotEmpty) return _AllVehicles(active);
     return PageBody(
       inset: Space.sm,
       children: [
         const SizedBox(height: 2),
-        Well(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 34, 20, 30),
-            child: Column(
-              children: [
-                const BlankDrums(),
-                const SizedBox(height: 22),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    strings.noVehicles,
-                    textAlign: TextAlign.center,
-                    style: sans(20, weight: FontWeight.w600, height: 1.25, color: signal.ink),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 290),
-                  child: Text(
-                    strings.homeEmpty,
-                    textAlign: TextAlign.center,
-                    style: sans(15, color: signal.muted),
-                  ),
-                ),
-              ],
+        // Never claim there is nothing before the server has said so.
+        if (list.hasValue || list.isLoading)
+          _FirstVehicle(loading: !list.hasValue, archived: ref.watch(archivedVehiclesProvider).isNotEmpty)
+        else
+          const VehiclesNotReady(),
+        if (list.hasValue || list.isLoading) const _Garage(),
+      ],
+    );
+  }
+}
+
+class _Garage extends ConsumerWidget {
+  const _Garage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => switch (ref.watch(accountIdProvider)) {
+    final account? => Padding(
+      padding: const EdgeInsets.only(top: Space.lg),
+      child: PersonalGaragePanel(accountId: account),
+    ),
+    null => const SizedBox.shrink(),
+  };
+}
+
+class _FirstVehicle extends StatelessWidget {
+  const _FirstVehicle({required this.loading, required this.archived});
+  final bool loading, archived;
+
+  @override
+  Widget build(BuildContext context) {
+    final signal = Signal.of(context);
+    final strings = Strings.of(context);
+    return Well(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 34, 20, 30),
+        child: Column(
+          children: [
+            const BlankDrums(),
+            const SizedBox(height: 22),
+            Semantics(
+              header: true,
+              child: Text(
+                loading
+                    ? strings.openingVehicles
+                    : archived
+                    ? strings.noActiveVehicles
+                    : strings.noVehicles,
+                textAlign: TextAlign.center,
+                style: sans(20, weight: FontWeight.w600, height: 1.25, color: signal.ink),
+              ),
             ),
+            if (!loading)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 300),
+                child: Column(
+                  children: [
+                    const SizedBox(height: 6),
+                    Text(
+                      archived ? strings.noActiveVehiclesHelp : strings.homeEmpty,
+                      textAlign: TextAlign.center,
+                      style: sans(15, color: signal.muted),
+                    ),
+                    const SizedBox(height: 20),
+                    ActionButton(
+                      label: strings.addVehicle,
+                      onPressed: () => openForm(context, Routes.newVehicle, Routes.home),
+                    ),
+                    if (archived) ...[
+                      const SizedBox(height: 10),
+                      ActionButton(
+                        label: strings.manageVehicles,
+                        style: ActionStyle.outlined,
+                        onPressed: () => context.go(Routes.vehicles),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AllVehicles extends ConsumerWidget {
+  const _AllVehicles(this.vehicles);
+  final List<Vehicle> vehicles;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = Strings.of(context);
+    return PageBody(
+      children: [
+        PageTitle(strings.allVehicles),
+        Text(strings.activeCount(vehicles.length), style: sans(13, color: Signal.of(context).muted)),
+        const SizedBox(height: Space.md),
+        for (final vehicle in vehicles)
+          VehicleRow(
+            vehicle,
+            trailing: SignalIcons.right,
+            onPressed: () => ref.read(vehicleChoiceProvider.notifier).choose(vehicle.id),
+          ),
+        const SizedBox(height: Space.lg),
+        ManageVehiclesRow(onPressed: () => context.go(Routes.vehicles)),
+        const _Garage(),
+      ],
+    );
+  }
+}
+
+class _VehicleDashboard extends StatelessWidget {
+  const _VehicleDashboard(this.vehicle, {super.key});
+  final Vehicle vehicle;
+
+  @override
+  Widget build(BuildContext context) {
+    final signal = Signal.of(context);
+    final strings = Strings.of(context);
+    return PageBody(
+      inset: Space.sm,
+      children: [
+        const SizedBox(height: 2),
+        VehicleIdentity(
+          vehicle,
+          below: Wrap(
+            spacing: 14,
+            runSpacing: Space.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const BlankDrums(wheel: 19),
+              Text(strings.noOdometer, style: sans(15, color: signal.muted)),
+            ],
           ),
         ),
-        if (auth is SignedIn) ...[const SizedBox(height: Space.lg), PersonalGaragePanel(accountId: auth.user.id)],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionTitle(strings.vehicleEmptyTitle),
+              const SizedBox(height: 3),
+              Text(strings.vehicleEmpty, style: sans(15, color: signal.muted)),
+              const SizedBox(height: 14),
+              ActionButton(
+                label: strings.addTitle,
+                style: ActionStyle.outlined,
+                onPressed: () => openSheet(context, Sheet.add, Routes.home),
+              ),
+              const SizedBox(height: 18),
+              ActionRow(
+                title: strings.vehicleProfile,
+                subtitle: strings.vehicleProfileHint,
+                trailing: SignalIcons.right,
+                onPressed: () => context.go(Routes.vehicle(vehicle.id)),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

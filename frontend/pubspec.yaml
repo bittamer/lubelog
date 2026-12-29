@@ -21,6 +21,7 @@ dependencies:
   intl: ^0.20.3
   material_ui: ^1.14.0
   rational: ^2.3.0
+  uuid: ^4.7.0
   web: ^1.1.2
 
 dev_dependencies:
@@ -30,7 +31,8 @@ dev_dependencies:
   swagger_parser: 2.5.1
 
 flutter:
-  uses-material-design: false
+  # Only the calendar uses these icons. The build keeps just the ones it needs.
+  uses-material-design: true
   # Lets tools/l10n.sh write the strings. Without an l10n.yaml, builds leave them alone.
   generate: true
   assets:
