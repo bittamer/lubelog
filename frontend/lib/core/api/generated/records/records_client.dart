@@ -8,6 +8,7 @@ import 'models/history_summary.dart' as models show HistorySummary;
 import 'models/new_reading_request.dart' as models show NewReadingRequest;
 import 'models/timeline.dart' as models show Timeline;
 import 'models/timeline_record.dart' as models show TimelineRecord;
+import 'models/vehicle_distance.dart' as models show VehicleDistance;
 
 class RecordsClient {
   RecordsClient(this._transport);
@@ -61,7 +62,7 @@ class RecordsClient {
     return models.Timeline.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Add an odometer reading. Repeating a request returns the same record with 200 instead of 201. A client_id that already belongs to different content gets 409 with the code conflict, and an archived vehicle 409 with vehicle_archived. Viewers cannot add records.
+  /// Add an odometer reading. Repeating a request returns the same record with 200 instead of 201. A reading that contradicts others is saved and flagged in the vehicle's distance. A client_id that already belongs to different content gets 409 with the code conflict, and an archived vehicle 409 with vehicle_archived. Viewers cannot add records.
   Future<models.TimelineRecord> createReading({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -144,5 +145,46 @@ class RecordsClient {
       cancelToken: cancelToken,
     );
     return models.HistorySummary.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Vehicle distance rebuilt from every reading, with the readings that keep it from being complete. Devices compute the same by themselves, offline too.
+  Future<models.VehicleDistance> getVehicleDistance({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String garageId,
+    required String vehicleId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(garageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(vehicleId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/vehicles/" + Uri.encodeComponent(vehicleId) + "/distance/",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.VehicleDistance.fromJson(response.data as Map<String, Object?>);
   }
 }

@@ -218,7 +218,8 @@ class _VehicleDashboard extends ConsumerWidget {
   }
 }
 
-/// The latest reading on its wheels, and when it was taken.
+/// The latest reading on its wheels, and when it was taken. After a meter change also how far the
+/// vehicle went.
 class _Odometer extends ConsumerWidget {
   const _Odometer(this.record);
   final LocalRecord record;
@@ -229,7 +230,7 @@ class _Odometer extends ConsumerWidget {
     final strings = Strings.of(context);
     final formats = ref.watch(formatsProvider);
     final value = record.odometer(formats)!;
-    return MergeSemantics(
+    final wheels = MergeSemantics(
       child: Wrap(
         spacing: 14,
         runSpacing: Space.sm,
@@ -260,6 +261,43 @@ class _Odometer extends ConsumerWidget {
           ),
         ],
       ),
+    );
+    final latest = ref.watch(vehicleDistanceProvider(record.vehicleId)).latest;
+    final distance = latest?.distance;
+    // The same odometer from the start already shows how far the vehicle went.
+    if (latest == null || distance == null || !latest.restarted) return wheels;
+    final covered = formats.travelled(distance);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        wheels,
+        Container(
+          margin: const EdgeInsets.only(top: 11),
+          padding: const EdgeInsets.only(top: 10),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: signal.edge)),
+          ),
+          child: MergeSemantics(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 14,
+              children: [
+                Text(strings.vehicleDistance, style: sans(15, color: signal.muted)),
+                Text(
+                  latest.minimum ? strings.atLeast(covered) : covered,
+                  style: reading(22, height: 1.2, color: signal.ink),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (latest.minimum)
+          Padding(
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: Caution(strings.distanceUnknown),
+          ),
+      ],
     );
   }
 }

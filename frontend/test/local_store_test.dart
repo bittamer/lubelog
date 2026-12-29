@@ -51,14 +51,18 @@ void main() {
   late FakeServer server;
   late SyncEngine engine;
 
+  SyncEngine engineFor(LocalStore store) {
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost', headers: {'X-CSRFToken': 'token-0'}))
+      ..httpClientAdapter = server;
+    return SyncEngine(store, RecordApi(OdometrixApi(dio), dio));
+  }
+
   setUp(() {
     storage = FakeStorage();
     store = LocalStore(storage.open, 'sari');
     addTearDown(() => store.close());
     server = FakeServer(signedIn: true);
-    final dio = Dio(BaseOptions(baseUrl: 'http://localhost', headers: {'X-CSRFToken': 'token-0'}))
-      ..httpClientAdapter = server;
-    engine = SyncEngine(store, RecordApi(OdometrixApi(dio), dio));
+    engine = engineFor(store);
   });
 
   Future<List<LocalRecord>> records() => store.watchRecords(garage).first;
@@ -92,6 +96,73 @@ void main() {
         killed++;
       }
       expect(killed, greaterThan(3));
+    });
+
+    // What version 1 left behind.
+    const versionOne = [
+      'CREATE TABLE "local_records" ("garage_id" TEXT NOT NULL, "client_id" TEXT NOT NULL, "server_id" TEXT NULL, '
+          '"vehicle_id" TEXT NOT NULL, "record_type" TEXT NOT NULL, "occurred_at" INTEGER NOT NULL, '
+          '"description" TEXT NOT NULL DEFAULT \'\', "notes" TEXT NOT NULL DEFAULT \'\', "total_amount" TEXT NULL, '
+          '"currency" TEXT NOT NULL DEFAULT \'\', "author_id" TEXT NULL, "version" INTEGER NULL, '
+          '"entered_value" TEXT NULL, "entered_unit" TEXT NULL, "odometer_km" TEXT NULL, "sync_status" TEXT NOT NULL, '
+          '"attempts" INTEGER NOT NULL DEFAULT 0, "last_error" TEXT NULL, "created_local_at" INTEGER NOT NULL, '
+          'PRIMARY KEY ("garage_id", "client_id"))',
+      'CREATE INDEX local_records_timeline ON local_records (garage_id, occurred_at)',
+      'CREATE TABLE "local_meta" ("name" TEXT NOT NULL, "value" TEXT NOT NULL, PRIMARY KEY ("name"))',
+      "INSERT INTO local_records (garage_id, client_id, vehicle_id, record_type, occurred_at, entered_value, "
+          "entered_unit, odometer_km, sync_status, attempts, created_local_at) "
+          "VALUES ('$garage', 'old', 'x', 'reading', 1798527900125, '18742', 'km', '18742', 'pending', 1, 1798527900125)",
+      'PRAGMA user_version = 1',
+    ];
+
+    test('an update keeps what waits, even when it is killed at any point', () async {
+      var killed = 0;
+      for (var changes = 0; ; changes++) {
+        storage = FakeStorage()..changesLeft = changes;
+        final file = storage.earlier('odometrix-sari');
+        versionOne.forEach(file.execute);
+        final first = LocalStore(storage.open, 'sari');
+        final survived = await first.watchLastVehicle().first.then((_) => true, onError: (_) => false);
+        await first.close();
+        storage.changesLeft = null;
+        store = LocalStore(storage.open, 'sari');
+        final [kept] = await records();
+        expect((kept.clientId, kept.enteredValue, kept.syncStatus), ('old', '18742', SyncStatus.pending));
+        expect((kept.meterChange, kept.meterEnd), (MeterChange.none, null), reason: 'killed after $changes changes');
+        await store.close();
+        if (survived) break;
+        killed++;
+      }
+      expect(killed, greaterThan(1));
+      store = LocalStore(storage.open, 'sari');
+      server.records = [];
+      await engineFor(store).push();
+      expect((await records()).single.syncStatus, SyncStatus.synced);
+    });
+
+    test('a meter change is stored, sent and read back whole', () async {
+      final change = NewReading(
+        clientId: 'one',
+        garageId: garage,
+        vehicleId: 'x',
+        occurredAt: DateTime.utc(2026, 12, 29),
+        value: Decimal.zero,
+        unit: DistanceUnit.mi,
+        km: Decimal.zero,
+        change: MeterChange.replacement,
+        end: Decimal.parse('30205.5'),
+      );
+      await store.addReading(change);
+      final [waiting] = await records();
+      expect((waiting.meterChange, waiting.meterEnd), (MeterChange.replacement, '30205.5'));
+      expect(change.matches(waiting), isTrue);
+      await engine.push();
+      expect(server.readings.single, containsPair('meter_change', 'replacement'));
+      expect(server.readings.single, containsPair('meter_end_value', '30205.5'));
+      final [synced] = await records();
+      expect((synced.meterChange, synced.meterEnd), (MeterChange.replacement, '30205.5'));
+      // Another ending is another record, not the same one again.
+      expect(await store.addReading(reading('one', value: '0')), isNot('one'));
     });
 
     test('storage flushes every commit completely', () async {
@@ -321,6 +392,7 @@ void main() {
         'occurred_at': '2026-12-29T07:05:00.125Z',
         'entered_value': '18742.5',
         'entered_unit': 'km',
+        'meter_change': 'none',
         'notes': 'Bandung',
       });
       await engine.push();
@@ -338,9 +410,7 @@ void main() {
 
       await store.close();
       store = LocalStore(storage.open, 'sari');
-      final dio = Dio(BaseOptions(baseUrl: 'http://localhost', headers: {'X-CSRFToken': 'token-0'}))
-        ..httpClientAdapter = server;
-      await SyncEngine(store, RecordApi(OdometrixApi(dio), dio)).push();
+      await engineFor(store).push();
       final [record] = await records();
       expect((record.syncStatus, record.lastError, record.attempts), (SyncStatus.synced, null, 2));
       expect(server.readings.map((body) => body['client_id']), ['one', 'one']);

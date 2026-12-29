@@ -46,13 +46,13 @@ def row(phone: Phone, name: str) -> Any:
 
 
 def garage_id(phone: Phone) -> str:
-    answer = phone.context.request.get(f"{ORIGIN}/api/v1/garages/").json()
+    answer = phone.fetch("/api/v1/garages/")
     return str(answer["personal_garage"]["id"])
 
 
 def vehicles(phone: Phone) -> list[dict[str, Any]]:
-    url = f"{ORIGIN}/api/v1/garages/{garage_id(phone)}/vehicles/?include_archived=true"
-    found: list[dict[str, Any]] = phone.context.request.get(url).json()["vehicles"]
+    path = f"/api/v1/garages/{garage_id(phone)}/vehicles/?include_archived=true"
+    found: list[dict[str, Any]] = phone.fetch(path)["vehicles"]
     return found
 
 

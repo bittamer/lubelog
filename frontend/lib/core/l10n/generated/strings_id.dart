@@ -811,6 +811,107 @@ class StringsId extends Strings {
   String get saveReading => 'Simpan angka';
 
   @override
+  String get meterQuestion => 'Odometer diganti atau kembali ke nol?';
+
+  @override
+  String get meterSame => 'Tidak';
+
+  @override
+  String get meterReplaced => 'Diganti';
+
+  @override
+  String get meterRolledOver => 'Ke nol';
+
+  @override
+  String get readingNew => 'Angka pada odometer baru';
+
+  @override
+  String oldEnd(String unit) {
+    return 'Angka terakhir odometer lama ($unit)';
+  }
+
+  @override
+  String get oldEndHelp => 'Kosongkan jika tidak tercatat. Jarak sampai penggantian tetap tidak diketahui.';
+
+  @override
+  String rollsOverAt(String unit) {
+    return 'Kembali ke nol pada ($unit)';
+  }
+
+  @override
+  String get rollsOverHelp => 'Satu lebih besar dari angka tertinggi yang bisa ditampilkan.';
+
+  @override
+  String get rollsOverMissing => 'Isi angka saat odometer mulai lagi dari nol.';
+
+  @override
+  String get rollsOverLow => 'Isi angka yang lebih tinggi dari angka odometer.';
+
+  @override
+  String readingBelow(String reading, String moment) {
+    return 'Lebih rendah dari $reading pada $moment. Periksa angka dan tanggalnya, atau pilih di bawah jika odometer diganti atau kembali ke nol.';
+  }
+
+  @override
+  String readingAbove(String reading, String moment) {
+    return 'Lebih tinggi dari $reading pada $moment. Periksa angka dan tanggalnya.';
+  }
+
+  @override
+  String changeBelow(String reading, String moment) {
+    return 'Odometer sudah menunjukkan $reading pada $moment. Periksa angka dan tanggalnya.';
+  }
+
+  @override
+  String get saveAnyway => 'Tetap simpan';
+
+  @override
+  String get vehicleDistance => 'Jarak kendaraan';
+
+  @override
+  String atLeast(String distance) {
+    return 'Minimal $distance';
+  }
+
+  @override
+  String get distanceUnknown => 'Sebagian jarak tidak diketahui. Riwayat menunjukkan letaknya.';
+
+  @override
+  String distanceThen(String distance) {
+    return 'Jarak kendaraan $distance';
+  }
+
+  @override
+  String distanceThenAtLeast(String distance) {
+    return 'Jarak kendaraan minimal $distance';
+  }
+
+  @override
+  String replacedAt(String reading) {
+    return 'Odometer diganti. Yang lama berakhir di $reading.';
+  }
+
+  @override
+  String get replaced => 'Odometer diganti.';
+
+  @override
+  String rolledOverAt(String reading) {
+    return 'Kembali ke nol pada $reading.';
+  }
+
+  @override
+  String get problemOutOfLine => 'Tidak cocok dengan angka di sekitarnya, jadi tidak dihitung.';
+
+  @override
+  String get problemDrop => 'Lebih rendah dari angka sebelumnya. Jarak di antaranya tidak diketahui.';
+
+  @override
+  String get problemChange => 'Odometer sudah menunjukkan angka yang lebih tinggi. Jarak di antaranya tidak diketahui.';
+
+  @override
+  String get problemEnd => 'Angka terakhir odometer lama tidak ada, jadi jarak sampai di sini tidak diketahui.';
+
+  @override
   String get vehicleMissing => 'Pilih kendaraan.';
 
   @override

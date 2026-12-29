@@ -22,7 +22,8 @@ final _pictured = {..._detailed, 'photo_version': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5
 final _now = DateTime(2026, 12, 29, 14, 5);
 
 /// Compare sign-in and recovery with auth-signin.html in docs/design, sessions, confirming and deleting with
-/// sessions-security.html, vehicles with vehicles.html, readings with capture-reading.html and the rest with
+/// sessions-security.html, vehicles with vehicles.html, readings with capture-reading.html, odometers that
+/// change with meter-changes.html and the rest with
 /// app-shell.html. Update with "flutter test --update-goldens".
 void main() {
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
@@ -298,6 +299,54 @@ void main() {
         await showPhotos(tester);
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
       });
+    }
+
+    // Compare these with docs/design/meter-changes.html.
+    for (final (name, size, language) in const [
+      ('', Size(412, 844), 'en'),
+      ('-id-280', Size(280, 900), 'id'),
+      ('-wide', Size(1180, 720), 'en'),
+    ]) {
+      final saved = {'language': language, 'theme': theme.name};
+      Future<void> golden(String screen) =>
+          expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$screen$name-${theme.name}.png'));
+      final early = [
+        readingRecord('5', vehicle: 'a', at: local(11, 2, 7, 30), value: '48204.0'),
+        readingRecord('3', vehicle: 'a', at: local(11, 30, 17, 41), value: '48612.0'),
+      ];
+
+      testWidgets('a contradicted reading and a replacement$name, ${theme.name}', (tester) async {
+        final server = FakeServer(signedIn: true, vehicles: [avanza], records: early);
+        final then = DateTime(2026, 11, 12, 9, 15);
+        await launch(tester, server, at: '/odometer', size: size, saved: saved, now: then);
+        await tester.enterText(find.byType(TextField).first, '4841');
+        await tapVisible(tester, find.byType(ActionButton));
+        await golden('meter-warning');
+        await tapVisible(tester, find.widgetWithText(TextButton, language == 'en' ? 'Replaced' : 'Diganti'));
+        await tester.pumpAndSettle();
+        await golden('meter-replaced');
+      });
+
+      for (final (screen, at) in [('meter-home', '/'), ('meter-timeline', '/history')]) {
+        testWidgets('$screen$name, ${theme.name}', (tester) async {
+          final records = [
+            ...early,
+            readingRecord('4', vehicle: 'a', at: local(11, 12, 9, 15), value: '4841.0'),
+            readingRecord('2', vehicle: 'a', at: local(12, 14, 8, 20), value: '12.0'),
+            readingRecord(
+              '1',
+              vehicle: 'a',
+              at: local(12, 29, 14, 5),
+              value: '40.0',
+              change: 'replacement',
+              end: '312.0',
+            ),
+          ];
+          final server = FakeServer(signedIn: true, vehicles: [avanza], records: records);
+          await launch(tester, server, at: at, size: size, saved: saved, now: _now);
+          await golden(screen);
+        });
+      }
     }
 
     testWidgets('settings on the narrowest phone in Indonesian, ${theme.name}', (tester) async {

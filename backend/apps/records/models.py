@@ -5,13 +5,17 @@ from typing import ClassVar
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 
 from apps.garages.models import Garage
 from apps.vehicles.models import Vehicle
 
 KM_PER_MILE = Decimal("1.609344")
 TENTH = Decimal("0.1")
+
+
+def tenths(value: Decimal) -> Decimal:
+    return value.quantize(TENTH, rounding=ROUND_HALF_UP)
 
 
 class RecordType(models.TextChoices):
@@ -24,10 +28,20 @@ class ReadingUnit(models.TextChoices):
     KM = "km"
     MI = "mi"
 
+    def exact_km(self, value: Decimal) -> Decimal:
+        return value * KM_PER_MILE if self is ReadingUnit.MI else value
+
     def to_km(self, value: Decimal) -> Decimal:
         """Kilometres to one decimal, rounded half away from zero as Formats does in Dart."""
-        km = value * KM_PER_MILE if self is ReadingUnit.MI else value
-        return km.quantize(TENTH, rounding=ROUND_HALF_UP)
+        return tenths(self.exact_km(value))
+
+
+class MeterChange(models.TextChoices):
+    """What happened to the odometer since the reading before, if anything."""
+
+    NONE = "none"
+    REPLACEMENT = "replacement"
+    ROLLOVER = "rollover"
 
 
 class Record(models.Model):
@@ -107,6 +121,19 @@ class ReadingDetail(models.Model):
     entered_value = _distance()
     entered_unit = models.CharField(max_length=2, choices=ReadingUnit.choices)
     odometer_km = _distance()
+    # A replacement or a rollover belongs to the first reading after it.
+    meter_change = models.CharField(
+        max_length=11, choices=MeterChange.choices, default=MeterChange.NONE
+    )
+    # In entered_unit: the old odometer's last reading, or the number at which it rolls over. Null
+    # when nobody noted the last reading, which leaves the distance up to the change unknown.
+    meter_end_value = models.DecimalField(
+        max_digits=12,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(Decimal(0))],
+    )
 
     class Meta:
         constraints: ClassVar = [
@@ -118,6 +145,17 @@ class ReadingDetail(models.Model):
             ),
             models.CheckConstraint(
                 condition=Q(entered_unit__in=("km", "mi")), name="records_reading_known_unit"
+            ),
+            models.CheckConstraint(
+                condition=Q(meter_change="none", meter_end_value__isnull=True)
+                | Q(meter_change="replacement", meter_end_value__isnull=True)
+                | Q(meter_change="replacement", meter_end_value__gte=0)
+                | Q(
+                    meter_change="rollover",
+                    meter_end_value__isnull=False,
+                    meter_end_value__gt=F("entered_value"),
+                ),
+                name="records_reading_possible_change",
             ),
         ]
 

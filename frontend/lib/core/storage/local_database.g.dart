@@ -145,6 +145,24 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<MeterChange, String> meterChange = GeneratedColumn<String>(
+    'meter_change',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('none'),
+  ).withConverter<MeterChange>($LocalRecordsTable.$convertermeterChange);
+  static const VerificationMeta _meterEndMeta = const VerificationMeta('meterEnd');
+  @override
+  late final GeneratedColumn<String> meterEnd = GeneratedColumn<String>(
+    'meter_end',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
   late final GeneratedColumnWithTypeConverter<SyncStatus, String> syncStatus = GeneratedColumn<String>(
     'sync_status',
     aliasedName,
@@ -196,6 +214,8 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     enteredValue,
     enteredUnit,
     odometerKm,
+    meterChange,
+    meterEnd,
     syncStatus,
     attempts,
     lastError,
@@ -257,6 +277,9 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     if (data.containsKey('odometer_km')) {
       context.handle(_odometerKmMeta, odometerKm.isAcceptableOrUnknown(data['odometer_km']!, _odometerKmMeta));
     }
+    if (data.containsKey('meter_end')) {
+      context.handle(_meterEndMeta, meterEnd.isAcceptableOrUnknown(data['meter_end']!, _meterEndMeta));
+    }
     if (data.containsKey('attempts')) {
       context.handle(_attemptsMeta, attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta));
     }
@@ -291,6 +314,10 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
         attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}entered_unit']),
       ),
       odometerKm: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}odometer_km']),
+      meterChange: $LocalRecordsTable.$convertermeterChange.fromSql(
+        attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}meter_change'])!,
+      ),
+      meterEnd: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}meter_end']),
       syncStatus: $LocalRecordsTable.$convertersyncStatus.fromSql(
         attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}sync_status'])!,
       ),
@@ -313,6 +340,9 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
   );
   static JsonTypeConverter2<DistanceUnit?, String?, String?> $converterenteredUnitn = JsonTypeConverter2.asNullable(
     $converterenteredUnit,
+  );
+  static JsonTypeConverter2<MeterChange, String, String> $convertermeterChange = const EnumNameConverter<MeterChange>(
+    MeterChange.values,
   );
   static JsonTypeConverter2<SyncStatus, String, String> $convertersyncStatus = const EnumNameConverter<SyncStatus>(
     SyncStatus.values,
@@ -338,6 +368,10 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
   final String? enteredValue;
   final DistanceUnit? enteredUnit;
   final String? odometerKm;
+
+  /// What happened to the odometer since the reading before, and where it stopped, in [enteredUnit].
+  final MeterChange meterChange;
+  final String? meterEnd;
   final SyncStatus syncStatus;
 
   /// How often it was sent. Zero means the server cannot have it.
@@ -360,6 +394,8 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     this.enteredValue,
     this.enteredUnit,
     this.odometerKm,
+    required this.meterChange,
+    this.meterEnd,
     required this.syncStatus,
     required this.attempts,
     this.lastError,
@@ -400,6 +436,12 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       map['odometer_km'] = Variable<String>(odometerKm);
     }
     {
+      map['meter_change'] = Variable<String>($LocalRecordsTable.$convertermeterChange.toSql(meterChange));
+    }
+    if (!nullToAbsent || meterEnd != null) {
+      map['meter_end'] = Variable<String>(meterEnd);
+    }
+    {
       map['sync_status'] = Variable<String>($LocalRecordsTable.$convertersyncStatus.toSql(syncStatus));
     }
     map['attempts'] = Variable<int>(attempts);
@@ -429,6 +471,8 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       enteredValue: enteredValue == null && nullToAbsent ? const Value.absent() : Value(enteredValue),
       enteredUnit: enteredUnit == null && nullToAbsent ? const Value.absent() : Value(enteredUnit),
       odometerKm: odometerKm == null && nullToAbsent ? const Value.absent() : Value(odometerKm),
+      meterChange: Value(meterChange),
+      meterEnd: meterEnd == null && nullToAbsent ? const Value.absent() : Value(meterEnd),
       syncStatus: Value(syncStatus),
       attempts: Value(attempts),
       lastError: lastError == null && nullToAbsent ? const Value.absent() : Value(lastError),
@@ -456,6 +500,8 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
         serializer.fromJson<String?>(json['enteredUnit']),
       ),
       odometerKm: serializer.fromJson<String?>(json['odometerKm']),
+      meterChange: $LocalRecordsTable.$convertermeterChange.fromJson(serializer.fromJson<String>(json['meterChange'])),
+      meterEnd: serializer.fromJson<String?>(json['meterEnd']),
       syncStatus: $LocalRecordsTable.$convertersyncStatus.fromJson(serializer.fromJson<String>(json['syncStatus'])),
       attempts: serializer.fromJson<int>(json['attempts']),
       lastError: serializer.fromJson<String?>(json['lastError']),
@@ -481,6 +527,8 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       'enteredValue': serializer.toJson<String?>(enteredValue),
       'enteredUnit': serializer.toJson<String?>($LocalRecordsTable.$converterenteredUnitn.toJson(enteredUnit)),
       'odometerKm': serializer.toJson<String?>(odometerKm),
+      'meterChange': serializer.toJson<String>($LocalRecordsTable.$convertermeterChange.toJson(meterChange)),
+      'meterEnd': serializer.toJson<String?>(meterEnd),
       'syncStatus': serializer.toJson<String>($LocalRecordsTable.$convertersyncStatus.toJson(syncStatus)),
       'attempts': serializer.toJson<int>(attempts),
       'lastError': serializer.toJson<String?>(lastError),
@@ -504,6 +552,8 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     Value<String?> enteredValue = const Value.absent(),
     Value<DistanceUnit?> enteredUnit = const Value.absent(),
     Value<String?> odometerKm = const Value.absent(),
+    MeterChange? meterChange,
+    Value<String?> meterEnd = const Value.absent(),
     SyncStatus? syncStatus,
     int? attempts,
     Value<String?> lastError = const Value.absent(),
@@ -524,6 +574,8 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     enteredValue: enteredValue.present ? enteredValue.value : this.enteredValue,
     enteredUnit: enteredUnit.present ? enteredUnit.value : this.enteredUnit,
     odometerKm: odometerKm.present ? odometerKm.value : this.odometerKm,
+    meterChange: meterChange ?? this.meterChange,
+    meterEnd: meterEnd.present ? meterEnd.value : this.meterEnd,
     syncStatus: syncStatus ?? this.syncStatus,
     attempts: attempts ?? this.attempts,
     lastError: lastError.present ? lastError.value : this.lastError,
@@ -546,6 +598,8 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       enteredValue: data.enteredValue.present ? data.enteredValue.value : this.enteredValue,
       enteredUnit: data.enteredUnit.present ? data.enteredUnit.value : this.enteredUnit,
       odometerKm: data.odometerKm.present ? data.odometerKm.value : this.odometerKm,
+      meterChange: data.meterChange.present ? data.meterChange.value : this.meterChange,
+      meterEnd: data.meterEnd.present ? data.meterEnd.value : this.meterEnd,
       syncStatus: data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
       attempts: data.attempts.present ? data.attempts.value : this.attempts,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
@@ -571,6 +625,8 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
           ..write('enteredValue: $enteredValue, ')
           ..write('enteredUnit: $enteredUnit, ')
           ..write('odometerKm: $odometerKm, ')
+          ..write('meterChange: $meterChange, ')
+          ..write('meterEnd: $meterEnd, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
@@ -580,7 +636,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     garageId,
     clientId,
     serverId,
@@ -596,11 +652,13 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     enteredValue,
     enteredUnit,
     odometerKm,
+    meterChange,
+    meterEnd,
     syncStatus,
     attempts,
     lastError,
     createdLocalAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -620,6 +678,8 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
           other.enteredValue == this.enteredValue &&
           other.enteredUnit == this.enteredUnit &&
           other.odometerKm == this.odometerKm &&
+          other.meterChange == this.meterChange &&
+          other.meterEnd == this.meterEnd &&
           other.syncStatus == this.syncStatus &&
           other.attempts == this.attempts &&
           other.lastError == this.lastError &&
@@ -642,6 +702,8 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
   final Value<String?> enteredValue;
   final Value<DistanceUnit?> enteredUnit;
   final Value<String?> odometerKm;
+  final Value<MeterChange> meterChange;
+  final Value<String?> meterEnd;
   final Value<SyncStatus> syncStatus;
   final Value<int> attempts;
   final Value<String?> lastError;
@@ -663,6 +725,8 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     this.enteredValue = const Value.absent(),
     this.enteredUnit = const Value.absent(),
     this.odometerKm = const Value.absent(),
+    this.meterChange = const Value.absent(),
+    this.meterEnd = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
@@ -685,6 +749,8 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     this.enteredValue = const Value.absent(),
     this.enteredUnit = const Value.absent(),
     this.odometerKm = const Value.absent(),
+    this.meterChange = const Value.absent(),
+    this.meterEnd = const Value.absent(),
     required SyncStatus syncStatus,
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
@@ -713,6 +779,8 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     Expression<String>? enteredValue,
     Expression<String>? enteredUnit,
     Expression<String>? odometerKm,
+    Expression<String>? meterChange,
+    Expression<String>? meterEnd,
     Expression<String>? syncStatus,
     Expression<int>? attempts,
     Expression<String>? lastError,
@@ -735,6 +803,8 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
       if (enteredValue != null) 'entered_value': enteredValue,
       if (enteredUnit != null) 'entered_unit': enteredUnit,
       if (odometerKm != null) 'odometer_km': odometerKm,
+      if (meterChange != null) 'meter_change': meterChange,
+      if (meterEnd != null) 'meter_end': meterEnd,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (attempts != null) 'attempts': attempts,
       if (lastError != null) 'last_error': lastError,
@@ -759,6 +829,8 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     Value<String?>? enteredValue,
     Value<DistanceUnit?>? enteredUnit,
     Value<String?>? odometerKm,
+    Value<MeterChange>? meterChange,
+    Value<String?>? meterEnd,
     Value<SyncStatus>? syncStatus,
     Value<int>? attempts,
     Value<String?>? lastError,
@@ -781,6 +853,8 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
       enteredValue: enteredValue ?? this.enteredValue,
       enteredUnit: enteredUnit ?? this.enteredUnit,
       odometerKm: odometerKm ?? this.odometerKm,
+      meterChange: meterChange ?? this.meterChange,
+      meterEnd: meterEnd ?? this.meterEnd,
       syncStatus: syncStatus ?? this.syncStatus,
       attempts: attempts ?? this.attempts,
       lastError: lastError ?? this.lastError,
@@ -837,6 +911,12 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     if (odometerKm.present) {
       map['odometer_km'] = Variable<String>(odometerKm.value);
     }
+    if (meterChange.present) {
+      map['meter_change'] = Variable<String>($LocalRecordsTable.$convertermeterChange.toSql(meterChange.value));
+    }
+    if (meterEnd.present) {
+      map['meter_end'] = Variable<String>(meterEnd.value);
+    }
     if (syncStatus.present) {
       map['sync_status'] = Variable<String>($LocalRecordsTable.$convertersyncStatus.toSql(syncStatus.value));
     }
@@ -873,6 +953,8 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
           ..write('enteredValue: $enteredValue, ')
           ..write('enteredUnit: $enteredUnit, ')
           ..write('odometerKm: $odometerKm, ')
+          ..write('meterChange: $meterChange, ')
+          ..write('meterEnd: $meterEnd, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
@@ -1310,6 +1392,8 @@ typedef $$LocalRecordsTableCreateCompanionBuilder = LocalRecordsCompanion Functi
   Value<String?> enteredValue,
   Value<DistanceUnit?> enteredUnit,
   Value<String?> odometerKm,
+  Value<MeterChange> meterChange,
+  Value<String?> meterEnd,
   required SyncStatus syncStatus,
   Value<int> attempts,
   Value<String?> lastError,
@@ -1332,6 +1416,8 @@ typedef $$LocalRecordsTableUpdateCompanionBuilder = LocalRecordsCompanion Functi
   Value<String?> enteredValue,
   Value<DistanceUnit?> enteredUnit,
   Value<String?> odometerKm,
+  Value<MeterChange> meterChange,
+  Value<String?> meterEnd,
   Value<SyncStatus> syncStatus,
   Value<int> attempts,
   Value<String?> lastError,
@@ -1391,6 +1477,12 @@ class $$LocalRecordsTableFilterComposer extends Composer<_$LocalDatabase, $Local
 
   ColumnFilters<String> get odometerKm =>
       $composableBuilder(column: $table.odometerKm, builder: (column) => ColumnFilters(column));
+
+  ColumnWithTypeConverterFilters<MeterChange, MeterChange, String> get meterChange =>
+      $composableBuilder(column: $table.meterChange, builder: (column) => ColumnWithTypeConverterFilters(column));
+
+  ColumnFilters<String> get meterEnd =>
+      $composableBuilder(column: $table.meterEnd, builder: (column) => ColumnFilters(column));
 
   ColumnWithTypeConverterFilters<SyncStatus, SyncStatus, String> get syncStatus =>
       $composableBuilder(column: $table.syncStatus, builder: (column) => ColumnWithTypeConverterFilters(column));
@@ -1458,6 +1550,12 @@ class $$LocalRecordsTableOrderingComposer extends Composer<_$LocalDatabase, $Loc
   ColumnOrderings<String> get odometerKm =>
       $composableBuilder(column: $table.odometerKm, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get meterChange =>
+      $composableBuilder(column: $table.meterChange, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get meterEnd =>
+      $composableBuilder(column: $table.meterEnd, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get syncStatus =>
       $composableBuilder(column: $table.syncStatus, builder: (column) => ColumnOrderings(column));
 
@@ -1514,6 +1612,11 @@ class $$LocalRecordsTableAnnotationComposer extends Composer<_$LocalDatabase, $L
 
   GeneratedColumn<String> get odometerKm => $composableBuilder(column: $table.odometerKm, builder: (column) => column);
 
+  GeneratedColumnWithTypeConverter<MeterChange, String> get meterChange =>
+      $composableBuilder(column: $table.meterChange, builder: (column) => column);
+
+  GeneratedColumn<String> get meterEnd => $composableBuilder(column: $table.meterEnd, builder: (column) => column);
+
   GeneratedColumnWithTypeConverter<SyncStatus, String> get syncStatus =>
       $composableBuilder(column: $table.syncStatus, builder: (column) => column);
 
@@ -1565,6 +1668,8 @@ class $$LocalRecordsTableTableManager
                 Value<String?> enteredValue = const Value.absent(),
                 Value<DistanceUnit?> enteredUnit = const Value.absent(),
                 Value<String?> odometerKm = const Value.absent(),
+                Value<MeterChange> meterChange = const Value.absent(),
+                Value<String?> meterEnd = const Value.absent(),
                 Value<SyncStatus> syncStatus = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
@@ -1586,6 +1691,8 @@ class $$LocalRecordsTableTableManager
                 enteredValue: enteredValue,
                 enteredUnit: enteredUnit,
                 odometerKm: odometerKm,
+                meterChange: meterChange,
+                meterEnd: meterEnd,
                 syncStatus: syncStatus,
                 attempts: attempts,
                 lastError: lastError,
@@ -1609,6 +1716,8 @@ class $$LocalRecordsTableTableManager
                 Value<String?> enteredValue = const Value.absent(),
                 Value<DistanceUnit?> enteredUnit = const Value.absent(),
                 Value<String?> odometerKm = const Value.absent(),
+                Value<MeterChange> meterChange = const Value.absent(),
+                Value<String?> meterEnd = const Value.absent(),
                 required SyncStatus syncStatus,
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
@@ -1630,6 +1739,8 @@ class $$LocalRecordsTableTableManager
                 enteredValue: enteredValue,
                 enteredUnit: enteredUnit,
                 odometerKm: odometerKm,
+                meterChange: meterChange,
+                meterEnd: meterEnd,
                 syncStatus: syncStatus,
                 attempts: attempts,
                 lastError: lastError,

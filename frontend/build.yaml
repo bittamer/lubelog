@@ -1,7 +1,12 @@
-# Only this file has tables. Naming it keeps "dart run build_runner build" quick.
+# Only one file has tables. Naming it and its imports keeps "dart run build_runner build" quick.
 targets:
   $default:
-    sources: [lib/core/storage/**, lib/core/l10n/units.dart, $package$, pubspec.yaml]
+    sources:
+      - lib/core/storage/**
+      - lib/core/l10n/units.dart
+      - lib/core/api/generated/records/models/meter_change.dart
+      - $package$
+      - pubspec.yaml
     builders:
       drift_dev:
         generate_for: [lib/core/storage/local_database.dart]

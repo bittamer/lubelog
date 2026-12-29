@@ -34,6 +34,8 @@ class NewReading {
     required this.value,
     required this.unit,
     required this.km,
+    this.change = MeterChange.none,
+    this.end,
     this.notes = '',
   }) : occurredAt = DateTime.fromMillisecondsSinceEpoch(occurredAt.millisecondsSinceEpoch, isUtc: true);
 
@@ -42,11 +44,17 @@ class NewReading {
   final Decimal value, km;
   final DistanceUnit unit;
 
+  /// What happened to the odometer since the reading before, and where it stopped, in [unit].
+  final MeterChange change;
+  final Decimal? end;
+
   bool matches(LocalRecord record) =>
       record.vehicleId == vehicleId &&
       record.occurredAt == occurredAt &&
       record.enteredValue == '$value' &&
       record.enteredUnit == unit &&
+      record.meterChange == change &&
+      record.meterEnd == end?.toString() &&
       record.notes == notes;
 }
 
@@ -355,6 +363,8 @@ class LocalStore {
             enteredValue: Value('${reading.value}'),
             enteredUnit: Value(reading.unit),
             odometerKm: Value('${reading.km}'),
+            meterChange: Value(reading.change),
+            meterEnd: Value(reading.end?.toString()),
             syncStatus: SyncStatus.pending,
             createdLocalAt: DateTime.now(),
           ),
@@ -439,6 +449,8 @@ class LocalStore {
     enteredValue: _exact(record.reading?.enteredValue),
     enteredUnit: DistanceUnit.values.asNameMap()[record.reading?.enteredUnit.value],
     odometerKm: _exact(record.reading?.odometerKm),
+    meterChange: record.reading?.meterChange ?? MeterChange.none,
+    meterEnd: _exact(record.reading?.meterEndValue),
     syncStatus: SyncStatus.synced,
     attempts: before?.attempts ?? 0,
     createdLocalAt: before?.createdLocalAt ?? _milliseconds(record.createdAt),

@@ -5,9 +5,12 @@ import '../../../app/design/controls.dart';
 import '../../../app/design/icons.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/preferences.dart';
+import '../../../core/api/generated/odometrix_api.dart' show DistanceProblem, MeterChange;
+import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/local_database.dart';
 import '../domain/timeline.dart';
+import '../domain/vehicle_distance.dart';
 
 /// Marks a record the server has not confirmed. Null for one it has.
 Widget? syncTag(LocalRecord record, Strings strings) => switch (record.syncStatus) {
@@ -29,6 +32,22 @@ class RecordRow extends ConsumerWidget {
     _ => strings.refusedOther,
   };
 
+  static String? _change(Observation reading, Strings strings, Formats formats) =>
+      switch ((reading.change, reading.endKm)) {
+        (MeterChange.none, _) => null,
+        (MeterChange.rollover, final end) => strings.rolledOverAt(formats.travelled(end!)),
+        (MeterChange.replacement, final end?) => strings.replacedAt(formats.travelled(end)),
+        (MeterChange.replacement, null) => strings.replaced,
+      };
+
+  static String? _problem(Measured row, Strings strings) => switch (row.problem) {
+    DistanceProblem.none => null,
+    DistanceProblem.outOfLine => strings.problemOutOfLine,
+    DistanceProblem.unexplainedDrop =>
+      row.reading.change == MeterChange.none ? strings.problemDrop : strings.problemChange,
+    DistanceProblem.endUnknown => strings.problemEnd,
+  };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signal = Signal.of(context);
@@ -37,6 +56,9 @@ class RecordRow extends ConsumerWidget {
     final odometer = record.odometer(formats);
     final refused = record.syncStatus == SyncStatus.failed;
     final tag = syncTag(record, strings);
+    final measured = ref.watch(vehicleDistanceProvider(record.vehicleId)).of(record.clientId);
+    // Until the odometer changes, it already shows the vehicle's distance.
+    final distance = measured != null && measured.restarted ? measured.distance : null;
     // A refusal explains itself, which takes the whole width.
     final below = refused || MediaQuery.sizeOf(context).width < 340 * MediaQuery.textScalerOf(context).scale(1);
     return MergeSemantics(
@@ -57,14 +79,35 @@ class RecordRow extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      odometer == null ? strings.odometerReading : formats.odometerText(odometer),
-                      style: reading(22, height: 1.15, color: signal.ink),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 9,
+                      children: [
+                        Text(
+                          odometer == null ? strings.odometerReading : formats.odometerText(odometer),
+                          style: reading(22, height: 1.15, color: signal.ink),
+                        ),
+                        if (measured?.trip case final trip?)
+                          Text('+${formats.travelled(trip)}', style: sans(14, color: signal.muted)),
+                      ],
                     ),
                     Text(
                       [?vehicleName, formats.moment(record.occurredAt)].join(' · '),
                       style: sans(13, color: signal.muted),
                     ),
+                    if (measured != null)
+                      if (_change(measured.reading, strings, formats) case final change?)
+                        Text(change, style: sans(14, color: signal.ink)),
+                    if (distance != null)
+                      Text(
+                        measured!.minimum
+                            ? strings.distanceThenAtLeast(formats.travelled(distance))
+                            : strings.distanceThen(formats.travelled(distance)),
+                        style: sans(14, color: signal.ink),
+                      ),
+                    if (measured != null)
+                      if (_problem(measured, strings) case final problem?)
+                        Padding(padding: const EdgeInsets.only(top: 3), child: Caution(problem)),
                     if (record.notes.isNotEmpty) Text(record.notes, style: sans(14, color: signal.ink)),
                     if (refused) Text(_refusal(record.lastError, strings), style: sans(14, color: signal.bad)),
                     if (below && tag != null) Padding(padding: const EdgeInsets.only(top: 5), child: tag),

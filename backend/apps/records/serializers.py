@@ -4,10 +4,18 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
-from .models import ReadingDetail, ReadingUnit, Record
+from .distance import DistanceProblem
+from .models import MeterChange, ReadingDetail, ReadingUnit, Record, tenths
 
 # Seven digits hold any real odometer, and their conversion always fits the columns.
 LARGEST_READING = Decimal("9999999.9")
+# Where an odometer with seven digits starts again.
+LARGEST_ROLLOVER = Decimal(10_000_000)
+METER_CHANGE = "Whether the odometer was replaced or rolled over since the reading before."
+METER_END = (
+    "In entered_unit. After a replacement the old odometer's last reading, or null when nobody "
+    "noted it. After a rollover the number at which it starts again, such as 100000."
+)
 
 
 class ReadingSerializer(serializers.ModelSerializer[ReadingDetail]):
@@ -17,10 +25,22 @@ class ReadingSerializer(serializers.ModelSerializer[ReadingDetail]):
     odometer_km = serializers.DecimalField(
         max_digits=12, decimal_places=1, read_only=True, help_text="The same in kilometres."
     )
+    meter_change = serializers.ChoiceField(
+        choices=MeterChange.choices, read_only=True, help_text=METER_CHANGE
+    )
+    meter_end_value = serializers.DecimalField(
+        max_digits=12, decimal_places=1, read_only=True, allow_null=True, help_text=METER_END
+    )
 
     class Meta:
         model = ReadingDetail
-        fields = ("entered_value", "entered_unit", "odometer_km")
+        fields = (
+            "entered_value",
+            "entered_unit",
+            "odometer_km",
+            "meter_change",
+            "meter_end_value",
+        )
         read_only_fields = fields
 
 
@@ -76,7 +96,33 @@ class NewReadingSerializer(serializers.Serializer[Any]):
         max_digits=12, decimal_places=1, min_value=Decimal(0), max_value=LARGEST_READING
     )
     entered_unit = serializers.ChoiceField(choices=ReadingUnit.choices)
+    meter_change = serializers.ChoiceField(
+        choices=MeterChange.choices, required=False, help_text=METER_CHANGE
+    )
+    meter_end_value = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=1,
+        min_value=Decimal(0),
+        max_value=LARGEST_ROLLOVER,
+        required=False,
+        allow_null=True,
+        help_text=METER_END,
+    )
     notes = serializers.CharField(max_length=5000, required=False, allow_blank=True)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        """Only what is impossible by itself. A reading that contradicts others is still kept."""
+        change, end = attrs.get("meter_change", MeterChange.NONE), attrs.get("meter_end_value")
+        problem = None
+        if change == MeterChange.NONE and end is not None:
+            problem = "Only a replacement or a rollover has this."
+        elif change == MeterChange.ROLLOVER and end is None:
+            problem = "Say where the odometer rolls over."
+        elif change == MeterChange.ROLLOVER and end <= attrs["entered_value"]:
+            problem = "An odometer rolls over above what it shows afterwards."
+        if problem:
+            raise serializers.ValidationError({"meter_end_value": [problem]})
+        return attrs
 
 
 class RecordFilterSerializer(serializers.Serializer[Any]):
@@ -106,3 +152,41 @@ class HistorySummarySerializer(serializers.Serializer[Any]):
     months = MonthSummarySerializer(
         many=True, help_text="Every month with records, by vehicle. Archived vehicles included."
     )
+
+
+class ToATenth(serializers.DecimalField):
+    """Exact until here."""
+
+    def __init__(self, **options: Any) -> None:
+        super().__init__(max_digits=12, decimal_places=1, read_only=True, **options)
+
+    def to_representation(self, value: Decimal) -> str:
+        return str(tenths(value))
+
+
+class MeasuredReadingSerializer(serializers.Serializer[Any]):
+    client_id = serializers.UUIDField(source="reading.id", help_text="Names the record.")
+    trip_km = ToATenth(
+        allow_null=True,
+        help_text="Since the last counted reading. Null for the first one and where nobody knows.",
+    )
+    distance_km = ToATenth(
+        allow_null=True, help_text="The vehicle's total by then. Null when it is not counted."
+    )
+    problem = serializers.ChoiceField(
+        choices=DistanceProblem.choices,
+        help_text="out_of_line contradicts the readings around it and is not counted. After "
+        "unexplained_drop and end_unknown the distance since the reading before is unknown.",
+    )
+
+
+class VehicleDistanceSerializer(serializers.Serializer[Any]):
+    distance_km = ToATenth(
+        allow_null=True,
+        help_text="What the vehicle covered across replacements and rollovers. Null without a "
+        "reading.",
+    )
+    complete = serializers.BooleanField(
+        help_text="False while a reading has a problem. The distance is then a minimum."
+    )
+    readings = MeasuredReadingSerializer(many=True, help_text="Oldest first.")

@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 from playwright.sync_api import BrowserContext, Locator, Page, Request, expect
@@ -92,6 +93,10 @@ class Phone:
         self.button("Settings").click()
         self.button("Sign out").click()
         expect(self.page).to_have_url(SIGN_IN)
+
+    def fetch(self, path: str) -> Any:
+        """Ask the server directly. The connection may have idled long enough for it to hang up."""
+        return self.context.request.get(ORIGIN + path, max_retries=2).json()
 
     def shot(self, name: str) -> None:
         if SHOTS:

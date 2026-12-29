@@ -546,7 +546,7 @@ class SegmentedChoice<T> extends StatelessWidget {
   }
 }
 
-enum NoticeTone { problem, information }
+enum NoticeTone { problem, warning, information }
 
 /// A message that screen readers announce as it appears.
 class Notice extends StatelessWidget {
@@ -571,7 +571,7 @@ class Notice extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: 11),
           child: Row(
             children: [
-              CustomPaint(size: const Size.square(36), painter: _LampPainter(problem)),
+              CustomPaint(size: const Size.square(36), painter: _LampPainter(tone)),
               const SizedBox(width: 11),
               Expanded(
                 child: Text(text, style: sans(15, height: 1.3, color: signal.ink)),
@@ -586,13 +586,14 @@ class Notice extends StatelessWidget {
 
 /// The warning triangle or clock from the study, on its status color.
 class _LampPainter extends CustomPainter {
-  const _LampPainter(this.problem);
-  final bool problem;
+  const _LampPainter(this.tone);
+  final NoticeTone tone;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final problem = tone == NoticeTone.problem, triangle = tone != NoticeTone.information;
     canvas.drawCircle(size.center(Offset.zero), size.width / 2, Paint()..color = problem ? Signal.over : Signal.soon);
-    final icon = problem
+    final icon = triangle
         ? (Path()
             ..addPolygon(const [Offset(12, 4), Offset(21, 20), Offset(3, 20)], true)
             ..addPolygon(const [Offset(12, 10), Offset(12, 14.5)], false)
@@ -601,7 +602,7 @@ class _LampPainter extends CustomPainter {
             ..addOval(Rect.fromCircle(center: const Offset(12, 12), radius: 8.5))
             ..addPolygon(const [Offset(12, 7), Offset(12, 12), Offset(15.5, 14)], false));
     canvas
-      ..translate(size.width / 2 - 10, size.height / 2 - (problem ? 11 : 10))
+      ..translate(size.width / 2 - 10, size.height / 2 - (triangle ? 11 : 10))
       ..scale(20 / 24)
       ..drawPath(
         icon,
@@ -615,7 +616,31 @@ class _LampPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LampPainter old) => old.problem != problem;
+  bool shouldRepaint(_LampPainter old) => old.tone != tone;
+}
+
+/// Says beside a value what is doubtful about it.
+class Caution extends StatelessWidget {
+  const Caution(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final signal = Signal.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: SignalIcon(SignalIcons.alert, size: 16, color: signal.warn),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(text, style: sans(14, color: signal.warn)),
+        ),
+      ],
+    );
+  }
 }
 
 /// A small label that says where something stands.

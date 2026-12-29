@@ -18,7 +18,7 @@ class Formats {
   final String language;
   final Units units;
 
-  static final _kmPerMile = Rational.parse('1.609344');
+  static final _kmPerMile = DistanceUnit.kmPerMile.toRational();
   static final _litresPerGallon = Rational.parse('3.785411784');
 
   String get distanceUnit => units.distance.name;
@@ -65,6 +65,9 @@ class Formats {
   /// The largest reading the server keeps.
   static final largestReading = Decimal.parse('9999999.9');
 
+  /// Where an odometer with seven digits starts again.
+  static final largestRollover = Decimal.fromInt(10000000);
+
   /// What an odometer showed, for this person. A number entered in the same unit comes back exactly.
   /// Any other is converted from [km] and rounded to a tenth.
   Decimal odometer(Decimal entered, DistanceUnit unit, Decimal km) =>
@@ -72,9 +75,11 @@ class Formats {
 
   String odometerText(Decimal reading) => _measure(reading.toRational(), distanceUnit, places: 1);
 
+  /// A distance as an odometer would show it, to a tenth.
+  String travelled(Decimal km) => _measure(_distance(km), distanceUnit, places: 1);
+
   /// Kilometres to a tenth from a reading in the chosen unit, exactly as the server converts it.
-  Decimal readingToKm(Decimal reading) =>
-      _tenths(units.distance == DistanceUnit.km ? reading.toRational() : reading.toRational() * _kmPerMile);
+  Decimal readingToKm(Decimal reading) => _tenths(units.distance.toKm(reading).toRational());
 
   static Decimal _tenths(Rational value) => Decimal.fromBigInt((value * Rational.fromInt(10)).round()).shift(-1);
 
