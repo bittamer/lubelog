@@ -209,6 +209,150 @@ abstract class Strings {
   /// **'Charging'**
   String get charging;
 
+  /// No description provided for @logCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Log charging'**
+  String get logCharging;
+
+  /// No description provided for @saveCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Save charging session'**
+  String get saveCharging;
+
+  /// No description provided for @chargeLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Charging location'**
+  String get chargeLocation;
+
+  /// No description provided for @chargeHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get chargeHome;
+
+  /// No description provided for @chargePublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public'**
+  String get chargePublic;
+
+  /// No description provided for @chargeWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get chargeWork;
+
+  /// No description provided for @chargeOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get chargeOther;
+
+  /// No description provided for @chargeEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy delivered (kWh)'**
+  String get chargeEnergy;
+
+  /// No description provided for @chargeTariff.
+  ///
+  /// In en, this message translates to:
+  /// **'Tariff per kWh'**
+  String get chargeTariff;
+
+  /// No description provided for @chargeReuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reuse tariff'**
+  String get chargeReuse;
+
+  /// No description provided for @chargeTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total cost'**
+  String get chargeTotal;
+
+  /// No description provided for @chargeFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 0 for a free session.'**
+  String get chargeFree;
+
+  /// No description provided for @chargeCalculated.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculated total'**
+  String get chargeCalculated;
+
+  /// No description provided for @chargePower.
+  ///
+  /// In en, this message translates to:
+  /// **'Power (kW)'**
+  String get chargePower;
+
+  /// No description provided for @chargeMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (min)'**
+  String get chargeMinutes;
+
+  /// No description provided for @chargeStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery start (%)'**
+  String get chargeStart;
+
+  /// No description provided for @chargeEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery end (%)'**
+  String get chargeEnd;
+
+  /// No description provided for @chargeCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get chargeCurrent;
+
+  /// No description provided for @chargeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get chargeUnknown;
+
+  /// No description provided for @chargeOdometer.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer (optional)'**
+  String get chargeOdometer;
+
+  /// No description provided for @chargeVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a battery electric or plug-in hybrid vehicle.'**
+  String get chargeVehicle;
+
+  /// No description provided for @chargeNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved. This device couldn’t store the charging session. Your entries are still here. Free some space, then try again.'**
+  String get chargeNotSaved;
+
+  /// No description provided for @chargeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter energy or the total cost, including 0 for free.'**
+  String get chargeRequired;
+
+  /// No description provided for @chargeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the value for'**
+  String get chargeInvalid;
+
   /// No description provided for @chargingHint.
   ///
   /// In en, this message translates to:

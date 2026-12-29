@@ -25,8 +25,24 @@ class StorageUnavailable implements Exception {
 }
 
 /// A reading as the owner entered it, before the server has seen it.
-class NewReading {
+class NewReading extends NewRecord {
   NewReading({
+    required super.clientId,
+    required super.garageId,
+    required super.vehicleId,
+    required super.occurredAt,
+    required Decimal value,
+    required Decimal km,
+    required DistanceUnit unit,
+    super.change,
+    super.end,
+    super.notes,
+  }) : super(value: value, km: km, unit: unit);
+}
+
+/// One submission with an optional odometer observation.
+class NewRecord {
+  NewRecord({
     required this.clientId,
     required this.garageId,
     required this.vehicleId,
@@ -36,13 +52,21 @@ class NewReading {
     required this.km,
     this.change = MeterChange.none,
     this.end,
+    this.charging,
+    this.totalAmount,
+    this.currency = '',
     this.notes = '',
   }) : occurredAt = DateTime.fromMillisecondsSinceEpoch(occurredAt.millisecondsSinceEpoch, isUtc: true);
 
   final String clientId, garageId, vehicleId, notes;
   final DateTime occurredAt;
-  final Decimal value, km;
-  final DistanceUnit unit;
+  final Decimal? value, km;
+  final DistanceUnit? unit;
+  final Charging? charging;
+  final Decimal? totalAmount;
+  final String currency;
+  String? get chargingJson => charging == null ? null : jsonEncode(charging!.toJson());
+  String get type => (charging == null ? RecordType.reading : RecordType.charging).value;
 
   /// What happened to the odometer since the reading before, and where it stopped, in [unit].
   final MeterChange change;
@@ -51,7 +75,11 @@ class NewReading {
   bool matches(LocalRecord record) =>
       record.vehicleId == vehicleId &&
       record.occurredAt == occurredAt &&
-      record.enteredValue == '$value' &&
+      record.recordType == type &&
+      record.chargingJson == chargingJson &&
+      record.totalAmount == totalAmount?.toString() &&
+      record.currency == currency &&
+      record.enteredValue == value?.toString() &&
       record.enteredUnit == unit &&
       record.meterChange == change &&
       record.meterEnd == end?.toString() &&
@@ -335,7 +363,7 @@ class LocalStore {
   /// [alongside] saves what belongs to the reading in the same transaction, and [complete] tells
   /// whether storage already holds all of that.
   Future<String> addReading(
-    NewReading reading, {
+    NewRecord reading, {
     Future<void> Function(LocalDatabase database, String clientId)? alongside,
     Future<bool> Function(LocalDatabase database, String clientId)? complete,
   }) async {
@@ -360,7 +388,7 @@ class LocalStore {
     }
   }
 
-  Future<String> _add(LocalDatabase database, NewReading reading) async {
+  Future<String> _add(LocalDatabase database, NewRecord reading) async {
     var clientId = reading.clientId;
     final before = await _find(database, reading.garageId, clientId);
     if (before != null && before.attempts > 0) {
@@ -375,12 +403,15 @@ class LocalStore {
             garageId: reading.garageId,
             clientId: clientId,
             vehicleId: reading.vehicleId,
-            recordType: RecordType.reading.value,
+            recordType: reading.type,
+            chargingJson: Value(reading.chargingJson),
+            totalAmount: Value(reading.totalAmount?.toString()),
+            currency: Value(reading.currency),
             occurredAt: reading.occurredAt,
             notes: Value(reading.notes),
-            enteredValue: Value('${reading.value}'),
+            enteredValue: Value(reading.value?.toString()),
             enteredUnit: Value(reading.unit),
-            odometerKm: Value('${reading.km}'),
+            odometerKm: Value(reading.km?.toString()),
             meterChange: Value(reading.change),
             meterEnd: Value(reading.end?.toString()),
             syncStatus: SyncStatus.pending,
@@ -457,6 +488,7 @@ class LocalStore {
     serverId: record.id,
     vehicleId: record.vehicleId,
     recordType: record.recordType.value,
+    chargingJson: record.charging == null ? null : jsonEncode(record.charging!.toJson()),
     occurredAt: _milliseconds(record.occurredAt),
     description: record.description,
     notes: record.notes,

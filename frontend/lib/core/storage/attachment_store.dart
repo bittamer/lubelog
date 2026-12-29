@@ -83,7 +83,7 @@ class AttachmentStore {
   )..where((row) => row.garageId.equals(garageId) & row.clientId.equals(clientId))).getSingleOrNull();
 
   /// Store a reading together with its files, all or nothing. See [LocalStore.addReading].
-  Future<String> addReading(NewReading reading, List<NewFile> files) => _withRoom(() async {
+  Future<String> addReading(NewRecord reading, List<NewFile> files) => _withRoom(() async {
     final written = await _writeAll(files);
     final replaced = <String>[];
     try {
@@ -113,7 +113,7 @@ class AttachmentStore {
   /// seemed to fail. Returns the files that belong to nothing any more.
   static Future<List<String>> _attach(
     LocalDatabase database,
-    NewReading reading,
+    NewRecord reading,
     String record,
     Map<NewFile, String> files,
   ) async {

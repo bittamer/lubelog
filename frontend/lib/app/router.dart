@@ -49,6 +49,7 @@ abstract final class Routes {
 
   /// The form for an odometer reading, over the page at [location].
   static String reading(String location) => _over(location, 'odometer');
+  static String charging(String location) => _over(location, 'charging');
 }
 
 /// Sheets open at the address of the page under them plus one of these.
@@ -167,6 +168,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   List<RouteBase> covers() => [
     for (final sheet in Sheet.values)
       if (sheet.everywhere) sheetRoute(sheet),
+    form('charging', (state) => ReadingFormScreen(state: state, charging: true), routes: [file()]),
     form('odometer', (state) => ReadingFormScreen(state: state), routes: [file()]),
   ];
 

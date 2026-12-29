@@ -71,6 +71,79 @@ class StringsEn extends Strings {
   String get charging => 'Charging';
 
   @override
+  String get logCharging => 'Log charging';
+
+  @override
+  String get saveCharging => 'Save charging session';
+
+  @override
+  String get chargeLocation => 'Charging location';
+
+  @override
+  String get chargeHome => 'Home';
+
+  @override
+  String get chargePublic => 'Public';
+
+  @override
+  String get chargeWork => 'Work';
+
+  @override
+  String get chargeOther => 'Other';
+
+  @override
+  String get chargeEnergy => 'Energy delivered (kWh)';
+
+  @override
+  String get chargeTariff => 'Tariff per kWh';
+
+  @override
+  String get chargeReuse => 'Reuse tariff';
+
+  @override
+  String get chargeTotal => 'Total cost';
+
+  @override
+  String get chargeFree => 'Enter 0 for a free session.';
+
+  @override
+  String get chargeCalculated => 'Calculated total';
+
+  @override
+  String get chargePower => 'Power (kW)';
+
+  @override
+  String get chargeMinutes => 'Duration (min)';
+
+  @override
+  String get chargeStart => 'Battery start (%)';
+
+  @override
+  String get chargeEnd => 'Battery end (%)';
+
+  @override
+  String get chargeCurrent => 'Current';
+
+  @override
+  String get chargeUnknown => 'Unknown';
+
+  @override
+  String get chargeOdometer => 'Odometer (optional)';
+
+  @override
+  String get chargeVehicle => 'Choose a battery electric or plug-in hybrid vehicle.';
+
+  @override
+  String get chargeNotSaved =>
+      'Not saved. This device couldn’t store the charging session. Your entries are still here. Free some space, then try again.';
+
+  @override
+  String get chargeRequired => 'Enter energy or the total cost, including 0 for free.';
+
+  @override
+  String get chargeInvalid => 'Check the value for';
+
+  @override
   String get chargingHint => 'A home or public session';
 
   @override

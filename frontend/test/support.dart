@@ -94,6 +94,7 @@ Map<String, Object?> readingRecord(
   'vehicle_id': vehicle,
   'client_id': clientId,
   'record_type': 'reading',
+  'charging': null,
   'occurred_at': at,
   'description': '',
   'notes': notes,
@@ -580,9 +581,13 @@ class FakeServer implements HttpClientAdapter {
       }
       final short = 'POST ${rest.first}';
       final body = jsonDecode(sent) as Map<String, Object?>;
-      readings.add(body);
+      if (rest.first == 'charging') {
+        bodies['charging'] = body;
+      } else {
+        readings.add(body);
+      }
       if (refusals.remove(short) case (final status, final body)?) return _json(status, body);
-      final answer = _reading(body);
+      final answer = rest.first == 'charging' ? _charging(body) : _reading(body);
       if (lostAnswers.remove(short)) {
         throw DioException.connectionError(requestOptions: options, reason: 'the answer was lost');
       }
@@ -649,6 +654,22 @@ class FakeServer implements HttpClientAdapter {
           },
         );
     }
+  }
+
+  ResponseBody _charging(Map<String, Object?> body) {
+    final known = records.where((record) => record['client_id'] == body['client_id']).firstOrNull;
+    if (known != null) return _json(200, known);
+    final reading = body['reading'] as Map<String, Object?>?;
+    final record = {
+      ...readingRecord(body['client_id']! as String),
+      ...body,
+      'record_type': 'charging',
+      'reading': reading == null
+          ? null
+          : {...reading, 'odometer_km': reading['entered_value'], 'meter_change': 'none', 'meter_end_value': null},
+    };
+    records = [record, ...records];
+    return _json(201, record);
   }
 
   ResponseBody _reading(Map<String, Object?> body) {

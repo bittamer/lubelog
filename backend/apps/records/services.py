@@ -126,6 +126,8 @@ def _saved_before(
     record = garage.records.select_related("reading").filter(client_id=client_id).first()
     if record is None:
         return None
+    if record.record_type != RecordType.READING:
+        raise SubmissionConflict
     for saved, submitted in ((record, common), (record.reading, details)):
         if any(getattr(saved, name) != value for name, value in submitted.items()):
             raise SubmissionConflict

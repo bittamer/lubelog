@@ -162,6 +162,15 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _chargingJsonMeta = const VerificationMeta('chargingJson');
+  @override
+  late final GeneratedColumn<String> chargingJson = GeneratedColumn<String>(
+    'charging_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<SyncStatus, String> syncStatus = GeneratedColumn<String>(
     'sync_status',
@@ -216,6 +225,7 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     odometerKm,
     meterChange,
     meterEnd,
+    chargingJson,
     syncStatus,
     attempts,
     lastError,
@@ -280,6 +290,9 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     if (data.containsKey('meter_end')) {
       context.handle(_meterEndMeta, meterEnd.isAcceptableOrUnknown(data['meter_end']!, _meterEndMeta));
     }
+    if (data.containsKey('charging_json')) {
+      context.handle(_chargingJsonMeta, chargingJson.isAcceptableOrUnknown(data['charging_json']!, _chargingJsonMeta));
+    }
     if (data.containsKey('attempts')) {
       context.handle(_attemptsMeta, attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta));
     }
@@ -318,6 +331,7 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
         attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}meter_change'])!,
       ),
       meterEnd: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}meter_end']),
+      chargingJson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}charging_json']),
       syncStatus: $LocalRecordsTable.$convertersyncStatus.fromSql(
         attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}sync_status'])!,
       ),
@@ -372,6 +386,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
   /// What happened to the odometer since the reading before, and where it stopped, in [enteredUnit].
   final MeterChange meterChange;
   final String? meterEnd;
+  final String? chargingJson;
   final SyncStatus syncStatus;
 
   /// How often it was sent. Zero means the server cannot have it.
@@ -396,6 +411,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     this.odometerKm,
     required this.meterChange,
     this.meterEnd,
+    this.chargingJson,
     required this.syncStatus,
     required this.attempts,
     this.lastError,
@@ -441,6 +457,9 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     if (!nullToAbsent || meterEnd != null) {
       map['meter_end'] = Variable<String>(meterEnd);
     }
+    if (!nullToAbsent || chargingJson != null) {
+      map['charging_json'] = Variable<String>(chargingJson);
+    }
     {
       map['sync_status'] = Variable<String>($LocalRecordsTable.$convertersyncStatus.toSql(syncStatus));
     }
@@ -473,6 +492,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       odometerKm: odometerKm == null && nullToAbsent ? const Value.absent() : Value(odometerKm),
       meterChange: Value(meterChange),
       meterEnd: meterEnd == null && nullToAbsent ? const Value.absent() : Value(meterEnd),
+      chargingJson: chargingJson == null && nullToAbsent ? const Value.absent() : Value(chargingJson),
       syncStatus: Value(syncStatus),
       attempts: Value(attempts),
       lastError: lastError == null && nullToAbsent ? const Value.absent() : Value(lastError),
@@ -502,6 +522,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       odometerKm: serializer.fromJson<String?>(json['odometerKm']),
       meterChange: $LocalRecordsTable.$convertermeterChange.fromJson(serializer.fromJson<String>(json['meterChange'])),
       meterEnd: serializer.fromJson<String?>(json['meterEnd']),
+      chargingJson: serializer.fromJson<String?>(json['chargingJson']),
       syncStatus: $LocalRecordsTable.$convertersyncStatus.fromJson(serializer.fromJson<String>(json['syncStatus'])),
       attempts: serializer.fromJson<int>(json['attempts']),
       lastError: serializer.fromJson<String?>(json['lastError']),
@@ -529,6 +550,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       'odometerKm': serializer.toJson<String?>(odometerKm),
       'meterChange': serializer.toJson<String>($LocalRecordsTable.$convertermeterChange.toJson(meterChange)),
       'meterEnd': serializer.toJson<String?>(meterEnd),
+      'chargingJson': serializer.toJson<String?>(chargingJson),
       'syncStatus': serializer.toJson<String>($LocalRecordsTable.$convertersyncStatus.toJson(syncStatus)),
       'attempts': serializer.toJson<int>(attempts),
       'lastError': serializer.toJson<String?>(lastError),
@@ -554,6 +576,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     Value<String?> odometerKm = const Value.absent(),
     MeterChange? meterChange,
     Value<String?> meterEnd = const Value.absent(),
+    Value<String?> chargingJson = const Value.absent(),
     SyncStatus? syncStatus,
     int? attempts,
     Value<String?> lastError = const Value.absent(),
@@ -576,6 +599,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     odometerKm: odometerKm.present ? odometerKm.value : this.odometerKm,
     meterChange: meterChange ?? this.meterChange,
     meterEnd: meterEnd.present ? meterEnd.value : this.meterEnd,
+    chargingJson: chargingJson.present ? chargingJson.value : this.chargingJson,
     syncStatus: syncStatus ?? this.syncStatus,
     attempts: attempts ?? this.attempts,
     lastError: lastError.present ? lastError.value : this.lastError,
@@ -600,6 +624,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       odometerKm: data.odometerKm.present ? data.odometerKm.value : this.odometerKm,
       meterChange: data.meterChange.present ? data.meterChange.value : this.meterChange,
       meterEnd: data.meterEnd.present ? data.meterEnd.value : this.meterEnd,
+      chargingJson: data.chargingJson.present ? data.chargingJson.value : this.chargingJson,
       syncStatus: data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
       attempts: data.attempts.present ? data.attempts.value : this.attempts,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
@@ -627,6 +652,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
           ..write('odometerKm: $odometerKm, ')
           ..write('meterChange: $meterChange, ')
           ..write('meterEnd: $meterEnd, ')
+          ..write('chargingJson: $chargingJson, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
@@ -654,6 +680,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     odometerKm,
     meterChange,
     meterEnd,
+    chargingJson,
     syncStatus,
     attempts,
     lastError,
@@ -680,6 +707,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
           other.odometerKm == this.odometerKm &&
           other.meterChange == this.meterChange &&
           other.meterEnd == this.meterEnd &&
+          other.chargingJson == this.chargingJson &&
           other.syncStatus == this.syncStatus &&
           other.attempts == this.attempts &&
           other.lastError == this.lastError &&
@@ -704,6 +732,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
   final Value<String?> odometerKm;
   final Value<MeterChange> meterChange;
   final Value<String?> meterEnd;
+  final Value<String?> chargingJson;
   final Value<SyncStatus> syncStatus;
   final Value<int> attempts;
   final Value<String?> lastError;
@@ -727,6 +756,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     this.odometerKm = const Value.absent(),
     this.meterChange = const Value.absent(),
     this.meterEnd = const Value.absent(),
+    this.chargingJson = const Value.absent(),
     this.syncStatus = const Value.absent(),
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
@@ -751,6 +781,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     this.odometerKm = const Value.absent(),
     this.meterChange = const Value.absent(),
     this.meterEnd = const Value.absent(),
+    this.chargingJson = const Value.absent(),
     required SyncStatus syncStatus,
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
@@ -781,6 +812,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     Expression<String>? odometerKm,
     Expression<String>? meterChange,
     Expression<String>? meterEnd,
+    Expression<String>? chargingJson,
     Expression<String>? syncStatus,
     Expression<int>? attempts,
     Expression<String>? lastError,
@@ -805,6 +837,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
       if (odometerKm != null) 'odometer_km': odometerKm,
       if (meterChange != null) 'meter_change': meterChange,
       if (meterEnd != null) 'meter_end': meterEnd,
+      if (chargingJson != null) 'charging_json': chargingJson,
       if (syncStatus != null) 'sync_status': syncStatus,
       if (attempts != null) 'attempts': attempts,
       if (lastError != null) 'last_error': lastError,
@@ -831,6 +864,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     Value<String?>? odometerKm,
     Value<MeterChange>? meterChange,
     Value<String?>? meterEnd,
+    Value<String?>? chargingJson,
     Value<SyncStatus>? syncStatus,
     Value<int>? attempts,
     Value<String?>? lastError,
@@ -855,6 +889,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
       odometerKm: odometerKm ?? this.odometerKm,
       meterChange: meterChange ?? this.meterChange,
       meterEnd: meterEnd ?? this.meterEnd,
+      chargingJson: chargingJson ?? this.chargingJson,
       syncStatus: syncStatus ?? this.syncStatus,
       attempts: attempts ?? this.attempts,
       lastError: lastError ?? this.lastError,
@@ -917,6 +952,9 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     if (meterEnd.present) {
       map['meter_end'] = Variable<String>(meterEnd.value);
     }
+    if (chargingJson.present) {
+      map['charging_json'] = Variable<String>(chargingJson.value);
+    }
     if (syncStatus.present) {
       map['sync_status'] = Variable<String>($LocalRecordsTable.$convertersyncStatus.toSql(syncStatus.value));
     }
@@ -955,6 +993,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
           ..write('odometerKm: $odometerKm, ')
           ..write('meterChange: $meterChange, ')
           ..write('meterEnd: $meterEnd, ')
+          ..write('chargingJson: $chargingJson, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
@@ -2093,6 +2132,7 @@ typedef $$LocalRecordsTableCreateCompanionBuilder = LocalRecordsCompanion Functi
   Value<String?> odometerKm,
   Value<MeterChange> meterChange,
   Value<String?> meterEnd,
+  Value<String?> chargingJson,
   required SyncStatus syncStatus,
   Value<int> attempts,
   Value<String?> lastError,
@@ -2117,6 +2157,7 @@ typedef $$LocalRecordsTableUpdateCompanionBuilder = LocalRecordsCompanion Functi
   Value<String?> odometerKm,
   Value<MeterChange> meterChange,
   Value<String?> meterEnd,
+  Value<String?> chargingJson,
   Value<SyncStatus> syncStatus,
   Value<int> attempts,
   Value<String?> lastError,
@@ -2182,6 +2223,9 @@ class $$LocalRecordsTableFilterComposer extends Composer<_$LocalDatabase, $Local
 
   ColumnFilters<String> get meterEnd =>
       $composableBuilder(column: $table.meterEnd, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get chargingJson =>
+      $composableBuilder(column: $table.chargingJson, builder: (column) => ColumnFilters(column));
 
   ColumnWithTypeConverterFilters<SyncStatus, SyncStatus, String> get syncStatus =>
       $composableBuilder(column: $table.syncStatus, builder: (column) => ColumnWithTypeConverterFilters(column));
@@ -2255,6 +2299,9 @@ class $$LocalRecordsTableOrderingComposer extends Composer<_$LocalDatabase, $Loc
   ColumnOrderings<String> get meterEnd =>
       $composableBuilder(column: $table.meterEnd, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get chargingJson =>
+      $composableBuilder(column: $table.chargingJson, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get syncStatus =>
       $composableBuilder(column: $table.syncStatus, builder: (column) => ColumnOrderings(column));
 
@@ -2316,6 +2363,9 @@ class $$LocalRecordsTableAnnotationComposer extends Composer<_$LocalDatabase, $L
 
   GeneratedColumn<String> get meterEnd => $composableBuilder(column: $table.meterEnd, builder: (column) => column);
 
+  GeneratedColumn<String> get chargingJson =>
+      $composableBuilder(column: $table.chargingJson, builder: (column) => column);
+
   GeneratedColumnWithTypeConverter<SyncStatus, String> get syncStatus =>
       $composableBuilder(column: $table.syncStatus, builder: (column) => column);
 
@@ -2369,6 +2419,7 @@ class $$LocalRecordsTableTableManager
                 Value<String?> odometerKm = const Value.absent(),
                 Value<MeterChange> meterChange = const Value.absent(),
                 Value<String?> meterEnd = const Value.absent(),
+                Value<String?> chargingJson = const Value.absent(),
                 Value<SyncStatus> syncStatus = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
@@ -2392,6 +2443,7 @@ class $$LocalRecordsTableTableManager
                 odometerKm: odometerKm,
                 meterChange: meterChange,
                 meterEnd: meterEnd,
+                chargingJson: chargingJson,
                 syncStatus: syncStatus,
                 attempts: attempts,
                 lastError: lastError,
@@ -2417,6 +2469,7 @@ class $$LocalRecordsTableTableManager
                 Value<String?> odometerKm = const Value.absent(),
                 Value<MeterChange> meterChange = const Value.absent(),
                 Value<String?> meterEnd = const Value.absent(),
+                Value<String?> chargingJson = const Value.absent(),
                 required SyncStatus syncStatus,
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
@@ -2440,6 +2493,7 @@ class $$LocalRecordsTableTableManager
                 odometerKm: odometerKm,
                 meterChange: meterChange,
                 meterEnd: meterEnd,
+                chargingJson: chargingJson,
                 syncStatus: syncStatus,
                 attempts: attempts,
                 lastError: lastError,

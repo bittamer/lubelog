@@ -162,7 +162,7 @@ def test_switching_keeps_the_destination_and_add_follows_the_powertrain(
         expect(page.get_by_role("button", name=re.compile("^Fuel"))).to_have_count(fuel)
         expect(page.get_by_role("button", name=re.compile("^Charging"))).to_have_count(charging)
     page.get_by_role("button", name=re.compile("^Charging")).click()
-    expect(said(page, "Charging can’t be logged yet")).to_be_visible()
+    expect(page.get_by_role("heading", name="Log charging")).to_be_visible()
 
 
 def test_a_photo_is_private_and_disappears_with_the_session(new_owner: NewOwner) -> None:

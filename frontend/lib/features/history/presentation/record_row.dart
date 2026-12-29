@@ -11,6 +11,7 @@ import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/local_database.dart';
 import '../../attachments/domain/attachments.dart';
+import '../../capture/domain/charging.dart';
 import '../domain/timeline.dart';
 import '../domain/vehicle_distance.dart';
 
@@ -87,7 +88,13 @@ class RecordRow extends ConsumerWidget {
           children: [
             SizedBox(
               width: 34,
-              child: Center(child: SignalIcon(SignalIcons.odometer, size: 26, color: signal.action)),
+              child: Center(
+                child: SignalIcon(
+                  record.chargingJson != null ? SignalIcons.charging : SignalIcons.odometer,
+                  size: 26,
+                  color: signal.action,
+                ),
+              ),
             ),
             const SizedBox(width: Space.md),
             Expanded(
@@ -99,13 +106,25 @@ class RecordRow extends ConsumerWidget {
                     spacing: 9,
                     children: [
                       Text(
-                        odometer == null ? strings.odometerReading : formats.odometerText(odometer),
+                        record.chargingJson != null
+                            ? strings.charging
+                            : odometer == null
+                            ? strings.odometerReading
+                            : formats.odometerText(odometer),
                         style: reading(22, height: 1.15, color: signal.ink),
                       ),
                       if (measured?.trip case final trip?)
                         Text('+${formats.travelled(trip)}', style: sans(14, color: signal.muted)),
                     ],
                   ),
+                  if (record.chargingJson != null)
+                    Text(
+                      [
+                        record.sessionSummary(strings, formats),
+                        if (odometer != null) formats.odometerText(odometer),
+                      ].join(' · '),
+                      style: sans(15, color: signal.ink),
+                    ),
                   Text(
                     [?vehicleName, formats.moment(record.occurredAt)].join(' · '),
                     style: sans(13, color: signal.muted),

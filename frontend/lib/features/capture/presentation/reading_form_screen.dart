@@ -24,6 +24,7 @@ import '../../../core/storage/local_store.dart';
 import '../../attachments/domain/attachments.dart';
 import '../../attachments/presentation/add_files.dart';
 import '../../attachments/presentation/file_row.dart';
+import '../../garage/data/garage_repository.dart';
 import '../../history/domain/timeline.dart';
 import '../../history/domain/vehicle_distance.dart';
 import '../../sync/domain/sync_controller.dart';
@@ -31,13 +32,15 @@ import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicle_art.dart';
 import '../../vehicles/presentation/vehicles_state.dart';
+import 'charging_fields.dart';
 import 'reading_field.dart';
 import 'saved_notice.dart';
 import 'target_vehicle.dart';
 
-/// Records what an odometer shows. Saving needs this device's storage and nothing else.
+/// Captures readings and plug-in sessions with the same timeline and file controls. Saving needs this device's storage and nothing else.
 class ReadingFormScreen extends ConsumerWidget {
-  const ReadingFormScreen({super.key, required this.state});
+  const ReadingFormScreen({super.key, required this.state, this.charging = false});
+  final bool charging;
   final GoRouterState state;
 
   @override
@@ -45,16 +48,19 @@ class ReadingFormScreen extends ConsumerWidget {
     // The router is already on its way to the sign-in screen.
     if (ref.watch(accountIdProvider) == null) return ColoredBox(color: Signal.of(context).surface);
     final strings = Strings.of(context);
-    final active = ref.watch(vehiclesProvider);
-    if (active.isNotEmpty) return _ReadingForm(state: state);
+    final active = ref.watch(vehiclesProvider).where((v) => !charging || v.powertrain.plugsIn).toList();
+    if (active.isNotEmpty) return _ReadingForm(state: state, charging: charging);
     return FormFrame(
-      title: strings.odometerReading,
+      title: charging ? strings.logCharging : strings.odometerReading,
       onClose: () => closeForm(context, state, beneathSheet(state)),
       children: [
         if (!ref.watch(vehicleListProvider).hasValue)
           const VehiclesNotReady()
         else ...[
-          Text(strings.addNeedsVehicle, style: sans(15, color: Signal.of(context).muted)),
+          Text(
+            charging ? strings.chargeVehicle : strings.addNeedsVehicle,
+            style: sans(15, color: Signal.of(context).muted),
+          ),
           const SizedBox(height: Space.lg),
           ActionButton(
             label: strings.addVehicle,
@@ -69,7 +75,8 @@ class ReadingFormScreen extends ConsumerWidget {
 typedef _Problem = String Function(Strings strings, Formats formats);
 
 class _ReadingForm extends ConsumerStatefulWidget {
-  const _ReadingForm({required this.state});
+  const _ReadingForm({required this.state, required this.charging});
+  final bool charging;
   final GoRouterState state;
 
   @override
@@ -80,6 +87,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   final _value = TextEditingController(), _note = TextEditingController();
   final _oldEnd = TextEditingController(), _rollsOverAt = TextEditingController();
   final _warning = GlobalKey();
+  final _charging = GlobalKey<ChargingFieldsState>();
 
   /// Kept across failed saves, so trying again can never add a second reading.
   final _clientId = const Uuid().v4();
@@ -152,6 +160,14 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   Future<void> _save(Vehicle? vehicle) async {
     if (_busy || (_settling?.isActive ?? false)) return;
     final formats = ref.read(formatsProvider);
+    SessionInput? session;
+    if (widget.charging) {
+      try {
+        session = _charging.currentState!.read();
+      } on FormatException catch (error) {
+        return setState(() => _message = (_, _) => error.message);
+      }
+    }
     final value = formats.read(_value.text);
     final end = switch (_change) {
       MeterChange.none => null,
@@ -162,26 +178,31 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       _message = null;
       _picking = vehicle == null;
       _valueProblem = _value.text.trim().isEmpty
-          ? (strings, _) => strings.readingMissing
+          ? widget.charging
+                ? null
+                : (strings, _) => strings.readingMissing
           : _check(value, Formats.largestReading);
       _endProblem = _checkEnd(value, end);
       _timeProblem = _at.isAfter(_now()) ? (strings, _) => strings.inFuture : null;
     });
-    if (vehicle == null || value == null) return;
+    if (vehicle == null) return;
     if (_valueProblem != null || _endProblem != null || _timeProblem != null) return;
-    final reading = NewReading(
+    final reading = NewRecord(
+      charging: session?.detail,
+      totalAmount: session?.total,
+      currency: session?.currency ?? '',
       clientId: _clientId,
       garageId: vehicle.garageId,
       vehicleId: vehicle.id,
       occurredAt: _at,
       value: value,
-      unit: formats.units.distance,
-      km: formats.readingToKm(value),
+      unit: value == null ? null : formats.units.distance,
+      km: value == null ? null : formats.readingToKm(value),
       change: _change,
       end: end,
       notes: _note.text.trim(),
     );
-    if (_contradiction == null) {
+    if (value != null && _contradiction == null) {
       final found = ref.read(vehicleDistanceProvider(vehicle.id)).contradiction(_observe(reading));
       if (found != null) return _warn(found);
     }
@@ -202,6 +223,8 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
         _busy = false;
         _message = error is StorageUnavailable
             ? (strings, _) => strings.storageUnavailable
+            : widget.charging
+            ? (strings, _) => strings.chargeNotSaved
             : (strings, _) => files.isEmpty ? strings.notSavedHere : strings.notSavedWithFiles;
       });
     }
@@ -212,11 +235,11 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     unawaited(sync.sync(pull: false));
   }
 
-  static Observation _observe(NewReading reading) => Observation(
+  static Observation _observe(NewRecord reading) => Observation(
     id: reading.clientId,
     at: reading.occurredAt,
-    value: reading.value,
-    unit: reading.unit,
+    value: reading.value!,
+    unit: reading.unit!,
     change: reading.change,
     end: reading.end,
   );
@@ -298,7 +321,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   Widget build(BuildContext context) {
     final strings = Strings.of(context);
     final formats = ref.watch(formatsProvider);
-    final active = ref.watch(vehiclesProvider);
+    final active = ref.watch(vehiclesProvider).where((v) => !widget.charging || v.powertrain.plugsIn).toList();
     final vehicle = active.where((vehicle) => vehicle.id == _vehicleId).firstOrNull;
     final picking = _picking || vehicle == null;
     // Say so before anything is typed. A failed save has its own message.
@@ -309,7 +332,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     final message = _message?.call(strings, formats) ?? (unavailable ? strings.storageUnavailable : null);
     const gap = SizedBox(height: Space.lg);
     return FormFrame(
-      title: strings.odometerReading,
+      title: widget.charging ? strings.logCharging : strings.odometerReading,
       onClose: _close,
       action: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,7 +342,9 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
             label: _busy
                 ? strings.saving
                 : _contradiction == null
-                ? strings.saveReading
+                ? widget.charging
+                      ? strings.saveCharging
+                      : strings.saveReading
                 : strings.saveAnyway,
             onPressed: _busy ? null : () => _save(vehicle),
           ),
@@ -349,14 +374,30 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
             ),
         ],
         gap,
-        ReadingField(
-          label: _change == MeterChange.replacement ? strings.readingNew : strings.reading,
-          unit: formats.distanceUnit,
-          controller: _value,
-          problem: _valueProblem?.call(strings, formats),
-          onChanged: _edited,
-          onSubmitted: () => _save(vehicle),
-        ),
+        if (widget.charging) ...[
+          ChargingFields(
+            key: _charging,
+            formats: formats,
+            currency: ref.watch(personalGarageProvider(ref.watch(accountIdProvider)!)).value?.currency ?? '',
+            history: ref.watch(timelineProvider).value ?? const [],
+          ),
+          gap,
+          LabelledField(
+            label: strings.inUnit(strings.chargeOdometer, formats.distanceUnit),
+            controller: _value,
+            keyboard: const TextInputType.numberWithOptions(decimal: true),
+            problem: _valueProblem?.call(strings, formats),
+            onChanged: _edited,
+          ),
+        ] else
+          ReadingField(
+            label: _change == MeterChange.replacement ? strings.readingNew : strings.reading,
+            unit: formats.distanceUnit,
+            controller: _value,
+            problem: _valueProblem?.call(strings, formats),
+            onChanged: _edited,
+            onSubmitted: () => _save(vehicle),
+          ),
         if (_contradiction case final found?) ...[
           const SizedBox(height: 10),
           Notice(key: _warning, _explain(found, strings, formats), tone: NoticeTone.warning),
@@ -369,35 +410,37 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
           onPressed: _pickTime,
         ),
         gap,
-        SegmentedChoice(
-          label: strings.meterQuestion,
-          options: {
-            MeterChange.none: strings.meterSame,
-            MeterChange.replacement: strings.meterReplaced,
-            MeterChange.rollover: strings.meterRolledOver,
-          },
-          selected: _change,
-          onSelected: (change) => _choose(change, vehicle),
-        ),
-        if (_change != MeterChange.none) ...[
+        if (!widget.charging) ...[
+          SegmentedChoice(
+            label: strings.meterQuestion,
+            options: {
+              MeterChange.none: strings.meterSame,
+              MeterChange.replacement: strings.meterReplaced,
+              MeterChange.rollover: strings.meterRolledOver,
+            },
+            selected: _change,
+            onSelected: (change) => _choose(change, vehicle),
+          ),
+          if (_change != MeterChange.none) ...[
+            gap,
+            LabelledField(
+              key: ValueKey(_change),
+              label: _change == MeterChange.replacement
+                  ? strings.oldEnd(formats.distanceUnit)
+                  : strings.rollsOverAt(formats.distanceUnit),
+              controller: _change == MeterChange.replacement ? _oldEnd : _rollsOverAt,
+              keyboard: const TextInputType.numberWithOptions(decimal: true),
+              problem: _endProblem?.call(strings, formats),
+              onChanged: _edited,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _change == MeterChange.replacement ? strings.oldEndHelp : strings.rollsOverHelp,
+              style: sans(13, color: Signal.of(context).muted),
+            ),
+          ],
           gap,
-          LabelledField(
-            key: ValueKey(_change),
-            label: _change == MeterChange.replacement
-                ? strings.oldEnd(formats.distanceUnit)
-                : strings.rollsOverAt(formats.distanceUnit),
-            controller: _change == MeterChange.replacement ? _oldEnd : _rollsOverAt,
-            keyboard: const TextInputType.numberWithOptions(decimal: true),
-            problem: _endProblem?.call(strings, formats),
-            onChanged: _edited,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            _change == MeterChange.replacement ? strings.oldEndHelp : strings.rollsOverHelp,
-            style: sans(13, color: Signal.of(context).muted),
-          ),
         ],
-        gap,
         LabelledField(
           label: strings.noteOptional,
           controller: _note,

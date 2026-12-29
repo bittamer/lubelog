@@ -4,6 +4,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
+from .charging import ChargingSerializer
 from .distance import DistanceProblem
 from .models import MeterChange, ReadingDetail, ReadingUnit, Record, tenths
 
@@ -54,8 +55,9 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
         read_only=True, help_text="Chosen by the device that saved the record first."
     )
     currency = serializers.CharField(read_only=True, help_text="Empty without an amount.")
+    charging = ChargingSerializer(read_only=True, allow_null=True)
     reading = ReadingSerializer(
-        read_only=True, allow_null=True, help_text="Present when record_type is reading."
+        read_only=True, allow_null=True, help_text="Optional odometer on this record."
     )
 
     class Meta:
@@ -76,6 +78,7 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
             "created_at",
             "updated_at",
             "reading",
+            "charging",
         )
         read_only_fields = fields
 

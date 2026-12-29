@@ -149,6 +149,14 @@ A file on a device that the server has too. It can be deleted whenever room is n
 **Energy record**:
 A fill-up or charging session.
 
+**Charging session**
+
+One plug-in event with energy delivered in kWh, a known total cost, or both. Power in kW describes how quickly the vehicle charged. A free session has a known cost of zero.
+
+**Charging tariff**
+
+The price per kWh at a charging location. An owner can reuse a previous rate to calculate a session total.
+
 **Maintenance record**:
 Completed service, repair or upgrade work on a vehicle.
 

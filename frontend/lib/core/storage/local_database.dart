@@ -35,7 +35,7 @@ class LocalRecords extends Table {
   TextColumn get authorId => text().nullable()();
   IntColumn get version => integer().nullable()();
 
-  // Readings only. Exact decimals, as in the API.
+  // Optional odometer. Exact decimals, as in the API.
   TextColumn get enteredValue => text().nullable()();
   TextColumn get enteredUnit => textEnum<DistanceUnit>().nullable()();
   TextColumn get odometerKm => text().nullable()();
@@ -43,6 +43,7 @@ class LocalRecords extends Table {
   /// What happened to the odometer since the reading before, and where it stopped, in [enteredUnit].
   TextColumn get meterChange => textEnum<MeterChange>().withDefault(const Constant('none'))();
   TextColumn get meterEnd => text().nullable()();
+  TextColumn get chargingJson => text().nullable()();
 
   TextColumn get syncStatus => textEnum<SyncStatus>()();
 
@@ -122,7 +123,7 @@ class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -139,6 +140,7 @@ class LocalDatabase extends _$LocalDatabase {
         await migrator.addColumn(localRecords, localRecords.meterEnd);
       }
       if (from < 4) await migrator.createTable(localAttachments);
+      if (from < 5) await migrator.addColumn(localRecords, localRecords.chargingJson);
       await customStatement('PRAGMA user_version = $to');
     }),
     // Drift's file system flushes the marker that retires a journal only at this level. Without it a

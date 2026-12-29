@@ -13,6 +13,7 @@ from apps.garages.models import Garage
 from config.errors import ApiErrorSerializer
 
 from . import services
+from .charging import NewChargingSerializer, create_charging
 from .distance import vehicle_distance
 from .serializers import (
     HistorySummarySerializer,
@@ -56,7 +57,7 @@ class RecordListView(APIView):
         filters = wanted.validated_data
         if filters.pop("active_only"):
             records = records.filter(vehicle__archived_at=None)
-        records = records.filter(**filters).select_related("reading")
+        records = records.filter(**filters).select_related("reading", "charging")
         newest_first = records.order_by("-occurred_at", "-id")
         return Response(RecordListSerializer({"records": newest_first}).data)
 
@@ -126,3 +127,28 @@ class DistanceView(APIView):
         if vehicle is None:
             raise NotFound
         return Response(VehicleDistanceSerializer(vehicle_distance(vehicle)).data)
+
+
+class ChargingListView(APIView):
+    @extend_schema(
+        operation_id="create_charging",
+        tags=["records"],
+        description="Save one plug-in session with kWh or total cost (zero means free). "
+        "A tariff and energy calculate an omitted total to three decimal places. "
+        "Include garage currency for any known or calculated cost. "
+        "Retrying the same client_id returns the saved record.",
+        request=NewChargingSerializer,
+        responses={
+            200: RecordSerializer,
+            201: RecordSerializer,
+            **_errors(400, 401, 403, 404, 409),
+        },
+    )
+    def post(self, request: Request, garage_id: UUID) -> Response:
+        garage = _garage(request, garage_id)
+        actor = cast(User, request.user)
+        services.require_writer(garage.pk, actor)
+        data = NewChargingSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        record, created = create_charging(garage, actor=actor, **data.validated_data)
+        return Response(RecordSerializer(record).data, status=201 if created else 200)
