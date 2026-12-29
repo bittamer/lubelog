@@ -1,0 +1,106 @@
+"""A phone-sized browser that signs in and notes every console error and foreign request."""
+
+import os
+import re
+import time
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import BrowserContext, Locator, Page, Request, expect
+
+ORIGIN = os.environ["ODX_E2E_ORIGIN"]
+PASSWORD = os.environ["ODX_E2E_PASSWORD"]
+SHOTS = os.environ.get("ODX_SCREENSHOTS")
+HOME = re.compile(re.escape(ORIGIN) + r"/$")
+SIGN_IN = re.compile(re.escape(ORIGIN) + r"/sign-in$")
+# Chromium logs every 401 and 403 as a console error. Only deliberate refusals may appear.
+REFUSAL = re.compile(r"Failed to load resource: .*status of 40[13]")
+
+
+@dataclass
+class Phone:
+    context: BrowserContext
+    page: Page
+    console: list[str] = field(default_factory=list)
+    foreign: list[str] = field(default_factory=list)
+    refusals_expected: bool = False
+
+    def watch(self, page: Page) -> None:
+        def on_console(message: object) -> None:
+            text = getattr(message, "text", "")
+            if getattr(message, "type", "") not in {"error", "warning"}:
+                return
+            if not (self.refusals_expected and REFUSAL.search(text)):
+                self.console.append(text)
+
+        page.on("console", on_console)
+        page.on("pageerror", lambda error: self.console.append(str(error)))
+
+    def on_request(self, request: Request) -> None:
+        parts = urlsplit(request.url)
+        if parts.scheme in {"blob", "data"}:
+            return
+        if f"{parts.scheme}://{parts.netloc}" != ORIGIN:
+            self.foreign.append(request.url)
+
+    def open(self, path: str = "/", page: Page | None = None) -> None:
+        page = page or self.page
+        page.goto(ORIGIN + path)
+        self.ready(page)
+
+    def ready(self, page: Page | None = None) -> None:
+        page = page or self.page
+        expect(page.locator("#boot")).to_have_count(0, timeout=30_000)
+        # Flutter paints a canvas. This hidden button turns on the tree assistive tools use.
+        page.locator("flt-semantics-placeholder").dispatch_event("click")
+
+    def type_credentials(self, password: str = PASSWORD) -> None:
+        """Use the phone keyboard's own path: fill, Next, fill, Done."""
+        self.page.get_by_role("textbox", name="Username").click()
+        self.page.keyboard.press("ControlOrMeta+a")
+        self.page.keyboard.type("owner", delay=15)
+        self.page.keyboard.press("Enter")
+        expect(self.page.get_by_role("textbox", name="Password")).to_be_focused()
+        self.page.keyboard.press("ControlOrMeta+a")
+        self.page.keyboard.type(password, delay=15)
+
+    def sign_in(self) -> None:
+        self.type_credentials()
+        self.page.keyboard.press("Enter")
+        expect(self.page).to_have_url(HOME)
+        expect(self.button("Add")).to_be_visible()
+
+    def button(self, name: str) -> Locator:
+        return self.page.get_by_role("button", name=name, exact=True)
+
+    def sign_out(self) -> None:
+        self.button("Settings").click()
+        self.button("Sign out").click()
+        expect(self.page).to_have_url(SIGN_IN)
+
+    def shot(self, name: str) -> None:
+        if SHOTS:
+            time.sleep(0.8)  # The canvas has no event for "animation finished".
+            self.page.screenshot(path=Path(SHOTS) / f"{name}.png")
+
+
+NewPhone = Callable[..., Phone]
+
+
+def said(page: Page, text: str) -> Locator:
+    """A message on the screen, apart from the copy Flutter announces to screen readers."""
+    return page.locator("flt-semantics-host").get_by_text(text)
+
+
+def status(phone: Phone, path: str) -> int:
+    return phone.context.request.get(ORIGIN + path).status
+
+
+def eventually(check: Callable[[], bool], seconds: float = 20) -> None:
+    """Poll work the page does not announce. Playwright's own wait does not await promises."""
+    deadline = time.monotonic() + seconds
+    while not check():
+        assert time.monotonic() < deadline, "it never happened"
+        time.sleep(0.1)

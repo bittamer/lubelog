@@ -7,6 +7,7 @@ import '../../../app/design/controls.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/design/wordmark.dart';
 import '../../../core/api/api_failure.dart';
+import '../../../core/l10n/generated/strings.dart';
 import '../domain/auth_state.dart';
 import 'auth_controller.dart';
 import 'ignition_dial.dart';
@@ -24,7 +25,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _usernameFocus = FocusNode();
   final _passwordFocus = FocusNode();
   bool _busy = false;
-  String? _problem;
+  String Function(Strings)? _problem;
 
   /// The fields themselves are at fault, rather than the connection.
   bool _wrong = false;
@@ -41,7 +42,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Future<void> _submit() async {
     if (_busy) return;
     if (_username.text.trim().isEmpty || _password.text.isEmpty) {
-      _show('Enter your username and password.', wrong: true);
+      _show((strings) => strings.signInIncomplete, wrong: true);
       (_username.text.trim().isEmpty ? _usernameFocus : _passwordFocus).requestFocus();
       return;
     }
@@ -58,20 +59,20 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       _busy = false;
       switch (failure.code) {
         case ApiFailure.invalidCredentials:
-          _show('That username and password don’t match. Check both and try again.', wrong: true);
+          _show((strings) => strings.signInWrong, wrong: true);
           _password.selection = TextSelection(baseOffset: 0, extentOffset: _password.text.length);
           _passwordFocus.requestFocus();
         case ApiFailure.passwordSignInDisabled:
-          _show('Password sign-in is off on this installation.');
+          _show((strings) => strings.passwordOff);
         case ApiFailure.unreachable:
-          _show('Can’t reach Odometrix. Check your connection and try again.');
+          _show((strings) => strings.signInUnreachable);
         default:
-          _show('Odometrix couldn’t sign you in. Try again.');
+          _show((strings) => strings.signInFailed);
       }
     }
   }
 
-  void _show(String problem, {bool wrong = false}) => setState(() {
+  void _show(String Function(Strings) problem, {bool wrong = false}) => setState(() {
     _problem = problem;
     _wrong = wrong;
   });
@@ -79,6 +80,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     final signal = Signal.of(context);
+    final strings = Strings.of(context);
     final auth = ref.watch(authControllerProvider);
     final allowsPassword = auth is! SignedOut || auth.allowsPassword;
     final ended = auth is SignedOut && auth.sessionEnded;
@@ -100,7 +102,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         Semantics(
           header: true,
           child: Text(
-            'Sign in',
+            strings.signIn,
             style: sans(tight ? 20 : 24, weight: FontWeight.w600, height: 1.2, color: signal.ink),
           ),
         ),
@@ -108,8 +110,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 14),
             child: problem != null
-                ? Notice(problem, tone: NoticeTone.problem)
-                : const Notice('Your session ended. Sign in again to continue.', tone: NoticeTone.information),
+                ? Notice(problem(strings), tone: NoticeTone.problem)
+                : Notice(strings.sessionEnded, tone: NoticeTone.information),
           ),
         if (allowsPassword)
           AutofillGroup(
@@ -121,7 +123,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 // The fields stay editable while signing in. Making a focused field read-only closes the
                 // phone keyboard, and breaks Flutter's web text input when a screen reader is on.
                 LabelledField(
-                  label: 'Username',
+                  label: strings.username,
                   controller: _username,
                   focusNode: _usernameFocus,
                   autofillHint: AutofillHints.username,
@@ -130,7 +132,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                 ),
                 const SizedBox(height: Space.lg),
                 LabelledField(
-                  label: 'Password',
+                  label: strings.password,
                   controller: _password,
                   focusNode: _passwordFocus,
                   autofillHint: AutofillHints.password,
@@ -140,17 +142,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   onSubmitted: _submit,
                 ),
                 const SizedBox(height: 22),
-                ActionButton(label: _busy ? 'Signing in…' : 'Sign in', onPressed: _busy ? null : _submit),
+                ActionButton(label: _busy ? strings.signingIn : strings.signIn, onPressed: _busy ? null : _submit),
               ],
             ),
           )
         else
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Text(
-              'Password sign-in is off on this installation. Ask the person who runs it how to sign in.',
-              style: sans(15, color: signal.ink),
-            ),
+            child: Text(strings.passwordOffHelp, style: sans(15, color: signal.ink)),
           ),
       ],
     );

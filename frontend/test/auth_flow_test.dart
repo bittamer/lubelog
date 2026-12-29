@@ -2,9 +2,10 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:odometrix/features/auth/presentation/home_screen.dart';
 import 'package:odometrix/features/auth/presentation/ignition_dial.dart';
 import 'package:odometrix/features/auth/presentation/sign_in_screen.dart';
+import 'package:odometrix/features/dashboard/presentation/home_screen.dart';
+import 'package:odometrix/features/settings/presentation/settings_screen.dart';
 
 import 'support.dart';
 
@@ -18,12 +19,13 @@ void main() {
     await enterCredentials(tester);
     await tester.tap(signInButton);
     await settle(tester);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    await openSettings(tester);
     expect(find.text('Sari Wulandari'), findsOneWidget);
     expect(find.text('Installation administrator'), findsOneWidget);
     expect(server.requests, contains('GET /api/v1/me/'));
 
-    await tester.tap(find.text('Sign out'));
-    await settle(tester);
+    await tapVisible(tester, find.text('Sign out'));
     expect(find.byType(SignInScreen), findsOneWidget);
     expect(find.textContaining('session ended'), findsNothing);
     expect(server.signedIn, isFalse);
@@ -40,8 +42,9 @@ void main() {
     final server = FakeServer(signedIn: true);
     server.user = {...server.user, 'display_name': '', 'is_administrator': false};
     await launch(tester, server);
+    await openSettings(tester);
     expect(find.text('sari'), findsNWidgets(2));
-    expect(find.text('Owner'), findsOneWidget);
+    expect(find.text('Installation administrator'), findsNothing);
   });
 
   testWidgets('a wrong password explains itself and keeps the entries', (tester) async {
@@ -144,15 +147,14 @@ void main() {
   testWidgets('a failed sign-out admits the session is still open', (tester) async {
     final server = FakeServer(signedIn: true);
     await launch(tester, server);
+    await openSettings(tester);
     server.reachable = false;
-    await tester.tap(find.text('Sign out'));
-    await settle(tester);
+    await tapVisible(tester, find.text('Sign out'));
     expect(find.textContaining('still signed in'), findsOneWidget);
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsOneWidget);
 
     server.reachable = true;
-    await tester.tap(find.text('Sign out'));
-    await settle(tester);
+    await tapVisible(tester, find.text('Sign out'));
     expect(find.byType(SignInScreen), findsOneWidget);
   });
 
@@ -181,11 +183,11 @@ void main() {
   testWidgets('a token replaced by another tab is refreshed once and the action succeeds', (tester) async {
     final server = FakeServer(signedIn: true);
     await launch(tester, server);
+    await openSettings(tester);
     server
       ..replaceToken()
       ..requests.clear();
-    await tester.tap(find.text('Sign out'));
-    await settle(tester);
+    await tapVisible(tester, find.text('Sign out'));
     expect(server.requests, ['POST /api/v1/auth/logout/', 'GET /api/v1/auth/session/', 'POST /api/v1/auth/logout/']);
     expect(find.byType(SignInScreen), findsOneWidget);
   });

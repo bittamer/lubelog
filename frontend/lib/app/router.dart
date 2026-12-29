@@ -4,16 +4,76 @@ import 'package:go_router/go_router.dart';
 
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
-import '../features/auth/presentation/home_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
+import '../features/capture/presentation/add_sheet.dart';
+import '../features/care/presentation/care_screen.dart';
+import '../features/dashboard/presentation/home_screen.dart';
+import '../features/garage/presentation/vehicle_sheet.dart';
+import '../features/history/presentation/history_screen.dart';
+import '../features/settings/presentation/about_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
+import '../features/statistics/presentation/stats_screen.dart';
+import 'sheet.dart';
+import 'shell.dart';
 
 abstract final class Routes {
-  static const home = '/';
+  static const home = '/', history = '/history', care = '/care', stats = '/stats';
+  static const settings = '/settings', about = '/settings/about';
   static const signIn = '/sign-in';
+}
+
+/// Sheets open over any page, at that page's address plus one of these.
+enum Sheet {
+  add('add'),
+  vehicles('choose-vehicle');
+
+  const Sheet(this.segment);
+  final String segment;
+}
+
+const _openedInApp = 'opened-in-app';
+
+/// Open [sheet] over the page at [location].
+void openSheet(BuildContext context, Sheet sheet, String location) =>
+    context.go('${location == Routes.home ? '' : location}/${sheet.segment}', extra: _openedInApp);
+
+/// Whether the history entry before this sheet is the page under it.
+bool openedInApp(GoRouterState state) => state.extra == _openedInApp;
+
+String beneathSheet(GoRouterState state) {
+  final path = state.uri.path;
+  final cut = path.lastIndexOf('/');
+  return cut == 0 ? Routes.home : path.substring(0, cut);
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
   final navigator = GlobalKey<NavigatorState>();
+
+  List<RouteBase> sheets() => [
+    for (final sheet in Sheet.values)
+      GoRoute(
+        path: sheet.segment,
+        parentNavigatorKey: navigator,
+        pageBuilder: (context, state) => SheetPage(
+          key: state.pageKey,
+          child: switch (sheet) {
+            Sheet.add => AddSheet(state: state),
+            Sheet.vehicles => VehicleSheet(state: state),
+          },
+        ),
+      ),
+  ];
+
+  StatefulShellBranch branch(String path, Widget screen, {List<RouteBase> routes = const []}) => StatefulShellBranch(
+    routes: [
+      GoRoute(
+        path: path,
+        pageBuilder: (context, state) => NoTransitionPage(child: screen),
+        routes: [...routes, ...sheets()],
+      ),
+    ],
+  );
+
   final router = GoRouter(
     navigatorKey: navigator,
     redirect: (context, state) {
@@ -26,9 +86,28 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     onException: (context, state, router) => router.go(Routes.home),
     routes: [
-      GoRoute(
-        path: Routes.home,
-        pageBuilder: (context, state) => const NoTransitionPage(child: HomeScreen()),
+      // Each branch stays alive, so a page keeps its scroll position and inputs while another is open.
+      StatefulShellRoute.indexedStack(
+        pageBuilder: (context, state, navigation) => NoTransitionPage(
+          child: AppShell(location: state.uri.path, navigation: navigation),
+        ),
+        branches: [
+          branch(Routes.home, const HomeScreen()),
+          branch(Routes.history, const HistoryScreen()),
+          branch(Routes.care, const CareScreen()),
+          branch(Routes.stats, const StatsScreen()),
+          branch(
+            Routes.settings,
+            const SettingsScreen(),
+            routes: [
+              GoRoute(
+                path: 'about',
+                pageBuilder: (context, state) => const NoTransitionPage(child: AboutScreen()),
+                routes: sheets(),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: Routes.signIn,
@@ -46,3 +125,44 @@ final routerProvider = Provider<GoRouter>((ref) {
     });
   return router;
 });
+
+final routerConfigProvider = Provider<RouterConfig<RouteMatchList>>((ref) {
+  final router = ref.watch(routerProvider);
+  return RouterConfig(
+    routerDelegate: router.routerDelegate,
+    routeInformationParser: router.routeInformationParser,
+    routeInformationProvider: _QuietRedirects(router.routeInformationProvider),
+    backButtonDispatcher: router.backButtonDispatcher,
+  );
+});
+
+/// Back and Forward can reach a page that redirects, such as History after signing out. By default
+/// the redirect adds a history entry, so the next Back lands on the same page and bounces again.
+/// This replaces the entry instead.
+class _QuietRedirects extends RouteInformationProvider {
+  _QuietRedirects(this._inner);
+  final GoRouteInformationProvider _inner;
+
+  @override
+  RouteInformation get value => _inner.value;
+
+  @override
+  void addListener(VoidCallback listener) => _inner.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _inner.removeListener(listener);
+
+  @override
+  void routerReportsNewRouteInformation(
+    RouteInformation routeInformation, {
+    RouteInformationReportingType type = RouteInformationReportingType.none,
+  }) {
+    // The app's own requests carry a RouteInformationState. Anything else came from the browser.
+    final fromBrowser = value.state is! RouteInformationState;
+    final redirected = value.uri.path != routeInformation.uri.path;
+    _inner.routerReportsNewRouteInformation(
+      routeInformation,
+      type: fromBrowser && redirected ? RouteInformationReportingType.neglect : type,
+    );
+  }
+}

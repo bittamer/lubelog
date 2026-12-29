@@ -16,13 +16,16 @@ Color background(WidgetTester tester) => Theme.of(tester.element(find.byType(Sca
 void main() {
   for (final (name, signal) in [('dark', Signal.dark), ('light', Signal.light)]) {
     test('$name text and field outlines are legible', () {
-      for (final ground in [signal.surface, signal.panel]) {
-        for (final ink in [signal.ink, signal.muted, signal.action, signal.bad]) {
+      for (final ground in [signal.surface, signal.panel, signal.nav, signal.well]) {
+        for (final ink in [signal.ink, signal.muted, signal.action, signal.bad, signal.warn]) {
           expect(contrast(ink, ground), greaterThanOrEqualTo(4.5), reason: '$ink on $ground');
         }
       }
       expect(contrast(signal.onAction, signal.action), greaterThanOrEqualTo(4.5));
-      expect(contrast(signal.muted, signal.well), greaterThanOrEqualTo(4.5));
+      // The Add button carries an icon, which needs 3 to 1.
+      expect(contrast(signal.onAction, signal.accent), greaterThanOrEqualTo(3));
+      expect(contrast(Signal.onOver, Signal.over), greaterThanOrEqualTo(4.5));
+      expect(contrast(Signal.onSoon, Signal.soon), greaterThanOrEqualTo(4.5));
     });
   }
 

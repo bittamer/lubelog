@@ -13,8 +13,25 @@ engine=$(grep -o '"engineRevision":"[0-9a-f]\{40\}"' flutter_bootstrap.js | grep
 mv canvaskit "canvaskit-$engine"
 sed -i "s#'canvaskit/'#'canvaskit-$engine/'#" flutter_bootstrap.js
 grep -q "'canvaskit-$engine/'" flutter_bootstrap.js
-# The service worker that needs this list comes later and has to know the renamed directory.
+# Flutter's own list predates the rename above and cannot serve the worker below.
 rm -f precache_manifest.json flutter_service_worker.js
 find . -name '*.symbols' -delete
 rm -f .last_build_id flutter.js.map
 sed -i '/^\/\/# sourceMappingURL=/d' flutter_bootstrap.js flutter.js
+
+# Flutter hashes everything except the two boot scripts. Name their content in the page that loads
+# them, so a page and a worker from different builds never mix files.
+for script in boot.js flutter_bootstrap.js; do
+  sed -i "s#src=\"$script\"#src=\"$script?v=$(sha256sum "$script" | cut -c1-12)\"#" index.html
+  grep -q "src=\"$script?v=" index.html
+done
+
+# Tell the service worker which build this is and which files an offline launch may need. License
+# texts, the version file and the unused loader stay out.
+files=$(find . -type f ! -name sw.js ! -name index.html ! -name version.json ! -name flutter.js \
+  ! -name 'NOTICES*' ! -name 'OFL*' ! -name boot.js ! -name flutter_bootstrap.js -printf '%P\n' | LC_ALL=C sort)
+files=$(printf '%s\n' '' $(grep -o '[a-z_]*\.js?v=[0-9a-f]*' index.html) $files | sed "s/.*/'&'/" | paste -sd,)
+build=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)
+sed -i -e "s#'__FILES__'#$files#" -e "s#__BUILD__#$build#" sw.js
+if grep -q '__FILES__\|__BUILD__' sw.js; then echo "sw.js was not filled in" >&2; exit 1; fi
+grep -q "'canvaskit-$engine/skwasm.wasm'" sw.js

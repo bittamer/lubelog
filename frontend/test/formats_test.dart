@@ -1,0 +1,105 @@
+import 'dart:io';
+import 'dart:ui';
+
+import 'package:decimal/decimal.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:odometrix/app/design/icons.dart';
+import 'package:odometrix/core/l10n/formats.dart';
+import 'package:odometrix/core/l10n/units.dart';
+import 'package:odometrix/features/settings/domain/about.dart';
+
+Decimal d(String value) => Decimal.parse(value);
+
+/// The formats join a number and its unit with a no-break space. Tests read better without it.
+String? plain(String? text) => text?.replaceAll('\u00a0', ' ');
+
+void main() {
+  const en = Formats('en', Units()), id = Formats('id', Units());
+  const imperial = Units(distance: DistanceUnit.mi, volume: VolumeUnit.gallon);
+  const enMiles = Formats('en', imperial), idMiles = Formats('id', imperial);
+
+  test('rupiah has no decimals and groups by language', () {
+    for (final (amount, inEnglish, inIndonesian) in [
+      ('3064000', 'Rp 3,064,000', 'Rp 3.064.000'),
+      ('0', 'Rp 0', 'Rp 0'),
+      ('999', 'Rp 999', 'Rp 999'),
+      ('1000', 'Rp 1,000', 'Rp 1.000'),
+      ('1660.5', 'Rp 1,661', 'Rp 1.661'),
+      ('1660.49', 'Rp 1,660', 'Rp 1.660'),
+      ('-50000', '−Rp 50,000', '−Rp 50.000'),
+      ('-0.4', 'Rp 0', 'Rp 0'),
+      ('9007199254740993', 'Rp 9,007,199,254,740,993', 'Rp 9.007.199.254.740.993'),
+    ]) {
+      expect(plain(en.money(d(amount), 'IDR')), inEnglish);
+      expect(plain(id.money(d(amount), 'IDR')), inIndonesian);
+    }
+  });
+
+  test('other currencies keep their own decimals and exact cents', () {
+    expect(en.money(d('1234.5'), 'USD'), r'$1,234.50');
+    expect(id.money(d('1234.5'), 'USD'), r'$1.234,50');
+    expect(en.money(d('1.005'), 'USD'), r'$1.01', reason: 'binary floating point would give 1.00');
+    expect(en.money(d('-0.01'), 'USD'), r'−$0.01');
+    expect(en.money(d('1500'), 'JPY'), '¥1,500');
+    expect(plain(en.money(d('12.3'), 'MYR')), 'RM 12.30');
+  });
+
+  test('distance, volume and energy follow the chosen units', () {
+    expect(plain(en.distance(d('18742'))), '18,742 km');
+    expect(plain(id.distance(d('18742'))), '18.742 km');
+    expect(plain(enMiles.distance(d('1.609344'))), '1 mi');
+    expect(plain(idMiles.distance(d('160934.4'))), '100.000 mi');
+    expect(plain(id.distance(d('12.34'), places: 1)), '12,3 km');
+    expect(plain(en.distance(Decimal.zero)), '0 km');
+    expect(plain(en.distance(d('-120'))), '−120 km');
+    expect(plain(en.distance(d('9999999'))), '9,999,999 km');
+
+    expect(plain(id.volume(d('3.257'))), '3,26 L');
+    expect(plain(en.volume(d('40.00'))), '40 L');
+    expect(plain(enMiles.volume(d('3.785411784'))), '1 gal');
+    expect(plain(idMiles.volume(d('40'))), '10,57 gal');
+
+    expect(plain(id.energy(d('38.4'))), '38,4 kWh');
+    expect(plain(idMiles.energy(d('38.4'))), '38,4 kWh', reason: 'charging has one unit');
+  });
+
+  test('rates divide in the chosen units', () {
+    expect(plain(id.fuelEfficiency(d('454'), d('10'))), '45,4 km/L');
+    expect(plain(enMiles.fuelEfficiency(d('454'), d('10'))), '106.8 mi/gal');
+    expect(plain(en.fuelEfficiency(d('400'), d('10'))), '40.0 km/L');
+    expect(plain(id.chargingEfficiency(d('295'), d('50'))), '5,9 km/kWh');
+    expect(plain(id.costPerDistance(d('1000000'), 'IDR', d('1000'))), 'Rp 1.000/km');
+    expect(plain(idMiles.costPerDistance(d('1000000'), 'IDR', d('1000'))), 'Rp 1.609/mi');
+    expect(plain(en.costPerDistance(d('120'), 'USD', d('1000'))), r'$0.12/km');
+    expect(plain(id.costPerDistance(Decimal.zero, 'IDR', d('1000'))), 'Rp 0/km', reason: 'a recorded zero is a value');
+  });
+
+  test('a rate without distance or fuel is missing, never zero', () {
+    for (final none in ['0', '-5']) {
+      expect(id.costPerDistance(d('50000'), 'IDR', d(none)), isNull);
+      expect(id.fuelEfficiency(d('100'), d(none)), isNull);
+      expect(id.chargingEfficiency(d('100'), d(none)), isNull);
+    }
+  });
+
+  test('every icon parses and stays on its 24 grid', () {
+    for (final icon in SignalIcons.values) {
+      // The bounds of a curve include its control points, so walk along the line instead.
+      final points = [
+        for (final metric in icon.path.computeMetrics())
+          for (var at = 0.0; at <= metric.length; at += .5) metric.getTangentForOffset(at)!.position,
+      ];
+      expect(points, isNotEmpty, reason: icon.name);
+      for (final point in points) {
+        expect(const Rect.fromLTRB(1, 1, 23, 23).contains(point), isTrue, reason: '${icon.name} at $point');
+      }
+    }
+    expect(() => parsePath('M0 0Q1 1 2 2'), throwsFormatException);
+  });
+
+  test('About matches the repository license and the released version', () {
+    String flat(String text) => text.split(RegExp(r'\s+')).join(' ').trim();
+    expect(flat(File('../LICENSE').readAsStringSync()), 'MIT License ${mitLicense.join(' ')}');
+    expect(File('pubspec.yaml').readAsStringSync(), contains('\nversion: $appVersion\n'));
+  });
+}

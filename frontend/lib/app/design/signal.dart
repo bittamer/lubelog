@@ -17,6 +17,10 @@ class Signal extends ThemeExtension<Signal> {
     required this.sink,
     required this.tick,
     required this.bad,
+    required this.warn,
+    required this.nav,
+    required this.drumEdge,
+    required this.drumFace,
   });
 
   static const dark = Signal._(
@@ -33,6 +37,10 @@ class Signal extends ThemeExtension<Signal> {
     sink: Color(0xff000000),
     tick: Color(0xffcfccc8),
     bad: Color(0xffff7d8e),
+    warn: Color(0xffffd25a),
+    nav: Color(0xff0f0f0f),
+    drumEdge: Color(0xff111111),
+    drumFace: Color(0xff3a3a3a),
   );
 
   static const light = Signal._(
@@ -49,6 +57,10 @@ class Signal extends ThemeExtension<Signal> {
     sink: Color(0x1c141618),
     tick: Color(0xff24282b),
     bad: Color(0xffb3152f),
+    warn: Color(0xff7d5200),
+    nav: Color(0xffffffff),
+    drumEdge: Color(0xff000000),
+    drumFace: Color(0xff34383b),
   );
 
   /// Status lamps are the same in both themes.
@@ -63,7 +75,16 @@ class Signal extends ThemeExtension<Signal> {
 
   /// A recessed instrument face, its rim and its inner shadow.
   final Color well, edge, sink;
-  final Color tick, bad;
+  final Color tick;
+
+  /// Text colors for overdue and upcoming work.
+  final Color bad, warn;
+
+  /// The navigation bar and rail.
+  final Color nav;
+
+  /// An odometer wheel, dark at its edges and lit across the middle.
+  final Color drumEdge, drumFace;
 
   static Signal of(BuildContext context) => Theme.of(context).extension<Signal>()!;
 
@@ -87,12 +108,16 @@ abstract final class Radii {
 
 abstract final class Motion {
   static const sweep = Duration(milliseconds: 600);
+  static const sheet = Duration(milliseconds: 200);
   static const sweepCurve = Cubic(.3, .7, .2, 1);
 
   /// Zero when the person asked for less motion.
   static Duration of(BuildContext context, Duration duration) =>
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
 }
+
+/// Windows at least this wide show the navigation rail instead of the phone bar.
+const railBreakpoint = 720.0;
 
 /// Smallest comfortable touch target.
 const touchTarget = 48.0;
@@ -107,11 +132,13 @@ TextStyle sans(double size, {FontWeight weight = FontWeight.w400, double height 
   leadingDistribution: TextLeadingDistribution.even,
 );
 
-/// Barlow Condensed for readings and names on instruments.
+/// Barlow Condensed for readings and names on instruments. Digits share one width, so a changing
+/// value does not shift its neighbours.
 TextStyle reading(double size, {double height = 1.1, Color? color}) => TextStyle(
   fontFamily: 'Barlow Condensed',
   fontSize: size,
   fontWeight: FontWeight.w600,
+  fontFeatures: const [FontFeature.tabularFigures()],
   height: height,
   color: color,
   leadingDistribution: TextLeadingDistribution.even,

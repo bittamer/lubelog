@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:odometrix/app/design/fact_panel.dart';
 import 'package:odometrix/features/auth/presentation/auth_controller.dart';
-import 'package:odometrix/features/auth/presentation/home_screen.dart';
+import 'package:odometrix/features/dashboard/presentation/home_screen.dart';
 
 import 'support.dart';
 
@@ -22,8 +22,8 @@ void main() {
       expect(find.text('Garasi Sari'), findsOneWidget);
       expect(find.text('SGD'), findsOneWidget);
       expect(find.text('Owner'), findsOneWidget);
-      await tester.tap(find.text('Sign out'));
-      await settle(tester);
+      await openSettings(tester);
+      await tapVisible(tester, find.text('Sign out'));
     }
 
     await tester.pumpWidget(const SizedBox());
@@ -36,7 +36,7 @@ void main() {
     await launch(tester, server);
     expect(find.textContaining('Can’t open your garage'), findsOneWidget);
     expect(find.text('IDR'), findsNothing);
-    expect(find.text('Sign out'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
 
     server.garageReachable = true;
     await tester.tap(find.text('Try again'));
