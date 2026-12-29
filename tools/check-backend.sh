@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Formatting, lint, types and behavior tests for Django. The tests use a real PostgreSQL.
 set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")/../backend"
 uv sync --locked --quiet
 uv run --locked ruff format --config pyproject.toml --check . ../tools/e2e

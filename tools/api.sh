@@ -3,6 +3,7 @@
 #   tools/api.sh           regenerate both
 #   tools/api.sh --check   change nothing and fail if either is stale
 set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
 root=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
