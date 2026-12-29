@@ -8,7 +8,7 @@ Use a bottom bar on phones and an adaptive rail on larger screens. Home, History
 
 The selector opens a sheet with photos, names, odometers and maintenance indicators, plus actions to add vehicles and manage the garage. Keep the overview reachable here. Switching between vehicles and All vehicles preserves the current destination. All vehicles combines the timeline and maintenance queue across the garage and supports aggregate spending and comparisons in Stats.
 
-Windows at least 720 px wide get the rail. Settings is not a destination. The header button opens it and returns to the last destination. Sheets have addresses of their own, such as `/history/add`, so Back closes the sheet and leaves the page underneath alone. Review changes to the shell against the [app shell mockup](design/app-shell.html), changes to vehicle screens against the [vehicles mockup](design/vehicles.html), and changes to sessions, confirming and deleting against the [sessions mockup](design/sessions-security.html).
+Windows at least 720 px wide get the rail. Settings is not a destination. The header button opens it and returns to the last destination. Sheets have addresses of their own, such as `/history/add`, so Back closes the sheet and leaves the page underneath alone. Review changes to the shell against the [app shell mockup](design/app-shell.html), changes to vehicle screens against the [vehicles mockup](design/vehicles.html), changes to files and their viewer against the [attachments mockup](design/attachments.html), and changes to sessions, confirming and deleting against the [sessions mockup](design/sessions-security.html).
 
 Manage vehicles lists active and archived ones. Choosing from the selector on one of those pages returns to the last destination.
 
@@ -27,6 +27,8 @@ Review changes to capture, the timeline and sync status against the [odometer re
 Review changes to what the app shows without the server, and to partial months, against the [offline garage mockup](design/offline-garage.html). Being offline shows as one small icon in the header, never as a banner. Say that something is not on this device only where it would otherwise look empty or complete.
 
 ## History and analysis
+
+Tapping an entry opens it in a sheet with its files. The full detail and its filters come with [#28](https://github.com/bittamer/lubelog/issues/28).
 
 Group the unified timeline by month with spending totals. Provide category, date and tag filters, description and note search, and dense tables where useful on wider screens. Restore filters and scroll position when returning from a detail.
 

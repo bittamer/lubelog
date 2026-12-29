@@ -5,6 +5,7 @@ import '../../../app/design/icons.dart';
 import '../../../app/design/signal.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/local_database.dart';
+import '../../attachments/domain/attachments.dart';
 import '../../history/domain/timeline.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../domain/sync_controller.dart';
@@ -12,9 +13,12 @@ import '../domain/sync_controller.dart';
 /// What the header has to say about sync.
 typedef SyncSignal = ({int waiting, int refused, bool unreachable, bool storage, bool syncing});
 
+/// Records and files the server has not confirmed.
 final syncCountsProvider = Provider.autoDispose<({int waiting, int refused})>((ref) {
-  int count(SyncStatus status) =>
-      ref.watch(timelineProvider).value?.where((record) => record.syncStatus == status).length ?? 0;
+  int count(SyncStatus status) => [
+    ...?ref.watch(timelineProvider).value?.map((record) => record.syncStatus),
+    ...?ref.watch(attachmentsProvider).value?.map((file) => file.syncStatus),
+  ].where((other) => other == status).length;
   return (waiting: count(SyncStatus.pending), refused: count(SyncStatus.failed));
 });
 

@@ -31,7 +31,7 @@ Notes contain timestamped text and optional readings, tags and files. Allow turn
 
 ## Reuse, attachments and saving
 
-Repeat carries forward editable suggestions. Reset date, reading, attachments and reminder completion. Support camera capture, existing photos and PDFs, multiple files, preview, individual removal and queued offline uploads. Compress oversized photos while keeping receipts readable. Preserve original PDFs. Defer OCR.
+Repeat carries forward editable suggestions. Reset date, reading, attachments and reminder completion. Support camera capture, existing photos and PDFs, multiple files, preview, individual removal and queued offline uploads. Compress oversized photos while keeping receipts readable. Preserve original PDFs. Defer OCR. When storage cannot take a record with its files, save neither, say so and keep the form. A record that is already saved takes further files one by one.
 
 Prevent duplicate submissions. Return to the previous screen with updated data, a brief confirmation and short undo window. Distinguish local saves pending sync from server confirmation.
 

@@ -44,7 +44,9 @@ def rider(new_owner: NewOwner) -> Callable[..., Phone]:
         phone = new_owner(*arguments, **options)
         add_through_api(phone, "XSR 155", "motorcycle", "combustion")
         phone.open(path)
-        expect(said(phone.page, "No odometer reading yet")).to_be_visible()
+        # The page before may still hold the database for a moment. The app then tries again after
+        # five seconds.
+        expect(said(phone.page, "No odometer reading yet")).to_be_visible(timeout=15_000)
         return phone
 
     return create

@@ -763,7 +763,7 @@ class StringsId extends Strings {
 
   @override
   String deleteWarning(String name) {
-    return '$name, detail, dan fotonya dihapus selamanya. Tindakan ini tidak bisa dibatalkan.';
+    return '$name beserta catatan, dokumen, dan fotonya dihapus selamanya. Tindakan ini tidak bisa dibatalkan.';
   }
 
   @override
@@ -992,10 +992,10 @@ class StringsId extends Strings {
   String get syncNow => 'Sinkronkan sekarang';
 
   @override
-  String get syncSafe => 'Catatan yang menunggu aman di perangkat ini dan terkirim sendiri setelah koneksi kembali.';
+  String get syncSafe => 'Yang menunggu aman di perangkat ini dan terkirim sendiri setelah koneksi kembali.';
 
   @override
-  String get syncRefusedHelp => 'Riwayat menunjukkan alasan catatan tidak diterima.';
+  String get syncRefusedHelp => 'Catatan atau berkasnya menunjukkan alasan tidak diterima.';
 
   @override
   String syncLabel(int count) {
@@ -1074,4 +1074,138 @@ class StringsId extends Strings {
 
   @override
   String get syncCopy => 'Sampai Odometrix menjawab, Anda melihat salinan perangkat ini dari sinkronisasi terakhir.';
+
+  @override
+  String get files => 'Nota dan dokumen';
+
+  @override
+  String get filesOptional => 'Nota dan dokumen (opsional)';
+
+  @override
+  String filesHint(int limit) {
+    return 'Foto dan PDF, masing-masing hingga $limit MB. Data lokasi dihapus dari foto.';
+  }
+
+  @override
+  String get takePhoto => 'Ambil foto';
+
+  @override
+  String get chooseFiles => 'Pilih berkas';
+
+  @override
+  String get photoFile => 'Foto';
+
+  @override
+  String fileNotUsable(String name) {
+    return '“$name” bukan foto atau PDF.';
+  }
+
+  @override
+  String fileTooLarge(String name, int limit) {
+    return '“$name” lebih besar dari $limit MB.';
+  }
+
+  @override
+  String get filesUnreadable => 'Berkas itu tidak dapat dibaca. Pilih lagi.';
+
+  @override
+  String openFile(String name) {
+    return 'Buka $name';
+  }
+
+  @override
+  String removeFile(String name) {
+    return 'Hapus $name';
+  }
+
+  @override
+  String removeFileAsk(String name) {
+    return 'Hapus “$name” secara permanen?';
+  }
+
+  @override
+  String get remove => 'Hapus';
+
+  @override
+  String get removing => 'Menghapus…';
+
+  @override
+  String get keep => 'Pertahankan';
+
+  @override
+  String get removeFileFailed => 'Odometrix tidak dapat dihubungi, jadi berkas ini belum dihapus. Coba lagi.';
+
+  @override
+  String get removeFileRefused => 'Anda tidak dapat menghapus berkas di garasi ini.';
+
+  @override
+  String fileCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count berkas');
+    return '$_temp0';
+  }
+
+  @override
+  String get documents => 'Dokumen';
+
+  @override
+  String get documentsHint => 'STNK, asuransi, dan surat lain kendaraan ini.';
+
+  @override
+  String get notStored => 'Belum tersimpan';
+
+  @override
+  String filesNotStored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Perangkat ini tidak dapat menyimpan $count berkas. Kosongkan sebagian ruang, lalu coba lagi.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get notSavedWithFiles =>
+      'Belum tersimpan. Perangkat ini tidak dapat menyimpan angka odometer dan berkasnya. Isian Anda masih ada di sini. Kosongkan sebagian ruang atau hapus satu berkas, lalu coba lagi.';
+
+  @override
+  String get fileRefused => 'Server tidak menerima berkas ini. Berkasnya masih ada di perangkat ini.';
+
+  @override
+  String get fileRefusedAccess => 'Anda tidak lagi dapat menambah berkas di garasi ini.';
+
+  @override
+  String get fileRefusedLarge => 'Server tidak menerima berkas sebesar ini. Berkasnya masih ada di perangkat ini.';
+
+  @override
+  String get fileLost => 'Perangkat ini kehilangan berkasnya sebelum terkirim. Hapus, lalu tambahkan lagi.';
+
+  @override
+  String get openingFile => 'Membuka berkas…';
+
+  @override
+  String get fileAway => 'Berkas ini tidak ada di perangkat ini, dan Odometrix tidak dapat dihubungi.';
+
+  @override
+  String get fileGone => 'Berkas ini sudah tidak ada di garasi Anda.';
+
+  @override
+  String get fileNoPreview =>
+      'Berkas ini tidak dapat ditampilkan di sini. Simpan salinannya untuk dibuka di aplikasi lain.';
+
+  @override
+  String get saveCopy => 'Simpan salinan';
+
+  @override
+  String pageOf(int page, int count) {
+    return 'Halaman $page dari $count';
+  }
+
+  @override
+  String get previousPage => 'Halaman sebelumnya';
+
+  @override
+  String get nextPage => 'Halaman berikutnya';
+
+  @override
+  String get recordGone => 'Catatan ini tidak ada di perangkat ini.';
 }

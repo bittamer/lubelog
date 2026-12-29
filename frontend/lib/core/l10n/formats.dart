@@ -33,6 +33,14 @@ class Formats {
 
   String energy(Decimal kwh) => _measure(kwh.toRational(), 'kWh', places: 2);
 
+  /// The size of a file, such as 2.4 MB. Never zero, because an empty file cannot be attached.
+  String fileSize(int bytes) {
+    final kilobytes = Rational(BigInt.from(bytes), BigInt.from(1024));
+    return bytes < 1024 * 1024
+        ? _measure(kilobytes < Rational.one ? Rational.one : kilobytes, 'KB', places: 0)
+        : _measure(kilobytes / Rational.fromInt(1024), 'MB', minPlaces: 1, places: 1);
+  }
+
   /// A calendar date such as 14 Mar 2022, from the 2022-03-14 the API uses.
   String date(String iso) => DateFormat.yMMMd(language).format(DateTime.parse(iso));
 

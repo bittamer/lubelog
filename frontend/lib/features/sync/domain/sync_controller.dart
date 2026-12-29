@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/platform/page.dart';
 import '../../../core/api/api_failure.dart';
 import '../../../core/clock.dart';
+import '../../../core/storage/attachment_store.dart';
 import '../../../core/storage/local_store.dart';
 import '../../../core/storage/protection.dart';
+import '../../../core/sync/attachment_api.dart';
 import '../../../core/sync/record_api.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../auth/domain/auth_state.dart';
@@ -35,15 +37,17 @@ class SyncController extends Notifier<SyncState> {
 
   late SyncEngine _engine;
   late LocalStore _store;
+  late AttachmentStore _attachments;
   Future<void>? _running;
   Timer? _retry;
   int _failures = 0;
-  bool _asked = false, _pull = false, _refusedToo = false;
+  bool _asked = false, _pull = false, _refusedToo = false, _swept = false;
 
   @override
   SyncState build() {
     _store = ref.watch(localStoreProvider(_accountId));
-    _engine = SyncEngine(_store, ref.watch(recordApiProvider));
+    _attachments = ref.watch(attachmentStoreProvider(_accountId));
+    _engine = SyncEngine(_store, ref.watch(recordApiProvider), _attachments, ref.watch(attachmentApiProvider));
     final stopListening = onOnline(() => unawaited(sync()));
     // A pass brings these up to date, whether or not a page shows them.
     ref
@@ -142,6 +146,10 @@ class SyncController extends Notifier<SyncState> {
       }
       if (_left) return null;
       await _store.markSynced(ref.read(clockProvider)());
+      if (!_left && !_swept) {
+        _swept = true;
+        await _attachments.sweep();
+      }
       if (pull && !_left) _afterPull();
       return null;
     } on ApiFailure {

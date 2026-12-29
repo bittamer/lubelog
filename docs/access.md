@@ -36,7 +36,7 @@ Owners can transfer garage ownership to an existing member with recent authentic
 
 Installation administrators manage accounts, configuration, system health and backups. Application screens restrict vehicle data to explicit garage membership. Operators with database or file access can still access stored data.
 
-Bootstrap the first permanent administrator via an operator command while registration remains closed. Require recent authentication for permanent vehicle deletion, identity or credential changes and revocation of other sessions.
+Bootstrap the first permanent administrator via an operator command while registration remains closed. Vehicle photos and attachments follow the garage too: a stranger and an administrator without membership get the same 404 as for a file that does not exist, and a viewer cannot add or remove any. Require recent authentication for permanent vehicle deletion, identity or credential changes and revocation of other sessions.
 
 ### Who owns which setting
 

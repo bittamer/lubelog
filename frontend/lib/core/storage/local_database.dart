@@ -55,6 +55,37 @@ class LocalRecords extends Table {
   Set<Column> get primaryKey => {garageId, clientId};
 }
 
+/// Photos and PDFs of this garage. Their bytes are files of their own in `FileStore`. [clientId] names
+/// the attachment on the server too, and stays the same from the first save on.
+@DataClassName('LocalAttachment')
+class LocalAttachments extends Table {
+  TextColumn get garageId => text()();
+  TextColumn get clientId => text()();
+  TextColumn get vehicleId => text()();
+
+  /// Null for a document of the vehicle itself.
+  TextColumn get recordClientId => text().nullable()();
+  TextColumn get kind => text()();
+  TextColumn get name => text()();
+  IntColumn get size => integer()();
+
+  /// The file on this device. Null when only the server has it. While [syncStatus] is not synced
+  /// this is the only copy, and otherwise it can go whenever room is needed.
+  TextColumn get file => text().nullable()();
+  IntColumn get fileSize => integer().withDefault(const Constant(0))();
+  IntColumn get usedAt => integer().map(const _UtcMilliseconds())();
+
+  TextColumn get syncStatus => textEnum<SyncStatus>()();
+
+  /// How often it was sent. Zero means the server cannot have it.
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  TextColumn get lastError => text().nullable()();
+  IntColumn get createdAt => integer().map(const _UtcMilliseconds())();
+
+  @override
+  Set<Column> get primaryKey => {garageId, clientId};
+}
+
 /// Single values about this account on this device.
 class LocalMeta extends Table {
   TextColumn get name => text()();
@@ -86,12 +117,12 @@ class _UtcMilliseconds extends TypeConverter<DateTime, int> {
 
 /// One account's database. After changing a table, raise [schemaVersion], write the migration inside
 /// a transaction that also sets user_version, and run "dart run build_runner build".
-@DriftDatabase(tables: [LocalRecords, LocalMeta, LocalPhotos])
+@DriftDatabase(tables: [LocalRecords, LocalAttachments, LocalMeta, LocalPhotos])
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -107,6 +138,7 @@ class LocalDatabase extends _$LocalDatabase {
         await migrator.addColumn(localRecords, localRecords.meterChange);
         await migrator.addColumn(localRecords, localRecords.meterEnd);
       }
+      if (from < 4) await migrator.createTable(localAttachments);
       await customStatement('PRAGMA user_version = $to');
     }),
     // Drift's file system flushes the marker that retires a journal only at this level. Without it a

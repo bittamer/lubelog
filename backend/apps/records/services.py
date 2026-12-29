@@ -34,7 +34,7 @@ def require_writer(garage_id: UUID, actor: User) -> None:
     if not GarageMembership.objects.filter(
         garage_id=garage_id, user=actor, role__in=(Role.OWNER, Role.MEMBER)
     ).exists():
-        raise PermissionDenied("Viewers cannot add records to this garage.")
+        raise PermissionDenied("Viewers cannot change what this garage holds.")
 
 
 @transaction.atomic

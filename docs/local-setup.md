@@ -15,7 +15,7 @@ Before the first start, open `.env` and check two settings:
 - `ODX_PUBLIC_ORIGIN` is the exact address people open. It must use HTTPS unless the host is `localhost`. Every other host name is refused.
 - `ODX_AUTH_MODE` is `local`, `hybrid` or `oidc`. The last two need a provider, as the [Pocket ID guide](pocket-id.md) explains.
 
-Vehicle photos are kept in the `media` volume. `ODX_MEDIA_ROOT` moves them when Django runs outside Docker, where the default is `backend/media/`. Only signed-in members of a garage can load its photos.
+Vehicle photos and attachments are kept in the `media` volume. `ODX_MEDIA_ROOT` moves them when Django runs outside Docker, where the default is `backend/media/`. Only signed-in members of a garage can load its photos and files.
 
 The web process migrates the database, then serves the app and its API at `ODX_PUBLIC_ORIGIN`, by default <http://localhost:8080>. The worker then starts from the same image and runs scheduled jobs. Neither it nor PostgreSQL has a published port or a route to the internet.
 
@@ -127,7 +127,7 @@ If an administrator has no password but the mode now needs one, set it with `doc
 
 ## Back up the database
 
-**This backup covers the database only:** accounts, sessions, jobs and, once they exist, vehicle records. It does not include photos or attachments, and nothing copies it off this computer. After a restore without the `media` volume, vehicles show a silhouette in place of a lost photo. Add the photo again to replace it. Complete archives come with [issue #47](https://github.com/bittamer/lubelog/issues/47) and replication to IDrive e2 with [issue #48](https://github.com/bittamer/lubelog/issues/48).
+**This backup covers the database only:** accounts, sessions, jobs and, once they exist, vehicle records. It does not include photos or attachments, and nothing copies it off this computer. After a restore without the `media` volume, vehicles show a silhouette in place of a lost photo. Add the photo again to replace it. Receipts and documents are still listed but cannot be opened, except on a device that kept a copy. Complete archives come with [issue #47](https://github.com/bittamer/lubelog/issues/47) and replication to IDrive e2 with [issue #48](https://github.com/bittamer/lubelog/issues/48).
 
 ```sh
 docker compose exec worker python manage.py backup_database --output /backups/2026-12-29.tar.gz
@@ -166,8 +166,8 @@ docker compose exec db dropdb --username odometrix rehearsal
 ## Stop or start over
 
 ```sh
-docker compose down             # keeps the database and photos
-docker compose down --volumes   # deletes the database, every account, all photos and the backups volume
+docker compose down             # keeps the database, photos and attachments
+docker compose down --volumes   # deletes the database, every account, all photos, attachments and the backups volume
 ```
 
 A new `ODX_DB_PASSWORD` in `.env` does not reach an existing database volume. Change the PostgreSQL role as well.
@@ -187,9 +187,9 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
 
-After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After changing a table in `frontend/lib/core/storage/local_database.dart`, run `dart run build_runner build` in `frontend/` and commit the generated file. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html), [sessions](design/sessions-security.html), [vehicles](design/vehicles.html), [odometer reading](design/capture-reading.html), [offline garage](design/offline-garage.html) and [meter changes](design/meter-changes.html) mockups. The [administration](design/administration.html) has a mockup but no images to compare.
+After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After changing a table in `frontend/lib/core/storage/local_database.dart`, run `dart run build_runner build` in `frontend/` and commit the generated file. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html), [sessions](design/sessions-security.html), [vehicles](design/vehicles.html), [odometer reading](design/capture-reading.html), [offline garage](design/offline-garage.html), [meter changes](design/meter-changes.html) and [attachments](design/attachments.html) mockups. The [administration](design/administration.html) has a mockup but no images to compare.
 
-The web build downloads SQLite and Drift's worker once and checks them against `frontend/web-assets.sha256`. The app itself never loads anything from another host. Upgrade them together with `drift` and `sqlite3` in `pubspec.yaml`, as `tools/web-assets.sh` explains.
+The web build downloads SQLite, Drift's worker and PDF.js once and checks them against `frontend/web-assets.sha256`. The app itself never loads anything from another host. Upgrade the first two together with `drift` and `sqlite3` in `pubspec.yaml`, as `tools/web-assets.sh` explains.
 
 The browser test uses the image `odometrix:local`. To test two checkouts at once, give one another image name for web and worker in an extra file and name both files in `COMPOSE_FILE`.
 

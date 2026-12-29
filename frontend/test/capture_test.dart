@@ -533,7 +533,7 @@ void main() {
         vehicles: [xsr],
         records: [readingRecord('early', at: local(12, 1, 8, 20), value: '100000.5', unit: 'mi', km: '160935.2')],
       );
-      await launch(tester, server, now: now, saved: {'distance': 'mi'}, at: '/odometer');
+      await launch(tester, server, now: now, saved: {kept('distance'): 'mi'}, at: '/odometer');
       await tapVisible(tester, button('Rolled over'));
       expect(tester.widget<TextField>(labelled('Rolls over at (mi)')).controller!.text, '1,000,000');
     });

@@ -8,6 +8,7 @@ import '../../../app/router.dart';
 import '../../../app/sheet.dart';
 import '../../../core/api/api_failure.dart';
 import '../../../core/api/generated/odometrix_api.dart';
+import '../../../core/storage/attachment_store.dart';
 import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../auth/presentation/confirm_identity.dart';
@@ -35,8 +36,14 @@ class _DeleteVehicleSheetState extends ConsumerState<DeleteVehicleSheet> {
       _busy = true;
       _failed = false;
     });
+    final files = ref.read(attachmentStoreProvider(account));
     try {
       await ref.read(garageVehiclesProvider(account).notifier).delete(vehicle);
+      try {
+        await files.dropVehicle(vehicle.id);
+      } on Object {
+        // The server names them as removed at the next sync.
+      }
       // The sheet and the profile under it have nothing left to show.
       if (mounted) Router.neglect(context, () => context.go(Routes.vehicles));
     } on ApiFailure catch (failure) {

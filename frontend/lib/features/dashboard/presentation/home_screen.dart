@@ -256,7 +256,7 @@ class _Odometer extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(formats.moment(record.occurredAt), style: sans(15, color: signal.muted)),
-              ?syncTag(record, strings),
+              ?syncTag(record.syncStatus, strings),
             ],
           ),
         ],

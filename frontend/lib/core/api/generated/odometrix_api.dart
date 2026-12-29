@@ -4,7 +4,15 @@ import 'package:dio/dio.dart' as transport;
 
 import 'exports.dart'
     as clients
-    show AccountsClient, AuthClient, GaragesClient, OperationsClient, RecordsClient, SystemClient, VehiclesClient;
+    show
+        AccountsClient,
+        AttachmentsClient,
+        AuthClient,
+        GaragesClient,
+        OperationsClient,
+        RecordsClient,
+        SystemClient,
+        VehiclesClient;
 
 export 'exports.dart';
 
@@ -22,6 +30,7 @@ final class OdometrixApi {
   final transport.Dio _client;
 
   late final clients.AccountsClient accounts = clients.AccountsClient(_client);
+  late final clients.AttachmentsClient attachments = clients.AttachmentsClient(_client);
   late final clients.AuthClient auth = clients.AuthClient(_client);
   late final clients.GaragesClient garages = clients.GaragesClient(_client);
   late final clients.OperationsClient operations2 = clients.OperationsClient(_client);

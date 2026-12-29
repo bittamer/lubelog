@@ -8,7 +8,6 @@ import 'package:odometrix/core/api/generated/odometrix_api.dart';
 import 'package:odometrix/core/l10n/units.dart';
 import 'package:odometrix/core/storage/local_database.dart';
 import 'package:odometrix/core/storage/local_store.dart';
-import 'package:odometrix/core/sync/record_api.dart';
 import 'package:odometrix/core/sync/sync_engine.dart';
 
 import 'support.dart';
@@ -54,7 +53,7 @@ void main() {
   SyncEngine engineFor(LocalStore store) {
     final dio = Dio(BaseOptions(baseUrl: 'http://localhost', headers: {'X-CSRFToken': 'token-0'}))
       ..httpClientAdapter = server;
-    return SyncEngine(store, RecordApi(OdometrixApi(dio), dio));
+    return syncEngine(store, storage, dio);
   }
 
   setUp(() {

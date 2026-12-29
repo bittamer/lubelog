@@ -17,6 +17,12 @@ class ApiFailure implements Exception {
         // Something between the app and Django answered, such as a proxy's own error page.
       }
     }
+    // A download that fails still has its answer in a stream, unread. The type tells Django's own
+    // errors from a proxy's page.
+    if (body is ResponseBody && '${body.headers['content-type']}'.contains('application/json')) {
+      if (body.statusCode == 401) return const ApiFailure(notAuthenticated);
+      if (body.statusCode == 404) return const ApiFailure(notFound);
+    }
     return const ApiFailure(unreachable);
   }
 
@@ -41,6 +47,14 @@ class ApiFailure implements Exception {
   static const reauthenticationRequired = 'reauthentication_required';
   static const recoveryLinkInvalid = 'recovery_link_invalid';
   static const notFound = 'not_found';
+
+  /// The server itself failed, and may do better next time.
+  static const serverError = 'server_error';
+  static const permissionDenied = 'permission_denied';
+
+  /// Somebody removed this file. It must not come back.
+  static const attachmentRemoved = 'attachment_removed';
+  static const fileTooLarge = 'file_too_large';
 
   static const photoTooLarge = 'photo_too_large';
   static const invalidPhoto = 'invalid_photo';

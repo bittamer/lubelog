@@ -1466,7 +1466,7 @@ abstract class Strings {
   /// No description provided for @deleteWarning.
   ///
   /// In en, this message translates to:
-  /// **'{name}, its details and its photo are removed for good. This can’t be undone.'**
+  /// **'{name}, its records, documents and photo are removed for good. This can’t be undone.'**
   String deleteWarning(String name);
 
   /// No description provided for @deleteVehicle.
@@ -1862,13 +1862,13 @@ abstract class Strings {
   /// No description provided for @syncSafe.
   ///
   /// In en, this message translates to:
-  /// **'Waiting records are safe on this device and go out by themselves once the connection returns.'**
+  /// **'What’s waiting is safe on this device and goes out by itself once the connection returns.'**
   String get syncSafe;
 
   /// No description provided for @syncRefusedHelp.
   ///
   /// In en, this message translates to:
-  /// **'History shows why a record wasn’t accepted.'**
+  /// **'The record or file itself shows why it wasn’t accepted.'**
   String get syncRefusedHelp;
 
   /// No description provided for @syncLabel.
@@ -1984,6 +1984,222 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Until Odometrix answers, you see this device’s copy from the last sync.'**
   String get syncCopy;
+
+  /// No description provided for @files.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts and documents'**
+  String get files;
+
+  /// No description provided for @filesOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts and documents (optional)'**
+  String get filesOptional;
+
+  /// No description provided for @filesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos and PDFs, up to {limit} MB each. Location data is removed from photos.'**
+  String filesHint(int limit);
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get takePhoto;
+
+  /// No description provided for @chooseFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose files'**
+  String get chooseFiles;
+
+  /// No description provided for @photoFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get photoFile;
+
+  /// No description provided for @fileNotUsable.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” isn’t a photo or a PDF.'**
+  String fileNotUsable(String name);
+
+  /// No description provided for @fileTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is larger than {limit} MB.'**
+  String fileTooLarge(String name, int limit);
+
+  /// No description provided for @filesUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'Those files couldn’t be read. Choose them again.'**
+  String get filesUnreadable;
+
+  /// No description provided for @openFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Open {name}'**
+  String openFile(String name);
+
+  /// No description provided for @removeFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String removeFile(String name);
+
+  /// No description provided for @removeFileAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove “{name}” for good?'**
+  String removeFileAsk(String name);
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @removing.
+  ///
+  /// In en, this message translates to:
+  /// **'Removing…'**
+  String get removing;
+
+  /// No description provided for @keep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get keep;
+
+  /// No description provided for @removeFileFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach Odometrix, so this file wasn’t removed. Try again.'**
+  String get removeFileFailed;
+
+  /// No description provided for @removeFileRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'You can’t remove files from this garage.'**
+  String get removeFileRefused;
+
+  /// No description provided for @fileCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}'**
+  String fileCount(int count);
+
+  /// No description provided for @documents.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get documents;
+
+  /// No description provided for @documentsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration, insurance and other papers of this vehicle.'**
+  String get documentsHint;
+
+  /// No description provided for @notStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Not stored'**
+  String get notStored;
+
+  /// No description provided for @filesNotStored.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This device couldn’t store 1 file. Free some space, then try again.} other{This device couldn’t store {count} files. Free some space, then try again.}}'**
+  String filesNotStored(int count);
+
+  /// No description provided for @notSavedWithFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved. This device couldn’t store the reading and its files. Your entries are still here. Free some space or remove a file, then try again.'**
+  String get notSavedWithFiles;
+
+  /// No description provided for @fileRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The server didn’t accept this file. It’s still on this device.'**
+  String get fileRefused;
+
+  /// No description provided for @fileRefusedAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'You can no longer add files to this garage.'**
+  String get fileRefusedAccess;
+
+  /// No description provided for @fileRefusedLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The server doesn’t take files this large. It’s still on this device.'**
+  String get fileRefusedLarge;
+
+  /// No description provided for @fileLost.
+  ///
+  /// In en, this message translates to:
+  /// **'This device lost the file before it could be sent. Remove it and add it again.'**
+  String get fileLost;
+
+  /// No description provided for @openingFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening the file…'**
+  String get openingFile;
+
+  /// No description provided for @fileAway.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn’t on this device, and Odometrix can’t be reached.'**
+  String get fileAway;
+
+  /// No description provided for @fileGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This file isn’t in your garage any more.'**
+  String get fileGone;
+
+  /// No description provided for @fileNoPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'This file can’t be shown here. Save a copy to open it in another app.'**
+  String get fileNoPreview;
+
+  /// No description provided for @saveCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy'**
+  String get saveCopy;
+
+  /// No description provided for @pageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {count}'**
+  String pageOf(int page, int count);
+
+  /// No description provided for @previousPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get previousPage;
+
+  /// No description provided for @nextPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get nextPage;
+
+  /// No description provided for @recordGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This record isn’t on this device.'**
+  String get recordGone;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

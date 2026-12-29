@@ -123,8 +123,8 @@ class VehicleView(APIView):
     @extend_schema(
         operation_id="delete_vehicle",
         tags=["vehicles"],
-        description="Delete the vehicle and its photo for good. Only the owner can, and only "
-        "with recent proof. Without it the answer is 403 with the code "
+        description="Delete the vehicle with its records, attachments and photo for good. Only "
+        "the owner can, and only with recent proof. Without it the answer is 403 with the code "
         "reauthentication_required and nothing changes.",
         responses={204: None, **_errors(401, 403, 404)},
     )
@@ -164,7 +164,7 @@ class UnarchiveView(APIView):
         return Response(VehicleSerializer(updated).data)
 
 
-class _AnyAccept(DefaultContentNegotiation):
+class AnyAccept(DefaultContentNegotiation):
     """Answer a request for image/jpeg too. Errors stay JSON, whatever was asked for."""
 
     def select_renderer(
@@ -177,7 +177,7 @@ class PhotoView(APIView):
     """A vehicle's photo, for members of its garage only. No other address serves the file."""
 
     parser_classes = (MultiPartParser,)
-    content_negotiation_class = _AnyAccept
+    content_negotiation_class = AnyAccept
 
     @extend_schema(
         operation_id="get_vehicle_photo",

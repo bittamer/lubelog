@@ -11,6 +11,7 @@ import '../../../app/design/controls.dart';
 import '../../../app/design/icons.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/form_frame.dart';
+import '../../../app/installation.dart';
 import '../../../app/preferences.dart';
 import '../../../app/router.dart';
 import '../../../core/api/generated/odometrix_api.dart';
@@ -18,7 +19,11 @@ import '../../../core/clock.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/l10n/units.dart';
+import '../../../core/storage/attachment_store.dart';
 import '../../../core/storage/local_store.dart';
+import '../../attachments/domain/attachments.dart';
+import '../../attachments/presentation/add_files.dart';
+import '../../attachments/presentation/file_row.dart';
 import '../../history/domain/timeline.dart';
 import '../../history/domain/vehicle_distance.dart';
 import '../../sync/domain/sync_controller.dart';
@@ -92,6 +97,10 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
 
   /// Runs while a second tap could still belong to the one that brought the warning up.
   Timer? _settling;
+  List<NewFile> _files = const [];
+
+  /// Where the page that shows a file finds the ones that are only in this form.
+  late final Map<String, NewFile> _shown = ref.read(unsavedFilesProvider);
 
   DateTime _now() => ref.read(clockProvider)();
 
@@ -122,10 +131,23 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     _rollsOverAt.dispose();
     _value.dispose();
     _note.dispose();
+    for (final file in _files) {
+      _shown.remove(file.clientId);
+    }
     super.dispose();
   }
 
   void _close() => closeForm(context, widget.state, beneathSheet(widget.state));
+
+  void _attach(List<NewFile> files) => setState(() {
+    _files = [..._files, ...files];
+    _shown.addAll({for (final file in files) file.clientId: file});
+  });
+
+  void _detach(NewFile file) => setState(() {
+    _files = [..._files.where((other) => other != file)];
+    _shown.remove(file.clientId);
+  });
 
   Future<void> _save(Vehicle? vehicle) async {
     if (_busy || (_settling?.isActive ?? false)) return;
@@ -167,19 +189,20 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
 
     // Leaving the form must not stop what follows a save.
     final account = ref.read(accountIdProvider)!;
-    final store = ref.read(localStoreProvider(account));
+    final store = ref.read(attachmentStoreProvider(account));
+    final files = _files;
     final sync = ref.read(syncProvider(account).notifier);
     final messenger = ScaffoldMessenger.of(context);
     final String savedAs;
     try {
-      savedAs = await store.addReading(reading);
+      savedAs = await store.addReading(reading, files);
     } on Object catch (error) {
       if (!mounted) return;
       return setState(() {
         _busy = false;
         _message = error is StorageUnavailable
             ? (strings, _) => strings.storageUnavailable
-            : (strings, _) => strings.notSavedHere;
+            : (strings, _) => files.isEmpty ? strings.notSavedHere : strings.notSavedWithFiles;
       });
     }
     // It is in storage. Nothing below may claim otherwise.
@@ -381,6 +404,32 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
           lines: 3,
           capitalization: TextCapitalization.sentences,
         ),
+        gap,
+        Text(
+          strings.filesOptional,
+          style: sans(15, weight: FontWeight.w500, color: Signal.of(context).ink),
+        ),
+        const SizedBox(height: Space.xs),
+        Text(
+          strings.filesHint(ref.watch(installationProvider).attachmentMaxMb),
+          style: sans(14, color: Signal.of(context).muted),
+        ),
+        const SizedBox(height: 10),
+        FileRows(
+          rows: [
+            for (final file in _files)
+              FileRow(
+                key: ValueKey(file.clientId),
+                name: file.name,
+                kind: file.kind,
+                size: file.bytes.length,
+                photo: file.kind == AttachmentKind.image ? file.bytes : null,
+                onOpen: () => openFile(context, file.clientId, widget.state.uri.path),
+                onRemove: _busy ? null : () => _detach(file),
+              ),
+          ],
+        ),
+        AddFiles(onPicked: _busy ? null : _attach),
       ],
     );
   }

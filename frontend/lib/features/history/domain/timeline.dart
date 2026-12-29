@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/generated/odometrix_api.dart' hide Reading, VehicleDistance;
 import '../../../core/l10n/formats.dart';
+import '../../../core/storage/attachment_store.dart';
 import '../../../core/storage/local_database.dart';
 import '../../../core/storage/local_store.dart';
+import '../../../core/sync/attachment_api.dart';
 import '../../../core/sync/record_api.dart';
 import '../../../core/sync/sync_engine.dart';
 import '../../garage/data/garage_repository.dart';
@@ -131,7 +133,12 @@ class HistoryLoader extends Notifier<HistoryLoading> {
     try {
       final garage = await ref.read(personalGarageProvider(account).future);
       if (!ref.mounted) return;
-      await SyncEngine(ref.read(localStoreProvider(account)), ref.read(recordApiProvider)).load(garage.id, _vehicleId);
+      await SyncEngine(
+        ref.read(localStoreProvider(account)),
+        ref.read(recordApiProvider),
+        ref.read(attachmentStoreProvider(account)),
+        ref.read(attachmentApiProvider),
+      ).load(garage.id, _vehicleId);
     } on Object {
       failed = true;
     }

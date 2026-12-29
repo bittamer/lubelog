@@ -39,7 +39,7 @@ enum RecordKind {
 }
 
 /// The kinds of record. Only the odometer has its form so far. The others arrive with issues #17 to
-/// #22, and until then say they cannot be logged instead of pretending to save.
+/// #21, and until then say they cannot be logged instead of pretending to save.
 class AddSheet extends ConsumerStatefulWidget {
   const AddSheet({super.key, required this.state});
   final GoRouterState state;

@@ -1,0 +1,395 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:decimal/decimal.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:odometrix/core/api/api_failure.dart';
+import 'package:odometrix/core/api/generated/odometrix_api.dart' show AttachmentKind;
+import 'package:odometrix/core/l10n/units.dart';
+import 'package:odometrix/core/storage/attachment_store.dart';
+import 'package:odometrix/core/storage/local_database.dart';
+import 'package:odometrix/core/storage/local_store.dart';
+import 'package:odometrix/core/sync/sync_engine.dart';
+
+import 'support.dart';
+
+const garage = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0002';
+
+NewReading reading(String id, {String value = '5'}) => NewReading(
+  clientId: id,
+  garageId: garage,
+  vehicleId: 'x',
+  occurredAt: DateTime.utc(2026, 12, 29, 7, 5),
+  value: Decimal.parse(value),
+  unit: DistanceUnit.km,
+  km: Decimal.parse(value),
+);
+
+/// A PDF of exactly [size] bytes, different from every other name's.
+NewFile pdf(String name, {int size = 100}) => NewFile(
+  name: name,
+  kind: AttachmentKind.pdf,
+  bytes: Uint8List.fromList(ascii.encode('%PDF-1.7 $name'.padRight(size, '.'))),
+);
+
+/// What this device promises about files, and what a sync pass does with them. No screens here.
+void main() {
+  late FakeStorage storage;
+  late LocalStore store;
+  late AttachmentStore files;
+  late FakeServer server;
+  late SyncEngine engine;
+
+  void open() {
+    store = LocalStore(storage.open, 'sari');
+    files = AttachmentStore(store, storage.openFiles('sari'), budget: 250);
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost', headers: {'X-CSRFToken': 'token-0'}))
+      ..httpClientAdapter = server;
+    engine = syncEngine(store, storage, dio, attachments: files);
+  }
+
+  Future<void> restart() async {
+    await store.close();
+    open();
+  }
+
+  setUp(() {
+    storage = FakeStorage();
+    server = FakeServer(signedIn: true);
+    open();
+    addTearDown(() => store.close());
+  });
+
+  Future<List<LocalAttachment>> all() => files.watch(garage).first;
+  Future<Map<String, LocalAttachment>> byName() async => {for (final file in await all()) file.name: file};
+  Future<void> add(NewFile file, {String? record}) =>
+      files.add(file, garageId: garage, vehicleId: 'x', recordClientId: record);
+  (int, Map<String, Object?>) refusal(int status, String code) =>
+      (status, {'code': code, 'detail': '', 'field_errors': <String, Object?>{}});
+
+  group('saving', () {
+    test('a reading and its files are stored together and survive a restart', () async {
+      final nota = pdf('nota.pdf'), faktur = pdf('faktur.pdf', size: 300);
+      expect(await files.addReading(reading('one'), [nota, faktur]), 'one');
+      await restart();
+      final stored = await byName();
+      expect(stored.keys, unorderedEquals(['nota.pdf', 'faktur.pdf']));
+      for (final file in [nota, faktur]) {
+        final row = stored[file.name]!;
+        expect((row.clientId, row.recordClientId, row.vehicleId), (file.clientId, 'one', 'x'));
+        expect((row.syncStatus, row.attempts, row.kind, row.size), (SyncStatus.pending, 0, 'pdf', file.bytes.length));
+        expect(await files.read(row), file.bytes);
+      }
+      // The bytes are nowhere near the database.
+      expect(storage.rows('local_attachments').expand((row) => row.values), isNot(contains(isA<Uint8List>())));
+    });
+
+    test('when one file does not fit, neither the reading nor any file is stored', () async {
+      storage.room = 150;
+      final both = [pdf('a.pdf'), pdf('b.pdf')];
+      await expectLater(files.addReading(reading('one'), both), throwsStateError);
+      expect(storage.rows(), isEmpty);
+      expect(await all(), isEmpty);
+      expect(storage.allFiles, isEmpty, reason: 'the file that did fit is cleaned up');
+
+      storage.room = null;
+      await files.addReading(reading('one'), both);
+      expect(await all(), hasLength(2));
+    });
+
+    test('a failed commit leaves no file behind', () async {
+      await all();
+      storage.full = true;
+      await expectLater(files.addReading(reading('one'), [pdf('a.pdf')]), throwsStateError);
+      await expectLater(add(pdf('b.pdf')), throwsStateError);
+      expect(storage.allFiles, isEmpty);
+      storage.full = false;
+      expect(await all(), isEmpty);
+    });
+
+    test('a commit whose answer got lost counts as saved, with each file once', () async {
+      await all();
+      final file = pdf('a.pdf');
+      storage.loseAnswer = true;
+      expect(await files.addReading(reading('one'), [file]), 'one');
+      storage.loseAnswer = true;
+      final document = pdf('b.pdf');
+      await add(document);
+      await add(document);
+      expect((await byName()).keys, unorderedEquals(['a.pdf', 'b.pdf']));
+      expect(storage.allFiles, hasLength(2));
+      expect(await files.read((await byName())['a.pdf']!), file.bytes);
+    });
+
+    test('trying again with other files makes those the whole list', () async {
+      final a = pdf('a.pdf'), b = pdf('b.pdf'), c = pdf('c.pdf');
+      await files.addReading(reading('one'), [a, b]);
+      expect(await files.addReading(reading('one'), [b, c]), 'one');
+      expect((await byName()).keys, unorderedEquals(['b.pdf', 'c.pdf']));
+      expect(storage.allFiles, hasLength(2));
+    });
+
+    test('a corrected reading gets files of its own when the first may be on its way', () async {
+      final file = pdf('a.pdf');
+      await files.addReading(reading('one'), [file]);
+      await engine.push();
+      final other = await files.addReading(reading('one', value: '6'), [file]);
+      expect(other, isNot('one'));
+      final rows = await all();
+      expect({for (final row in rows) row.recordClientId}, {'one', other});
+      expect({for (final row in rows) row.clientId}, hasLength(2));
+      for (final row in rows) {
+        expect(await files.read(row), file.bytes);
+      }
+    });
+
+    test('copies of synced files make room, waiting ones never do', () async {
+      await add(pdf('synced.pdf'));
+      await engine.push();
+      await add(pdf('waiting.pdf'));
+      storage.room = 200;
+      await add(pdf('new.pdf'));
+      final rows = await byName();
+      expect(rows['synced.pdf']!.file, isNull);
+      expect(await files.read(rows['waiting.pdf']!), isNotNull);
+      expect(await files.read(rows['new.pdf']!), isNotNull);
+
+      await expectLater(add(pdf('more.pdf')), throwsStateError);
+      final after = await byName();
+      expect(after.keys, unorderedEquals(['synced.pdf', 'waiting.pdf', 'new.pdf']));
+      expect(await files.read(after['waiting.pdf']!), isNotNull);
+      expect(await files.read(after['new.pdf']!), isNotNull);
+    });
+
+    test('files a crash left behind go later, and none that is in use', () async {
+      await add(pdf('a.pdf'));
+      await storage.openFiles('sari').write('orphan', pdf('x').bytes);
+      await files.sweep();
+      expect(storage.allFiles, hasLength(2), reason: 'another tab may be about to use it');
+      storage.fileAge = const Duration(hours: 2);
+      await files.sweep();
+      expect(storage.allFiles, hasLength(1));
+      expect(await files.read((await all()).single), isNotNull);
+    });
+
+    test('accounts in one browser share no files', () async {
+      await add(pdf('a.pdf'));
+      final other = LocalStore(storage.open, 'budi');
+      addTearDown(other.close);
+      final theirs = AttachmentStore(other, storage.openFiles('budi'), budget: 250);
+      expect(await theirs.watch(garage).first, isEmpty);
+      storage.fileAge = const Duration(days: 1);
+      await theirs.sweep();
+      expect(storage.allFiles, hasLength(1));
+    });
+
+    test('storage from before attachments opens with its waiting reading', () async {
+      await store.addReading(reading('old'));
+      await store.close();
+      final file = storage.databases['odometrix-sari']!;
+      void goBack() => file
+        ..execute('DROP TABLE local_attachments')
+        ..execute('PRAGMA user_version = 3');
+      goBack();
+      // Killed at every step of the change in turn, then opened again.
+      for (var changes = 0; ; changes++) {
+        storage.changesLeft = changes;
+        final killed = LocalStore(storage.open, 'sari');
+        final survived = await killed.watchLastVehicle().first.then((_) => true, onError: (_) => false);
+        await killed.close();
+        storage.changesLeft = null;
+        open();
+        await add(pdf('a.pdf'));
+        expect((await store.watchRecords(garage).first).single.clientId, 'old');
+        expect(await all(), hasLength(1));
+        await store.close();
+        if (survived) break;
+        goBack();
+      }
+      expect(file.userVersion, 4);
+    });
+  });
+
+  group('syncing', () {
+    test('files go out after their record, and each becomes a copy', () async {
+      final file = pdf('nota.pdf');
+      await files.addReading(reading('one'), [file]);
+      await add(pdf('stnk.pdf'));
+      await engine.push();
+      expect(
+        server.requests.where((request) => !request.startsWith('GET')).map((request) => request.split(' ').first),
+        ['POST', 'PUT', 'PUT'],
+      );
+      expect(server.uploads.map((upload) => upload.fields), [
+        {'vehicle_id': 'x', 'record_client_id': 'one'},
+        {'vehicle_id': 'x'},
+      ]);
+      expect(server.contents[file.clientId], file.bytes);
+      for (final row in await all()) {
+        expect((row.syncStatus, row.lastError), (SyncStatus.synced, null));
+        expect(await files.read(row), isNotNull);
+      }
+      await engine.push();
+      expect(server.uploads, hasLength(2), reason: 'nothing is left to send');
+    });
+
+    test('a lost answer is repeated with the same id after a restart, and stores one file', () async {
+      final file = pdf('nota.pdf');
+      await add(file);
+      server.lostAnswers.add('PUT attachment');
+      await expectLater(engine.push(), throwsA(isA<ApiFailure>()));
+      expect(server.contents, hasLength(1));
+      expect((await all()).single.syncStatus, SyncStatus.pending);
+
+      await restart();
+      await engine.push();
+      expect((await all()).single.syncStatus, SyncStatus.synced);
+      expect(server.uploads.map((upload) => upload.id), [file.clientId, file.clientId]);
+      expect(server.attachments, hasLength(1));
+      expect(server.contents.values.single, file.bytes);
+    });
+
+    test('files of a record the server refused wait with it', () async {
+      server.refusals['POST readings'] = refusal(409, 'vehicle_archived');
+      await files.addReading(reading('one'), [pdf('nota.pdf')]);
+      await add(pdf('stnk.pdf'));
+      await engine.push();
+      final rows = await byName();
+      expect((rows['nota.pdf']!.syncStatus, rows['nota.pdf']!.attempts), (SyncStatus.pending, 0));
+      expect(rows['stnk.pdf']!.syncStatus, SyncStatus.synced);
+      await engine.push(refusedToo: true);
+      expect((await byName())['nota.pdf']!.syncStatus, SyncStatus.synced);
+    });
+
+    test('a refused file steps aside and one the server fails on lets the next pass', () async {
+      for (final (status, code, after) in [
+        (413, 'file_too_large', SyncStatus.failed),
+        (400, 'unsupported_file', SyncStatus.failed),
+        (500, 'server_error', SyncStatus.pending),
+      ]) {
+        final first = pdf('$code-first.pdf'), second = pdf('$code-second.pdf');
+        await add(first);
+        await add(second);
+        server.refusals['PUT attachment'] = refusal(status, code);
+        final pass = engine.push();
+        await (code == 'server_error' ? expectLater(pass, throwsA(isA<ApiFailure>())) : pass);
+        final rows = await byName();
+        expect((rows[first.name]!.syncStatus, rows[first.name]!.lastError), (after, code));
+        expect(rows[second.name]!.syncStatus, SyncStatus.synced, reason: code);
+        expect(await files.read(rows[first.name]!), first.bytes);
+      }
+    });
+
+    test('a proxy that refuses the size is a refusal, not an outage', () async {
+      await add(pdf('a.pdf'));
+      server.refusals['PUT attachment'] = (413, {'html': 'nginx'});
+      await engine.push();
+      expect((await all()).single.lastError, 'file_too_large');
+    });
+
+    test('a file whose bytes are gone says so instead of blocking the rest', () async {
+      await add(pdf('a.pdf'));
+      await add(pdf('b.pdf'));
+      storage.files['sari']!.remove((await byName())['a.pdf']!.file);
+      await engine.push();
+      final rows = await byName();
+      expect((rows['a.pdf']!.syncStatus, rows['a.pdf']!.lastError), (SyncStatus.failed, SyncEngine.fileMissing));
+      expect(rows['b.pdf']!.syncStatus, SyncStatus.synced);
+    });
+
+    test('copies stay within the budget, those opened longest ago go first', () async {
+      for (final name in ['a.pdf', 'b.pdf']) {
+        await add(pdf(name));
+        await engine.push();
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+      }
+      await files.read((await byName())['a.pdf']!, opened: true);
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+      await add(pdf('waiting.pdf', size: 900));
+      await files.keep((await byName())['a.pdf']!, pdf('a.pdf').bytes);
+      expect((await byName())['b.pdf']!.file, isNotNull, reason: 'what waits does not count');
+
+      server.attachments = [...server.attachments, attachment('theirs', 'c.pdf', size: 100)];
+      await engine.pull(garage);
+      await files.keep((await byName())['c.pdf']!, pdf('c.pdf').bytes);
+      final rows = await byName();
+      expect(rows['b.pdf']!.file, isNull);
+      expect(await files.read(rows['a.pdf']!), isNotNull);
+      expect(await files.read(rows['c.pdf']!), isNotNull);
+      expect(await files.read(rows['waiting.pdf']!), hasLength(900));
+      expect(storage.allFiles, hasLength(3));
+    });
+
+    test('fetching adds and removes what the server names, and nothing else', () async {
+      await add(pdf('mine.pdf'));
+      await engine.push();
+      final waiting = pdf('waiting.pdf');
+      await add(waiting);
+      server.attachments = [attachment('theirs', 'theirs.pdf', record: 'one')];
+      await engine.pull(garage);
+      expect((await byName()).keys, unorderedEquals(['mine.pdf', 'waiting.pdf', 'theirs.pdf']));
+      expect((await byName())['theirs.pdf']!.file, isNull);
+
+      server.removedAttachments.add((await byName())['mine.pdf']!.clientId);
+      await engine.pull(garage);
+      expect((await byName()).keys, unorderedEquals(['waiting.pdf', 'theirs.pdf']));
+      expect(storage.allFiles.single, waiting.bytes);
+    });
+  });
+
+  group('removing', () {
+    test('a file that was never sent goes at once', () async {
+      await add(pdf('a.pdf'));
+      expect(await files.discard((await all()).single), isTrue);
+      expect(await all(), isEmpty);
+      expect(storage.allFiles, isEmpty);
+    });
+
+    test('a file the server may have is not forgotten without asking', () async {
+      await add(pdf('a.pdf'));
+      final row = (await all()).single;
+      await files.beginAttempt(row);
+      expect(await files.discard(row), isFalse);
+      expect(await all(), hasLength(1));
+    });
+
+    test('an upload that finds its file removed elsewhere gives up', () async {
+      await add(pdf('a.pdf'));
+      server.removedAttachments.add((await all()).single.clientId);
+      await engine.push();
+      expect(await all(), isEmpty);
+      expect(storage.allFiles, isEmpty);
+    });
+
+    test('answers that were on their way do not bring a removed file back', () async {
+      await add(pdf('a.pdf'));
+      final row = (await all()).single;
+      await files.beginAttempt(row);
+      await files.drop(row);
+      server.attachments = [attachment(row.clientId, 'a.pdf')];
+      await engine.pull(garage);
+      expect(await all(), isEmpty);
+    });
+
+    test('deleting a vehicle drops its files and no others', () async {
+      await add(pdf('a.pdf'));
+      await files.add(pdf('b.pdf'), garageId: garage, vehicleId: 'other');
+      await files.dropVehicle('x');
+      expect((await all()).single.name, 'b.pdf');
+      expect(storage.allFiles, hasLength(1));
+    });
+  });
+
+  test('only what the server takes counts as usable', () {
+    Uint8List bytes(List<int> start) => Uint8List.fromList([...start, ...List.filled(40, 1)]);
+    expect(NewFile.kindOf(smallPdf), AttachmentKind.pdf);
+    expect(NewFile.kindOf(bytes([0xef, 0xbb, 0xbf, 10, ...ascii.encode('%PDF-')])), AttachmentKind.pdf);
+    expect(NewFile.kindOf(smallPhoto), AttachmentKind.image);
+    expect(NewFile.kindOf(bytes([0xff, 0xd8, 0xff, 0xe0])), AttachmentKind.image);
+    expect(NewFile.kindOf(bytes(ascii.encode('RIFF1234WEBP'))), AttachmentKind.image);
+    for (final other in ['<html>%PDF-1.7', 'GIF89a', 'PK', 'RIFF1234WAVE', '', '    ']) {
+      expect(NewFile.kindOf(Uint8List.fromList(ascii.encode(other))), isNull, reason: other);
+    }
+  });
+}
