@@ -204,6 +204,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/v1/live/:
+    get:
+      operationId: get_liveness
+      description: The web process answers. Says nothing about PostgreSQL or the worker.
+      tags:
+      - system
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
   /api/v1/me/:
     get:
       operationId: get_me
@@ -224,6 +237,54 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/operations/config/:
+    get:
+      operationId: get_configuration
+      description: Deployment settings for installation administrators. Secrets are
+        always masked.
+      tags:
+      - operations
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Configuration'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/ready/:
+    get:
+      operationId: get_readiness
+      description: 'The whole installation works: web, PostgreSQL and a worker with
+        a recent heartbeat.'
+      tags:
+      - system
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
           description: ''
 components:
   schemas:
@@ -257,6 +318,71 @@ components:
         * `local` - Local
         * `hybrid` - Hybrid
         * `oidc` - Oidc
+    BackupConfig:
+      type: object
+      properties:
+        scope:
+          $ref: '#/components/schemas/BackupScope'
+        includes_media:
+          type: boolean
+        replicated:
+          type: boolean
+          description: Whether archives are copied off this host.
+      required:
+      - includes_media
+      - replicated
+      - scope
+    BackupScope:
+      enum:
+      - database-only
+      type: string
+      description: '* `database-only` - Database Only'
+    Configuration:
+      type: object
+      properties:
+        version:
+          type: string
+        auth_mode:
+          $ref: '#/components/schemas/AuthMode'
+        public_origin:
+          type: string
+        session_idle_days:
+          type: integer
+        session_absolute_days:
+          type: integer
+        database:
+          $ref: '#/components/schemas/DatabaseConfig'
+        worker:
+          $ref: '#/components/schemas/WorkerConfig'
+        backup:
+          $ref: '#/components/schemas/BackupConfig'
+        secrets:
+          type: array
+          items:
+            $ref: '#/components/schemas/SecretConfig'
+      required:
+      - auth_mode
+      - backup
+      - database
+      - public_origin
+      - secrets
+      - session_absolute_days
+      - session_idle_days
+      - version
+      - worker
+    DatabaseConfig:
+      type: object
+      properties:
+        host:
+          type: string
+        port:
+          type: integer
+        name:
+          type: string
+      required:
+      - host
+      - name
+      - port
     Garage:
       type: object
       properties:
@@ -353,6 +479,40 @@ components:
           type: string
           minLength: 1
           maxLength: 3
+    Readiness:
+      type: object
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/HealthStatus'
+          description: |-
+            ok when every part below is ok.
+
+            * `ok` - Ok
+            * `unavailable` - Unavailable
+        database:
+          $ref: '#/components/schemas/HealthStatus'
+        worker:
+          $ref: '#/components/schemas/WorkerStatus'
+      required:
+      - database
+      - status
+      - worker
+    SecretConfig:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Environment variable that supplies it.
+        configured:
+          type: boolean
+        value:
+          type: string
+          description: A fixed mask, or empty when not configured.
+      required:
+      - configured
+      - name
+      - value
     Session:
       type: object
       properties:
@@ -392,6 +552,31 @@ components:
       - id
       - is_administrator
       - username
+    WorkerConfig:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/WorkerStatus'
+        last_seen_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - last_seen_at
+      - status
+    WorkerStatus:
+      enum:
+      - ok
+      - stale
+      - missing
+      - unknown
+      type: string
+      description: |-
+        * `ok` - Ok
+        * `stale` - Stale
+        * `missing` - Missing
+        * `unknown` - Unknown
   securitySchemes:
     sessionCookie:
       type: apiKey

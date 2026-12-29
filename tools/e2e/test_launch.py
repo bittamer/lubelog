@@ -313,6 +313,33 @@ def test_headers_arrive_once_and_hashed_files_are_immutable(new_phone: NewPhone)
             assert "content-encoding: br" in raw, path
 
 
+def test_the_installation_is_ready_and_its_configuration_is_masked(new_phone: NewPhone) -> None:
+    phone = new_phone()
+    phone.open("/")
+    api = phone.context.request
+    ready = api.get(f"{ORIGIN}/api/v1/ready/")
+    assert ready.json() == {"status": "ok", "database": "ok", "worker": "ok"}
+    config = f"{ORIGIN}/api/v1/operations/config/"
+    refused = api.get(config)
+    assert (refused.status, refused.json()["code"]) == (401, "not_authenticated")
+
+    phone.sign_in()
+    answer = api.get(config)
+    assert answer.status == 200
+    body = answer.json()
+    assert body["database"] == {"host": "db", "port": 5432, "name": "odometrix"}
+    assert body["worker"]["status"] == "ok"
+    assert body["backup"]["scope"] == "database-only"
+    assert {secret["value"] for secret in body["secrets"]} == {"********"}
+    env = dict(
+        line.split("=", 1)
+        for line in Path(os.environ["COMPOSE_ENV_FILES"]).read_text().splitlines()
+        if "=" in line and not line.startswith("#")
+    )
+    for name in ("ODX_SECRET_KEY", "ODX_DB_PASSWORD"):
+        assert env[name][:8] not in answer.text()
+
+
 def test_anonymous_writes_need_the_token(new_phone: NewPhone) -> None:
     phone = new_phone()
     api = phone.context.request

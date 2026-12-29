@@ -1,0 +1,91 @@
+{
+  "as_of": "2026-06-30",
+  "distance_unit": "km",
+  "currency": "IDR",
+  "tables": {
+    "vehicles": 1,
+    "gasrecords": 0,
+    "servicerecords": 6,
+    "collisionrecords": 0,
+    "upgraderecords": 0,
+    "taxrecords": 0,
+    "odometerrecords": 0,
+    "notes": 0,
+    "reminderrecords": 0,
+    "planrecords": 0,
+    "supplyrecords": 0,
+    "equipmentrecords": 0,
+    "inspectionrecords": 0,
+    "userrecords": 1,
+    "userconfigrecords": 1,
+    "useraccessrecords": 1,
+    "userhouseholdrecords": 0,
+    "extrafields": 0,
+    "tokenrecords": 0,
+    "apikeyrecords": 0
+  },
+  "vehicles": [
+    {
+      "id": 1,
+      "name": "Honda Beat",
+      "sold": "",
+      "records": {
+        "gasrecords": 0,
+        "servicerecords": 6,
+        "collisionrecords": 0,
+        "upgraderecords": 0,
+        "taxrecords": 0,
+        "odometerrecords": 0,
+        "notes": 0,
+        "reminderrecords": 0,
+        "planrecords": 0,
+        "supplyrecords": 0,
+        "equipmentrecords": 0,
+        "inspectionrecords": 0
+      },
+      "cost": {
+        "gasrecords": "0",
+        "servicerecords": "0",
+        "collisionrecords": "0",
+        "upgraderecords": "0",
+        "taxrecords": "0"
+      },
+      "energy": {
+        "unit": "L",
+        "quantity": "0"
+      },
+      "first_date": "2023-02-12",
+      "last_date": "2025-08-12"
+    }
+  ],
+  "scenarios": {
+    "credentials": {
+      "userrecords": [
+        1
+      ]
+    },
+    "missing-reading": {
+      "servicerecords": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "unknown-cost": {
+      "servicerecords": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  },
+  "files": {},
+  "missing_files": [],
+  "documents_sha256": "5f52cdcc4af05bf0afdc6d1de4171577d4fe5a3553eceddc8726e5cb7bda8b83"
+}

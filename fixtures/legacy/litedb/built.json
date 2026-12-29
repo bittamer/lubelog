@@ -1,0 +1,10 @@
+{
+  "primary": {
+    "documents_sha256": "9a16c48966289f4e1bbf4891d040036872e83aa962f19264dfbada3587d1dfbf",
+    "file_sha256": "e4e50a70c51e2f602be913982cd5fcb6ffc268eebebacd565f308cc8174c31c1"
+  },
+  "sparse": {
+    "documents_sha256": "5f52cdcc4af05bf0afdc6d1de4171577d4fe5a3553eceddc8726e5cb7bda8b83",
+    "file_sha256": "1ac0cd528ddc5460e2cf3676918d4f17dee53a157b5e813c9e5f3f0e3b69c50f"
+  }
+}

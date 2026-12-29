@@ -3,6 +3,7 @@
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/health.dart' as models show Health;
+import 'models/readiness.dart' as models show Readiness;
 
 class SystemClient {
   SystemClient(this._transport);
@@ -24,5 +25,39 @@ class SystemClient {
     );
     final response = await _transport.request<dynamic>("/api/v1/health/", options: _options, cancelToken: cancelToken);
     return models.Health.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// The web process answers. Says nothing about PostgreSQL or the worker.
+  Future<models.Health> getLiveness({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>("/api/v1/live/", options: _options, cancelToken: cancelToken);
+    return models.Health.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// The whole installation works: web, PostgreSQL and a worker with a recent heartbeat.
+  Future<models.Readiness> getReadiness({
+    Map<String, Object?> extra = const {},
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>("/api/v1/ready/", options: _options, cancelToken: cancelToken);
+    return models.Readiness.fromJson(response.data as Map<String, Object?>);
   }
 }

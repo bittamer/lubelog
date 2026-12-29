@@ -13,7 +13,7 @@ from apps.accounts.models import User
 from .conftest import PASSWORD, Browser
 
 DAY = 24 * 60 * 60
-PUBLIC = {"health/", "auth/session/", "auth/login/", "auth/logout/"}
+PUBLIC = {"health/", "live/", "ready/", "auth/session/", "auth/login/", "auth/logout/"}
 
 
 def api_routes() -> set[str]:
@@ -101,7 +101,7 @@ def test_every_endpoint_outside_the_public_list_rejects_anonymous_requests(
     browser: Browser, db: None
 ) -> None:
     protected = api_routes() - PUBLIC
-    assert "me/" in protected
+    assert {"me/", "operations/config/"} <= protected
     for route in protected:
         response = browser.get(route.replace("<uuid:garage_id>", str(uuid4())))
         assert response.status_code == 401, route

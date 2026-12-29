@@ -1,0 +1,512 @@
+{
+  "as_of": "2026-06-30",
+  "distance_unit": "km",
+  "currency": "IDR",
+  "tables": {
+    "vehicles": 5,
+    "gasrecords": 398,
+    "servicerecords": 30,
+    "collisionrecords": 3,
+    "upgraderecords": 2,
+    "taxrecords": 24,
+    "odometerrecords": 87,
+    "notes": 4,
+    "reminderrecords": 6,
+    "planrecords": 3,
+    "supplyrecords": 1,
+    "equipmentrecords": 2,
+    "inspectionrecords": 1,
+    "userrecords": 2,
+    "userconfigrecords": 2,
+    "useraccessrecords": 6,
+    "userhouseholdrecords": 1,
+    "extrafields": 1,
+    "tokenrecords": 1,
+    "apikeyrecords": 1
+  },
+  "vehicles": [
+    {
+      "id": 1,
+      "name": "Toyota Avanza 1.5 G",
+      "sold": "",
+      "records": {
+        "gasrecords": 115,
+        "servicerecords": 10,
+        "collisionrecords": 1,
+        "upgraderecords": 1,
+        "taxrecords": 11,
+        "odometerrecords": 63,
+        "notes": 1,
+        "reminderrecords": 2,
+        "planrecords": 2,
+        "supplyrecords": 1,
+        "equipmentrecords": 2,
+        "inspectionrecords": 1
+      },
+      "cost": {
+        "gasrecords": "78847502",
+        "servicerecords": "8290000",
+        "collisionrecords": "1850000",
+        "upgraderecords": "1150000",
+        "taxrecords": "39737500"
+      },
+      "energy": {
+        "unit": "L",
+        "quantity": "5829.890"
+      },
+      "first_date": "2021-03-14",
+      "last_date": "2026-06-19"
+    },
+    {
+      "id": 2,
+      "name": "Yamaha XSR 155",
+      "sold": "",
+      "records": {
+        "gasrecords": 77,
+        "servicerecords": 8,
+        "collisionrecords": 1,
+        "upgraderecords": 1,
+        "taxrecords": 4,
+        "odometerrecords": 12,
+        "notes": 1,
+        "reminderrecords": 1,
+        "planrecords": 1,
+        "supplyrecords": 0,
+        "equipmentrecords": 0,
+        "inspectionrecords": 0
+      },
+      "cost": {
+        "gasrecords": "9830188",
+        "servicerecords": "900000",
+        "collisionrecords": "2150000",
+        "upgraderecords": "675000.50",
+        "taxrecords": "1648000"
+      },
+      "energy": {
+        "unit": "L",
+        "quantity": "715.030"
+      },
+      "first_date": "2022-01-20",
+      "last_date": "2026-06-17"
+    },
+    {
+      "id": 3,
+      "name": "Honda Vario 160",
+      "sold": "",
+      "records": {
+        "gasrecords": 56,
+        "servicerecords": 4,
+        "collisionrecords": 0,
+        "upgraderecords": 0,
+        "taxrecords": 3,
+        "odometerrecords": 2,
+        "notes": 1,
+        "reminderrecords": 1,
+        "planrecords": 0,
+        "supplyrecords": 0,
+        "equipmentrecords": 0,
+        "inspectionrecords": 0
+      },
+      "cost": {
+        "gasrecords": "6016559",
+        "servicerecords": "340000",
+        "collisionrecords": "0",
+        "upgraderecords": "0",
+        "taxrecords": "1044000"
+      },
+      "energy": {
+        "unit": "L",
+        "quantity": "433.922"
+      },
+      "first_date": "2022-08-21",
+      "last_date": "2026-06-19"
+    },
+    {
+      "id": 4,
+      "name": "Wuling Air EV Long Range",
+      "sold": "",
+      "records": {
+        "gasrecords": 87,
+        "servicerecords": 2,
+        "collisionrecords": 0,
+        "upgraderecords": 0,
+        "taxrecords": 3,
+        "odometerrecords": 6,
+        "notes": 0,
+        "reminderrecords": 1,
+        "planrecords": 0,
+        "supplyrecords": 0,
+        "equipmentrecords": 0,
+        "inspectionrecords": 0
+      },
+      "cost": {
+        "gasrecords": "2201070",
+        "servicerecords": "350000",
+        "collisionrecords": "0",
+        "upgraderecords": "0",
+        "taxrecords": "429000"
+      },
+      "energy": {
+        "unit": "kWh",
+        "quantity": "1095.49"
+      },
+      "first_date": "2023-06-09",
+      "last_date": "2026-06-30"
+    },
+    {
+      "id": 5,
+      "name": "Suzuki Ertiga GL",
+      "sold": "2022-11-20",
+      "records": {
+        "gasrecords": 63,
+        "servicerecords": 6,
+        "collisionrecords": 1,
+        "upgraderecords": 0,
+        "taxrecords": 3,
+        "odometerrecords": 4,
+        "notes": 1,
+        "reminderrecords": 1,
+        "planrecords": 0,
+        "supplyrecords": 0,
+        "equipmentrecords": 0,
+        "inspectionrecords": 0
+      },
+      "cost": {
+        "gasrecords": "42409952",
+        "servicerecords": "3240000",
+        "collisionrecords": "1400000",
+        "upgraderecords": "0",
+        "taxrecords": "7920000"
+      },
+      "energy": {
+        "unit": "L",
+        "quantity": "3511.136"
+      },
+      "first_date": "2019-02-06",
+      "last_date": "2022-11-20"
+    }
+  ],
+  "scenarios": {
+    "credentials": {
+      "userrecords": [
+        1,
+        2
+      ],
+      "apikeyrecords": [
+        1
+      ],
+      "tokenrecords": [
+        1
+      ]
+    },
+    "odometer-replacement-adjusted": {
+      "vehicles": [
+        2
+      ],
+      "odometerrecords": [
+        73,
+        74,
+        75
+      ]
+    },
+    "locale-date": {
+      "vehicles": [
+        3
+      ]
+    },
+    "archived": {
+      "vehicles": [
+        5
+      ]
+    },
+    "ambiguous-owner": {
+      "vehicles": [
+        1
+      ]
+    },
+    "partial-fill": {
+      "gasrecords": [
+        9,
+        18,
+        27,
+        36,
+        45,
+        54,
+        63,
+        72,
+        81,
+        90,
+        99,
+        108,
+        124,
+        133,
+        142,
+        151,
+        160,
+        169,
+        178,
+        187,
+        201,
+        210,
+        219,
+        228,
+        237,
+        246,
+        257,
+        266,
+        275,
+        284,
+        293,
+        302,
+        311
+      ]
+    },
+    "missed-fill": {
+      "gasrecords": [
+        17,
+        34,
+        51,
+        68,
+        85,
+        102,
+        132,
+        149,
+        166,
+        183,
+        209,
+        226,
+        243,
+        265,
+        282,
+        299
+      ]
+    },
+    "missing-reading": {
+      "gasrecords": [
+        195,
+        198,
+        201,
+        204,
+        207,
+        210,
+        213,
+        216,
+        219,
+        222,
+        225,
+        228,
+        231,
+        234,
+        237,
+        240,
+        243,
+        246
+      ],
+      "servicerecords": [
+        19,
+        20,
+        21,
+        22
+      ],
+      "odometerrecords": [
+        77
+      ]
+    },
+    "charging": {
+      "gasrecords": [
+        312,
+        313,
+        314,
+        315,
+        316,
+        317,
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325,
+        326,
+        327,
+        328,
+        329,
+        330,
+        331,
+        332,
+        333,
+        334,
+        335,
+        336,
+        337,
+        338,
+        339,
+        340,
+        341,
+        342,
+        343,
+        344,
+        345,
+        346,
+        347,
+        348,
+        349,
+        350,
+        351,
+        352,
+        353,
+        354,
+        355,
+        356,
+        357,
+        358,
+        359,
+        360,
+        361,
+        362,
+        363,
+        364,
+        365,
+        366,
+        367,
+        368,
+        369,
+        370,
+        371,
+        372,
+        373,
+        374,
+        375,
+        376,
+        377,
+        378,
+        379,
+        380,
+        381,
+        382,
+        383,
+        384,
+        385,
+        386,
+        387,
+        388,
+        389,
+        390,
+        391,
+        392,
+        393,
+        394,
+        395,
+        396,
+        397,
+        398
+      ]
+    },
+    "unknown-cost": {
+      "gasrecords": [
+        316,
+        321,
+        326,
+        331,
+        336,
+        341,
+        346,
+        351,
+        356,
+        361,
+        366,
+        371,
+        376,
+        381,
+        386,
+        391,
+        396
+      ]
+    },
+    "unsupported": {
+      "supplyrecords": [
+        1
+      ],
+      "equipmentrecords": [
+        1,
+        2
+      ],
+      "inspectionrecords": [
+        1
+      ]
+    },
+    "itemized-invoice": {
+      "servicerecords": [
+        4
+      ]
+    },
+    "missing-file": {
+      "servicerecords": [
+        16
+      ]
+    },
+    "recurring-tax": {
+      "taxrecords": [
+        5,
+        9,
+        12,
+        15
+      ]
+    },
+    "odometer-replacement-unadjusted": {
+      "odometerrecords": [
+        86
+      ]
+    },
+    "recurring-reminder": {
+      "reminderrecords": [
+        1,
+        2,
+        4
+      ]
+    },
+    "overdue": {
+      "reminderrecords": [
+        2,
+        3
+      ]
+    },
+    "custom-interval": {
+      "reminderrecords": [
+        4
+      ]
+    },
+    "archived-reminder": {
+      "reminderrecords": [
+        6
+      ]
+    },
+    "planned-work": {
+      "planrecords": [
+        1,
+        2
+      ]
+    },
+    "completed-plan": {
+      "planrecords": [
+        3
+      ]
+    },
+    "unicode": {
+      "notes": [
+        3
+      ]
+    }
+  },
+  "files": {
+    "/images/abe547fa36cb6d443f2c5780fcb99450.svg": "b69b9b1ec8e025ee457c69469425917c9bc91620fc40abd7e76afd619637d910",
+    "/documents/d44106a4ee11d3cf8430d97e53e78193.pdf": "ce1c4167972c54e32b1d1298c56580b2541f45db2de1f1136ef532fa947877c9",
+    "/documents/be5c391c3339050cf0d3f93ac79ebcd6.pdf": "c6afcad4e53c061c84d7803a4d17863a0f803a4adb277ea33a15b239da1c9847",
+    "/documents/e7831195917b79215dbc72051a2338e5.pdf": "ecd629110e00a3116770b8556449b74c141e1fc9ff29497b2c7799dcc5ba9ce0"
+  },
+  "missing_files": [
+    "/documents/35cc89412e53a49704c69428dc4b9d08.pdf"
+  ],
+  "documents_sha256": "9a16c48966289f4e1bbf4891d040036872e83aa962f19264dfbada3587d1dfbf"
+}

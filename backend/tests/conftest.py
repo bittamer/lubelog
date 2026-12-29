@@ -59,5 +59,10 @@ def new_browser() -> Callable[[], Browser]:
 
 
 @pytest.fixture
+def owner(db: None) -> User:
+    return User.objects.create_superuser("owner", PASSWORD)
+
+
+@pytest.fixture
 def sari(db: None) -> User:
     return User.objects.create_user("sari", PASSWORD, display_name="Sari Wulandari")
