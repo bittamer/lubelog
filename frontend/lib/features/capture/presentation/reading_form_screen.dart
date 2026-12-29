@@ -24,6 +24,7 @@ import '../../../core/storage/local_store.dart';
 import '../../attachments/domain/attachments.dart';
 import '../../attachments/presentation/add_files.dart';
 import '../../attachments/presentation/file_row.dart';
+import '../../garage/data/garage_repository.dart';
 import '../../history/domain/timeline.dart';
 import '../../history/domain/vehicle_distance.dart';
 import '../../sync/domain/sync_controller.dart';
@@ -31,14 +32,17 @@ import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicle_art.dart';
 import '../../vehicles/presentation/vehicles_state.dart';
+import '../domain/maintenance.dart';
+import 'maintenance_fields.dart';
 import 'reading_field.dart';
 import 'saved_notice.dart';
 import 'target_vehicle.dart';
 
-/// Records what an odometer shows. Saving needs this device's storage and nothing else.
+/// Capture a reading on its own or as part of a maintenance visit.
 class ReadingFormScreen extends ConsumerWidget {
-  const ReadingFormScreen({super.key, required this.state});
+  const ReadingFormScreen({super.key, required this.state, this.maintenance = false});
   final GoRouterState state;
+  final bool maintenance;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,9 +50,9 @@ class ReadingFormScreen extends ConsumerWidget {
     if (ref.watch(accountIdProvider) == null) return ColoredBox(color: Signal.of(context).surface);
     final strings = Strings.of(context);
     final active = ref.watch(vehiclesProvider);
-    if (active.isNotEmpty) return _ReadingForm(state: state);
+    if (active.isNotEmpty) return _ReadingForm(state: state, maintenance: maintenance);
     return FormFrame(
-      title: strings.odometerReading,
+      title: maintenance ? strings.maintenance : strings.odometerReading,
       onClose: () => closeForm(context, state, beneathSheet(state)),
       children: [
         if (!ref.watch(vehicleListProvider).hasValue)
@@ -69,14 +73,18 @@ class ReadingFormScreen extends ConsumerWidget {
 typedef _Problem = String Function(Strings strings, Formats formats);
 
 class _ReadingForm extends ConsumerStatefulWidget {
-  const _ReadingForm({required this.state});
+  const _ReadingForm({required this.state, required this.maintenance});
   final GoRouterState state;
+  final bool maintenance;
 
   @override
   ConsumerState<_ReadingForm> createState() => _ReadingFormState();
 }
 
 class _ReadingFormState extends ConsumerState<_ReadingForm> {
+  late final _visit = widget.maintenance
+      ? VisitDraft(ref.read(personalGarageProvider(ref.read(accountIdProvider)!)).requireValue.currency)
+      : null;
   final _value = TextEditingController(), _note = TextEditingController();
   final _oldEnd = TextEditingController(), _rollsOverAt = TextEditingController();
   final _warning = GlobalKey();
@@ -126,6 +134,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
 
   @override
   void dispose() {
+    _visit?.dispose();
     _settling?.cancel();
     _oldEnd.dispose();
     _rollsOverAt.dispose();
@@ -152,6 +161,14 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   Future<void> _save(Vehicle? vehicle) async {
     if (_busy || (_settling?.isActive ?? false)) return;
     final formats = ref.read(formatsProvider);
+    final visit = _visit;
+    final problem = visit?.problem(Strings.of(context), formats, _note.text);
+    if (problem != null) {
+      return setState(() {
+        visit!.open = true;
+        _message = (_, _) => problem;
+      });
+    }
     final value = formats.read(_value.text);
     final end = switch (_change) {
       MeterChange.none => null,
@@ -162,27 +179,33 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       _message = null;
       _picking = vehicle == null;
       _valueProblem = _value.text.trim().isEmpty
-          ? (strings, _) => strings.readingMissing
+          ? visit != null
+                ? null
+                : (strings, _) => strings.readingMissing
           : _check(value, Formats.largestReading);
       _endProblem = _checkEnd(value, end);
       _timeProblem = _at.isAfter(_now()) ? (strings, _) => strings.inFuture : null;
     });
-    if (vehicle == null || value == null) return;
+    if (vehicle == null) return;
     if (_valueProblem != null || _endProblem != null || _timeProblem != null) return;
-    final reading = NewReading(
+    final entry = NewRecord(
+      maintenance: visit?.detail(formats),
+      description: visit?.work.text.trim() ?? '',
+      totalAmount: visit == null ? null : formats.read(visit.total.text),
+      currency: visit?.amountCurrency ?? '',
       clientId: _clientId,
       garageId: vehicle.garageId,
       vehicleId: vehicle.id,
       occurredAt: _at,
       value: value,
-      unit: formats.units.distance,
-      km: formats.readingToKm(value),
+      unit: value == null ? null : formats.units.distance,
+      km: value == null ? null : formats.readingToKm(value),
       change: _change,
       end: end,
       notes: _note.text.trim(),
     );
-    if (_contradiction == null) {
-      final found = ref.read(vehicleDistanceProvider(vehicle.id)).contradiction(_observe(reading));
+    if (value != null && _contradiction == null) {
+      final found = ref.read(vehicleDistanceProvider(vehicle.id)).contradiction(_observe(entry));
       if (found != null) return _warn(found);
     }
     setState(() => _busy = true);
@@ -195,14 +218,18 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     final messenger = ScaffoldMessenger.of(context);
     final String savedAs;
     try {
-      savedAs = await store.addReading(reading, files);
+      savedAs = await store.addRecord(entry, files);
     } on Object catch (error) {
       if (!mounted) return;
       return setState(() {
         _busy = false;
         _message = error is StorageUnavailable
             ? (strings, _) => strings.storageUnavailable
-            : (strings, _) => files.isEmpty ? strings.notSavedHere : strings.notSavedWithFiles;
+            : (strings, _) => visit != null
+                  ? strings.visitFailed
+                  : files.isEmpty
+                  ? strings.notSavedHere
+                  : strings.notSavedWithFiles;
       });
     }
     // It is in storage. Nothing below may claim otherwise.
@@ -212,11 +239,11 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     unawaited(sync.sync(pull: false));
   }
 
-  static Observation _observe(NewReading reading) => Observation(
+  static Observation _observe(NewRecord reading) => Observation(
     id: reading.clientId,
     at: reading.occurredAt,
-    value: reading.value,
-    unit: reading.unit,
+    value: reading.value!,
+    unit: reading.unit!,
     change: reading.change,
     end: reading.end,
   );
@@ -279,8 +306,20 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   Future<void> _pickTime() async {
     final day = await showDatePicker(context: context, initialDate: _at, firstDate: DateTime(1885), lastDate: _now());
     if (day == null || !mounted) return;
+    if (_visit != null) {
+      _setTime(day, TimeOfDay.fromDateTime(_at));
+      return;
+    }
+    await _exactTime(day);
+  }
+
+  Future<void> _exactTime(DateTime day) async {
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_at));
     if (time == null || !mounted) return;
+    _setTime(day, time);
+  }
+
+  void _setTime(DateTime day, TimeOfDay time) {
     setState(() {
       _at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
       _timeProblem = _at.isAfter(_now()) ? (strings, _) => strings.inFuture : null;
@@ -291,6 +330,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   String _explain(Contradiction found, Strings strings, Formats formats) {
     final shown = formats.travelled(found.neighbour.km), moment = formats.moment(found.neighbour.at);
     if (!found.below) return strings.readingAbove(shown, moment);
+    if (_visit != null) return strings.visitBelow(shown, moment);
     return _change == MeterChange.none ? strings.readingBelow(shown, moment) : strings.changeBelow(shown, moment);
   }
 
@@ -308,8 +348,16 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     if (vehicle != null) ref.watch(vehicleDistanceProvider(vehicle.id).select((_) => null));
     final message = _message?.call(strings, formats) ?? (unavailable ? strings.storageUnavailable : null);
     const gap = SizedBox(height: Space.lg);
+    final visit = _visit;
+    final saveLabel = visit == null ? strings.saveReading : strings.visitSave;
+    final notes = LabelledField(
+      label: strings.noteOptional,
+      controller: _note,
+      lines: 3,
+      capitalization: TextCapitalization.sentences,
+    );
     return FormFrame(
-      title: strings.odometerReading,
+      title: visit != null ? strings.maintenance : strings.odometerReading,
       onClose: _close,
       action: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -319,7 +367,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
             label: _busy
                 ? strings.saving
                 : _contradiction == null
-                ? strings.saveReading
+                ? saveLabel
                 : strings.saveAnyway,
             onPressed: _busy ? null : () => _save(vehicle),
           ),
@@ -349,62 +397,73 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
             ),
         ],
         gap,
-        ReadingField(
-          label: _change == MeterChange.replacement ? strings.readingNew : strings.reading,
-          unit: formats.distanceUnit,
-          controller: _value,
-          problem: _valueProblem?.call(strings, formats),
-          onChanged: _edited,
-          onSubmitted: () => _save(vehicle),
-        ),
+        if (visit != null) ...[
+          ...visit.primary(
+            context,
+            vehicle == null ? [] : visitSuggestions(vehicle, ref.watch(timelineProvider).value ?? [], strings).toList(),
+            setState,
+          ),
+          LabelledField(
+            label: strings.inUnit(strings.visitReading, formats.distanceUnit),
+            controller: _value,
+            keyboard: const TextInputType.numberWithOptions(decimal: true),
+            problem: _valueProblem?.call(strings, formats),
+            onChanged: _edited,
+          ),
+        ] else
+          ReadingField(
+            label: _change == MeterChange.replacement ? strings.readingNew : strings.reading,
+            unit: formats.distanceUnit,
+            controller: _value,
+            problem: _valueProblem?.call(strings, formats),
+            onChanged: _edited,
+            onSubmitted: () => _save(vehicle),
+          ),
         if (_contradiction case final found?) ...[
           const SizedBox(height: 10),
           Notice(key: _warning, _explain(found, strings, formats), tone: NoticeTone.warning),
         ],
         gap,
         DateField(
-          label: strings.dateAndTime,
-          value: formats.moment(_at),
+          label: visit == null ? strings.dateAndTime : strings.visitDate,
+          value: visit == null ? formats.moment(_at) : formats.date(isoDay(_at)),
           problem: _timeProblem?.call(strings, formats),
           onPressed: _pickTime,
         ),
         gap,
-        SegmentedChoice(
-          label: strings.meterQuestion,
-          options: {
-            MeterChange.none: strings.meterSame,
-            MeterChange.replacement: strings.meterReplaced,
-            MeterChange.rollover: strings.meterRolledOver,
-          },
-          selected: _change,
-          onSelected: (change) => _choose(change, vehicle),
-        ),
-        if (_change != MeterChange.none) ...[
+        if (visit == null) ...[
+          SegmentedChoice(
+            label: strings.meterQuestion,
+            options: {
+              MeterChange.none: strings.meterSame,
+              MeterChange.replacement: strings.meterReplaced,
+              MeterChange.rollover: strings.meterRolledOver,
+            },
+            selected: _change,
+            onSelected: (change) => _choose(change, vehicle),
+          ),
+          if (_change != MeterChange.none) ...[
+            gap,
+            LabelledField(
+              key: ValueKey(_change),
+              label: _change == MeterChange.replacement
+                  ? strings.oldEnd(formats.distanceUnit)
+                  : strings.rollsOverAt(formats.distanceUnit),
+              controller: _change == MeterChange.replacement ? _oldEnd : _rollsOverAt,
+              keyboard: const TextInputType.numberWithOptions(decimal: true),
+              problem: _endProblem?.call(strings, formats),
+              onChanged: _edited,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _change == MeterChange.replacement ? strings.oldEndHelp : strings.rollsOverHelp,
+              style: sans(13, color: Signal.of(context).muted),
+            ),
+          ],
           gap,
-          LabelledField(
-            key: ValueKey(_change),
-            label: _change == MeterChange.replacement
-                ? strings.oldEnd(formats.distanceUnit)
-                : strings.rollsOverAt(formats.distanceUnit),
-            controller: _change == MeterChange.replacement ? _oldEnd : _rollsOverAt,
-            keyboard: const TextInputType.numberWithOptions(decimal: true),
-            problem: _endProblem?.call(strings, formats),
-            onChanged: _edited,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            _change == MeterChange.replacement ? strings.oldEndHelp : strings.rollsOverHelp,
-            style: sans(13, color: Signal.of(context).muted),
-          ),
+          notes,
+          gap,
         ],
-        gap,
-        LabelledField(
-          label: strings.noteOptional,
-          controller: _note,
-          lines: 3,
-          capitalization: TextCapitalization.sentences,
-        ),
-        gap,
         Text(
           strings.filesOptional,
           style: sans(15, weight: FontWeight.w500, color: Signal.of(context).ink),
@@ -430,6 +489,17 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
           ],
         ),
         AddFiles(onPicked: _busy ? null : _attach),
+        if (visit != null)
+          ...visit.extra(
+            strings,
+            setState,
+            DateField(
+              label: strings.visitTime,
+              value: TimeOfDay.fromDateTime(_at).format(context),
+              onPressed: () => _exactTime(_at),
+            ),
+            notes,
+          ),
       ],
     );
   }

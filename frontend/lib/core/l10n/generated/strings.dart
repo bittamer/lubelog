@@ -2200,6 +2200,192 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'This record isn’t on this device.'**
   String get recordGone;
+
+  /// No description provided for @visitService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get visitService;
+
+  /// No description provided for @visitRepair.
+  ///
+  /// In en, this message translates to:
+  /// **'Repair'**
+  String get visitRepair;
+
+  /// No description provided for @visitUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade'**
+  String get visitUpgrade;
+
+  /// No description provided for @visitKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit type'**
+  String get visitKind;
+
+  /// No description provided for @visitWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work performed'**
+  String get visitWork;
+
+  /// No description provided for @visitTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get visitTotal;
+
+  /// No description provided for @visitPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave blank if unknown. Enter 0 for free work.'**
+  String get visitPriceHint;
+
+  /// No description provided for @visitReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer (optional)'**
+  String get visitReading;
+
+  /// No description provided for @visitMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Workshop, tasks and more'**
+  String get visitMore;
+
+  /// No description provided for @visitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Item amounts never change the total.'**
+  String get visitHint;
+
+  /// No description provided for @visitWorkshop.
+  ///
+  /// In en, this message translates to:
+  /// **'Workshop'**
+  String get visitWorkshop;
+
+  /// No description provided for @visitTags.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags (comma separated)'**
+  String get visitTags;
+
+  /// No description provided for @visitTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get visitTask;
+
+  /// No description provided for @visitAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add task'**
+  String get visitAdd;
+
+  /// No description provided for @visitAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get visitAmount;
+
+  /// No description provided for @visitOil.
+  ///
+  /// In en, this message translates to:
+  /// **'Oil change'**
+  String get visitOil;
+
+  /// No description provided for @visitChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Chain service'**
+  String get visitChain;
+
+  /// No description provided for @visitTires.
+  ///
+  /// In en, this message translates to:
+  /// **'Tire replacement'**
+  String get visitTires;
+
+  /// No description provided for @visitRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Tire rotation'**
+  String get visitRotate;
+
+  /// No description provided for @visitBrakes.
+  ///
+  /// In en, this message translates to:
+  /// **'Brake service'**
+  String get visitBrakes;
+
+  /// No description provided for @visitBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery check'**
+  String get visitBattery;
+
+  /// No description provided for @visitSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save visit'**
+  String get visitSave;
+
+  /// No description provided for @visitMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the work performed.'**
+  String get visitMissing;
+
+  /// No description provided for @visitInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check each task and amount. Use up to 14 whole digits and 3 decimal places.'**
+  String get visitInvalid;
+
+  /// No description provided for @visitLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit descriptions and workshop to 200 characters, each tag to 100 and notes to 5000.'**
+  String get visitLength;
+
+  /// No description provided for @visitUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Total unknown'**
+  String get visitUnknown;
+
+  /// No description provided for @visitFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get visitFree;
+
+  /// No description provided for @visitFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved. Your entries are still here. Free some space or remove a file and try again.'**
+  String get visitFailed;
+
+  /// No description provided for @visitDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get visitDate;
+
+  /// No description provided for @visitTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get visitTime;
+
+  /// No description provided for @visitBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower than the {reading} of {moment}. Check the number and date.'**
+  String visitBelow(String reading, String moment);
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

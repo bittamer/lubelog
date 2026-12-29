@@ -22,6 +22,7 @@ class RecordType(models.TextChoices):
     """What a record describes. Each type joins with the table that holds its details."""
 
     READING = "reading"
+    MAINTENANCE = "maintenance"
 
 
 class ReadingUnit(models.TextChoices):
@@ -84,14 +85,15 @@ class Record(models.Model):
                 fields=("garage", "client_id"), name="records_one_per_client_id"
             ),
             models.CheckConstraint(
-                condition=Q(record_type__in=("reading",)), name="records_known_type"
+                condition=Q(record_type__in=RecordType.values), name="records_known_type"
             ),
             models.CheckConstraint(
                 condition=Q(total_amount__gte=0), name="records_amount_not_negative"
             ),
             models.CheckConstraint(
                 condition=Q(total_amount__isnull=True, currency="")
-                | Q(total_amount__isnull=False, currency__regex=r"^[A-Z]{3}$"),
+                | Q(total_amount__isnull=False, currency__regex=r"^[A-Z]{3}$")
+                | Q(record_type="maintenance", currency__regex=r"^[A-Z]{3}$"),
                 name="records_amount_has_currency",
             ),
         ]
@@ -161,3 +163,45 @@ class ReadingDetail(models.Model):
 
     def __str__(self) -> str:
         return f"{self.entered_value} {self.entered_unit}"
+
+
+class VisitCategory(models.TextChoices):
+    SERVICE = "service"
+    REPAIR = "repair"
+    UPGRADE = "upgrade"
+
+
+class MaintenanceDetail(models.Model):
+    record = models.OneToOneField(
+        Record, primary_key=True, on_delete=models.CASCADE, related_name="maintenance"
+    )
+    category = models.CharField(max_length=7, choices=VisitCategory.choices)
+    workshop = models.CharField(max_length=200, blank=True)
+    tags = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=Q(category__in=VisitCategory.values), name="records_visit_category"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.get_category_display()
+
+
+class WorkItem(models.Model):
+    visit = models.ForeignKey(MaintenanceDetail, on_delete=models.CASCADE, related_name="items")
+    position = models.PositiveIntegerField()
+    description = models.CharField(max_length=200)
+    amount = models.DecimalField(max_digits=17, decimal_places=3, null=True, blank=True)
+
+    class Meta:
+        ordering = ("position",)
+        constraints: ClassVar = [
+            models.UniqueConstraint(fields=("visit", "position"), name="records_item_position"),
+            models.CheckConstraint(condition=Q(amount__gte=0), name="records_item_not_negative"),
+        ]
+
+    def __str__(self) -> str:
+        return self.description

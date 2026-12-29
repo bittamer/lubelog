@@ -205,6 +205,7 @@ SPECTACULAR_SETTINGS = {
         "DistanceProblem": "apps.records.distance.DistanceProblem",
         "HealthStatus": "config.health.HealthStatus",
         "MeterChange": "apps.records.models.MeterChange",
+        "VisitCategory": "apps.records.models.VisitCategory",
         "PhotoSize": "apps.vehicles.serializers.PhotoSize",
         "Powertrain": "apps.vehicles.models.Powertrain",
         "ReadingUnit": "apps.records.models.ReadingUnit",

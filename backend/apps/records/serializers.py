@@ -5,6 +5,7 @@ from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from .distance import DistanceProblem
+from .maintenance import MaintenanceSerializer
 from .models import MeterChange, ReadingDetail, ReadingUnit, Record, tenths
 
 # Seven digits hold any real odometer, and their conversion always fits the columns.
@@ -53,9 +54,14 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
     client_id = serializers.UUIDField(
         read_only=True, help_text="Chosen by the device that saved the record first."
     )
-    currency = serializers.CharField(read_only=True, help_text="Empty without an amount.")
+    currency = serializers.CharField(
+        read_only=True, help_text="Empty without any amount, including work items."
+    )
+    maintenance = MaintenanceSerializer(read_only=True, allow_null=True)
     reading = ReadingSerializer(
-        read_only=True, allow_null=True, help_text="Present when record_type is reading."
+        read_only=True,
+        allow_null=True,
+        help_text="Present for any record with an odometer reading.",
     )
 
     class Meta:
@@ -76,6 +82,7 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
             "created_at",
             "updated_at",
             "reading",
+            "maintenance",
         )
         read_only_fields = fields
 

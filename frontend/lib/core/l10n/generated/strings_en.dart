@@ -1207,4 +1207,99 @@ class StringsEn extends Strings {
 
   @override
   String get recordGone => 'This record isn’t on this device.';
+
+  @override
+  String get visitService => 'Service';
+
+  @override
+  String get visitRepair => 'Repair';
+
+  @override
+  String get visitUpgrade => 'Upgrade';
+
+  @override
+  String get visitKind => 'Visit type';
+
+  @override
+  String get visitWork => 'Work performed';
+
+  @override
+  String get visitTotal => 'Total';
+
+  @override
+  String get visitPriceHint => 'Leave blank if unknown. Enter 0 for free work.';
+
+  @override
+  String get visitReading => 'Odometer (optional)';
+
+  @override
+  String get visitMore => 'Workshop, tasks and more';
+
+  @override
+  String get visitHint => 'Item amounts never change the total.';
+
+  @override
+  String get visitWorkshop => 'Workshop';
+
+  @override
+  String get visitTags => 'Tags (comma separated)';
+
+  @override
+  String get visitTask => 'Task';
+
+  @override
+  String get visitAdd => 'Add task';
+
+  @override
+  String get visitAmount => 'Amount';
+
+  @override
+  String get visitOil => 'Oil change';
+
+  @override
+  String get visitChain => 'Chain service';
+
+  @override
+  String get visitTires => 'Tire replacement';
+
+  @override
+  String get visitRotate => 'Tire rotation';
+
+  @override
+  String get visitBrakes => 'Brake service';
+
+  @override
+  String get visitBattery => 'Battery check';
+
+  @override
+  String get visitSave => 'Save visit';
+
+  @override
+  String get visitMissing => 'Describe the work performed.';
+
+  @override
+  String get visitInvalid => 'Check each task and amount. Use up to 14 whole digits and 3 decimal places.';
+
+  @override
+  String get visitLength => 'Limit descriptions and workshop to 200 characters, each tag to 100 and notes to 5000.';
+
+  @override
+  String get visitUnknown => 'Total unknown';
+
+  @override
+  String get visitFree => 'Free';
+
+  @override
+  String get visitFailed => 'Not saved. Your entries are still here. Free some space or remove a file and try again.';
+
+  @override
+  String get visitDate => 'Date';
+
+  @override
+  String get visitTime => 'Time';
+
+  @override
+  String visitBelow(String reading, String moment) {
+    return 'Lower than the $reading of $moment. Check the number and date.';
+  }
 }

@@ -100,6 +100,15 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _maintenanceJsonMeta = const VerificationMeta('maintenanceJson');
+  @override
+  late final GeneratedColumn<String> maintenanceJson = GeneratedColumn<String>(
+    'maintenance_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _authorIdMeta = const VerificationMeta('authorId');
   @override
   late final GeneratedColumn<String> authorId = GeneratedColumn<String>(
@@ -209,6 +218,7 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     notes,
     totalAmount,
     currency,
+    maintenanceJson,
     authorId,
     version,
     enteredValue,
@@ -265,6 +275,12 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     if (data.containsKey('currency')) {
       context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
     }
+    if (data.containsKey('maintenance_json')) {
+      context.handle(
+        _maintenanceJsonMeta,
+        maintenanceJson.isAcceptableOrUnknown(data['maintenance_json']!, _maintenanceJsonMeta),
+      );
+    }
     if (data.containsKey('author_id')) {
       context.handle(_authorIdMeta, authorId.isAcceptableOrUnknown(data['author_id']!, _authorIdMeta));
     }
@@ -307,6 +323,10 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
       notes: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
       totalAmount: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}total_amount']),
       currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency'])!,
+      maintenanceJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}maintenance_json'],
+      ),
       authorId: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}author_id']),
       version: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}version']),
       enteredValue: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}entered_value']),
@@ -363,6 +383,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
   final String notes;
   final String? totalAmount;
   final String currency;
+  final String? maintenanceJson;
   final String? authorId;
   final int? version;
   final String? enteredValue;
@@ -389,6 +410,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     required this.notes,
     this.totalAmount,
     required this.currency,
+    this.maintenanceJson,
     this.authorId,
     this.version,
     this.enteredValue,
@@ -420,6 +442,9 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       map['total_amount'] = Variable<String>(totalAmount);
     }
     map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || maintenanceJson != null) {
+      map['maintenance_json'] = Variable<String>(maintenanceJson);
+    }
     if (!nullToAbsent || authorId != null) {
       map['author_id'] = Variable<String>(authorId);
     }
@@ -466,6 +491,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       notes: Value(notes),
       totalAmount: totalAmount == null && nullToAbsent ? const Value.absent() : Value(totalAmount),
       currency: Value(currency),
+      maintenanceJson: maintenanceJson == null && nullToAbsent ? const Value.absent() : Value(maintenanceJson),
       authorId: authorId == null && nullToAbsent ? const Value.absent() : Value(authorId),
       version: version == null && nullToAbsent ? const Value.absent() : Value(version),
       enteredValue: enteredValue == null && nullToAbsent ? const Value.absent() : Value(enteredValue),
@@ -493,6 +519,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       notes: serializer.fromJson<String>(json['notes']),
       totalAmount: serializer.fromJson<String?>(json['totalAmount']),
       currency: serializer.fromJson<String>(json['currency']),
+      maintenanceJson: serializer.fromJson<String?>(json['maintenanceJson']),
       authorId: serializer.fromJson<String?>(json['authorId']),
       version: serializer.fromJson<int?>(json['version']),
       enteredValue: serializer.fromJson<String?>(json['enteredValue']),
@@ -522,6 +549,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       'notes': serializer.toJson<String>(notes),
       'totalAmount': serializer.toJson<String?>(totalAmount),
       'currency': serializer.toJson<String>(currency),
+      'maintenanceJson': serializer.toJson<String?>(maintenanceJson),
       'authorId': serializer.toJson<String?>(authorId),
       'version': serializer.toJson<int?>(version),
       'enteredValue': serializer.toJson<String?>(enteredValue),
@@ -547,6 +575,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     String? notes,
     Value<String?> totalAmount = const Value.absent(),
     String? currency,
+    Value<String?> maintenanceJson = const Value.absent(),
     Value<String?> authorId = const Value.absent(),
     Value<int?> version = const Value.absent(),
     Value<String?> enteredValue = const Value.absent(),
@@ -569,6 +598,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     notes: notes ?? this.notes,
     totalAmount: totalAmount.present ? totalAmount.value : this.totalAmount,
     currency: currency ?? this.currency,
+    maintenanceJson: maintenanceJson.present ? maintenanceJson.value : this.maintenanceJson,
     authorId: authorId.present ? authorId.value : this.authorId,
     version: version.present ? version.value : this.version,
     enteredValue: enteredValue.present ? enteredValue.value : this.enteredValue,
@@ -593,6 +623,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       notes: data.notes.present ? data.notes.value : this.notes,
       totalAmount: data.totalAmount.present ? data.totalAmount.value : this.totalAmount,
       currency: data.currency.present ? data.currency.value : this.currency,
+      maintenanceJson: data.maintenanceJson.present ? data.maintenanceJson.value : this.maintenanceJson,
       authorId: data.authorId.present ? data.authorId.value : this.authorId,
       version: data.version.present ? data.version.value : this.version,
       enteredValue: data.enteredValue.present ? data.enteredValue.value : this.enteredValue,
@@ -620,6 +651,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
           ..write('notes: $notes, ')
           ..write('totalAmount: $totalAmount, ')
           ..write('currency: $currency, ')
+          ..write('maintenanceJson: $maintenanceJson, ')
           ..write('authorId: $authorId, ')
           ..write('version: $version, ')
           ..write('enteredValue: $enteredValue, ')
@@ -647,6 +679,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     notes,
     totalAmount,
     currency,
+    maintenanceJson,
     authorId,
     version,
     enteredValue,
@@ -673,6 +706,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
           other.notes == this.notes &&
           other.totalAmount == this.totalAmount &&
           other.currency == this.currency &&
+          other.maintenanceJson == this.maintenanceJson &&
           other.authorId == this.authorId &&
           other.version == this.version &&
           other.enteredValue == this.enteredValue &&
@@ -697,6 +731,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
   final Value<String> notes;
   final Value<String?> totalAmount;
   final Value<String> currency;
+  final Value<String?> maintenanceJson;
   final Value<String?> authorId;
   final Value<int?> version;
   final Value<String?> enteredValue;
@@ -720,6 +755,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     this.notes = const Value.absent(),
     this.totalAmount = const Value.absent(),
     this.currency = const Value.absent(),
+    this.maintenanceJson = const Value.absent(),
     this.authorId = const Value.absent(),
     this.version = const Value.absent(),
     this.enteredValue = const Value.absent(),
@@ -744,6 +780,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     this.notes = const Value.absent(),
     this.totalAmount = const Value.absent(),
     this.currency = const Value.absent(),
+    this.maintenanceJson = const Value.absent(),
     this.authorId = const Value.absent(),
     this.version = const Value.absent(),
     this.enteredValue = const Value.absent(),
@@ -774,6 +811,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     Expression<String>? notes,
     Expression<String>? totalAmount,
     Expression<String>? currency,
+    Expression<String>? maintenanceJson,
     Expression<String>? authorId,
     Expression<int>? version,
     Expression<String>? enteredValue,
@@ -798,6 +836,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
       if (notes != null) 'notes': notes,
       if (totalAmount != null) 'total_amount': totalAmount,
       if (currency != null) 'currency': currency,
+      if (maintenanceJson != null) 'maintenance_json': maintenanceJson,
       if (authorId != null) 'author_id': authorId,
       if (version != null) 'version': version,
       if (enteredValue != null) 'entered_value': enteredValue,
@@ -824,6 +863,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     Value<String>? notes,
     Value<String?>? totalAmount,
     Value<String>? currency,
+    Value<String?>? maintenanceJson,
     Value<String?>? authorId,
     Value<int?>? version,
     Value<String?>? enteredValue,
@@ -848,6 +888,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
       notes: notes ?? this.notes,
       totalAmount: totalAmount ?? this.totalAmount,
       currency: currency ?? this.currency,
+      maintenanceJson: maintenanceJson ?? this.maintenanceJson,
       authorId: authorId ?? this.authorId,
       version: version ?? this.version,
       enteredValue: enteredValue ?? this.enteredValue,
@@ -895,6 +936,9 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     }
     if (currency.present) {
       map['currency'] = Variable<String>(currency.value);
+    }
+    if (maintenanceJson.present) {
+      map['maintenance_json'] = Variable<String>(maintenanceJson.value);
     }
     if (authorId.present) {
       map['author_id'] = Variable<String>(authorId.value);
@@ -948,6 +992,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
           ..write('notes: $notes, ')
           ..write('totalAmount: $totalAmount, ')
           ..write('currency: $currency, ')
+          ..write('maintenanceJson: $maintenanceJson, ')
           ..write('authorId: $authorId, ')
           ..write('version: $version, ')
           ..write('enteredValue: $enteredValue, ')
@@ -2086,6 +2131,7 @@ typedef $$LocalRecordsTableCreateCompanionBuilder = LocalRecordsCompanion Functi
   Value<String> notes,
   Value<String?> totalAmount,
   Value<String> currency,
+  Value<String?> maintenanceJson,
   Value<String?> authorId,
   Value<int?> version,
   Value<String?> enteredValue,
@@ -2110,6 +2156,7 @@ typedef $$LocalRecordsTableUpdateCompanionBuilder = LocalRecordsCompanion Functi
   Value<String> notes,
   Value<String?> totalAmount,
   Value<String> currency,
+  Value<String?> maintenanceJson,
   Value<String?> authorId,
   Value<int?> version,
   Value<String?> enteredValue,
@@ -2161,6 +2208,9 @@ class $$LocalRecordsTableFilterComposer extends Composer<_$LocalDatabase, $Local
 
   ColumnFilters<String> get currency =>
       $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get maintenanceJson =>
+      $composableBuilder(column: $table.maintenanceJson, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get authorId =>
       $composableBuilder(column: $table.authorId, builder: (column) => ColumnFilters(column));
@@ -2234,6 +2284,9 @@ class $$LocalRecordsTableOrderingComposer extends Composer<_$LocalDatabase, $Loc
   ColumnOrderings<String> get currency =>
       $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get maintenanceJson =>
+      $composableBuilder(column: $table.maintenanceJson, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get authorId =>
       $composableBuilder(column: $table.authorId, builder: (column) => ColumnOrderings(column));
 
@@ -2299,6 +2352,9 @@ class $$LocalRecordsTableAnnotationComposer extends Composer<_$LocalDatabase, $L
 
   GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
 
+  GeneratedColumn<String> get maintenanceJson =>
+      $composableBuilder(column: $table.maintenanceJson, builder: (column) => column);
+
   GeneratedColumn<String> get authorId => $composableBuilder(column: $table.authorId, builder: (column) => column);
 
   GeneratedColumn<int> get version => $composableBuilder(column: $table.version, builder: (column) => column);
@@ -2362,6 +2418,7 @@ class $$LocalRecordsTableTableManager
                 Value<String> notes = const Value.absent(),
                 Value<String?> totalAmount = const Value.absent(),
                 Value<String> currency = const Value.absent(),
+                Value<String?> maintenanceJson = const Value.absent(),
                 Value<String?> authorId = const Value.absent(),
                 Value<int?> version = const Value.absent(),
                 Value<String?> enteredValue = const Value.absent(),
@@ -2385,6 +2442,7 @@ class $$LocalRecordsTableTableManager
                 notes: notes,
                 totalAmount: totalAmount,
                 currency: currency,
+                maintenanceJson: maintenanceJson,
                 authorId: authorId,
                 version: version,
                 enteredValue: enteredValue,
@@ -2410,6 +2468,7 @@ class $$LocalRecordsTableTableManager
                 Value<String> notes = const Value.absent(),
                 Value<String?> totalAmount = const Value.absent(),
                 Value<String> currency = const Value.absent(),
+                Value<String?> maintenanceJson = const Value.absent(),
                 Value<String?> authorId = const Value.absent(),
                 Value<int?> version = const Value.absent(),
                 Value<String?> enteredValue = const Value.absent(),
@@ -2433,6 +2492,7 @@ class $$LocalRecordsTableTableManager
                 notes: notes,
                 totalAmount: totalAmount,
                 currency: currency,
+                maintenanceJson: maintenanceJson,
                 authorId: authorId,
                 version: version,
                 enteredValue: enteredValue,

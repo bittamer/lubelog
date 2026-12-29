@@ -14,6 +14,7 @@ from config.errors import ApiErrorSerializer
 
 from . import services
 from .distance import vehicle_distance
+from .maintenance import NewMaintenanceSerializer, create_maintenance
 from .serializers import (
     HistorySummarySerializer,
     NewReadingSerializer,
@@ -56,7 +57,11 @@ class RecordListView(APIView):
         filters = wanted.validated_data
         if filters.pop("active_only"):
             records = records.filter(vehicle__archived_at=None)
-        records = records.filter(**filters).select_related("reading")
+        records = (
+            records.filter(**filters)
+            .select_related("reading", "maintenance")
+            .prefetch_related("maintenance__items")
+        )
         newest_first = records.order_by("-occurred_at", "-id")
         return Response(RecordListSerializer({"records": newest_first}).data)
 
@@ -126,3 +131,27 @@ class DistanceView(APIView):
         if vehicle is None:
             raise NotFound
         return Response(VehicleDistanceSerializer(vehicle_distance(vehicle)).data)
+
+
+class MaintenanceListView(APIView):
+    @extend_schema(
+        operation_id="create_maintenance",
+        tags=["records"],
+        description="One visit. Only total_amount contributes to spending. "
+        "Retrying the same client_id returns 200. "
+        "Different content or an archived vehicle gets 409.",
+        request=NewMaintenanceSerializer,
+        responses={
+            200: RecordSerializer,
+            201: RecordSerializer,
+            **_errors(400, 401, 403, 404, 409),
+        },
+    )
+    def post(self, request: Request, garage_id: UUID) -> Response:
+        garage = _garage(request, garage_id)
+        actor = cast(User, request.user)
+        services.require_writer(garage.pk, actor)
+        data = NewMaintenanceSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        record, created = create_maintenance(garage, actor=actor, **data.validated_data)
+        return Response(RecordSerializer(record).data, status=201 if created else 200)

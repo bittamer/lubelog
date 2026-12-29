@@ -778,5 +778,46 @@
   },
   "previousPage": "Previous page",
   "nextPage": "Next page",
-  "recordGone": "This record isn’t on this device."
+  "recordGone": "This record isn’t on this device.",
+  "visitService": "Service",
+  "visitRepair": "Repair",
+  "visitUpgrade": "Upgrade",
+  "visitKind": "Visit type",
+  "visitWork": "Work performed",
+  "visitTotal": "Total",
+  "visitPriceHint": "Leave blank if unknown. Enter 0 for free work.",
+  "visitReading": "Odometer (optional)",
+  "visitMore": "Workshop, tasks and more",
+  "visitHint": "Item amounts never change the total.",
+  "visitWorkshop": "Workshop",
+  "visitTags": "Tags (comma separated)",
+  "visitTask": "Task",
+  "visitAdd": "Add task",
+  "visitAmount": "Amount",
+  "visitOil": "Oil change",
+  "visitChain": "Chain service",
+  "visitTires": "Tire replacement",
+  "visitRotate": "Tire rotation",
+  "visitBrakes": "Brake service",
+  "visitBattery": "Battery check",
+  "visitSave": "Save visit",
+  "visitMissing": "Describe the work performed.",
+  "visitInvalid": "Check each task and amount. Use up to 14 whole digits and 3 decimal places.",
+  "visitLength": "Limit descriptions and workshop to 200 characters, each tag to 100 and notes to 5000.",
+  "visitUnknown": "Total unknown",
+  "visitFree": "Free",
+  "visitFailed": "Not saved. Your entries are still here. Free some space or remove a file and try again.",
+  "visitDate": "Date",
+  "visitTime": "Time",
+  "visitBelow": "Lower than the {reading} of {moment}. Check the number and date.",
+  "@visitBelow": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      },
+      "moment": {
+        "type": "String"
+      }
+    }
+  }
 }

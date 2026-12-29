@@ -103,6 +103,7 @@ Map<String, Object?> readingRecord(
   'version': 1,
   'created_at': at,
   'updated_at': at,
+  'maintenance': null,
   'reading': {
     'entered_value': value,
     'entered_unit': unit,
@@ -654,6 +655,19 @@ class FakeServer implements HttpClientAdapter {
   ResponseBody _reading(Map<String, Object?> body) {
     final known = records.where((record) => record['client_id'] == body['client_id']).firstOrNull;
     if (known != null) return _json(200, known);
+    if (body['maintenance'] != null) {
+      final reading = body['reading'] as Map<String, Object?>?;
+      final visit = {
+        ...readingRecord(body['client_id']! as String),
+        ...body,
+        'record_type': 'maintenance',
+        'reading': reading == null
+            ? null
+            : {...reading, 'odometer_km': reading['entered_value'], 'meter_change': 'none', 'meter_end_value': null},
+      };
+      records = [visit, ...records];
+      return _json(201, visit);
+    }
     final value = Decimal.parse(body['entered_value']! as String);
     final km = body['entered_unit'] == 'km' ? value : (value * Decimal.parse('1.609344')).round(scale: 1);
     final record = readingRecord(

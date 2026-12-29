@@ -740,6 +740,72 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/records/maintenance/:
+    post:
+      operationId: create_maintenance
+      description: One visit. Only total_amount contributes to spending. Retrying
+        the same client_id returns 200. Different content or an archived vehicle gets
+        409.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - records
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewMaintenanceRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineRecord'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineRecord'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/garages/{garage_id}/records/readings/:
     post:
       operationId: create_reading
@@ -1896,6 +1962,47 @@ components:
           type: boolean
           default: false
           description: Also end the session at the identity provider.
+    Maintenance:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/VisitCategory'
+        workshop:
+          type: string
+          default: ''
+          maxLength: 200
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkItem'
+      required:
+      - category
+    MaintenanceRequest:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/VisitCategory'
+        workshop:
+          type: string
+          default: ''
+          maxLength: 200
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkItemRequest'
+      required:
+      - category
     MeasuredReading:
       type: object
       properties:
@@ -1959,6 +2066,49 @@ components:
       required:
       - month
       - records
+      - vehicle_id
+    NewMaintenanceRequest:
+      type: object
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        description:
+          type: string
+          minLength: 1
+          maxLength: 200
+        notes:
+          type: string
+          default: ''
+          maxLength: 5000
+        total_amount:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        currency:
+          type: string
+          default: ''
+          description: Garage currency when any amount is known, even zero.
+          maxLength: 3
+        reading:
+          oneOf:
+          - $ref: '#/components/schemas/VisitReadingRequest'
+          - type: 'null'
+        maintenance:
+          $ref: '#/components/schemas/MaintenanceRequest'
+      required:
+      - client_id
+      - description
+      - maintenance
+      - occurred_at
       - vehicle_id
     NewReadingRequest:
       type: object
@@ -2326,8 +2476,11 @@ components:
     RecordType:
       enum:
       - reading
+      - maintenance
       type: string
-      description: '* `reading` - Reading'
+      description: |-
+        * `reading` - Reading
+        * `maintenance` - Maintenance
     RecoveryRequest:
       type: object
       properties:
@@ -2541,7 +2694,7 @@ components:
           pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
         currency:
           type: string
-          description: Empty without an amount.
+          description: Empty without any amount, including work items.
         author_id:
           type: string
           format: uuid
@@ -2557,7 +2710,11 @@ components:
           oneOf:
           - $ref: '#/components/schemas/Reading'
           - type: 'null'
-          description: Present when record_type is reading.
+          description: Present for any record with an odometer reading.
+        maintenance:
+          oneOf:
+          - $ref: '#/components/schemas/Maintenance'
+          - type: 'null'
       required:
       - author_id
       - client_id
@@ -2566,6 +2723,7 @@ components:
       - description
       - garage_id
       - id
+      - maintenance
       - notes
       - occurred_at
       - reading
@@ -2764,6 +2922,57 @@ components:
           description: Oldest first.
       required:
       - vehicles
+    VisitCategory:
+      enum:
+      - service
+      - repair
+      - upgrade
+      type: string
+      description: |-
+        * `service` - Service
+        * `repair` - Repair
+        * `upgrade` - Upgrade
+    VisitReadingRequest:
+      type: object
+      properties:
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        entered_unit:
+          $ref: '#/components/schemas/ReadingUnit'
+      required:
+      - entered_unit
+      - entered_value
+    WorkItem:
+      type: object
+      properties:
+        description:
+          type: string
+          maxLength: 200
+        amount:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+      required:
+      - description
+    WorkItemRequest:
+      type: object
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 200
+        amount:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+      required:
+      - description
     WorkerConfig:
       type: object
       properties:
