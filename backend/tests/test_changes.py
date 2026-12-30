@@ -143,7 +143,7 @@ def test_migration_seeds_existing_history_and_removed_files(browser: Browser, sa
         file_id = uuid4()
         remove_attachment(garage, actor=sari, client_id=file_id)
     finally:
-        MigrationExecutor(connection).migrate([("sync", "0001_initial")])
+        MigrationExecutor(connection).migrate([("sync", "0002_reminders")])
     page = browser.get(f"garages/{garage.pk}/changes/").json()
     assert page["records"][0]["client_id"] == body["client_id"]
     assert page["files"]["removed"] == [str(file_id)]

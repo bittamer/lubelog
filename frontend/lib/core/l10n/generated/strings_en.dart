@@ -2405,4 +2405,178 @@ class StringsEn extends Strings {
   @override
   String get statsFuelHybrid =>
       'A plug-in hybrid can also run on electricity, so distance per fuel unit is unavailable.';
+
+  @override
+  String get careAdd => 'Add reminder';
+
+  @override
+  String get careUpcoming => 'Upcoming';
+
+  @override
+  String get carePlanned => 'Planned';
+
+  @override
+  String careGroup(String name, int count) {
+    return '$name · $count';
+  }
+
+  @override
+  String get careOverdue => 'Overdue';
+
+  @override
+  String get careDue => 'Due';
+
+  @override
+  String get careDueSoon => 'Due soon';
+
+  @override
+  String get careOnTrack => 'On track';
+
+  @override
+  String get careNoDue => 'No due date';
+
+  @override
+  String get careToday => 'Today';
+
+  @override
+  String careDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days left', one: '1 day left');
+    return '$_temp0';
+  }
+
+  @override
+  String careDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days ago', one: '1 day ago');
+    return '$_temp0';
+  }
+
+  @override
+  String careDistanceLeft(String distance) {
+    return '$distance left';
+  }
+
+  @override
+  String careDistancePast(String distance) {
+    return '$distance past';
+  }
+
+  @override
+  String get careDistanceReached => 'Distance reached';
+
+  @override
+  String get careNeedsReading => 'Add an odometer reading to see the distance left';
+
+  @override
+  String careEither(String first, String second) {
+    return '$first or $second';
+  }
+
+  @override
+  String careSnoozed(String date) {
+    return 'Snoozed until $date';
+  }
+
+  @override
+  String get careLastReading => 'Last reading';
+
+  @override
+  String get careFinish => 'Mark done';
+
+  @override
+  String get careFinishAsk => 'Mark this done? Nothing is added to History or spending.';
+
+  @override
+  String get careFinished => 'Done';
+
+  @override
+  String get careSnooze => 'Snooze';
+
+  @override
+  String get careSnoozeHint => 'Pauses its alerts. What makes it due stays the same.';
+
+  @override
+  String get careSnoozeUntil => 'Snooze until';
+
+  @override
+  String get careTomorrow => 'Tomorrow';
+
+  @override
+  String get careNextWeek => 'In a week';
+
+  @override
+  String get careChooseDate => 'Choose a date';
+
+  @override
+  String get careWake => 'End snooze';
+
+  @override
+  String get careReschedule => 'Reschedule';
+
+  @override
+  String get careSchedule => 'Schedule';
+
+  @override
+  String get careRescheduleHint => 'Change the date or distance';
+
+  @override
+  String get careEditHint => 'Title, notes and when it is due';
+
+  @override
+  String get careDelete => 'Delete reminder';
+
+  @override
+  String get careDeleteAsk => 'Delete this reminder for good?';
+
+  @override
+  String get careReminder => 'Reminder';
+
+  @override
+  String get careEdit => 'Edit reminder';
+
+  @override
+  String get careTitle => 'What needs doing?';
+
+  @override
+  String get careTitleMissing => 'Say what needs doing.';
+
+  @override
+  String get careTitleLong => 'Use up to 200 characters.';
+
+  @override
+  String get careDueDate => 'Due date (optional)';
+
+  @override
+  String careDueOdometer(String unit) {
+    return 'Due at odometer (optional) ($unit)';
+  }
+
+  @override
+  String get careDueHint => 'Leave both empty to keep it under Planned. With both, whichever comes first counts.';
+
+  @override
+  String get careSave => 'Save reminder';
+
+  @override
+  String get careSaved => 'Saved in Care';
+
+  @override
+  String get careFromNote => 'Create reminder';
+
+  @override
+  String get careGone => 'This reminder is gone. It was done or deleted.';
+
+  @override
+  String get careChanged => 'This reminder changed on another device. Look at it again before you change it.';
+
+  @override
+  String get careRefused => 'You can’t change this reminder.';
+
+  @override
+  String get careUnconfirmed => 'Can’t reach Odometrix. Changing reminders needs a connection. Try again.';
+
+  @override
+  String get careOpening => 'Opening your reminders…';
+
+  @override
+  String get careNotHere => 'Your reminders aren’t on this device yet. They load once you’re connected.';
 }

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odometrix · Care</title>
+<!-- Design mockup for issue #36. Tokens, lamps and icons come from odometrix-signal.html and app-shell.html.
+     Add #list, #sheet, #snooze, #done, #form, #due, #empty or #narrow to see one part. -->
+<style>
+@font-face{font-family:Barlow;font-weight:400;src:url(../../frontend/assets/fonts/Barlow-Regular.ttf)}
+@font-face{font-family:Barlow;font-weight:500;src:url(../../frontend/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:Barlow;font-weight:600;src:url(../../frontend/assets/fonts/Barlow-SemiBold.ttf)}
+@font-face{font-family:Condensed;src:url(../../frontend/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+*{box-sizing:border-box;margin:0}
+body{padding:16px;background:#cdd0d2;font:400 15px/1.4 Barlow,sans-serif}
+h1{font-size:17px;font-weight:600;margin-bottom:12px}
+#board{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.ph{--w:412px;width:var(--w);max-width:100%;height:844px;position:relative;overflow:hidden;border-radius:26px;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+.ph.narrow{--w:280px}
+.dark{--ac:#ff7433;--act:#ff7433;--on:#1c0a02;--bg:#161616;--pan:#212121;--nav:#0f0f0f;--line:#343434;--ink:#f5f4f2;--mut:#aaa8a5;--well:#090909;--edge:#2d2d2d;--bad:#ff7d8e;--warn:#ffd25a;--badge:#2c2a29}
+.light{--ac:#d24e0a;--act:#c04405;--on:#fff;--bg:#eef0f1;--pan:#fff;--nav:#fff;--line:#d0d4d7;--ink:#141618;--mut:#565c61;--well:#fff;--edge:#c6cbce;--bad:#b3152f;--warn:#7d5200;--badge:#e6e9eb}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+b,h2,h3{font-weight:600}small{display:block;font-size:13px;color:var(--mut)}
+.hd{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 16px;font-weight:600}
+.hd i{font-style:normal;letter-spacing:3px}.hd span{display:flex;gap:6px;align-items:center}.hd .ic{width:17px}
+.scr{flex:1;overflow:hidden;padding:0 16px}
+h2{font-size:24px;line-height:1.2;padding-top:12px}
+h3{font-size:16px;line-height:1.25;margin:26px 0 8px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:0 8px}.more{display:flex;align-items:center;gap:4px;min-height:48px;margin-bottom:-10px;color:var(--act);font-weight:600}.more .ic{width:18px}
+/* one reminder */
+.it{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center;min-height:60px;padding:9px 0;border-top:1px solid var(--line)}
+.lamp{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--pan);box-shadow:inset 0 0 0 1px var(--line);color:var(--mut)}
+.lamp .ic{width:20px;height:20px}
+.over .lamp{background:#d62843;color:#fff;box-shadow:none}.soon .lamp{background:#ffc93c;color:#2a1c00;box-shadow:none}.due .lamp{background:var(--ac);color:var(--on);box-shadow:none}
+.it b{display:block;line-height:1.25}.st{font-size:14px;font-weight:600}
+.over .st{color:var(--bad)}.soon .st{color:var(--warn)}.due .st{color:var(--act)}.ok .st{color:var(--mut);font-weight:500}
+.tag{display:inline-flex;gap:5px;align-items:center;margin-top:5px;padding:4px 9px 4px 7px;border-radius:20px;background:var(--badge);font-size:13px;font-weight:500;line-height:1.2}
+.tag .ic{width:14px;height:14px;color:var(--act)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:10px;font-weight:600;font-size:16px;text-align:center;margin-top:14px;box-shadow:inset 0 0 0 1px var(--mut)}
+.btn.fill{background:var(--act);color:var(--on);font-size:17px;box-shadow:none}.btn.del{color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.nav{display:grid;grid-template-columns:repeat(5,1fr);height:65px;background:var(--nav);box-shadow:0 -1px 0 var(--line);font-size:12px;font-weight:500;color:var(--mut)}
+.nav div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;white-space:nowrap}.narrow .nav{font-size:11px}
+.nav .on{color:var(--ink)}.nav .on .ic{color:var(--act)}.nav u{display:grid;place-items:center;width:50px;height:50px;margin-top:-22px;border-radius:50%;background:var(--ac);color:var(--on);box-shadow:0 0 0 4px var(--nav)}
+/* sheet */
+.scrim{position:absolute;inset:0;background:#0008}
+.sheet{position:absolute;inset:auto 0 0;background:var(--pan);border-radius:16px 16px 0 0;padding:14px 16px 20px}
+.top{display:flex;justify-content:space-between;gap:12px;font-size:18px;font-weight:600;line-height:1.2;margin-bottom:10px}.top .ic{color:var(--mut)}
+.fact{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;padding:11px 0;border-top:1px solid var(--line)}.fact span{color:var(--mut)}
+.act{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;min-height:60px;padding:7px 0;border-top:1px solid var(--line)}.act .ic{color:var(--act);width:26px;height:26px;justify-self:center}
+.act b{display:block;line-height:1.25}
+.msg{display:grid;grid-template-columns:36px 1fr;gap:11px;align-items:center;padding:11px 12px;margin-top:14px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);line-height:1.3}
+.msg .lamp{width:36px;height:36px;background:#ffc93c;color:#2a1c00;box-shadow:none}
+/* form */
+.form{flex:1;padding:0 16px;overflow:hidden}.ttl{display:flex;justify-content:space-between;padding:14px 16px;font-size:20px;font-weight:600}.ttl .ic{color:var(--mut)}
+label{display:block;font-weight:500;margin:16px 0 6px}
+.f{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 14px;border-radius:10px;background:var(--pan);box-shadow:inset 0 0 0 1px var(--mut);font-size:17px}.f.no{color:var(--mut)}.f .ic{color:var(--act);width:20px}
+.f.tall{min-height:88px;align-items:flex-start;padding-top:14px}
+.for{display:flex;justify-content:space-between;align-items:center;min-height:58px;padding:7px 12px;border-radius:10px;background:var(--well);box-shadow:inset 0 0 0 1px var(--edge)}.for .ic{color:var(--act)}
+.hint{margin-top:10px;color:var(--mut);font-size:14px}
+.bar{padding:10px 16px 14px;background:var(--nav);box-shadow:0 -1px 0 var(--line)}.bar .btn{margin:0}
+.nil{display:grid;grid-template-columns:30px 1fr;gap:18px;margin-top:20px}.nil .ic{width:30px;height:30px;color:var(--act)}.nil b{font-size:17px}.nil p{color:var(--mut)}
+</style>
+<h1>Odometrix · Care: reminders and planned work</h1>
+<div id="board"></div>
+<script>
+const P={care:'M14.5 10.5L5 20a1.8 1.8 0 0 1-2.500-2.500L12 8a5 5 0 0 1 6.300-4L15.500 7l.6 2.400 2.400.6 2.800-2.800a5 5 0 0 1-6.800 3.300z',home:'M3.500 10.500L12 4l8.500 6.500V20h-17zM7.500 20v-6h9v6M7.500 17h9',history:'M4 12a8 8 0 1 0 2.600-5.900L4 8.500M4 4.500v4h4M12 7.500V12l3 2',add:'M12 5v14M5 12h14',stats:'M4 4v16h16M8.500 16v-4M13 16V8M17.500 16v-6',down:'M6 9.500l6 6 6-6',alert:'M12 4l9 16H3zM12 10v4.500M12 17v.1',clock:'M3.500 12a8.500 8.500 0 1 0 17 0a8.500 8.500 0 1 0-17 0M12 7v5l3.500 2',date:'M4 5.500h16V20H4zM4 10h16M8 3.500v4M16 3.500v4',note:'M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4',edit:'M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500',close:'M6 6l12 12M18 6L6 18',check:'M5 12.500l4.500 4.500L19 7.500'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const T={
+en:{care:'Care',nav:['Home','History','Add','Care','Stats'],all:'All vehicles',groups:['Needs attention','Upcoming','Planned'],add:'Add reminder',
+ due:[['over','alert','Renew registration','Overdue · 7 days ago','22 Dec 2026 · Avanza'],['due','date','Pay insurance','Due · Today','29 Dec 2026 · XSR 155'],['soon','clock','Oil change','Due soon · 58 km left','18,800 km or 15 Jan 2027 · XSR 155','Snoozed until 5 Jan 2027']],
+ up:[['ok','care','Rotate tires','On track · 1,388 km left','50,000 km · Avanza'],['ok','care','Emissions test','On track · 45 days left','12 Feb 2027 · Avanza']],
+ plan:[['ok','note','Look into the front brake squeal','No due date','XSR 155']],
+ facts:[['Vehicle','XSR 155'],['Date','15 Jan 2027'],['Odometer','18,800 km'],['Last reading','18,742 km · 14 Dec 2026']],
+ done:'Mark done',acts:[['clock','Snooze','Pauses its alerts. The due date and distance stay.'],['date','Reschedule','Change the date or distance'],['edit','Edit','Title, notes and when it is due']],del:'Delete reminder',
+ sn:['Snooze until','Tomorrow','In a week','Choose a date','30 Dec 2026','5 Jan 2027',''],ask:'Close this reminder? Nothing is added to History or spending.',cancel:'Cancel',
+ f:['Reminder','What needs doing?','Replace front brake pads','Due date (optional)','Not set','Due at odometer (optional) (km)','20000','Leave both empty to keep it under Planned. With both, whichever comes first counts.','Notes (optional)','They squeal in the rain.','Save reminder'],re:['Reschedule','15 Jan 2027','18800','Save changes'],
+ nil:['Nothing scheduled','Services, taxes and other due dates appear here once you add reminders.']},
+id:{care:'Perawatan',nav:['Beranda','Riwayat','Tambah','Perawatan','Statistik'],all:'Semua kendaraan',groups:['Perlu perhatian','Mendatang','Rencana'],add:'Tambah pengingat',
+ due:[['over','alert','Perpanjang STNK','Terlambat · 7 hari lalu','22 Des 2026 · Avanza'],['soon','clock','Ganti oli mesin','Segera · Sisa 58 km','18.800 km atau 15 Jan 2027 · XSR 155','Ditunda hingga 5 Jan 2027']],
+ up:[['ok','care','Rotasi ban','Sesuai jadwal · Sisa 1.388 km','50.000 km · Avanza']],plan:[['ok','note','Periksa bunyi rem depan','Tanpa tenggat','XSR 155']]}};
+const row=r=>`<div class="it ${r[0]}"><span class="lamp">${ic(r[1])}</span><span><b>${r[2]}</b><span class="st">${r[3]}</span><small>${r[4]}</small>${r[5]?`<span class="tag">${ic('clock')}${r[5]}</span>`:''}</span></div>`;
+const page=(t,body)=>`<div class="hd"><i>ODOMETRIX</i><span>${t.all}${ic('down')}</span></div><div class="scr"><div class="head"><h2>${t.care}</h2><span class="more">${ic('add')}${t.add}</span></div>${body}</div><div class="nav">${['home','history','add','care','stats'].map((k,i)=>`<div class="${k=='care'?'on':''}">${k=='add'?`<u>${ic(k)}</u>`:ic(k)}${t.nav[i]}</div>`).join('')}</div>`;
+const list=t=>page(t,[t.due,t.up,t.plan].map((g,i)=>`<h3>${t.groups[i]} · ${g.length}</h3>${g.map(row).join('')}`).join(''));
+const sheet=(t,body)=>`${list(t)}<div class="scrim"></div><div class="sheet"><div class="top">${t.due[2][2]}${ic('close')}</div>${body}</div>`;
+const top_=t=>`<div class="it soon" style="border:0;padding:0 0 9px"><span class="lamp">${ic('clock')}</span><span class="st">${t.due[2][3]}</span></div>${t.facts.map(([a,b])=>`<div class="fact"><span>${a}</span><b>${b}</b></div>`).join('')}`;
+const act=a=>`<div class="act">${ic(a[0])}<span><b>${a[1]}</b><small>${a[2]}</small></span></div>`;
+const V={
+ list,
+ sheet:t=>sheet(t,`${top_(t)}<div class="btn fill" style="margin:6px 0 14px">${t.done}</div>${t.acts.map(act).join('')}<div class="btn del" style="margin-top:6px">${t.del}</div>`),
+ snooze:t=>sheet(t,`${top_(t)}<h3 style="margin-top:14px">${t.sn[0]}</h3>${[1,2,3].map(i=>act(['clock',t.sn[i],t.sn[i+3]])).join('')}<div class="btn">${t.cancel}</div>`),
+ done:t=>sheet(t,`${top_(t)}<div class="msg"><span class="lamp">${ic('alert')}</span>${t.ask}</div><div class="btn fill">${t.done}</div><div class="btn" style="margin-top:8px">${t.cancel}</div>`),
+ form:t=>`<div class="ttl">${t.f[0]}${ic('close')}</div><div class="form"><div class="for"><span><b>XSR 155</b><small>Motorcycle</small></span>${ic('down')}</div><label>${t.f[1]}</label><div class="f">${t.f[2]}</div><label>${t.f[3]}</label><div class="f no">${t.f[4]}${ic('date')}</div><label>${t.f[5]}</label><div class="f">${t.f[6]}</div><p class="hint">${t.f[7]}</p><label>${t.f[8]}</label><div class="f tall">${t.f[9]}</div></div><div class="bar"><div class="btn fill">${t.f[10]}</div></div>`,
+ due:t=>`<div class="ttl">${t.re[0]}${ic('close')}</div><div class="form"><h3 style="margin-top:0">${t.due[2][2]}</h3><label>${t.f[3]}</label><div class="f">${t.re[1]}${ic('close')}</div><label>${t.f[5]}</label><div class="f">${t.re[2]}</div><p class="hint">${t.f[7]}</p></div><div class="bar"><div class="btn fill">${t.re[3]}</div></div>`,
+ empty:t=>page(t,`<div class="nil">${ic('care')}<div><b>${t.nil[0]}</b><p>${t.nil[1]}</p></div></div>`)};
+const only=location.hash.slice(1),shown=[...Object.keys(V),'narrow'].filter(k=>!only||k==only);
+document.getElementById('board').innerHTML=shown.flatMap(k=>['dark','light'].map(th=>k=='narrow'?`<section class="ph narrow ${th}" lang="id">${list(T.id)}</section>`:`<section class="ph ${th}">${V[k](T.en)}</section>`)).join('');
+</script>

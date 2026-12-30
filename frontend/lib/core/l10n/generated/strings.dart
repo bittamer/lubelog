@@ -4348,6 +4348,318 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'A plug-in hybrid can also run on electricity, so distance per fuel unit is unavailable.'**
   String get statsFuelHybrid;
+
+  /// No description provided for @careAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add reminder'**
+  String get careAdd;
+
+  /// No description provided for @careUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get careUpcoming;
+
+  /// No description provided for @carePlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Planned'**
+  String get carePlanned;
+
+  /// No description provided for @careGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · {count}'**
+  String careGroup(String name, int count);
+
+  /// No description provided for @careOverdue.
+  ///
+  /// In en, this message translates to:
+  /// **'Overdue'**
+  String get careOverdue;
+
+  /// No description provided for @careDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Due'**
+  String get careDue;
+
+  /// No description provided for @careDueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Due soon'**
+  String get careDueSoon;
+
+  /// No description provided for @careOnTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'On track'**
+  String get careOnTrack;
+
+  /// No description provided for @careNoDue.
+  ///
+  /// In en, this message translates to:
+  /// **'No due date'**
+  String get careNoDue;
+
+  /// No description provided for @careToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get careToday;
+
+  /// No description provided for @careDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day left} other{{count} days left}}'**
+  String careDaysLeft(int count);
+
+  /// No description provided for @careDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day ago} other{{count} days ago}}'**
+  String careDaysAgo(int count);
+
+  /// No description provided for @careDistanceLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} left'**
+  String careDistanceLeft(String distance);
+
+  /// No description provided for @careDistancePast.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} past'**
+  String careDistancePast(String distance);
+
+  /// No description provided for @careDistanceReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance reached'**
+  String get careDistanceReached;
+
+  /// No description provided for @careNeedsReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an odometer reading to see the distance left'**
+  String get careNeedsReading;
+
+  /// No description provided for @careEither.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} or {second}'**
+  String careEither(String first, String second);
+
+  /// No description provided for @careSnoozed.
+  ///
+  /// In en, this message translates to:
+  /// **'Snoozed until {date}'**
+  String careSnoozed(String date);
+
+  /// No description provided for @careLastReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Last reading'**
+  String get careLastReading;
+
+  /// No description provided for @careFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark done'**
+  String get careFinish;
+
+  /// No description provided for @careFinishAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this done? Nothing is added to History or spending.'**
+  String get careFinishAsk;
+
+  /// No description provided for @careFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get careFinished;
+
+  /// No description provided for @careSnooze.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze'**
+  String get careSnooze;
+
+  /// No description provided for @careSnoozeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pauses its alerts. What makes it due stays the same.'**
+  String get careSnoozeHint;
+
+  /// No description provided for @careSnoozeUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Snooze until'**
+  String get careSnoozeUntil;
+
+  /// No description provided for @careTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get careTomorrow;
+
+  /// No description provided for @careNextWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'In a week'**
+  String get careNextWeek;
+
+  /// No description provided for @careChooseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get careChooseDate;
+
+  /// No description provided for @careWake.
+  ///
+  /// In en, this message translates to:
+  /// **'End snooze'**
+  String get careWake;
+
+  /// No description provided for @careReschedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Reschedule'**
+  String get careReschedule;
+
+  /// No description provided for @careSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get careSchedule;
+
+  /// No description provided for @careRescheduleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the date or distance'**
+  String get careRescheduleHint;
+
+  /// No description provided for @careEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Title, notes and when it is due'**
+  String get careEditHint;
+
+  /// No description provided for @careDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete reminder'**
+  String get careDelete;
+
+  /// No description provided for @careDeleteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this reminder for good?'**
+  String get careDeleteAsk;
+
+  /// No description provided for @careReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get careReminder;
+
+  /// No description provided for @careEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit reminder'**
+  String get careEdit;
+
+  /// No description provided for @careTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What needs doing?'**
+  String get careTitle;
+
+  /// No description provided for @careTitleMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what needs doing.'**
+  String get careTitleMissing;
+
+  /// No description provided for @careTitleLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Use up to 200 characters.'**
+  String get careTitleLong;
+
+  /// No description provided for @careDueDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date (optional)'**
+  String get careDueDate;
+
+  /// No description provided for @careDueOdometer.
+  ///
+  /// In en, this message translates to:
+  /// **'Due at odometer (optional) ({unit})'**
+  String careDueOdometer(String unit);
+
+  /// No description provided for @careDueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave both empty to keep it under Planned. With both, whichever comes first counts.'**
+  String get careDueHint;
+
+  /// No description provided for @careSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save reminder'**
+  String get careSave;
+
+  /// No description provided for @careSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in Care'**
+  String get careSaved;
+
+  /// No description provided for @careFromNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Create reminder'**
+  String get careFromNote;
+
+  /// No description provided for @careGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This reminder is gone. It was done or deleted.'**
+  String get careGone;
+
+  /// No description provided for @careChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This reminder changed on another device. Look at it again before you change it.'**
+  String get careChanged;
+
+  /// No description provided for @careRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'You can’t change this reminder.'**
+  String get careRefused;
+
+  /// No description provided for @careUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach Odometrix. Changing reminders needs a connection. Try again.'**
+  String get careUnconfirmed;
+
+  /// No description provided for @careOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening your reminders…'**
+  String get careOpening;
+
+  /// No description provided for @careNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reminders aren’t on this device yet. They load once you’re connected.'**
+  String get careNotHere;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

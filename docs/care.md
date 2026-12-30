@@ -1,5 +1,7 @@
 # Care and notifications
 
+**Built so far:** one-off reminders and planned work, with the groups, warnings, snoozing, rescheduling and completion without a record described below. [ADR 36](adr/0036-reminders.md) explains the model. Recurring schedules, individual warning distances, pausing and stale readings come with [#37](https://github.com/bittamer/lubelog/issues/37), completion through a record with [#38](https://github.com/bittamer/lubelog/issues/38), cues on Home with [#39](https://github.com/bittamer/lubelog/issues/39) and alerts with [#40](https://github.com/bittamer/lubelog/issues/40). Until then a snooze only marks a reminder and moves it below the others in its group.
+
 ## Schedules
 
 Create a schedule from Care, while logging work or from a past record. Offer common tasks without prescribing service intervals. Use reliable history to suggest the last completion, or accept a next due date or distance directly without inventing past work.
@@ -26,6 +28,8 @@ Defer forecasts. Show the reading age when relevant. After 30 days by default, f
 ## Care list
 
 Group due soon, due and overdue items under Needs attention. Later scheduled items belong in Upcoming. Planned holds simple unscheduled reminders with optional notes. Add a threshold to schedule one or log the work directly. Keep completed work in History.
+
+Create a reminder from Care or from a note in History, which fills in its text and vehicle. A date, an odometer reading or both make it due. Without a reading to measure from, a distance alone stays in Upcoming and asks for one. Archived vehicles have no place in Care, and restoring one brings its reminders back.
 
 Complete opens a prefilled maintenance or expense form. Ordinary one-offs can be marked done without a record. Snooze suppresses notifications temporarily. Reschedule changes the target. Support editing, pausing recurring schedules and deleting reminders or schedules.
 

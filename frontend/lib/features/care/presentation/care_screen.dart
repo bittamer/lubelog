@@ -1,20 +1,169 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../app/design/badge.dart';
+import '../../../app/design/controls.dart';
 import '../../../app/design/icons.dart';
 import '../../../app/design/page_body.dart';
+import '../../../app/design/signal.dart';
+import '../../../app/preferences.dart';
+import '../../../app/router.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../vehicles/domain/vehicle_choice.dart';
+import '../../vehicles/domain/vehicles.dart';
+import '../../vehicles/presentation/vehicles_state.dart';
+import '../domain/due.dart';
+import '../domain/reminders.dart';
+import 'due_text.dart';
 
-class CareScreen extends StatelessWidget {
+/// Reminders and planned work, for the chosen vehicle or all of them.
+class CareScreen extends ConsumerWidget {
   const CareScreen({super.key});
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = Strings.of(context);
+    final items = ref.watch(shownCareProvider);
+    final canAdd = ref.watch(managesCareProvider) && ref.watch(vehiclesProvider).isNotEmpty;
+    final named = ref.watch(chosenVehicleProvider) == null;
+    return PageBody(
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            PageTitle(s.care),
+            // On one line with the title, although a button is taller.
+            if (canAdd) Transform.translate(offset: const Offset(0, 9), child: const _Add()),
+          ],
+        ),
+        if (items == null)
+          const _NotReady()
+        else if (items.isEmpty) ...[
+          const SizedBox(height: 20),
+          EmptyNote(icon: SignalIcons.care, heading: s.careEmptyTitle, text: s.careEmpty),
+        ] else
+          for (final (group, title) in [
+            (CareGroup.attention, s.needsAttention),
+            (CareGroup.upcoming, s.careUpcoming),
+            (CareGroup.planned, s.carePlanned),
+          ])
+            if (items.where((item) => item.group == group).toList() case final rows when rows.isNotEmpty) ...[
+              SectionTitle(s.careGroup(title, rows.length)),
+              const SizedBox(height: Space.sm),
+              for (final item in rows) _Row(item, named: named, key: ValueKey(item.reminder.id)),
+            ],
+      ],
+    );
+  }
+}
+
+class _Add extends StatelessWidget {
+  const _Add();
+
+  @override
   Widget build(BuildContext context) {
-    final strings = Strings.of(context);
-    return EmptyDestination(
-      title: strings.care,
-      icon: SignalIcons.care,
-      heading: strings.careEmptyTitle,
-      text: strings.careEmpty,
+    final signal = Signal.of(context);
+    return TextButton(
+      onPressed: () => openForm(context, Routes.newReminder(Routes.care), Routes.care),
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll(Size(touchTarget, touchTarget)),
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        foregroundColor: WidgetStatePropertyAll(signal.action),
+        overlayColor: WidgetStatePropertyAll(signal.action.withValues(alpha: .1)),
+        shape: WidgetStateProperty.resolveWith(
+          (states) => RoundedRectangleBorder(
+            borderRadius: Radii.control,
+            side: states.contains(WidgetState.focused) ? BorderSide(color: signal.ink, width: 2) : BorderSide.none,
+          ),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Space.xs,
+        children: [
+          SignalIcon(SignalIcons.add, size: 18, color: signal.action),
+          Flexible(
+            child: Text(Strings.of(context).careAdd, style: sans(15, weight: FontWeight.w600)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Never says that nothing is due before the reminders are here.
+class _NotReady extends ConsumerWidget {
+  const _NotReady();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(vehicleListProvider).hasValue) return const VehiclesNotReady();
+    final s = Strings.of(context);
+    if (ref.watch(reminderListProvider).isLoading) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.xl),
+        child: Text(
+          s.careOpening,
+          textAlign: TextAlign.center,
+          style: sans(15, color: Signal.of(context).muted),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.md,
+      children: [
+        const SizedBox.shrink(),
+        Notice(s.careNotHere, tone: NoticeTone.problem),
+        ActionButton(
+          label: s.tryAgain,
+          style: ActionStyle.outlined,
+          onPressed: () {
+            if (ref.read(accountIdProvider) case final account?) ref.invalidate(remindersProvider(account));
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _Row extends ConsumerWidget {
+  const _Row(this.item, {super.key, required this.named});
+  final CareItem item;
+
+  /// Whether to say which vehicle it is for.
+  final bool named;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = Strings.of(context), signal = Signal.of(context), f = ref.watch(formatsProvider);
+    final CareItem(:reminder, :due) = item;
+    final odometer = dueOdometer(reminder, f), date = reminder.dueDate == null ? null : f.date(reminder.dueDate!);
+    final facts = [
+      if (odometer != null && date != null) s.careEither(odometer, date) else ?(odometer ?? date),
+      if (named) item.vehicle.name,
+    ].join(' · ');
+    final calm = due.status == DueStatus.planned || due.status == DueStatus.onTrack;
+    return ActionRow(
+      picture: StatusLamp(due.status),
+      title: reminder.title,
+      details: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            dueText(due, s, f),
+            style: sans(14, weight: calm ? FontWeight.w500 : FontWeight.w600, color: due.status.ink(signal)),
+          ),
+          if (facts.isNotEmpty) Text(facts, style: sans(13, color: signal.muted)),
+          if (item.snoozed)
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: SignalBadge(s.careSnoozed(f.date(reminder.snoozedUntil!)), icons: const [SignalIcons.clock]),
+            ),
+        ],
+      ),
+      onPressed: () => openReminder(context, reminder.id),
     );
   }
 }

@@ -9,6 +9,9 @@ class ChangePage {
     required this.cursor,
     required this.more,
     required this.vehiclesChanged,
+
+    /// Fetch the reminders again. Also true after a vehicle change, because archiving one hides its reminders.
+    required this.remindersChanged,
     required this.records,
     required this.removedRecords,
     required this.files,
@@ -20,6 +23,7 @@ class ChangePage {
     cursor: json["cursor"] as String,
     more: json["more"] as bool,
     vehiclesChanged: json["vehicles_changed"] as bool,
+    remindersChanged: json["reminders_changed"] as bool,
     records: (json["records"] as List<Object?>)
         .map((item) => TimelineRecord.fromJson(item as Map<String, Object?>))
         .toList(),
@@ -39,6 +43,9 @@ class ChangePage {
 
   final bool vehiclesChanged;
 
+  /// Fetch the reminders again. Also true after a vehicle change, because archiving one hides its reminders.
+  final bool remindersChanged;
+
   final List<TimelineRecord> records;
 
   final List<String> removedRecords;
@@ -50,6 +57,7 @@ class ChangePage {
     "cursor",
     "more",
     "vehicles_changed",
+    "reminders_changed",
     "records",
     "removed_records",
     "files",
@@ -64,6 +72,7 @@ class ChangePage {
     "cursor": this.cursor,
     "more": this.more,
     "vehicles_changed": this.vehiclesChanged,
+    "reminders_changed": this.remindersChanged,
     "records": this.records.map((item) => item.toJson()).toList(),
     "removed_records": this.removedRecords.map((item) => item).toList(),
     "files": this.files.toJson(),

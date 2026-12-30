@@ -15,6 +15,7 @@ import '../../../core/sync/sync_engine.dart';
 import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../garage/data/garage_repository.dart';
+import '../../care/domain/reminders.dart';
 import '../../vehicles/domain/vehicles.dart';
 
 /// Why the last pass stopped early.
@@ -54,6 +55,7 @@ class SyncController extends Notifier<SyncState> {
     // A pass brings these up to date, whether or not a page shows them.
     ref
       ..listen(garageVehiclesProvider(_accountId), (_, _) {})
+      ..listen(remindersProvider(_accountId), (_, _) {})
       ..onDispose(() {
         stopListening();
         _retry?.cancel();
@@ -164,11 +166,15 @@ class SyncController extends Notifier<SyncState> {
             (ref.read(garage).hasError ? await ref.read(garage.notifier).refresh() : await ref.read(garage.future)).id;
         if (_left) return null;
         final vehicles = ref.read(garageVehiclesProvider(_accountId).notifier);
+        final reminders = ref.read(remindersProvider(_accountId).notifier);
         if (pull || unsent != null) await vehicles.refresh();
+        if (_left) return null;
+        // Those that failed to open have no copy here, so a change elsewhere is not what they wait for.
+        if (pull || unsent != null || ref.read(remindersProvider(_accountId)).hasError) await reminders.refresh();
         if (_left) return null;
         await Future.wait([
           ref.read(garage.notifier).refresh(),
-          if (unsent == null) _engine.pull(id, refreshVehicles: vehicles.refresh),
+          if (unsent == null) _engine.pull(id, refreshVehicles: vehicles.refresh, refreshReminders: reminders.refresh),
         ]);
       }
       if (unsent != null) {

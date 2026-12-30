@@ -117,6 +117,32 @@ Map<String, Object?> readingRecord(
   },
 };
 
+/// A reminder as the server answers it. Without a date and a distance it is planned work.
+Map<String, Object?> reminder(
+  String id,
+  String title, {
+  String vehicle = 'x',
+  String? date,
+  String? km,
+  String setAt = '2026-12-15T00:00:00Z',
+  String? snoozed,
+  String notes = '',
+}) => {
+  'id': id,
+  'garage_id': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0002',
+  'vehicle_id': vehicle,
+  'client_id': 'client-$id',
+  'title': title,
+  'notes': notes,
+  'due_date': date,
+  'due_odometer': km == null ? null : {'entered_value': km, 'entered_unit': 'km', 'odometer_km': km, 'set_at': setAt},
+  'snoozed_until': snoozed,
+  'completed_at': null,
+  'version': 1,
+  'created_at': '2026-12-15T00:00:00Z',
+  'updated_at': '2026-12-15T00:00:00Z',
+};
+
 /// A file as the server answers it.
 Map<String, Object?> attachment(
   String clientId,
@@ -359,6 +385,10 @@ class FakeServer implements HttpClientAdapter {
 
   /// Only the attachment calls fail.
   bool attachmentsReachable = true;
+
+  /// Everything still to do, and what is done.
+  List<Map<String, Object?>> reminders = [];
+  final finished = <String>[];
 
   /// Every record, and how often a reading arrived.
   List<Map<String, Object?>> records;
@@ -621,6 +651,7 @@ class FakeServer implements HttpClientAdapter {
         'cursor': 'page-${cursors.length}',
         'more': false,
         'vehicles_changed': false,
+        'reminders_changed': false,
         'records': [
           for (final record in records)
             if (!archived.contains(record['vehicle_id'])) record,
@@ -629,6 +660,18 @@ class FakeServer implements HttpClientAdapter {
         'files': {'attachments': attachments, 'removed': removedAttachments},
         ...?changePages[cursor],
       });
+    }
+    if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'reminders', ...final rest]
+        when garageId == garage['id']) {
+      if (!signedIn) return _error(401, 'not_authenticated');
+      final parts = rest.where((part) => part.isNotEmpty).toList();
+      final short = '${options.method} ${parts.length > 1 ? parts.last : 'reminder'}';
+      if (refusals.remove(short) case (final status, final body)?) return _json(status, body);
+      final answer = _reminders(options, parts, sent);
+      if (lostAnswers.remove(short)) {
+        throw DioException.connectionError(requestOptions: options, reason: 'the answer was lost');
+      }
+      return answer;
     }
     if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'records', ...final rest]
         when garageId == garage['id']) {
@@ -693,6 +736,59 @@ class FakeServer implements HttpClientAdapter {
       return answer;
     }
     return _error(404, 'not_found');
+  }
+
+  ResponseBody _reminders(RequestOptions options, List<String> parts, String sent) {
+    final body = sent.isEmpty ? const <String, Object?>{} : jsonDecode(sent) as Map<String, Object?>;
+    Map<String, Object?>? due(Map<String, Object?>? before) => switch (body['due_odometer']) {
+      final Map<String, Object?> entered => {
+        'set_at': DateTime.utc(2026, 12, 29).toIso8601String(),
+        ...?before?['due_odometer'] as Map<String, Object?>?,
+        ...entered,
+        'odometer_km': entered['entered_value'],
+      },
+      _ => null,
+    };
+    if (parts.isEmpty && options.method == 'GET') {
+      final active = {
+        for (final entry in vehicles)
+          if (entry['archived_at'] == null) entry['id'],
+      };
+      return _json(200, {
+        'reminders': [
+          for (final row in reminders)
+            if (active.contains(row['vehicle_id'])) row,
+        ],
+      });
+    }
+    if (parts.isEmpty) {
+      final known = reminders.where((row) => row['client_id'] == body['client_id']).firstOrNull;
+      if (known != null) return known['title'] == body['title'] ? _json(200, known) : _error(409, 'conflict');
+      final added = {...reminder('new-${reminders.length + 1}', ''), ...body, 'due_odometer': due(null)};
+      reminders = [...reminders, added];
+      return _json(201, added);
+    }
+    final at = reminders.indexWhere((row) => row['id'] == parts.first);
+    if (at < 0) return _error(404, 'not_found');
+    final row = reminders[at], version = row['version']! as int;
+    if (options.uri.queryParameters['version'] != '$version') return _error(409, 'stale_reminder');
+    ResponseBody change(Map<String, Object?> values) {
+      reminders = [...reminders]..[at] = {...row, ...values, 'version': version + 1};
+      return _json(200, reminders[at]);
+    }
+
+    switch ((options.method, parts.skip(1).firstOrNull)) {
+      case ('PUT', _):
+        final moved = {...body, 'due_odometer': due(row)};
+        final same = body['due_date'] == row['due_date'] && '${moved['due_odometer']}' == '${row['due_odometer']}';
+        return change({...moved, if (!same) 'snoozed_until': null});
+      case ('POST', 'snooze'):
+        return change({'snoozed_until': body['until']});
+    }
+    reminders = [...reminders]..removeAt(at);
+    if (options.method == 'DELETE') return _json(204, null);
+    finished.add(parts.first);
+    return _json(200, {...row, 'completed_at': '2026-12-29T07:05:00Z', 'version': version + 1});
   }
 
   Map<String, Object?> _summary() {

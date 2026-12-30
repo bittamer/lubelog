@@ -1016,8 +1016,9 @@ paths:
       operationId: list_changes
       description: Read the next ordered page of garage changes. Keys resolve to current
         active records, attachment metadata or deleted client IDs. Refresh profiles
-        when vehicles_changed. Commit the whole page before sending its cursor. On
-        410 replay from the beginning, preserving pending work.
+        when vehicles_changed and reminders when reminders_changed. Commit the whole
+        page before sending its cursor. On 410 replay from the beginning, preserving
+        pending work.
       parameters:
       - in: query
         name: cursor
@@ -1706,6 +1707,379 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/reminders/:
+    get:
+      operationId: list_reminders
+      description: Every reminder and planned work that is not done yet. Those of
+        archived vehicles are left out and return when the vehicle is restored.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - care
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderList'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+    post:
+      operationId: create_reminder
+      description: Add a reminder due on a date, at an odometer reading or at whichever
+        comes first. With neither it is planned work. Repeating a request returns
+        the same reminder with 200 instead of 201. Viewers cannot add reminders.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - care
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewReminderRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/reminders/{reminder_id}/:
+    put:
+      operationId: replace_reminder
+      description: Replace everything an owner writes. A different date or distance
+        also ends a snooze. Send the version you saw. A newer one gets 409 with stale_reminder,
+        an archived vehicle 409 with vehicle_archived. Viewers cannot change reminders.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: reminder_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: version
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      tags:
+      - care
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReminderDetailsRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+    delete:
+      operationId: delete_reminder
+      description: Remove a reminder for good. Send the version you saw. A newer one
+        gets 409 with stale_reminder, an archived vehicle 409 with vehicle_archived.
+        Viewers cannot change reminders.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: reminder_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: version
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      tags:
+      - care
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/reminders/{reminder_id}/complete/:
+    post:
+      operationId: complete_reminder
+      description: Mark a reminder done. No record is created, so history and spending
+        stay unchanged. Repeating this returns the same answer. Send the version you
+        saw. A newer one gets 409 with stale_reminder, an archived vehicle 409 with
+        vehicle_archived. Viewers cannot change reminders.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: reminder_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: version
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      tags:
+      - care
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/reminders/{reminder_id}/snooze/:
+    post:
+      operationId: snooze_reminder
+      description: Pause alerts until a day, or end the pause. The due date and distance
+        stay as they are. Planned work has nothing to snooze. Send the version you
+        saw. A newer one gets 409 with stale_reminder, an archived vehicle 409 with
+        vehicle_archived. Viewers cannot change reminders.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: reminder_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: version
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      tags:
+      - care
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnoozeRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/garages/{garage_id}/vehicles/:
     get:
       operationId: list_vehicles
@@ -1897,9 +2271,9 @@ paths:
           description: ''
     delete:
       operationId: delete_vehicle
-      description: Delete the vehicle with its records, attachments and photo for
-        good. Only the owner can, and only with recent proof. Without it the answer
-        is 403 with the code reauthentication_required and nothing changes.
+      description: Delete the vehicle with its records, reminders, attachments and
+        photo for good. Only the owner can, and only with recent proof. Without it
+        the answer is 403 with the code reauthentication_required and nothing changes.
       parameters:
       - in: path
         name: garage_id
@@ -2579,6 +2953,10 @@ components:
           type: boolean
         vehicles_changed:
           type: boolean
+        reminders_changed:
+          type: boolean
+          description: Fetch the reminders again. Also true after a vehicle change,
+            because archiving one hides its reminders.
         records:
           type: array
           items:
@@ -2596,6 +2974,7 @@ components:
       - garage_id
       - more
       - records
+      - reminders_changed
       - removed_records
       - vehicles_changed
     Charging:
@@ -2939,6 +3318,19 @@ components:
       - problem
       - trip_km
       - vehicle_id
+    DueOdometerRequest:
+      type: object
+      description: What the odometer should show when the work is due.
+      properties:
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        entered_unit:
+          $ref: '#/components/schemas/ReadingUnit'
+      required:
+      - entered_unit
+      - entered_value
     Expense:
       type: object
       properties:
@@ -3780,6 +4172,39 @@ components:
       - entered_value
       - occurred_at
       - vehicle_id
+    NewReminderRequest:
+      type: object
+      description: Everything an owner writes. What is left out is cleared.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        notes:
+          type: string
+          default: ''
+          maxLength: 5000
+        due_date:
+          type:
+          - string
+          - 'null'
+          format: date
+        due_odometer:
+          oneOf:
+          - $ref: '#/components/schemas/DueOdometerRequest'
+          - type: 'null'
+        client_id:
+          type: string
+          format: uuid
+          description: A new random UUID for each reminder. Sending it again after
+            a lost answer returns the reminder it already made.
+        vehicle_id:
+          type: string
+          format: uuid
+      required:
+      - client_id
+      - title
+      - vehicle_id
     NewVehicleRequest:
       type: object
       properties:
@@ -4147,6 +4572,126 @@ components:
           maxLength: 128
       required:
       - token
+    Reminder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        garage_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        client_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        notes:
+          type: string
+        due_date:
+          type:
+          - string
+          - 'null'
+          format: date
+        due_odometer:
+          oneOf:
+          - $ref: '#/components/schemas/SavedDueOdometer'
+          - type: 'null'
+        snoozed_until:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Alerts stay quiet before this day. What makes the work due
+            is unchanged.
+        completed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Null while there is something to do.
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - client_id
+      - completed_at
+      - created_at
+      - due_date
+      - due_odometer
+      - garage_id
+      - id
+      - notes
+      - snoozed_until
+      - title
+      - updated_at
+      - vehicle_id
+      - version
+    ReminderDetailsRequest:
+      type: object
+      description: Everything an owner writes. What is left out is cleared.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        notes:
+          type: string
+          default: ''
+          maxLength: 5000
+        due_date:
+          type:
+          - string
+          - 'null'
+          format: date
+        due_odometer:
+          oneOf:
+          - $ref: '#/components/schemas/DueOdometerRequest'
+          - type: 'null'
+      required:
+      - title
+    ReminderList:
+      type: object
+      properties:
+        reminders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reminder'
+          description: Oldest first.
+      required:
+      - reminders
+    SavedDueOdometer:
+      type: object
+      properties:
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          description: Exactly what was entered.
+        entered_unit:
+          $ref: '#/components/schemas/ReadingUnit'
+        odometer_km:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          description: The same in kilometres.
+        set_at:
+          type: string
+          format: date-time
+          description: When it was chosen. It means the odometer the vehicle had then.
+      required:
+      - entered_unit
+      - entered_value
+      - odometer_km
+      - set_at
     SecretConfig:
       type: object
       properties:
@@ -4319,6 +4864,17 @@ components:
       - recently_authenticated
       - session_method
       - user
+    SnoozeRequest:
+      type: object
+      properties:
+        until:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The first day with alerts again. Null ends the pause.
+      required:
+      - until
     StatsPeriod:
       enum:
       - this_month

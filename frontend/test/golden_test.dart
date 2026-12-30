@@ -34,7 +34,7 @@ final _now = DateTime(2026, 12, 29, 14, 5);
 /// Compare sign-in and recovery with auth-signin.html in docs/design, sessions, confirming and deleting with
 /// sessions-security.html, vehicles with vehicles.html, readings with capture-reading.html, offline
 /// states with offline-garage.html, odometers that change with meter-changes.html, files with
-/// attachments.html, unified timeline and filters with history.html and the rest with
+/// attachments.html, reminders with care.html, unified timeline and filters with history.html and the rest with
 /// app-shell.html. Update with "flutter test --update-goldens".
 void main() {
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
@@ -311,6 +311,44 @@ void main() {
           storageKept: true,
         );
         await showPhotos(tester);
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
+
+    // Compare these with docs/design/care.html.
+    for (final (name, at, size, language) in const [
+      ('care', '/care', Size(412, 844), 'en'),
+      ('care-id-280', '/care', Size(280, 1000), 'id'),
+      ('care-wide', '/care', Size(1180, 720), 'en'),
+      ('care-reminder', '/care/reminder?reminder=3', Size(412, 844), 'en'),
+      ('care-edit-id-280', '/care/edit?reminder=3', Size(280, 844), 'id'),
+      ('care-new', '/care/new-reminder', Size(412, 844), 'en'),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        final server = FakeServer(
+          signedIn: true,
+          vehicles: [avanza, xsr],
+          records: [
+            readingRecord('1', at: local(12, 14, 8, 20), value: '18742.0'),
+            readingRecord('2', vehicle: 'a', at: local(12, 14, 8, 20), value: '48612.0'),
+          ],
+        );
+        server.reminders = [
+          reminder('1', 'Renew registration', vehicle: 'a', date: '2026-12-22'),
+          reminder('2', 'Pay insurance', date: '2026-12-29'),
+          reminder(
+            '3',
+            'Oil change',
+            date: '2027-01-15',
+            km: '18800.0',
+            snoozed: '2027-01-05',
+            notes: 'The workshop keeps the filter.',
+          ),
+          reminder('4', 'Rotate tires', vehicle: 'a', km: '50000.0'),
+          reminder('5', 'Emissions test', vehicle: 'a', date: '2027-02-12'),
+          reminder('6', 'Look into the front brake squeal'),
+        ];
+        await launch(tester, server, at: at, size: size, saved: {'language': language, 'theme': theme.name}, now: _now);
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
       });
     }
