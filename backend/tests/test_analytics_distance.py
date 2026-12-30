@@ -253,6 +253,8 @@ def test_distance_analytics_api_endpoint_and_isolation(browser: Browser, sari: U
     # Invalid custom range returns 400.
     assert browser.get(f"{url}?period=custom&start=2026-02-01&end=2026-01-01").status_code == 400
     assert browser.get(f"{url}?period=custom").status_code == 400
+    for day in ("0001-01-01", "9999-12-31"):
+        assert browser.get(f"{url}?period=custom&start={day}&end={day}").status_code == 400
 
     # Garage isolation: another user cannot read Sari's garage analytics.
     other = User.objects.create_user("budi", PASSWORD)

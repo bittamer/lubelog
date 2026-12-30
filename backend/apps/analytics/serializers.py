@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Any
 
 from rest_framework import serializers
@@ -51,6 +52,11 @@ class DistanceAnalyticsFilterSerializer(serializers.Serializer[Any]):
             if start > end:
                 raise serializers.ValidationError(
                     {"end": ["End date must be on or after start date."]}
+                )
+            # Calendar buckets use the following midnight and convert local dates to UTC.
+            if start.year == date.min.year or end.year == date.max.year:
+                raise serializers.ValidationError(
+                    {"period": ["Choose dates between years 2 and 9998."]}
                 )
         return attrs
 
