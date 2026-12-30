@@ -226,7 +226,7 @@ If the database already has tables or the media volume has files, the command st
 
 Files that were added after the backup stay in the media volume, but nothing shows them any more. The command says how many there are. It also names deployment settings that differ from the backup. People may be unable to sign in under another mode or provider.
 
-An older backup is migrated to the current version. One from a newer version is refused. `restore_installation` also takes archives made by `backup_database` and then leaves files alone. `restore_database` takes only those.
+An older backup is migrated to the current version. One from a newer version is refused. To undo an upgrade, use [`tools/upgrade.py recover`](upgrade.md#go-back). `restore_installation` also takes archives made by `backup_database` and then leaves files alone. `restore_database` takes only those.
 
 Sessions from the backup work again, including any that were signed out since. Run `revoke_sessions --all` to end them. A new `ODX_SECRET_KEY` ends them all. The backup schedule comes back as well.
 
@@ -321,6 +321,10 @@ If it was interrupted or you are not sure that it finished, run it again. Vehicl
 
 Keep the source. Records, files and reminders are not imported yet.
 
+## Upgrade
+
+Build the new version under a name of its own and let `tools/upgrade.py` do the rest. It makes a recovery point elsewhere first and can go back to it. See the [upgrade guide](upgrade.md).
+
 ## Stop or start over
 
 ```sh
@@ -343,6 +347,7 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 | `tools/check.sh` | All of the above |
 | `tools/rehearse-proxy.sh` | Builds the image and rehearses the [reverse proxy](reverse-proxy.md) over HTTPS, including ways around it, a misconfigured proxy, outages and recovery |
 | `tools/rehearse-replication.sh` | Builds the image and rehearses [copies of backups](#rehearse-with-the-real-destination) against a disposable S3 service over HTTPS, with an outage, a killed copy and recovery without the first installation |
+| `tools/rehearse-upgrade.sh` | Builds the image and rehearses an [upgrade](upgrade.md#rehearse), refused checks, an outage, a broken migration and going back with the previous image and its backup |
 | `tools/pocket-id.sh` | Builds the web app and signs in through a disposable Pocket ID, including refusals, confirming with a passkey, recovery during an outage and sign-out from its side |
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
@@ -351,6 +356,6 @@ After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yam
 
 The web build downloads SQLite, Drift's worker and PDF.js once and checks them against `frontend/web-assets.sha256`. The app itself never loads anything from another host. Upgrade the first two together with `drift` and `sqlite3` in `pubspec.yaml`, as `tools/web-assets.sh` explains.
 
-The browser test uses the image `odometrix:local`. To test two checkouts at once, give one another image name for web and worker in an extra file and name both files in `COMPOSE_FILE`.
+The browser test uses the image `odometrix:local`. To test two checkouts at once, give one another name with `ODX_IMAGE=odometrix:mine tools/e2e.sh`. This also works for `tools/rehearse-replication.sh`.
 
 The browser test needs Chromium. Run `uv run --project backend --group e2e playwright install chromium` once, or set `CHROMIUM_PATH`.

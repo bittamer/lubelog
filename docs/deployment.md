@@ -26,10 +26,10 @@ Verify destination access, scheduled replication and [restoration in isolation](
 
 ## Upgrades
 
-Use versioned images with explicit Compose upgrades, pre-upgrade backup support, coordinated migrations, health and readiness checks. Accommodate stale PWA versions and preserve pending submissions. Keep Docker control outside the application.
+Follow the [upgrade guide](upgrade.md). `tools/upgrade.py` checks storage, health, the local image and the copies of backups, makes a recovery point at the destination, coordinates migrations and restarts, and verifies readiness. It also goes back with the previous image and its backup. `tools/rehearse-upgrade.sh` rehearses both with synthetic data. Accommodate stale PWA versions and preserve pending submissions. Keep Docker control outside the application.
 
 ## Local image release workflow
 
-Build and retain versioned Odometrix images locally only. Never publish to a registry. Use the same local image for web and worker. If built on another machine, transfer an image archive directly to the application host and load it locally. Configure Compose to avoid pulling Odometrix images. IDrive e2 holds data backups only.
+Build and retain versioned Odometrix images locally only. Never publish to a registry. `ODX_IMAGE` in `.env` chooses the one local image for web and worker. If built on another machine, transfer an image archive directly to the application host and load it locally. Configure Compose to avoid pulling Odometrix images. IDrive e2 holds data backups only.
 
-Deploy explicitly, independently of merging. Check disk capacity and database health, create and verify a complete backup, copy it to IDrive e2 with `replicate_backup`, and confirm the selected local image is available. Run coordinated migrations, restart services and verify readiness, sign-in and everyday record access. Retain the previous image and matching recovery archive.
+Deploy explicitly, independently of merging. `tools/upgrade.py run` does so and stops before any change if a check fails. Then verify sign-in and everyday record access yourself. Retain the previous image and matching recovery archive.
