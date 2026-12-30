@@ -27,7 +27,7 @@ def test_fuel(new_owner: NewOwner, theme: str, capfd: pytest.CaptureFixture[str]
         phone.enter("Volume (L)", "25")
         phone.enter("Odometer (optional) (km)", "18742")
     phone.button("Save fuel").click()
-    expect(said(page, "Saved on this device").first).to_be_visible()
+    expect(page.get_by_role("group", name="Saved on this device", exact=True).first).to_be_visible()
     elapsed = round((time.monotonic() - started) * 1000)
     with capfd.disabled():
         print(f"\nFuel {theme} from Add to saved in {elapsed} ms of 10000", file=sys.stderr)

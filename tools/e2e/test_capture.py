@@ -94,7 +94,7 @@ def test_a_reading_is_saved_within_five_seconds(
     page.get_by_role("button", name="Odometer").click()
     type_reading(phone, "18742.5")
     phone.button("Save reading").click()
-    expect(said(page, "Saved").first).to_be_visible()
+    expect(page.get_by_role("group", name="Saved").first).to_be_visible()
     elapsed = round((time.monotonic() - started) * 1000)
     with capfd.disabled():
         print(f"\nAdd to saved{renderer}: {elapsed} ms of {TARGET_MS}", file=sys.stderr)
@@ -126,7 +126,7 @@ def test_an_offline_reading_survives_a_reload_and_arrives_once(rider: NewOwner) 
 
     phone.context.set_offline(True)
     log(phone, "18742")
-    expect(said(page, "Saved on this device").first).to_be_visible()
+    expect(page.get_by_role("group", name="Saved on this device", exact=True).first).to_be_visible()
     expect(page).to_have_url(HOME)
     expect(drums(phone, "18,742")).to_be_visible()
     expect(said(page, "Pending").first).to_be_visible()
@@ -208,7 +208,7 @@ def test_full_storage_confirms_nothing_and_keeps_the_form(rider: NewOwner, rende
         phone.button("Save reading").click()
         expect(phone.button("Saving…")).to_have_count(0, timeout=15_000)
         expect(said(page, "Not saved.").first).to_be_visible()
-    expect(said(page, "Saved on this device")).to_have_count(0)
+    expect(page.get_by_role("group", name="Saved on this device", exact=True)).to_have_count(0)
     expect(page.get_by_role("textbox", name="Reading")).to_have_value("18742")
     expect(page.get_by_role("textbox", name="Note (optional)")).to_have_value(note)
     phone.shot(f"reading-storage-full{renderer[1:]}")
@@ -388,7 +388,7 @@ def test_offline_note_keeps_its_reading_and_tags(rider: NewOwner) -> None:
     phone.enter("Odometer (optional) (km)", "1250.5")
     phone.enter("Tags (comma separated)", "rain, brakes")
     phone.button("Save note").click()
-    expect(said(page, "Saved on this device").first).to_be_visible()
+    expect(page.get_by_role("group", name="Saved on this device", exact=True).first).to_be_visible()
     phone.button("History").click()
     expect(said(page, "Front brake squeaks").first).to_be_visible()
     page.reload()
@@ -418,6 +418,36 @@ def test_offline_note_keeps_its_reading_and_tags(rider: NewOwner) -> None:
     phone.button("Delete permanently").click()
     eventually(lambda: not records(phone))
     expect(said(page, "Only after rain")).to_have_count(0)
+    phone.console[:] = [
+        message
+        for message in phone.console
+        if "net::ERR_INTERNET_DISCONNECTED" not in message or "/api/v1/" not in message
+    ]
+
+
+def test_undo_before_and_after_sync(rider: NewOwner) -> None:
+    phone = rider()
+    page = phone.page
+    eventually(lambda: "drift_worker." in page.evaluate(KEPT))
+    phone.context.set_offline(True)
+    log(phone, "100")
+    phone.button("Undo").click()
+    expect(said(page, "Entry removed").first).to_be_visible()
+    page.reload()
+    phone.ready()
+    expect(said(page, "No odometer reading yet")).to_be_visible()
+    phone.context.set_offline(False)
+
+    # A new save flushes the queue. Only this reading may reach the server.
+    log(phone, "200")
+    expect(phone.button("Undo")).to_be_visible()
+    eventually(lambda: len(records(phone)) == 1)
+    [saved] = records(phone)
+    assert saved["reading"]["entered_value"] == "200.0"
+    phone.button("Undo").click()
+    expect(said(page, "Entry removed").first).to_be_visible()
+    expect(said(page, "No odometer reading yet")).to_be_visible()
+    assert records(phone) == []
     phone.console[:] = [
         message
         for message in phone.console

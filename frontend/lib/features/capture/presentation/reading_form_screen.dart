@@ -316,6 +316,8 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     final files = _files;
     final sync = ref.read(syncProvider(account).notifier);
     final messenger = ScaffoldMessenger.of(context);
+    final created = widget.edit == null;
+    final fileIds = {for (final file in files) file.clientId};
     final String savedAs;
     try {
       savedAs = await (widget.edit?.save(ref, entry) ?? store.addRecord(entry, files));
@@ -338,8 +340,10 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     }
     // It is in storage. Nothing below may claim otherwise.
     rememberVehicle(account, vehicle.id);
-    if (messenger.mounted) confirmSaved(messenger, savedAs);
-    if (widget.edit == null) unawaited(sync.sync(pull: false));
+    if (messenger.mounted) {
+      confirmSaved(messenger, account, savedAs, created ? entry : null, fileIds);
+    }
+    if (created) unawaited(sync.sync(pull: false));
     if (mounted) _close();
   }
 

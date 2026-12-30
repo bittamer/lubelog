@@ -26,7 +26,7 @@ def test_maintenance_oil_change(
     page.get_by_role("textbox", name="Total").click()
     page.keyboard.type("125000", delay=60)
     phone.button("Save visit").click()
-    expect(said(page, "Saved").first).to_be_visible()
+    expect(page.get_by_role("group", name="Saved").first).to_be_visible()
     elapsed = round((time.monotonic() - started) * 1000)
     with capfd.disabled():
         print(f"\nOil change ({theme}) from Add to saved in {elapsed} ms of 15000", file=sys.stderr)
@@ -49,7 +49,7 @@ def test_maintenance_oil_change(
     phone.enter("Total (IDR)", "0")
     phone.enter("Odometer (optional) (km)", "18742")
     phone.button("Save visit").click()
-    expect(said(page, "Saved on this device").first).to_be_visible()
+    expect(page.get_by_role("group", name="Saved on this device", exact=True).first).to_be_visible()
     phone.button("History").click()
     expect(said(page, "Chain service").first).to_be_visible()
     page.reload()

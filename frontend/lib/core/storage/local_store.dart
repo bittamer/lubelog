@@ -426,8 +426,9 @@ class LocalStore {
       )..where((row) => row.syncStatus.equalsValue(SyncStatus.synced))).go();
       await database.delete(database.localPhotos).go();
       await (database.delete(
-        database.localMeta,
-      )..where((row) => (row.name.like('draft:%') | row.name.like('correction:%')).not())).go();
+            database.localMeta,
+          )..where((row) => (row.name.like('draft:%') | row.name.like('correction:%') | row.name.like('undo:%')).not()))
+          .go();
     }),
   );
 
@@ -651,6 +652,14 @@ class LocalStore {
     return true;
   });
 
+  /// An acknowledged Undo may be newer than a page or vehicle history in flight.
+  /// The matching feed tombstone retires this guard when the cursor catches up.
+  static Future<Set<String>> undone(LocalDatabase database, String garageId) async {
+    final prefix = 'undo:$garageId:';
+    final rows = database.select(database.localMeta)..where((row) => row.name.like('$prefix%') & row.value.equals(''));
+    return (await rows.get()).map((row) => row.name.substring(prefix.length)).toSet();
+  }
+
   /// A pending record can only be confirmed by the answer to its own submission.
   static Future<void> _merge(
     LocalDatabase database,
@@ -668,14 +677,16 @@ class LocalStore {
     } else {
       query.where((row) => row.clientId.isIn(records.map((record) => record.clientId)));
     }
+    final removed = await undone(database, garageId);
     final here = await query.get();
     final known = {for (final record in here) record.clientId: record};
     final changed = [
       for (final record in records)
-        if (known[record.clientId] case final before
-            when before == null ||
-                before.syncStatus == SyncStatus.synced && (replacement || (before.version ?? 0) <= record.version))
-          if (_copyOf(record, before) case final copy when copy != before) _whole(copy),
+        if (!removed.contains(record.clientId))
+          if (known[record.clientId] case final before
+              when before == null ||
+                  before.syncStatus == SyncStatus.synced && (replacement || (before.version ?? 0) <= record.version))
+            if (_copyOf(record, before) case final copy when copy != before) _whole(copy),
     ];
     await database.batch((batch) => batch.insertAllOnConflictUpdate(database.localRecords, changed));
   }

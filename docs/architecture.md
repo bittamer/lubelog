@@ -55,7 +55,7 @@ Permanent deletion removes the vehicle in one transaction, and its photo and att
 
 Creating a vehicle accepts a `submission_id` chosen by the client. Repeating a request whose answer was lost returns the same vehicle.
 
-[Corrections](adr/0028-record-corrections.md) use `PUT /garages/{garage}/records/{record_id}/?version={version}` with the server ID and one complete creation payload keyed by the original record type. Deletion uses `DELETE` at the same URL. A successful PUT returns the next version and DELETE returns 204. A stale version returns 409 with `stale_record`. Viewers cannot write. Missing or deleted records and inaccessible garages return 404.
+[Corrections](adr/0028-record-corrections.md) use `PUT /garages/{garage}/records/{record_id}/?version={version}` with the server ID and one complete creation payload keyed by the original record type. Deletion uses `DELETE` at the same URL. A successful PUT returns the next version and DELETE returns 204. A stale version returns 409 with `stale_record`. Viewers cannot write. Missing records and inaccessible garages return 404. A current writer repeating the exact DELETE against a tombstone receives 204 again for [Undo](adr/0031-undo-capture.md). Other requests against deleted records return 404.
 
 Creating a record requires a `client_id`. The first request answers 201 and a repeat 200 with the same record, even if the vehicle was archived in between. The same ID with different content gets 409 and changes nothing. A reading keeps the number and unit that were entered beside kilometres to one decimal. Python and Dart both check that conversion against `fixtures/calculations/odometer_km.json`. A reading may also say that the odometer was replaced or rolled over, and where it stopped before.
 

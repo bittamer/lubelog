@@ -31,7 +31,7 @@ def test_expense_parking_in_ten_seconds(
     page.get_by_role("button", name="Expense").click()
     phone.enter("Amount (IDR)", "5000")
     phone.button("Save expense").click()
-    expect(said(page, "Saved").first).to_be_visible()
+    expect(page.get_by_role("group", name="Saved").first).to_be_visible()
     elapsed = round((time.monotonic() - started) * 1000)
     with capfd.disabled():
         print(f"\nParking, Add to saved: {elapsed} ms of 10000", file=sys.stderr)
@@ -60,7 +60,7 @@ def test_expense_offline_retry(new_owner: NewOwner) -> None:
     phone.enter("Amount (IDR)", "5000.125")
     phone.enter("Custom label (optional)", "Station")
     phone.button("Save expense").click()
-    expect(said(page, "Saved on this device").first).to_be_visible()
+    expect(page.get_by_role("group", name="Saved on this device", exact=True).first).to_be_visible()
     phone.button("History").click()
     expect(said(page, "Station").first).to_be_visible()
     page.reload()

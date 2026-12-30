@@ -221,7 +221,7 @@ def test_an_interrupted_upload_is_finished_after_a_restart_with_one_file(rider: 
     type_reading(phone, "18742")
     choose(phone, RECEIPT_AND_INVOICE)
     phone.button("Save reading").click()
-    expect(said(page, "Saved on this device").first).to_be_visible()
+    expect(page.get_by_role("group", name="Saved on this device", exact=True).first).to_be_visible()
     assert len(on_device(page)) == 2
     phone.button("History").click()
     expect(page.get_by_role("button", name="Sync: 3 waiting")).to_be_visible()
@@ -350,7 +350,7 @@ def test_full_storage_keeps_the_form_its_files_and_earlier_work(
         expect(phone.button("Saving…")).to_have_count(0, timeout=15_000)
         expect(said(page, "couldn’t store the reading and its files").first).to_be_visible()
     phone.shot(f"files-storage-full{renderer[1:]}")
-    expect(said(page, "Saved on this device")).to_have_count(0)
+    expect(page.get_by_role("group", name="Saved on this device", exact=True)).to_have_count(0)
     expect(page.get_by_role("textbox", name="Reading")).to_have_value("18742")
     for name in ("large.pdf", "invoice.pdf"):
         expect(file_row(phone, name)).to_be_visible()

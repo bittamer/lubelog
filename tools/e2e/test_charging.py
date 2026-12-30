@@ -26,7 +26,7 @@ def test_offline_charging(new_owner: Callable[..., Phone]) -> None:
     write(phone, "Energy delivered (kWh)", "18.5")
     write(phone, "Tariff per kWh", "1500")
     phone.button("Save charging session").click()
-    expect(said(page, "Saved on this device").first).to_be_visible()
+    expect(page.get_by_role("group", name="Saved on this device", exact=True).first).to_be_visible()
     phone.button("History").click()
     expect(said(page, "18.5 kWh").first).to_be_visible()
     phone.button("Add").click()

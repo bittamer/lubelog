@@ -1041,6 +1041,15 @@ class StringsId extends Strings {
       'Browser ini tidak dapat menyimpan catatan dengan aman, jadi tidak ada yang bisa disimpan di sini. Kosongkan sebagian ruang, perbarui browser, atau keluar dari mode privat, lalu coba lagi.';
 
   @override
+  String get undoSave => 'Urungkan';
+
+  @override
+  String get entryRemoved => 'Catatan dihapus';
+
+  @override
+  String get undoUnconfirmed => 'Penghapusan belum dapat dikonfirmasi. Periksa Riwayat setelah sinkronisasi.';
+
+  @override
   String get savedHere => 'Tersimpan di perangkat ini';
 
   @override

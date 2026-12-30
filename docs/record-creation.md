@@ -44,6 +44,8 @@ Repeat carries forward editable suggestions. Reset date, reading, attachments an
 
 Prevent duplicate submissions. Return to the previous screen with updated data, a brief confirmation and short undo window. Distinguish local saves pending sync from server confirmation.
 
+Offer Undo for four seconds after a new reading, fill-up, charging session, visit, expense or note. Include the files saved with it. Unsent entries can disappear offline. Once sending starts, require online confirmation against the original version. If removal cannot be confirmed, say so and direct the owner to check History after sync. Keep edits out of this shortcut. See [ADR 31](adr/0031-undo-capture.md).
+
 ## Usability targets to validate
 
 Aim for five seconds to update a reading or repeat an expense, ten seconds to log a familiar fill-up or parking charge and fifteen seconds for a basic oil change.

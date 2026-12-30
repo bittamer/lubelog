@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -5,7 +6,7 @@ import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:odometrix/core/api/api_failure.dart';
-import 'package:odometrix/core/api/generated/odometrix_api.dart' show AttachmentKind;
+import 'package:odometrix/core/api/generated/odometrix_api.dart' show AttachmentKind, ChangePage;
 import 'package:odometrix/core/l10n/units.dart';
 import 'package:odometrix/core/storage/attachment_store.dart';
 import 'package:odometrix/core/storage/local_database.dart';
@@ -40,11 +41,12 @@ void main() {
   late AttachmentStore files;
   late FakeServer server;
   late SyncEngine engine;
+  late Dio dio;
 
   void open() {
     store = LocalStore(storage.open, 'sari');
     files = AttachmentStore(store, storage.openFiles('sari'), budget: 250);
-    final dio = Dio(BaseOptions(baseUrl: 'http://localhost', headers: {'X-CSRFToken': 'token-0'}))
+    dio = Dio(BaseOptions(baseUrl: 'http://localhost', headers: {'X-CSRFToken': 'token-0'}))
       ..httpClientAdapter = server;
     engine = syncEngine(store, storage, dio, attachments: files);
   }
@@ -81,6 +83,160 @@ void main() {
     expect(await all(), isEmpty);
     expect(storage.allFiles, isEmpty);
     expect(storage.rows(), isEmpty);
+  });
+
+  group('Undo capture', () {
+    final entry = reading('one');
+    final a = pdf('one.pdf'), b = pdf('two.pdf');
+    final ids = {a.clientId, b.clientId};
+
+    test('cancels the queue before a replay can start, including both files', () async {
+      await files.addRecord(entry, [a, b]);
+      final selected = (await store.waiting(refused: false)).single;
+      await engine.undo(entry, 'one', ids);
+      expect(await store.beginAttempt(selected), isNull);
+      await restart();
+      await engine.push();
+      expect(server.requests, isEmpty);
+      expect(storage.rows(), isEmpty);
+      expect(await all(), isEmpty);
+      expect(storage.allFiles, isEmpty);
+    });
+
+    test('an earlier lost creation reply requires online removal and the same client ID', () async {
+      await files.addRecord(entry, [a, b]);
+      server.lostAnswers.add('POST readings');
+      await expectLater(engine.push(), throwsA(isA<ApiFailure>()));
+      expect(server.records, hasLength(1));
+      server.reachable = false;
+      await expectLater(engine.undo(entry, 'one', ids), throwsA(isA<ApiFailure>()));
+      expect(await all(), hasLength(2));
+      expect(storage.rows(), hasLength(1));
+      server.reachable = true;
+      await engine.undo(entry, 'one', ids);
+      expect(server.readings.map((r) => r['client_id']), ['one', 'one']);
+      expect(server.records, isEmpty);
+      expect(storage.rows(), isEmpty);
+      expect(storage.allFiles, isEmpty);
+    });
+
+    for (final method in ['POST', 'PUT']) {
+      test('late $method reply and a pre-removal page cannot restore the capture', () async {
+        await files.addRecord(entry, [a, b]);
+        final sent = Completer<void>(), release = Completer<void>();
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onResponse: (response, handler) async {
+              if (!sent.isCompleted && response.requestOptions.method == method) {
+                sent.complete();
+                await release.future;
+              }
+              handler.next(response);
+            },
+          ),
+        );
+        final pass = engine.push();
+        await sent.future;
+        final stale = ChangePage.fromJson({
+          'garage_id': garage,
+          'cursor': 'old',
+          'more': false,
+          'vehicles_changed': false,
+          'records': server.records,
+          'removed_records': <String>[],
+          'files': {'attachments': server.attachments, 'removed': <String>[]},
+        });
+        await engine.undo(entry, 'one', ids);
+        release.complete();
+        await pass;
+        expect(server.uploads, hasLength(method == 'PUT' ? 1 : 0));
+        await restart();
+        expect(await files.applyPages([stale], null, null), isTrue);
+        expect(await all(), isEmpty);
+        expect(storage.rows(), isEmpty);
+        expect(storage.allFiles, isEmpty);
+        expect(server.records, isEmpty);
+      });
+    }
+
+    test('a lost removal answer retries exactly the same version', () async {
+      await files.addRecord(entry, [a, b]);
+      await engine.push();
+      final attempts = <Uri>[];
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            if (options.method == 'DELETE') {
+              attempts.add(options.uri);
+              if (attempts.length == 2) {
+                return handler.resolve(Response<void>(requestOptions: options, statusCode: 204));
+              }
+            }
+            handler.next(options);
+          },
+          onResponse: (response, handler) {
+            final request = response.requestOptions;
+            if (request.method == 'DELETE') {
+              return handler.reject(DioException.connectionError(requestOptions: request, reason: 'lost'));
+            }
+            handler.next(response);
+          },
+        ),
+      );
+      await engine.undo(entry, 'one', ids);
+      expect(attempts, hasLength(2));
+      expect(attempts.first, attempts.last);
+      expect(attempts.first.queryParameters['version'], '1');
+      expect(storage.rows(), isEmpty);
+      expect(await all(), isEmpty);
+      expect(server.records, isEmpty);
+    });
+
+    for (final retry in [false, true]) {
+      test('a refused Undo keeps receipts after a later deletion (retry $retry)', () async {
+        var attempts = 0;
+        dio.interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              if (options.method == 'DELETE' && ++attempts == 1 && retry) {
+                return handler.reject(DioException.connectionError(requestOptions: options, reason: 'offline'));
+              }
+              handler.next(options);
+            },
+          ),
+        );
+        await files.addRecord(entry, [a, b]);
+        server.attachmentsReachable = false;
+        await expectLater(engine.push(), throwsA(isA<ApiFailure>()));
+        server.records.single['version'] = 2;
+        await expectLater(engine.undo(entry, 'one', ids), throwsA(isA<ApiFailure>()));
+        expect(attempts, retry ? 2 : 1);
+        server.records.clear();
+        server.removedRecords.add('one');
+        await engine.pull(garage);
+        expect(storage.rows(), isEmpty);
+        expect(await all(), hasLength(2));
+        expect(storage.allFiles, hasLength(2));
+      });
+    }
+
+    test('unconfirmed deletion keeps pending files until the feed proves removal', () async {
+      await files.addRecord(entry, [a, b]);
+      server.attachmentsReachable = false;
+      await expectLater(engine.push(), throwsA(isA<ApiFailure>()));
+      server.recordsReachable = false;
+      await expectLater(engine.undo(entry, 'one', ids), throwsA(isA<ApiFailure>()));
+      expect(storage.rows(), hasLength(1));
+      expect(await all(), hasLength(2));
+      await restart();
+      server.recordsReachable = true;
+      server.records.clear();
+      server.removedRecords.add('one');
+      await engine.pull(garage);
+      expect(storage.rows(), isEmpty);
+      expect(await all(), isEmpty);
+      expect(storage.allFiles, isEmpty);
+    });
   });
 
   group('saving', () {

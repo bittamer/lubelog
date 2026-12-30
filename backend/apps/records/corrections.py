@@ -66,8 +66,14 @@ def change_record(
     vehicle = garage.vehicles.select_for_update(of=("self",)).filter(records__id=record_id).first()
     if vehicle is None:
         raise NotFound
-    record = garage.records.select_for_update().filter(pk=record_id, deleted_at=None).first()
+    record = garage.records.select_for_update().filter(pk=record_id).first()
     if record is None:
+        raise NotFound
+    if record.deleted_at is not None:
+        # A lost DELETE reply can be retried by a current writer. Never change the
+        # tombstone or acknowledge a removal of a different version.
+        if correction is None and record.version == version + 1:
+            return record
         raise NotFound
     if record.version != version:
         raise StaleRecord
