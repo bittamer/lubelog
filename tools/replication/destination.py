@@ -28,7 +28,10 @@ def main(command: str) -> None:
         bucket = os.environ["ODOMETRIX_BACKUP_BUCKET"]
         private.remove(bucket)
         other = re.sub(
-            r"odometrix-(?:scheduled-\d{8}T\d{6}Z\.tar\.gz|replication-[a-f0-9]+)", "", text
+            r"odometrix-(?:(?:scheduled|before-upgrade|fetched)-\d{8}T\d{6}Z\.tar\.gz"
+            r"|(?:replication|upgrade)-[a-f0-9]+)",
+            "",
+            text,
         )
         if bucket in other and (bucket != "odometrix" or re.search(r"[/=]odometrix[/ ]", other)):
             sys.exit("The text names the bucket.")

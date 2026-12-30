@@ -129,6 +129,10 @@ _Avoid_: Replica, sync, remote backup
 The S3-compatible storage that holds copies of backups, such as IDrive e2. Only the worker knows where it is.
 _Avoid_: Cloud, remote
 
+**Recovery point**:
+The complete backup made right before an upgrade, together with the image that made it. Both are needed to go back.
+_Avoid_: Snapshot, rollback, restore point
+
 **Manifest**:
 The list inside an archive that says what it holds, from which version, and how to tell that it is undamaged.
 

@@ -4,7 +4,7 @@ name: odometrix
 
 # Web and worker run from the one local image with the same settings and restrictions.
 x-app: &app
-  image: odometrix:local
+  image: ${ODX_IMAGE:-odometrix:local} # tools/upgrade.py writes the version into .env.
   pull_policy: never # The image exists only where it was built or loaded.
   init: true
   restart: unless-stopped

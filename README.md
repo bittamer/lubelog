@@ -15,7 +15,7 @@ The 1.0 scope is frozen. Start with the [implementation specification](docs/spec
 - [Product direction](docs/product-direction.md), [scope](docs/owner-scope.md) and [glossary](GLOSSARY.md)
 - [Mobile experience](docs/mobile-experience.md) and interactive Signal orange mockups of the [dashboard](docs/design/odometrix-signal.html) and [app shell](docs/design/app-shell.html)
 - [Domain decisions](docs/domain-decisions.md), [record creation](docs/record-creation.md), [analytics](docs/analytics.md) and [Care](docs/care.md)
-- [Architecture](docs/architecture.md), [decision records](docs/adr/), [access](docs/access.md), [offline behavior](docs/offline.md) and [deployment](docs/deployment.md)
+- [Architecture](docs/architecture.md), [decision records](docs/adr/), [access](docs/access.md), [offline behavior](docs/offline.md), [deployment](docs/deployment.md) and [upgrades](docs/upgrade.md)
 
 ## Origins
 
