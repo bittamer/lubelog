@@ -37,6 +37,9 @@ class LocalRecords extends Table {
   TextColumn get noteJson => text().nullable()();
   TextColumn get currency => text().withDefault(const Constant(''))();
   TextColumn get maintenanceJson => text().nullable()();
+
+  /// The reminders it completes. Before the server confirms the record, as this device expects it.
+  TextColumn get completesJson => text().nullable()();
   TextColumn get authorId => text().nullable()();
   IntColumn get version => integer().nullable()();
 
@@ -128,7 +131,7 @@ class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -151,6 +154,7 @@ class LocalDatabase extends _$LocalDatabase {
       if (from < 8) await migrator.addColumn(localRecords, localRecords.chargingJson);
       if (from < 9) await migrator.addColumn(localRecords, localRecords.noteJson);
       if (from < 10) await migrator.addColumn(localRecords, localRecords.lastErrorFields);
+      if (from < 11) await migrator.addColumn(localRecords, localRecords.completesJson);
       await customStatement('PRAGMA user_version = $to');
     }),
     // Drift's file system flushes the marker that retires a journal only at this level. Without it a

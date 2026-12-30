@@ -141,6 +141,19 @@ def _status(left: int | Decimal, soon: bool) -> DueStatus:
     return DueStatus.DUE_SOON if soon else DueStatus.ON_TRACK
 
 
+def left_at(mark: Mark, distance: VehicleDistance, reading_id: str) -> Decimal | None:
+    """How far the number still was at one reading. None when that reading is not counted."""
+    now = next((row for row in distance.readings if row.reading.id == reading_id), None)
+    if now is None or now.distance_km is None:
+        return None
+    counted = [
+        (row.reading, row.distance_km) for row in distance.readings if row.distance_km is not None
+    ]
+    base, base_km = ([one for one in counted if one[0].at <= mark.at] or counted[:1])[-1]
+    target = base_km + mark.unit.exact_km(mark.value) - base.km
+    return tenths(target - now.distance_km)
+
+
 def _left(
     mark: Mark, distance: VehicleDistance, zone: tzinfo
 ) -> tuple[Decimal | None, bool, date | None]:

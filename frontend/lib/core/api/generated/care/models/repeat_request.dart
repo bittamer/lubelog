@@ -11,8 +11,8 @@ class RepeatRequest {
     this.period,
     this.distance,
 
-    /// Count the next one from when this one was due, as renewals do. Otherwise from when the work was done.
-    this.fixed = false,
+    /// Count the next one from when this one was due, as renewals do. Otherwise from when the work was done. Left out, it is true for insurance and registration payments.
+    this.fixed,
     this.additionalProperties = const {},
   });
 
@@ -28,7 +28,7 @@ class RepeatRequest {
               ? null
               : IntervalDistanceRequest.fromJson(json["distance"] as Map<String, Object?>)
         : null,
-    fixed: json.containsKey("fixed") ? json["fixed"] as bool : false,
+    fixed: json.containsKey("fixed") ? json["fixed"] as bool : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -42,8 +42,8 @@ class RepeatRequest {
 
   final IntervalDistanceRequest? distance;
 
-  /// Count the next one from when this one was due, as renewals do. Otherwise from when the work was done.
-  final bool fixed;
+  /// Count the next one from when this one was due, as renewals do. Otherwise from when the work was done. Left out, it is true for insurance and registration payments.
+  final bool? fixed;
 
   static const _knownKeys = <String>{"every", "period", "distance", "fixed"};
 
@@ -55,6 +55,6 @@ class RepeatRequest {
     if (this.every != null) "every": this.every,
     if (this.period != null) "period": this.period?.toJson(),
     if (this.distance != null) "distance": this.distance?.toJson(),
-    "fixed": this.fixed,
+    if (this.fixed != null) "fixed": this.fixed,
   };
 }

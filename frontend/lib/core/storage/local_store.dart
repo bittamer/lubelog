@@ -44,6 +44,7 @@ class NewRecord {
     this.notes = '',
     this.expense,
     this.note,
+    this.completes,
     this.totalAmount,
     this.currency = '',
   }) : occurredAt = DateTime.fromMillisecondsSinceEpoch(occurredAt.millisecondsSinceEpoch, isUtc: true);
@@ -62,6 +63,10 @@ class NewRecord {
   final MeterChange change;
   final Expense? expense;
   final Note? note;
+
+  /// The reminders this visit or payment completes, as this device expects it.
+  final Completed? completes;
+  String? get completesJson => completes == null ? null : jsonEncode(completes!.toJson());
   String? get noteJson => note == null ? null : jsonEncode(note);
   RecordType get type => switch ((maintenance, expense, fuel, charging, note)) {
     (null, null, null, null, null) => RecordType.reading,
@@ -88,6 +93,7 @@ class NewRecord {
     expenseJson: expenseJson,
     description: description,
     noteJson: noteJson,
+    completesJson: completesJson,
     maintenanceJson: maintenanceJson,
     enteredValue: value?.toString(),
     enteredUnit: unit,
@@ -130,6 +136,7 @@ class NewRecord {
       record.meterChange == change &&
       record.meterEnd == end?.toString() &&
       record.noteJson == noteJson &&
+      sameCompletion(record.completes, completes) &&
       record.expenseJson == expenseJson &&
       record.currency == currency &&
       (record.totalAmount == null ? null : Decimal.parse(record.totalAmount!)) == totalAmount &&
@@ -160,12 +167,31 @@ class NewExpense extends NewRecord {
     required Expense super.expense,
     required Decimal super.totalAmount,
     required super.currency,
+    super.completes,
     super.value,
     super.unit,
     super.km,
     super.notes,
   });
 }
+
+extension CompletingRecord on LocalRecord {
+  Completed? get completes =>
+      completesJson == null ? null : Completed.fromJson(jsonDecode(completesJson!) as Map<String, Object?>);
+}
+
+extension CameSecond on LocalRecord {
+  /// The reminders something else had completed before this record arrived.
+  String get takenTitles => [
+    for (final row in completes?.reminders ?? const <CompletedReminder>[])
+      if (row.outcome == CompletionOutcome.alreadyDone) row.title,
+  ].join(', ');
+}
+
+/// Whether both name the same reminders on the same day. What came of them is the server's to say.
+bool sameCompletion(Completed? a, Completed? b) =>
+    a?.doneOn == b?.doneOn &&
+    setEquals({...?a?.reminders.map((row) => row.reminderId)}, {...?b?.reminders.map((row) => row.reminderId)});
 
 extension NoteRecord on LocalRecord {
   Note? get note => noteJson == null ? null : Note.fromJson(jsonDecode(noteJson!) as Map<String, Object?>);
@@ -905,6 +931,7 @@ class LocalStore {
     fuelJson: record.fuel == null ? null : jsonEncode(record.fuel!.toJson()),
     chargingJson: record.charging == null ? null : jsonEncode(record.charging!.toJson()),
     noteJson: record.note == null ? null : jsonEncode(record.note),
+    completesJson: record.completes == null ? null : jsonEncode(record.completes!.toJson()),
     expenseJson: record.expense == null ? null : jsonEncode(record.expense!.toJson()),
     currency: record.currency,
     authorId: record.authorId,

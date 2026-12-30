@@ -3,6 +3,7 @@
 import 'distance_request.dart';
 import 'due_odometer_request.dart';
 import 'last_done_request.dart';
+import 'payment_request.dart';
 import 'repeat_request.dart';
 
 /// Everything an owner writes. What is left out is cleared.
@@ -22,6 +23,9 @@ class NewReminderRequest {
 
     /// The same by distance: 100 km, or a tenth of the interval and at most 500 km.
     this.warnDistance,
+
+    /// For something to pay instead of work to do.
+    this.payment,
 
     /// A new random UUID for each reminder. Sending it again after a lost answer returns the reminder it already made.
     required this.clientId,
@@ -54,6 +58,11 @@ class NewReminderRequest {
               ? null
               : DistanceRequest.fromJson(json["warn_distance"] as Map<String, Object?>)
         : null,
+    payment: json.containsKey("payment")
+        ? json["payment"] == null
+              ? null
+              : PaymentRequest.fromJson(json["payment"] as Map<String, Object?>)
+        : null,
     clientId: json["client_id"] as String,
     vehicleId: json["vehicle_id"] as String,
     additionalProperties: {
@@ -81,6 +90,9 @@ class NewReminderRequest {
   /// The same by distance: 100 km, or a tenth of the interval and at most 500 km.
   final DistanceRequest? warnDistance;
 
+  /// For something to pay instead of work to do.
+  final PaymentRequest? payment;
+
   /// A new random UUID for each reminder. Sending it again after a lost answer returns the reminder it already made.
   final String clientId;
 
@@ -95,6 +107,7 @@ class NewReminderRequest {
     "last_done",
     "warn_days",
     "warn_distance",
+    "payment",
     "client_id",
     "vehicle_id",
   };
@@ -112,6 +125,7 @@ class NewReminderRequest {
     if (this.lastDone != null) "last_done": this.lastDone?.toJson(),
     if (this.warnDays != null) "warn_days": this.warnDays,
     if (this.warnDistance != null) "warn_distance": this.warnDistance?.toJson(),
+    if (this.payment != null) "payment": this.payment?.toJson(),
     "client_id": this.clientId,
     "vehicle_id": this.vehicleId,
   };

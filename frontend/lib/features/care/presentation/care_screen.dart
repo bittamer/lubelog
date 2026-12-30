@@ -157,6 +157,7 @@ class _Row extends ConsumerWidget {
           if (!item.paused)
             for (final (icon, text) in [
               if (item.snoozed) (SignalIcons.clock, s.careSnoozed(f.date(reminder.snoozedUntil!))),
+              if (item.provisional) (SignalIcons.sync, s.syncWaiting),
               if (item.awaitsReading) (SignalIcons.odometer, s.careAwaitsTag),
               if (due.stale) (SignalIcons.odometer, s.careReadingOld(due.readingDays!)),
             ])

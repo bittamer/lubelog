@@ -5,9 +5,11 @@ from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+from uuid import UUID
 
 import pytest
 
+from apps.care.completion import following, following_id
 from apps.care.due import DueStatus, measure_due
 from apps.care.recurrence import Mark, Period, Rule
 from apps.records.distance import Observation, VehicleDistance, measure
@@ -16,6 +18,7 @@ from apps.records.models import MeterChange, ReadingUnit
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "calculations"
 DUE = json.loads((FIXTURES / "reminder_due.json").read_text())["cases"]
 NEXT = json.loads((FIXTURES / "schedule_next.json").read_text())["cases"]
+COMPLETED = json.loads((FIXTURES / "completion_next.json").read_text())
 
 
 def rule(data: dict[str, Any] | None) -> Rule | None:
@@ -95,6 +98,36 @@ def test_when_it_is_due_next(example: dict[str, Any]) -> None:
         left_km=Decimal(example.get("left_km", "0")),
     )
     assert (due, number) == (day(example["next"]["date"]), mark(example["next"]["odometer"]))
+
+
+def test_every_device_names_the_next_occurrence_alike() -> None:
+    assert len(COMPLETED["ids"]) == 2
+    for reminder, then in COMPLETED["ids"].items():
+        assert str(following_id(UUID(reminder))) == then
+
+
+@pytest.mark.parametrize("example", COMPLETED["cases"], ids=lambda example: example["name"])
+def test_what_a_finished_occurrence_leaves(example: dict[str, Any]) -> None:
+    how, done, target = rule(example["rule"]), example["done"], example["target"]
+    assert how is not None
+    rows = [row | {"id": str(index)} for index, row in enumerate(example["readings"])]
+    with_it = None if done["reading"] is None else rows[done["reading"]]
+    found = following(
+        how,
+        target=day(target.get("date")),
+        mark=mark(target.get("odometer")),
+        anchor=day(example["anchor"]),
+        done_on=date.fromisoformat(done["on"]),
+        done=mark(with_it and with_it | {"set_at": with_it["at"]}),
+        reading_id=str(done["reading"]),
+        distance=travelled(rows),
+    )
+    then, number = example["next"], found.mark and (found.mark.value, found.mark.unit)
+    expected = then["odometer"] and (Decimal(then["odometer"]["value"]), then["odometer"]["unit"])
+    assert (found.due_date, number) == (day(then["date"]), expected)
+    assert found.anchor == day(then["anchor"])
+    if found.mark and how.fixed and "odometer" in target:
+        assert found.mark.at == datetime.fromisoformat(target["odometer"]["set_at"])
 
 
 def test_a_long_gap_is_no_long_search() -> None:

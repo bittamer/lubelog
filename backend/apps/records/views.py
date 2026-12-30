@@ -66,7 +66,7 @@ class RecordListView(APIView):
         records = (
             records.filter(**filters)
             .select_related("reading", "maintenance", "fuel", "charging", "expense", "note")
-            .prefetch_related("maintenance__items")
+            .prefetch_related("maintenance__items", "completions__reminder")
         )
         newest_first = records.order_by("-occurred_at", "-id")
         return Response(RecordListSerializer({"records": newest_first}).data)
@@ -145,7 +145,9 @@ class MaintenanceListView(APIView):
         tags=["records"],
         description="One visit. Only total_amount contributes to spending. "
         "Retrying the same client_id returns 200. "
-        "Different content or an archived vehicle gets 409.",
+        "Different content or an archived vehicle gets 409. With completes it also closes "
+        "reminders and moves their schedules on, in one transaction. A reminder that is already "
+        "done leaves the visit valid, and the answer says so.",
         request=NewMaintenanceSerializer,
         responses={
             200: RecordSerializer,
@@ -168,7 +170,8 @@ class ExpenseListView(APIView):
         operation_id="create_expense",
         tags=["records"],
         description="Record a payment in garage currency. Exact retries return 200. "
-        "Changed content, an archived vehicle or a currency mismatch return 409.",
+        "Changed content, an archived vehicle or a currency mismatch return 409. With completes "
+        "it also closes reminders and moves their schedules on, in one transaction.",
         request=NewExpenseSerializer,
         responses={
             200: RecordSerializer,
@@ -270,7 +273,8 @@ class RecordView(APIView):
         operation_id="replace_record",
         tags=["records"],
         description="Supply one complete creation payload under its original type. "
-        "A stale version returns 409.",
+        "A stale version returns 409. The next occurrence of a schedule that this record "
+        "completed follows a changed date or reading, unless its owner has moved it since.",
         parameters=[ExpectedVersionSerializer],
         request=CorrectionSerializer,
         responses={200: RecordSerializer, **_errors(400, 401, 403, 404, 409)},
@@ -298,6 +302,7 @@ class RecordView(APIView):
         parameters=[ExpectedVersionSerializer],
         description=(
             "Remove this version and its files. A stale version returns 409. "
+            "A reminder it completed opens again unless its schedule has changed since. "
             "Repeating the same removal as a writer returns 204."
         ),
         responses={204: None, **_errors(400, 401, 403, 404, 409)},

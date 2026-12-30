@@ -118,6 +118,15 @@ class Due {
     _ => soon ? DueStatus.dueSoon : DueStatus.onTrack,
   };
 
+  /// How far [mark] still was at one reading. Null when that reading is not counted.
+  static Decimal? leftAt(Mark mark, VehicleDistance distance, String readingId) {
+    final now = distance.of(readingId);
+    if (now == null || !now.counted) return null;
+    final counted = distance.readings.where((row) => row.counted);
+    final base = counted.lastWhere((row) => !row.reading.at.isAfter(mark.at), orElse: () => counted.first);
+    return (base.distance! + mark.unit.toKm(mark.value) - base.reading.km - now.distance!).round(scale: 1);
+  }
+
   /// The number belongs to the odometer the vehicle had at that moment. Measuring by vehicle
   /// distance from there keeps it right after a replacement or a rollover.
   static (Decimal?, bool, DateTime?) _left(Mark mark, VehicleDistance distance) {

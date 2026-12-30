@@ -85,6 +85,10 @@ class Rule {
     return Mark(Decimal.fromBigInt(tenths).shift(-1), start.unit, start.at);
   }
 
+  /// One interval before [target], or null when time does not count.
+  CalendarDate? dateBefore(CalendarDate target) =>
+      every == null || period == null ? null : _later(target, -every!, period!);
+
   /// How long the interval counts when a warning is a share of it. The due date uses the calendar.
   int? get nominalDays => switch ((every, period)) {
     (final every?, final period?) => every * _days(period),

@@ -10,6 +10,7 @@ from rest_framework.exceptions import APIException, NotFound, ValidationError
 
 from apps.accounts.models import User
 from apps.attachments.services import remove_attachments_of
+from apps.care import completion
 from apps.garages.models import Garage
 
 from .charging import NewChargingSerializer
@@ -79,6 +80,7 @@ def change_record(
         raise StaleRecord
     if vehicle.is_archived:
         raise VehicleArchived
+    before = completion.standing(record)
     if correction is None:
         remove_attachments_of(record)
         record.deleted_at = timezone.now()
@@ -102,6 +104,10 @@ def change_record(
         _replace_details(record, data)
     record.version += 1
     record.save()
+    if correction is None:
+        completion.take_back(before)
+    elif record.record_type in (RecordType.MAINTENANCE, RecordType.EXPENSE):
+        completion.correct(record, before, data)
     return record
 
 

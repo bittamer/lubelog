@@ -111,6 +111,10 @@ class VisitDraft {
   List<String> get labels =>
       tags.text.split(',').map((tag) => tag.trim()).where((tag) => tag.isNotEmpty).toSet().toList();
 
+  /// Everything done, the description first, and the fields that say so.
+  List<String> get tasks => [work.text, for (final task in _tasks) task.description.text];
+  List<Listenable> get typing => [work, for (final task in _tasks) task.description];
+
   String? problem(Strings strings, Formats formats, String notes) {
     if (work.text.trim().isEmpty) return strings.visitMissing;
     if ([work, workshop, ..._tasks.map((task) => task.description)].any((field) => field.text.trim().length > 200) ||

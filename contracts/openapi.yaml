@@ -1131,7 +1131,9 @@ paths:
     put:
       operationId: replace_record
       description: Supply one complete creation payload under its original type. A
-        stale version returns 409.
+        stale version returns 409. The next occurrence of a schedule that this record
+        completed follows a changed date or reading, unless its owner has moved it
+        since.
       parameters:
       - in: path
         name: garage_id
@@ -1200,6 +1202,7 @@ paths:
     delete:
       operationId: delete_record
       description: Remove this version and its files. A stale version returns 409.
+        A reminder it completed opens again unless its schedule has changed since.
         Repeating the same removal as a writer returns 204.
       parameters:
       - in: path
@@ -1328,7 +1331,8 @@ paths:
     post:
       operationId: create_expense
       description: Record a payment in garage currency. Exact retries return 200.
-        Changed content, an archived vehicle or a currency mismatch return 409.
+        Changed content, an archived vehicle or a currency mismatch return 409. With
+        completes it also closes reminders and moves their schedules on, in one transaction.
       parameters:
       - in: path
         name: garage_id
@@ -1462,7 +1466,9 @@ paths:
       operationId: create_maintenance
       description: One visit. Only total_amount contributes to spending. Retrying
         the same client_id returns 200. Different content or an archived vehicle gets
-        409.
+        409. With completes it also closes reminders and moves their schedules on,
+        in one transaction. A reminder that is already done leaves the visit valid,
+        and the answer says so.
       parameters:
       - in: path
         name: garage_id
@@ -3148,6 +3154,71 @@ components:
           $ref: '#/components/schemas/LocationEnum'
       required:
       - location
+    Completed:
+      type: object
+      properties:
+        done_on:
+          type: string
+          format: date
+        reminders:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompletedReminder'
+      required:
+      - done_on
+      - reminders
+    CompletedReminder:
+      type: object
+      properties:
+        reminder_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          description: Empty when the reminder is gone.
+        outcome:
+          allOf:
+          - $ref: '#/components/schemas/CompletionOutcome'
+          description: |-
+            completed closed it, and a schedule moved on. already_done changed nothing, because something else had completed it. gone means it had been deleted.
+
+            * `completed` - Completed
+            * `already_done` - Already Done
+            * `gone` - Gone
+      required:
+      - outcome
+      - reminder_id
+      - title
+    CompletesRequest:
+      type: object
+      description: The reminders this record completes.
+      properties:
+        done_on:
+          type: string
+          format: date
+          description: The owner's calendar day of the record.
+        reminder_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Reminders of the same vehicle. One that is already done or
+            gone does not stop the record.
+          maxItems: 20
+          minItems: 1
+      required:
+      - done_on
+      - reminder_ids
+    CompletionOutcome:
+      enum:
+      - completed
+      - already_done
+      - gone
+      type: string
+      description: |-
+        * `completed` - Completed
+        * `already_done` - Already Done
+        * `gone` - Gone
     Configuration:
       type: object
       properties:
@@ -4135,6 +4206,12 @@ components:
         notes:
           type: string
           maxLength: 5000
+        completes:
+          oneOf:
+          - $ref: '#/components/schemas/CompletesRequest'
+          - type: 'null'
+          description: In a correction, leaving this out keeps what the record completes,
+            and null takes it back.
       required:
       - client_id
       - currency
@@ -4215,6 +4292,12 @@ components:
           - type: 'null'
         maintenance:
           $ref: '#/components/schemas/MaintenanceRequest'
+        completes:
+          oneOf:
+          - $ref: '#/components/schemas/CompletesRequest'
+          - type: 'null'
+          description: In a correction, leaving this out keeps what the record completes,
+            and null takes it back.
       required:
       - client_id
       - description
@@ -4340,6 +4423,11 @@ components:
           - type: 'null'
           description: 'The same by distance: 100 km, or a tenth of the interval and
             at most 500 km.'
+        payment:
+          oneOf:
+          - $ref: '#/components/schemas/PaymentRequest'
+          - type: 'null'
+          description: For something to pay instead of work to do.
         client_id:
           type: string
           format: uuid
@@ -4604,6 +4692,29 @@ components:
           description: False resumes it with the same date and distance.
       required:
       - paused
+    PaymentRequest:
+      type: object
+      description: What the expense form starts with. Nothing here counts as spending.
+      properties:
+        category:
+          $ref: '#/components/schemas/ExpenseCategory'
+        label:
+          type: string
+          default: ''
+          maxLength: 80
+        total_amount:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        currency:
+          type: string
+          default: ''
+          description: The garage's, with an amount only.
+          maxLength: 3
+      required:
+      - category
     PhotoUploadRequest:
       type: object
       properties:
@@ -4770,6 +4881,11 @@ components:
           oneOf:
           - $ref: '#/components/schemas/SavedWarnDistance'
           - type: 'null'
+        payment:
+          oneOf:
+          - $ref: '#/components/schemas/SavedPayment'
+          - type: 'null'
+          description: Null for work, which a visit completes.
         snoozed_until:
           type:
           - string
@@ -4800,6 +4916,7 @@ components:
       - garage_id
       - id
       - notes
+      - payment
       - repeat
       - snoozed_until
       - title
@@ -4852,6 +4969,11 @@ components:
           - type: 'null'
           description: 'The same by distance: 100 km, or a tenth of the interval and
             at most 500 km.'
+        payment:
+          oneOf:
+          - $ref: '#/components/schemas/PaymentRequest'
+          - type: 'null'
+          description: For something to pay instead of work to do.
       required:
       - title
     ReminderList:
@@ -4898,9 +5020,9 @@ components:
           - type: 'null'
         fixed:
           type: boolean
-          default: false
           description: Count the next one from when this one was due, as renewals
-            do. Otherwise from when the work was done.
+            do. Otherwise from when the work was done. Left out, it is true for insurance
+            and registration payments.
     SavedDueOdometer:
       type: object
       properties:
@@ -4938,6 +5060,26 @@ components:
       required:
       - entered_unit
       - entered_value
+    SavedPayment:
+      type: object
+      properties:
+        category:
+          $ref: '#/components/schemas/ExpenseCategory'
+        label:
+          type: string
+        total_amount:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,14}(?:\.\d{0,3})?$
+        currency:
+          type: string
+      required:
+      - category
+      - currency
+      - label
+      - total_amount
     SavedRepeat:
       type: object
       properties:
@@ -5271,10 +5413,17 @@ components:
           oneOf:
           - $ref: '#/components/schemas/Note'
           - type: 'null'
+        completes:
+          oneOf:
+          - $ref: '#/components/schemas/Completed'
+          - type: 'null'
+          description: The reminders this visit or payment names, and what came of
+            each.
       required:
       - author_id
       - charging
       - client_id
+      - completes
       - created_at
       - currency
       - description

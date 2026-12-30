@@ -15,6 +15,7 @@ import '../../history/domain/timeline.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../data/care_repository.dart';
+import 'completion.dart';
 import 'due.dart';
 
 /// Everything the personal garage still has to do. Starts with this device's copy, as the vehicles
@@ -78,6 +79,7 @@ class Reminders extends AsyncNotifier<List<Reminder>> {
           lastDone: reminder.lastDone,
           warnDays: reminder.warnDays,
           warnDistance: reminder.warnDistance,
+          payment: reminder.payment,
         ),
       );
     }
@@ -155,13 +157,17 @@ enum CareGroup { attention, upcoming, planned, paused }
 
 /// One reminder and how things stand today.
 class CareItem {
-  const CareItem(this.reminder, this.vehicle, this.due, {required this.snoozed});
+  const CareItem(this.reminder, this.vehicle, this.due, {required this.snoozed, this.provisional = false});
   final Reminder reminder;
   final Vehicle vehicle;
   final Due due;
 
   /// Whether its alerts are paused today. It stays as due as it is.
   final bool snoozed;
+
+  /// Whether a record that has yet to sync made it the next one. The server does not have it, so
+  /// nothing but another record can change it.
+  final bool provisional;
 
   /// Whether its schedule warns nobody until its owner resumes it. Its date and distance stay.
   bool get paused => reminder.repeat?.pausedAt != null;
@@ -199,13 +205,13 @@ class CareItem {
 
 /// Everything to do for active vehicles, the most urgent first. Null until both lists are here.
 final careProvider = Provider.autoDispose<List<CareItem>?>((ref) {
-  final reminders = ref.watch(reminderListProvider).value;
-  if (reminders == null || !ref.watch(vehicleListProvider).hasValue) return null;
+  final toDo = ref.watch(toDoProvider(null));
+  if (toDo == null || !ref.watch(vehicleListProvider).hasValue) return null;
   final now = ref.watch(clockProvider)(), today = isoDay(now), staleAfter = ref.watch(staleAfterProvider);
   // The copy may be older than the archiving of a vehicle.
   final active = {for (final vehicle in ref.watch(vehiclesProvider)) vehicle.id: vehicle};
   return [
-    for (final reminder in reminders)
+    for (final (:reminder, :provisional) in toDo)
       if (active[reminder.vehicleId] case final vehicle?)
         CareItem(
           reminder,
@@ -217,6 +223,7 @@ final careProvider = Provider.autoDispose<List<CareItem>?>((ref) {
             staleAfter: staleAfter,
           ),
           snoozed: reminder.snoozedUntil != null && today.compareTo(reminder.snoozedUntil!) < 0,
+          provisional: provisional,
         ),
   ]..sort(CareItem.mostUrgentFirst);
 });

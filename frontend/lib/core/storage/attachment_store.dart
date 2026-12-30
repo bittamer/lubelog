@@ -591,6 +591,8 @@ class AttachmentStore {
       authorId: const Value(null),
       version: const Value(null),
       noteJson: Value(noteJson),
+      // A reminder belongs to one vehicle too.
+      completesJson: Value(edit.vehicleId == original.vehicleId ? edit.completesJson : null),
       syncStatus: SyncStatus.pending,
       attempts: 0,
       lastError: const Value(null),

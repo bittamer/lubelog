@@ -24,7 +24,7 @@ import 'package:odometrix/app/installation.dart';
 import 'package:odometrix/app/platform/page_memory.dart' as page;
 import 'package:odometrix/app/platform/pdf_memory.dart' as pdf;
 import 'package:odometrix/app/sheet.dart';
-import 'package:odometrix/core/api/generated/odometrix_api.dart' show OdometrixApi, SavedRepeat;
+import 'package:odometrix/core/api/generated/odometrix_api.dart' show MeterChange, OdometrixApi, Reminder, SavedRepeat;
 import 'package:odometrix/core/api/transport.dart';
 import 'package:odometrix/core/clock.dart';
 import 'package:odometrix/core/l10n/units.dart';
@@ -35,7 +35,9 @@ import 'package:odometrix/core/sync/attachment_api.dart';
 import 'package:odometrix/core/sync/record_api.dart';
 import 'package:odometrix/core/sync/sync_engine.dart';
 import 'package:odometrix/features/auth/presentation/auth_controller.dart';
+import 'package:odometrix/features/care/domain/completion.dart';
 import 'package:odometrix/features/care/domain/recurrence.dart';
+import 'package:odometrix/features/history/domain/vehicle_distance.dart';
 import 'package:odometrix/features/statistics/domain/stats_period.dart' show CalendarDate;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
@@ -110,6 +112,7 @@ Map<String, Object?> readingRecord(
   'created_at': at,
   'updated_at': at,
   'maintenance': null,
+  'completes': null,
   'reading': {
     'entered_value': value,
     'entered_unit': unit,
@@ -136,6 +139,7 @@ Map<String, Object?> reminder(
   String? paused,
   int? warnDays,
   String? warnKm,
+  Map<String, Object?>? payment,
 }) => {
   'id': id,
   'garage_id': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0002',
@@ -157,6 +161,7 @@ Map<String, Object?> reminder(
         },
   'warn_days': warnDays,
   'warn_distance': warnKm == null ? null : {'entered_value': warnKm, 'entered_unit': 'km'},
+  'payment': payment == null ? null : {'label': '', 'total_amount': null, 'currency': '', ...payment},
   'snoozed_until': snoozed,
   'completed_at': null,
   'version': 1,
@@ -410,6 +415,10 @@ class FakeServer implements HttpClientAdapter {
   /// Everything still to do, and what is done.
   List<Map<String, Object?>> reminders = [];
   final finished = <String>[];
+
+  /// Reminders that a record completed, by ID, and whether devices still have to hear of a change.
+  final completed = <String, Map<String, Object?>>{};
+  bool _remindersMoved = false;
 
   /// Every record, and how often a reading arrived.
   List<Map<String, Object?>> records;
@@ -672,7 +681,7 @@ class FakeServer implements HttpClientAdapter {
         'cursor': 'page-${cursors.length}',
         'more': false,
         'vehicles_changed': false,
-        'reminders_changed': false,
+        'reminders_changed': _remindersMoved,
         'records': [
           for (final record in records)
             if (!archived.contains(record['vehicle_id'])) record,
@@ -719,6 +728,7 @@ class FakeServer implements HttpClientAdapter {
         if (current == null) return _error(404, 'not_found');
         if (options.uri.queryParameters['version'] != '${current['version']}') return _error(409, 'stale_record');
         records.remove(current);
+        _reopen(current);
         if (options.method == 'DELETE') return _json(204, null);
         final data = jsonDecode(sent) as Map<String, Object?>;
         final input = data[current['record_type']]! as Map<String, Object?>;
@@ -740,6 +750,8 @@ class FakeServer implements HttpClientAdapter {
           });
         }
         records.first['version'] = (current['version']! as int) + 1;
+        final keeps = input.containsKey('completes') ? input['completes'] : _named(current['completes']);
+        records.first['completes'] = _complete(records.first, keeps as Map<String, Object?>?);
         return _json(200, records.first);
       }
       final short = 'POST ${rest.first}';
@@ -781,6 +793,10 @@ class FakeServer implements HttpClientAdapter {
         'due_odometer': due(before),
         'warn_days': body['warn_days'],
         'warn_distance': body['warn_distance'],
+        'payment': switch (body['payment']) {
+          final Map<String, Object?> payment => {'total_amount': null, ...payment},
+          _ => null,
+        },
         'repeat': repeat == null
             ? null
             : {
@@ -872,6 +888,81 @@ class FakeServer implements HttpClientAdapter {
     if (options.method == 'DELETE') return _json(204, null);
     finished.add(parts.first);
     return _json(200, {...row, 'completed_at': '2026-12-29T07:05:00Z', 'version': version + 1});
+  }
+
+  static Map<String, Object?>? _named(Object? answered) => switch (answered) {
+    {'done_on': final day, 'reminders': final List<Object?> rows} => {
+      'done_on': day,
+      'reminder_ids': [for (final row in rows) (row! as Map<String, Object?>)['reminder_id']],
+    },
+    _ => null,
+  };
+
+  /// Close what a record names, and let schedules go on, as Django does in the same transaction.
+  Map<String, Object?>? _complete(Map<String, Object?> record, Map<String, Object?>? completes) {
+    if (completes == null) return null;
+    _remindersMoved = true;
+    final readings = {
+      for (final row in records)
+        if (row['vehicle_id'] == record['vehicle_id'])
+          if (row['reading'] case final Map<String, Object?> read)
+            row['client_id']: (
+              Observation(
+                id: row['client_id']! as String,
+                at: DateTime.parse(row['occurred_at']! as String),
+                value: Decimal.parse(read['entered_value']! as String),
+                unit: DistanceUnit.values.byName(read['entered_unit']! as String),
+                change: MeterChange.fromJson(read['meter_change']),
+              ),
+              Mark(
+                Decimal.parse(read['entered_value']! as String),
+                DistanceUnit.values.byName(read['entered_unit']! as String),
+                DateTime.parse(row['occurred_at']! as String),
+              ),
+            ),
+    };
+    final mine = readings[record['client_id']];
+    return {
+      'done_on': completes['done_on'],
+      'reminders': [
+        for (final id in (completes['reminder_ids']! as List<Object?>).cast<String>())
+          () {
+            final open = reminders.where((row) => row['id'] == id).firstOrNull;
+            if (open == null) {
+              final before = completed[id];
+              return {
+                'reminder_id': id,
+                'title': before?['title'] ?? '',
+                'outcome': before == null ? 'gone' : 'already_done',
+              };
+            }
+            completed[id] = open;
+            final next = nextOccurrence(
+              Reminder.fromJson(open),
+              doneOn: completes['done_on']! as String,
+              reading: mine?.$1,
+              mark: mine?.$2,
+              distance: VehicleDistance.measure(readings.values.map((row) => row.$1)),
+            );
+            reminders = [
+              ...reminders.where((row) => row != open),
+              if (next != null) {...next.toJson(), 'version': 1},
+            ];
+            return {'reminder_id': id, 'title': open['title'], 'outcome': 'completed'};
+          }(),
+      ],
+    };
+  }
+
+  /// A record that is gone or changed completes nothing.
+  void _reopen(Map<String, Object?> record) {
+    final completes = record['completes'] as Map<String, Object?>?;
+    for (final row in (completes?['reminders'] as List<Object?>? ?? const []).cast<Map<String, Object?>>()) {
+      final id = row['reminder_id']! as String;
+      if (row['outcome'] != 'completed' || !completed.containsKey(id)) continue;
+      _remindersMoved = true;
+      reminders = [...reminders.where((other) => other['id'] != followingId(id)), completed.remove(id)!];
+    }
   }
 
   Map<String, Object?> _summary() {
@@ -974,6 +1065,7 @@ class FakeServer implements HttpClientAdapter {
         garage = {...garage, 'currency_locked': true};
       }
       records = [visit, ...records];
+      visit['completes'] = _complete(visit, body['completes'] as Map<String, Object?>?);
       return _json(201, visit);
     }
     final value = Decimal.parse(body['entered_value']! as String);

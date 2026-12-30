@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,9 +18,14 @@ import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/l10n/units.dart';
 import '../../../core/storage/local_database.dart';
+import '../../../core/storage/local_store.dart';
+import '../../capture/domain/expense.dart';
 import '../../capture/domain/maintenance.dart';
+import '../../capture/presentation/category_field.dart';
 import '../../capture/presentation/maintenance_fields.dart';
 import '../../capture/presentation/target_vehicle.dart';
+import '../../garage/data/garage_repository.dart';
+import '../../history/domain/corrections.dart' show editNumber;
 import '../../history/domain/timeline.dart';
 import '../../sync/domain/sync_controller.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
@@ -29,7 +35,8 @@ import '../../vehicles/presentation/vehicles_state.dart';
 import '../domain/reminders.dart';
 import 'repeat_fields.dart';
 
-/// Adds a reminder or a schedule, from a note or a visit if the address names one, or changes the one the address names.
+/// Adds a reminder or a schedule, from a note, a visit or a payment if the
+/// address names one, or changes the one the address names.
 class ReminderFormScreen extends ConsumerStatefulWidget {
   const ReminderFormScreen({super.key, required this.state});
   final GoRouterState state;
@@ -97,7 +104,7 @@ class _ReminderFormScreenState extends ConsumerState<ReminderFormScreen> {
     }
     final noteId = query['note'], visitId = query['visit'], logged = query['logged'] != null;
     final visit = timeline.value
-        ?.where((record) => record.clientId == visitId && record.maintenanceJson != null)
+        ?.where((record) => record.clientId == visitId && (record.maintenanceJson ?? record.expenseJson) != null)
         .firstOrNull;
     if (visit != null) _seenVisit = visitId;
     // A visit saved a moment ago can take another one to arrive here, and an older one a sync.
@@ -191,7 +198,18 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
   late Vehicle _vehicle = widget.vehicle;
   String? _date;
   bool _picking = false, _busy = false;
-  String? _titleProblem, _notesProblem, _problem;
+  String? _titleProblem, _notesProblem, _paymentProblem, _problem;
+
+  /// Whether it is something to pay, and what the expense form will start with.
+  bool _pays = false;
+  ExpenseCategory _category = ExpenseCategory.insurance;
+  final _label = TextEditingController(), _amount = TextEditingController();
+
+  /// The garage's. An amount in another one is not offered again, as with Repeat.
+  late final _currency = ref.read(personalGarageProvider(ref.read(accountIdProvider)!)).value?.currency ?? '';
+
+  /// The title that came from the category. Typing another one keeps it.
+  String? _named;
 
   @override
   void initState() {
@@ -205,6 +223,11 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
     if (before?.dueOdometer case final due?) {
       _odometer.fill(due.enteredValue, DistanceUnit.values.byName(due.enteredUnit.value));
     }
+    if (before?.payment case final payment?) {
+      _pay(payment.category, payment.label, payment.currency == _currency ? payment.totalAmount : null);
+    } else if (widget.visit?.expense case final paid?) {
+      _pay(paid.category, paid.label, widget.visit!.currency == _currency ? widget.visit!.totalAmount : null);
+    }
     if (before != null) {
       _title.text = before.title;
       _notes.text = before.notes;
@@ -215,14 +238,36 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
     } else if (widget.visit case final visit?) {
       _title.text = visit.description;
     }
-    _suggest();
     ref.listenManual(timelineProvider, (_, _) {
       if (mounted) setState(_suggest);
     });
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Its words are in the owner's language, which initState cannot read.
+    _nameIt();
+    _suggest();
+  }
+
+  void _pay(ExpenseCategory category, String label, String? amount) {
+    _pays = true;
+    _category = category;
+    _label.text = label;
+    _amount.text = editNumber(_formats, amount);
+  }
+
+  void _nameIt() {
+    if (_pays && (_title.text.isEmpty || _title.text == _named)) {
+      _title.text = _named = Expense(category: _category, label: _label.text.trim()).title(Strings.of(context));
+    }
+  }
+
+  @override
   void dispose() {
+    _label.dispose();
+    _amount.dispose();
     _title.dispose();
     _notes.dispose();
     _odometer.dispose();
@@ -235,8 +280,17 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
     closeForm(context, widget.state, item == null ? beneathSheet(widget.state) : Routes.reminder(item.reminder.id));
   }
 
-  void _suggest() =>
-      _repeat.suggest(_title.text, _vehicle.id, ref.read(timelineProvider).value ?? const <LocalRecord>[]);
+  void _suggest() {
+    _repeat
+      ..pays = _pays
+      ..renews = _pays && {ExpenseCategory.insurance, ExpenseCategory.registrationTax}.contains(_category);
+    final records = ref.read(timelineProvider).value ?? const <LocalRecord>[];
+    _repeat.suggest(
+      () => _pays
+          ? lastPaymentFor(_category, _label.text, _vehicle.id, records)
+          : lastVisitFor(_title.text, _vehicle.id, records),
+    );
+  }
 
   Future<void> _pickLast() async {
     final now = ref.read(clockProvider)();
@@ -277,6 +331,7 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
     // One that still waits for its reading can go on waiting.
     final waits = _repeat.byDistance && (widget.item?.awaitsReading ?? false);
     final hasNext = waits || _byDate && _date != null || _byDistance && !_odometer.isEmpty;
+    final amount = _formats.read(_amount.text), label = _label.text.trim();
     var sound = true;
     setState(() {
       _problem = null;
@@ -285,11 +340,19 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
           : title.runes.length > _longestTitle
           ? s.careTitleLong
           : null;
+      _paymentProblem = !_pays
+          ? null
+          : label.runes.length > 80
+          ? s.expenseLabelInvalid
+          : _amount.text.trim().isNotEmpty &&
+                (amount == null || amount.scale > 3 || amount >= Decimal.parse('100000000000000'))
+          ? s.expenseAmountInvalid
+          : null;
       _notesProblem = notes.runes.length > _longestNotes ? s.expenseNoteInvalid : null;
       sound = _repeat.check(s, hasNext: hasNext);
       if (_byDistance && !_odometer.check(s)) sound = false;
     });
-    if (!sound || (_titleProblem ?? _notesProblem) != null) return;
+    if (!sound || (_titleProblem ?? _notesProblem ?? _paymentProblem) != null) return;
     final due = _byDistance ? _odometer.request : null, date = _byDate ? _date : null;
     final details = ReminderDetailsRequest(
       title: title,
@@ -302,6 +365,14 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
       lastDone: _repeat.lastDone(ref.read(clockProvider)()),
       warnDays: _repeat.warnDaysValue,
       warnDistance: _repeat.warnDistance.request,
+      payment: _pays
+          ? PaymentRequest(
+              category: _category,
+              label: label,
+              totalAmount: amount?.toString(),
+              currency: amount == null ? '' : _currency,
+            )
+          : null,
     );
     final reminders = ref.read(remindersProvider(account).notifier);
     final messenger = ScaffoldMessenger.of(context);
@@ -323,6 +394,7 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
             lastDone: details.lastDone,
             warnDays: details.warnDays,
             warnDistance: details.warnDistance,
+            payment: details.payment,
           ),
         );
         rememberVehicle(account, _vehicle.id);
@@ -342,6 +414,38 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
         ..showSnackBar(SnackBar(content: Text(s.careSaved)));
     }
     if (mounted) _close();
+  }
+
+  /// What the expense form will start with.
+  List<Widget> _payment(Strings s, Signal signal) {
+    const gap = SizedBox(height: Space.lg);
+    void changed() => setState(() {
+      _paymentProblem = null;
+      _nameIt();
+      _suggest();
+    });
+    return [
+      CategoryField(
+        _category,
+        onChanged: (category) {
+          _category = category;
+          changed();
+        },
+      ),
+      gap,
+      LabelledField(label: s.expenseLabel, controller: _label, onChanged: changed),
+      gap,
+      LabelledField(
+        label: s.careUsualAmount(_currency),
+        controller: _amount,
+        keyboard: const TextInputType.numberWithOptions(decimal: true),
+        problem: _paymentProblem,
+        onChanged: changed,
+      ),
+      const SizedBox(height: 10),
+      Text(s.careUsualHint, style: sans(14, color: signal.muted)),
+      gap,
+    ];
   }
 
   @override
@@ -365,7 +469,7 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
       problem: _odometer.problem,
     );
     // From a visit with several tasks, its owner says which one repeats.
-    final tasks = item != null || widget.note != null
+    final tasks = item != null || widget.note != null || _pays
         ? const <String>[]
         : widget.visit == null
         ? visitSuggestions(_vehicle, ref.watch(timelineProvider).value ?? const [], s).toList()
@@ -428,6 +532,21 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
             style: sans(17, weight: FontWeight.w600, color: signal.ink),
           )
         else ...[
+          if (widget.visit == null) ...[
+            SegmentedChoice(
+              label: s.careKind,
+              options: {false: s.careWork, true: s.carePayment},
+              selected: _pays,
+              onSelected: (pays) => setState(() {
+                if (!pays && _title.text == _named) _title.text = '';
+                _pays = pays;
+                _nameIt();
+                _suggest();
+              }),
+            ),
+            gap,
+          ],
+          if (_pays) ..._payment(s, signal),
           LabelledField(
             label: s.careTitle,
             controller: _title,
@@ -461,10 +580,9 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
           )
         else ...[
           date,
-          gap,
-          odometer,
+          if (!_pays || !_odometer.isEmpty) ...[gap, odometer],
           const SizedBox(height: 10),
-          Text(s.careDueHint, style: sans(14, color: signal.muted)),
+          Text(_pays ? s.careDueDateHint : s.careDueHint, style: sans(14, color: signal.muted)),
         ],
         if (!widget.onlyDue) ...[
           gap,

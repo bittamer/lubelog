@@ -22,6 +22,14 @@ A prompt for work, payment or another vehicle task due on a date, at an odometer
 A temporary pause in notifications that leaves the due date and distance unchanged. Rescheduling ends it.
 _Avoid_: Postpone
 
+**Completion**:
+A visit or payment that finishes one or more reminders when it is saved. A schedule then moves on to its next occurrence.
+_Avoid_: Mark done
+
+**Payment reminder**:
+A reminder for something to pay, with a category and perhaps a usual amount for the expense form. It is not an expense and never counts as spending.
+_Avoid_: Recurring expense, bill
+
 **Mark done**:
 To close a reminder without a record. History and spending stay as they are.
 
@@ -150,6 +158,10 @@ _Avoid_: Backup, offline data
 **Sync cursor**:
 The position through which a device has saved the server’s changes for one garage.
 
+**Provisional occurrence**:
+The next occurrence as a device works it out from a record that has yet to sync. Only another record can complete it until then.
+_Avoid_: Draft
+
 **Tombstone**:
 The identifier of a removed record or attachment, retained so other devices can drop their copies.
 
@@ -234,7 +246,7 @@ To stop a schedule from warning until its owner resumes it. The next date and di
 _Avoid_: Snooze, archive
 
 **Reminder occurrence**:
-One instance of work or payment becoming due under a schedule. Several records can refer to the same occurrence, but it can be completed only once.
+One instance of work or payment becoming due under a schedule. Several records can refer to the same occurrence, but it can be completed only once. The next one follows from it.
 
 **Stale reading**:
 A last odometer reading too old to tell reliably how much distance is left. Dates are unaffected.

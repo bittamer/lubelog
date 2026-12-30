@@ -60,6 +60,7 @@ class _SavedState extends ConsumerState<_Saved> {
     final strings = Strings.of(context);
     final record = ref.watch(timelineProvider).value?.where((record) => record.clientId == widget.id).firstOrNull;
     final signal = Signal.of(context);
+    final taken = record?.takenTitles ?? '';
     return Row(
       spacing: 11,
       children: [
@@ -68,6 +69,8 @@ class _SavedState extends ConsumerState<_Saved> {
           child: Text(
             _busy
                 ? strings.removing
+                : taken.isNotEmpty
+                ? strings.careTaken(taken)
                 : record?.syncStatus == SyncStatus.synced
                 ? strings.saved
                 : strings.savedHere,

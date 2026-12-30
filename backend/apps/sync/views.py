@@ -84,7 +84,7 @@ def page(garage: Garage, limit: int, cursor: UUID = START) -> dict[str, Any]:
         record.client_id: record
         for record in garage.records.filter(client_id__in=keys, deleted_at=None)
         .select_related("reading", "vehicle", "maintenance", "fuel", "charging", "expense", "note")
-        .prefetch_related("maintenance__items")
+        .prefetch_related("maintenance__items", "completions__reminder")
     }
     attachments = {
         file.client_id: file

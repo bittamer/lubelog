@@ -2807,4 +2807,109 @@ class StringsEn extends Strings {
 
   @override
   String get careStaleAfter => 'Flag old odometer readings after (days)';
+
+  @override
+  String get careCompletes => 'Completes';
+
+  @override
+  String careThen(String when) {
+    return 'Next due $when';
+  }
+
+  @override
+  String get careCloses => 'Closes this reminder';
+
+  @override
+  String get careAwaitsHere => 'The distance counts once you add the odometer reading.';
+
+  @override
+  String get careTakenHint => 'Already completed by another entry';
+
+  @override
+  String careTaken(String title) {
+    return '$title was already completed by another entry. This one didn’t move it again.';
+  }
+
+  @override
+  String get careTakenTag => 'Reminder already completed';
+
+  @override
+  String get careVanished => 'The reminder it completed had been deleted.';
+
+  @override
+  String careCompleted(String titles) {
+    return 'Completed $titles';
+  }
+
+  @override
+  String careEarlier(String date, String titles) {
+    return 'This was on $date. Saving it also completes $titles.';
+  }
+
+  @override
+  String careEarlierMoves(String date, String title, String when) {
+    return 'This was on $date. Saving it also moves $title to $when.';
+  }
+
+  @override
+  String careCorrects(String titles) {
+    return 'Saving this also changes when $titles is due next, unless you’ve moved it since.';
+  }
+
+  @override
+  String get careConfirmSave => 'Confirm and save';
+
+  @override
+  String get careReopens => 'Any reminder it completed opens again unless you’ve changed its schedule since.';
+
+  @override
+  String get careLogWork => 'Log this work';
+
+  @override
+  String get careLogPayment => 'Log this payment';
+
+  @override
+  String get careAddReading => 'Add last reading';
+
+  @override
+  String get careAddReadingHint => 'Opens the entry that needs it';
+
+  @override
+  String get careProvisional => 'You can change this reminder once the entry before it has synced.';
+
+  @override
+  String get careKind => 'What is it?';
+
+  @override
+  String get careWork => 'Work';
+
+  @override
+  String get carePayment => 'Payment';
+
+  @override
+  String careUsualAmount(String currency) {
+    return 'Usual amount (optional) ($currency)';
+  }
+
+  @override
+  String get careUsual => 'Usual amount';
+
+  @override
+  String get careUsualHint => 'Fills in the expense form. Only a saved payment counts as spending.';
+
+  @override
+  String get careRenewals => 'Renewals keep their date, even when you pay early.';
+
+  @override
+  String careFromPayment(String date) {
+    return 'From your payment on $date';
+  }
+
+  @override
+  String careReopensNamed(String titles) {
+    return 'Saving this opens $titles again, unless you’ve changed its schedule since.';
+  }
+
+  @override
+  String get careDueDateHint => 'Leave it empty to keep it under Planned.';
 }

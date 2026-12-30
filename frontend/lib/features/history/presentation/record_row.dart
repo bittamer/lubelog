@@ -296,6 +296,7 @@ class RecordRow extends ConsumerWidget {
                         ],
                       ),
                     ),
+                  if (record.takenTitles.isNotEmpty) Text(strings.careTakenTag, style: sans(14, color: signal.muted)),
                   if (refused) Text(_refusal(record.lastError, strings), style: sans(14, color: signal.bad)),
                   if (below && tag != null) Padding(padding: const EdgeInsets.only(top: 5), child: tag),
                 ],
@@ -461,6 +462,8 @@ class RecordRow extends ConsumerWidget {
                           ),
                         if (problemText != null)
                           Padding(padding: const EdgeInsets.only(top: 2), child: Caution(problemText)),
+                        if (record.takenTitles.isNotEmpty)
+                          Text(strings.careTakenTag, style: sans(12, color: signal.muted)),
                         if (refused) Text(_refusal(record.lastError, strings), style: sans(12, color: signal.bad)),
                       ],
                     ),

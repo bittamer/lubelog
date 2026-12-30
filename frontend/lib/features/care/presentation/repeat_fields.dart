@@ -10,7 +10,6 @@ import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/l10n/units.dart';
 import '../../../core/storage/local_database.dart';
-import '../../capture/domain/maintenance.dart';
 import '../../statistics/domain/stats_period.dart' show CalendarDate;
 import '../domain/recurrence.dart';
 import 'due_text.dart';
@@ -63,7 +62,7 @@ class RepeatDraft {
       on = true;
       every.text = '${repeat.every ?? ''}';
       period = repeat.period ?? period;
-      fixed = repeat.fixed;
+      chosenFixed = repeat.fixed;
       if (repeat.distance case final distance?) {
         this.distance.fill(distance.enteredValue, DistanceUnit.values.byName(distance.enteredUnit.value));
       }
@@ -78,7 +77,7 @@ class RepeatDraft {
       on = true;
       _suggest(visit);
     }
-    open = fixed || warnDays.text.isNotEmpty || !warnDistance.isEmpty;
+    open = chosenFixed == true || warnDays.text.isNotEmpty || !warnDistance.isEmpty;
   }
 
   final Formats _formats;
@@ -88,7 +87,14 @@ class RepeatDraft {
   final every = TextEditingController(), warnDays = TextEditingController();
   final DistanceInput distance, lastOdometer, warnDistance;
   RepeatPeriod period = RepeatPeriod.month;
-  bool on = false, fixed = false, open = false;
+  bool on = false, open = false;
+
+  /// Something to pay, and whether paying it early leaves the date alone, as with insurance.
+  bool pays = false, renews = false;
+
+  /// What its owner chose to count from. Until then renewals keep their dates.
+  bool? chosenFixed;
+  bool get fixed => chosenFixed ?? renews;
 
   /// The day the work was last done, and the visit that says so.
   String? lastDay;
@@ -98,15 +104,16 @@ class RepeatDraft {
   String? everyProblem, lastProblem, nextProblem, warnDaysProblem;
 
   /// Whether the next one counts from the last. Its owner decides, or else a known visit does.
-  bool get fromLast => _fromLast ?? _source != null;
+  /// A payment says little about when the next one is due, unless the schedule starts from it.
+  bool get fromLast => _fromLast ?? (_source != null && (!pays || visit != null));
 
   bool get byTime => every.text.trim().isNotEmpty;
   bool get byDistance => !distance.isEmpty;
 
   /// Look for the last time in History, unless its owner already said when that was.
-  void suggest(String task, String vehicleId, Iterable<LocalRecord> records) {
+  void suggest(LocalRecord? Function() find) {
     if (visit != null || _lastEdited) return;
-    final found = lastVisitFor(task, vehicleId, records);
+    final found = find();
     if (found?.clientId != _source?.clientId) _suggest(found);
   }
 
@@ -230,16 +237,23 @@ class RepeatDraft {
           ],
         ),
         FieldProblem(everyProblem),
-        _gap,
-        LabelledField(
-          label: s.careByDistance(distance.unit),
-          controller: distance.text,
-          keyboard: _numeric,
-          problem: distance.problem,
-          onChanged: () => update(() => distance.problem = everyProblem = null),
-        ),
-        const SizedBox(height: 10),
-        Text(s.careRepeatHint, style: sans(14, color: signal.muted)),
+        // Few payments follow the odometer. One that does keeps its field.
+        if (!pays || byDistance) ...[
+          _gap,
+          LabelledField(
+            label: s.careByDistance(distance.unit),
+            controller: distance.text,
+            keyboard: _numeric,
+            problem: distance.problem,
+            onChanged: () => update(() => distance.problem = everyProblem = null),
+          ),
+          const SizedBox(height: 10),
+          Text(s.careRepeatHint, style: sans(14, color: signal.muted)),
+        ],
+        if (pays && renews && fixed) ...[
+          const SizedBox(height: 10),
+          Text(s.careRenewals, style: sans(14, color: signal.muted)),
+        ],
       ],
     ];
   }
@@ -290,7 +304,10 @@ class RepeatDraft {
         ],
         if (_source != null && !_lastEdited) ...[
           const SizedBox(height: 10),
-          Text(s.careFromVisit(_formats.date(lastDay!)), style: sans(14, color: signal.muted)),
+          Text(
+            pays ? s.careFromPayment(_formats.date(lastDay!)) : s.careFromVisit(_formats.date(lastDay!)),
+            style: sans(14, color: signal.muted),
+          ),
         ],
         if (preview != null) ...[const SizedBox(height: 14), _Preview(preview)],
         if (lastDay != null && byDistance && lastOdometer.isEmpty) ...[
@@ -337,7 +354,7 @@ class RepeatDraft {
             label: s.careBasis,
             options: {false: s.careBasisDone, true: s.careBasisDue},
             selected: fixed,
-            onSelected: (due) => update(() => fixed = due),
+            onSelected: (due) => update(() => chosenFixed = due),
           ),
           const SizedBox(height: 10),
           Text(s.careBasisHint, style: sans(14, color: signal.muted)),
@@ -350,15 +367,17 @@ class RepeatDraft {
           problem: warnDaysProblem,
           onChanged: () => update(() => warnDaysProblem = null),
         ),
-        _gap,
-        LabelledField(
-          label: s.careWarnDistance(warnDistance.unit),
-          controller: warnDistance.text,
-          keyboard: _numeric,
-          textInputAction: TextInputAction.done,
-          problem: warnDistance.problem,
-          onChanged: () => update(() => warnDistance.problem = null),
-        ),
+        if (!pays || byDistance || !warnDistance.isEmpty) ...[
+          _gap,
+          LabelledField(
+            label: s.careWarnDistance(warnDistance.unit),
+            controller: warnDistance.text,
+            keyboard: _numeric,
+            textInputAction: TextInputAction.done,
+            problem: warnDistance.problem,
+            onChanged: () => update(() => warnDistance.problem = null),
+          ),
+        ],
         if (!on || rule != null) ...[
           const SizedBox(height: 10),
           Text(s.careWarnHint(automaticWarning(rule, s, _formats)), style: sans(14, color: signal.muted)),

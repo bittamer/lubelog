@@ -36,6 +36,8 @@ final _now = DateTime(2026, 12, 29, 14, 5);
 /// states with offline-garage.html, odometers that change with meter-changes.html, files with
 /// attachments.html, reminders with care.html, unified timeline and filters with history.html and the rest with
 /// app-shell.html. Update with "flutter test --update-goldens".
+const _oilChange = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0301', _insurance = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0303';
+
 void main() {
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
     testWidgets('sign-in, ${theme.name}', (tester) async {
@@ -405,6 +407,76 @@ void main() {
       });
     }
 
+    // The part of docs/design/care.html about completing them.
+    for (final (name, at, size, language) in const [
+      ('complete-payment', '/care/new-reminder', Size(412, 1160), 'en'),
+      ('complete-payment-id-280', '/care/new-reminder', Size(280, 1300), 'id'),
+      ('complete-sheet', '/care/reminder?reminder=$_insurance', Size(412, 844), 'en'),
+      ('complete-visit', '/care/maintenance?vehicle=x', Size(412, 844), 'en'),
+      ('complete-visit-wide', '/care/maintenance?vehicle=x', Size(1180, 844), 'en'),
+      ('complete-earlier', '/care/maintenance?vehicle=x', Size(412, 844), 'en'),
+      ('complete-expense', '/care/expense?vehicle=x', Size(412, 844), 'en'),
+      ('complete-expense-id-280', '/care/expense?vehicle=x', Size(280, 844), 'id'),
+      ('complete-waiting', '/care', Size(412, 844), 'en'),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        final server = FakeServer(
+          signedIn: true,
+          vehicles: [xsr],
+          records: [readingRecord('1', at: local(12, 14, 8, 20), value: '18742.0')],
+        );
+        final en = language == 'en';
+        server.reminders = [
+          reminder(_oilChange, 'Oil change', date: '2027-01-15', km: '20000.0', every: 12, far: '5000.0'),
+          reminder(
+            _insurance,
+            en ? 'Pay insurance' : 'Bayar asuransi',
+            date: '2027-01-15',
+            every: 1,
+            period: 'year',
+            fixed: true,
+            payment: {'category': 'insurance', 'total_amount': '1250000.000', 'currency': 'IDR'},
+          ),
+        ];
+        await launch(tester, server, at: at, size: size, saved: {'language': language, 'theme': theme.name}, now: _now);
+        if (name.startsWith('complete-payment')) {
+          await tapVisible(tester, find.widgetWithText(TextButton, en ? 'Payment' : 'Pembayaran'));
+          await tester.enterText(find.byType(TextField).at(1), en ? '1,250,000' : '1.250.000');
+          await tapVisible(tester, find.widgetWithText(TextButton, en ? 'Repeats' : 'Berulang'));
+          await tester.enterText(find.byType(TextField).at(3), '12');
+          await tester.pumpAndSettle();
+        }
+        if (at.contains('/maintenance') || name == 'complete-waiting') {
+          if (name == 'complete-waiting') {
+            server.reachable = false;
+            await tapVisible(tester, find.text('Oil change'));
+            await tapVisible(tester, find.widgetWithText(TextButton, 'Log this work'));
+            await tapVisible(tester, find.widgetWithText(TextButton, 'Save visit'));
+            await tester.pump(const Duration(seconds: 5));
+            await tester.pumpAndSettle();
+          } else {
+            await tester.enterText(find.byType(TextField).first, 'Oil change');
+            await tester.enterText(find.byType(TextField).at(2), '19,500');
+          }
+          await tester.pumpAndSettle();
+        }
+        if (name == 'complete-earlier') {
+          await tapVisible(tester, find.byType(DateField));
+          await tapVisible(tester, find.descendant(of: find.byType(DatePickerDialog), matching: find.text('20')));
+          await tapVisible(tester, find.text('OK'));
+          await tapVisible(tester, find.byType(TickRow).first);
+          await tapVisible(tester, find.widgetWithText(TextButton, 'Save visit'));
+        }
+        if (at.contains('/expense')) {
+          await tester.enterText(find.byType(TextField).first, en ? '1,250,000' : '1.250.000');
+          await tapVisible(tester, find.byType(DropdownButton<ExpenseCategory>));
+          await tapVisible(tester, find.text(en ? 'Insurance' : 'Asuransi').last);
+          await tester.pumpAndSettle();
+        }
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
+
     // Compare these with docs/design/attachments.html.
     for (final (name, size, language) in const [
       ('files-form', Size(412, 1010), 'en'),
@@ -630,6 +702,7 @@ void main() {
           'version': 1,
           'created_at': at,
           'updated_at': at,
+          'completes': null,
           'fuel': {
             'unit': 'litre',
             'volume': '25.000',

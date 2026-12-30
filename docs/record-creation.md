@@ -24,11 +24,11 @@ Use one visit category. Allow several task descriptions and optional item amount
 
 **Schedule the next one** opens a [schedule](care.md#schedules) for the same work after the save. Undo remains available for four seconds. Removing the visit also cancels the unsaved schedule form.
 
-Show an inline completion option for linked schedules. Preselect unambiguous matches, preview the next threshold and require confirmation before a backdated entry changes a schedule. Restart actual-completion intervals from the service date and reading. Preserve fixed targets for fixed schedules.
+Show an inline [completion option](care.md#completion) for linked schedules. Preselect unambiguous matches, preview the next threshold and require confirmation before a backdated entry changes a schedule. A visit that moves a schedule on does not offer **Schedule the next one**. Restart actual-completion intervals from the service date and reading. Preserve fixed targets for fixed schedules.
 
 ## Expenses, readings and notes
 
-Offer insurance, registration and tax, parking, tolls, washing and detailing, accessories, fines and other. Allow custom labels and remember frequent choices. Record energy and maintenance in their own forms. Recurring expenses create reminders with prefilled payment details. Only confirmed payments create expenses.
+Offer insurance, registration and tax, parking, tolls, washing and detailing, accessories, fines and other. Allow custom labels and remember frequent choices. Record energy and maintenance in their own forms. Recurring expenses are [payments in Care](care.md#payments) with prefilled details. Only confirmed payments create expenses.
 
 The [expense form](design/expense.html) starts on Parking. Enter the amount in the garage currency and choose another category when needed. The three most frequent category and label pairs for this vehicle appear first, with recent choices winning ties. Choosing one only fills the category and label.
 
@@ -44,7 +44,7 @@ The [note form](design/note.html) needs only an observation. It starts with the 
 
 Reopen the same kind of entry on the same vehicle to [resume a draft](adr/0030-capture-drafts.md) after Back or restart. Start over asks before discarding the draft and its files. Changing vehicles opens that vehicle’s own form. A successful local save clears the draft even while waiting to sync. A failed save keeps the form open.
 
-From History, open a record and choose **Repeat**. Review or change the suggestions, then save. If that vehicle already has a draft of this kind, finish it or start over first. Repeat uses a new ID and the current time. It leaves readings, meter changes, links, attachments and reminder completion behind.
+From History, open a record and choose **Repeat**. Review or change the suggestions, then save. If that vehicle already has a draft of this kind, finish it or start over first. Repeat uses a new ID and the current time. It leaves readings, meter changes, links, attachments and reminder completion behind. A reminder that fits is offered without being chosen.
 
 - Expenses suggest the category, label and amount. Fuel suggests grade and station with Unknown tank status and no missed fill. Charging suggests location, AC/DC and tariff. Amounts and tariffs only carry over in the same currency.
 - Maintenance suggests the kind of visit, work, workshop, tags and task descriptions. Notes suggest the observation and tags. Standalone readings open blank on the original vehicle.

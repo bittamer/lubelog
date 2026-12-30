@@ -112,6 +112,7 @@ Map<String, Object?> _fuelServerRecord(
   'charging': null,
   'expense': null,
   'maintenance': null,
+  'completes': null,
   'note': null,
   'reading': {
     'entered_value': reading,
