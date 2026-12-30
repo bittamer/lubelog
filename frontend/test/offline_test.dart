@@ -50,9 +50,9 @@ Future<void> reopen(
 }
 
 /// Visit once with a connection, then lose the server.
-Future<(FakeServer, FakeStorage)> visited(WidgetTester tester, [FakeServer? garage]) async {
+Future<(FakeServer, FakeStorage)> visited(WidgetTester tester, [FakeServer? garage, String at = '/']) async {
   final server = garage ?? _garage(), storage = FakeStorage();
-  await launch(tester, server, storage: storage, now: _now);
+  await launch(tester, server, storage: storage, now: _now, at: at);
   server
     ..reachable = false
     ..requests.clear();
@@ -320,7 +320,8 @@ void main() {
       {'code': 'vehicle_archived', 'detail': '', 'field_errors': <String, Object?>{}},
     );
     await launch(tester, server, storage: storage, now: _now);
-    expect(storage.rows(), hasLength(3));
+    // Home also fetched the three archived records.
+    expect(storage.rows(), hasLength(6));
     await openSettings(tester);
     await tapVisible(tester, find.text('Sign out'));
     expect(server.signedIn, isTrue);
@@ -467,7 +468,7 @@ void main() {
 
   group('archived history', () {
     testWidgets('marks partial months offline, and loads all of them with one tap', (tester) async {
-      final (server, storage) = await visited(tester);
+      final (server, storage) = await visited(tester, _garage(), '/history');
       await reopen(tester, server, storage, at: '/history');
       expect(find.byType(RecordRow), findsNWidgets(2));
       expect(find.text('Partial'), findsNWidgets(2));
@@ -497,7 +498,7 @@ void main() {
     });
 
     testWidgets('opens from the archived vehicle, says what is missing and loads on its own later', (tester) async {
-      final (server, storage) = await visited(tester);
+      final (server, storage) = await visited(tester, _garage(), '/history');
       await reopen(tester, server, storage, at: '/vehicles/v');
       expect(find.text('3 records'), findsOneWidget);
       await tapVisible(tester, button('History').first);

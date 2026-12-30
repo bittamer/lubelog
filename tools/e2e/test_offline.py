@@ -87,6 +87,9 @@ def test_the_garage_reopens_without_the_server(new_owner: NewOwner, renderer: st
     picture = {"name": "a.png", "mimeType": "image/png", "buffer": photo(BLUE)}
     write(phone, "PUT", f"vehicles/{avanza}/photo/", multipart={"photo": picture})
 
+    # Overview requests archived histories. Keep this one unavailable until reconnect.
+    archive = re.compile(rf"/records/\?.*vehicle_id={vario}")
+    page.route(archive, lambda route: route.abort())
     phone.open(f"/{renderer}")
     expect(row(phone, "XSR 155")).to_be_visible()
     eventually(lambda: blueness(phone) > 500)
@@ -101,6 +104,7 @@ def test_the_garage_reopens_without_the_server(new_owner: NewOwner, renderer: st
     expect(page.get_by_role("heading", name="All vehicles")).to_be_visible()
     expect(phone.button(OFFLINE)).to_be_visible()
     eventually(lambda: blueness(phone) > 500)
+    expect(said(page, "Archived history unverified").first).to_be_visible()
     phone.shot(f"offline-home{renderer[1:]}")
     row(phone, "XSR 155").click()
     expect(drums(phone, "18,742")).to_be_visible()
@@ -111,7 +115,7 @@ def test_the_garage_reopens_without_the_server(new_owner: NewOwner, renderer: st
     expect(said(page, "48,612\u00a0km").first).to_be_visible()
     expect(said(page, "18,742\u00a0km")).to_have_count(0)
 
-    # The archived vehicle was never asked for. Its month says so instead of looking complete.
+    # The archived vehicle could not load. Its month says so instead of looking complete.
     phone.button("Avanza").click()
     row(phone, "All vehicles").click()
     expect(said(page, "Partial").first).to_be_visible()
@@ -122,6 +126,7 @@ def test_the_garage_reopens_without_the_server(new_owner: NewOwner, renderer: st
     expect(said(page, "These records aren’t on this device yet").first).to_be_visible()
     expect(said(page, "Nothing logged yet")).to_have_count(0)
 
+    page.unroute(archive)
     # Nobody touches the phone. The records come with the connection, and then stay.
     phone.context.set_offline(False)
     expect(said(page, "40,000\u00a0km").first).to_be_visible(timeout=20_000)
@@ -237,3 +242,41 @@ def test_an_online_event_fetches_only_the_new_reading(new_owner: NewOwner) -> No
     received = next_page.value.json()
     assert [row["reading"]["entered_value"] for row in received["records"]] == ["18801.0"]
     expect(drums(phone, "18,801")).to_be_visible()
+
+
+def test_overview_includes_archived_payments_after_an_offline_restart(new_owner: NewOwner) -> None:
+    phone = new_owner("dark", 320, 720)
+    page = phone.page
+    page.goto("about:blank")
+    active = add_through_api(phone, "Avanza", "car", "combustion")
+    add_through_api(phone, "XSR 155", "motorcycle", "combustion")
+    archived = add_through_api(phone, "Vario 125", "motorcycle", "combustion")
+    for vehicle, price in [(active, "5000"), (archived, "2000")]:
+        write(
+            phone,
+            "POST",
+            "records/expenses/",
+            data={
+                "vehicle_id": vehicle,
+                "client_id": str(uuid4()),
+                "occurred_at": page.evaluate("new Date().toISOString()"),
+                "expense": {"category": "parking"},
+                "total_amount": price,
+                "currency": "IDR",
+            },
+        )
+    write(phone, "POST", f"vehicles/{archived}/archive/")
+    phone.open("/")
+    dial = page.get_by_role("button", name=re.compile(r"Recorded spending.*7,000", re.S))
+    expect(dial).to_be_visible()
+    expect(said(page, "Partial offline history")).to_have_count(0)
+    dial.click()
+    expect(page).to_have_url(f"{ORIGIN}/stats")
+    expect(said(page, "7,000").first).to_be_visible()
+    page.go_back()
+    expect(dial).to_be_visible()
+    kept_for_offline(phone)
+    reload_offline(phone)
+    expect(dial).to_be_visible()
+    expect(said(page, "Archived history unverified").first).to_be_visible()
+    phone.console.clear()

@@ -16,7 +16,11 @@ import '../../../core/storage/local_database.dart';
 import '../../garage/presentation/personal_garage_panel.dart';
 import '../../history/domain/timeline.dart';
 import '../../history/presentation/record_row.dart';
+import '../../statistics/domain/spend.dart';
+import '../../statistics/domain/spend_providers.dart';
+import '../../statistics/domain/stats_period.dart';
 import '../../statistics/domain/stats_providers.dart';
+import '../../statistics/presentation/spend_tab.dart';
 import '../../sync/domain/sync_controller.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
@@ -130,18 +134,134 @@ class _AllVehicles extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final strings = Strings.of(context);
+    final s = Strings.of(context), signal = Signal.of(context);
+    final f = ref.watch(formatsProvider);
+    final (:spend, :distance) = ref.watch(overviewProvider(homePeriod));
+    final records = ref.watch(timelineProvider).value ?? const <LocalRecord>[];
+    final synced = ref.watch(lastSyncedProvider).value;
+    final report = spend.report, currency = spend.currency;
+    final span = report.span!, total = report.costs.total;
+    final today = span.end;
+    final previous = previousElapsedMonth(today);
+    final prior = SpendReport(records, spend.vehicles, currency, previous);
+    final trend = SpendReport(records, spend.vehicles, currency, PeriodSelection.defaultSelection.resolve(today));
+    final before = prior.costs.total;
+    final delta = !spend.partial && total != null && before != null && !report.otherCurrency && !prior.otherCurrency
+        ? total - before
+        : null;
+    final rate = report.costs.rates(f, currency, spend.km, covered: spend.km != null).last;
+    final names = {for (final v in spend.vehicles.values) v.id: v.name};
+    final note = sans(13, color: signal.muted);
+    String dates(DateSpan period) => '${f.date(period.start.iso)} – ${f.date(period.end.iso)}';
+    void inspect(StatsTab tab) {
+      ref.read(statsActiveOnlyProvider.notifier).set(false);
+      inspectMonth(context, ref, tab);
+    }
+
+    Widget comparison(Vehicle vehicle) {
+      final amount = report.vehicles[vehicle.id]?.amount;
+      final usage = distance.vehicles.firstWhere((v) => v.vehicleId == vehicle.id);
+      final km = usage.distanceKm;
+      final details = [
+        if (vehicle.archivedAt != null) s.archived,
+        if (amount != null) f.money(amount, currency),
+        if (km != null) usage.minimum ? s.atLeast(f.travelled(km)) : f.travelled(km),
+        if (km != null && !usage.coversWindow) s.statsChargingPartial,
+      ];
+      return ActionRow(
+        picture: VehicleThumbnail(vehicle),
+        title: vehicle.name,
+        subtitle: details.isEmpty ? VehicleRow.describe(vehicle, s) : details.join(' · '),
+        trailing: SignalIcons.right,
+        onPressed: vehicle.archivedAt == null
+            ? () => ref.read(vehicleChoiceProvider.notifier).choose(vehicle.id)
+            : () => inspect(amount != null ? StatsTab.costs : StatsTab.distance),
+      );
+    }
+
     return PageBody(
       children: [
-        PageTitle(strings.allVehicles),
-        Text(strings.activeCount(vehicles.length), style: sans(13, color: Signal.of(context).muted)),
-        const SizedBox(height: Space.md),
-        for (final vehicle in vehicles)
-          VehicleRow(
-            vehicle,
-            trailing: SignalIcons.right,
-            onPressed: () => ref.read(vehicleChoiceProvider.notifier).choose(vehicle.id),
+        PageTitle(s.allVehicles),
+        Text(s.activeCount(vehicles.length), style: note),
+        const SizedBox(height: Space.sm),
+        if (spend.partial)
+          Notice(
+            [
+              s.statsPartialHistory,
+              if (spend.missing.isNotEmpty) '${s.costArchived} · ${spend.missing.join(', ')}',
+            ].join('\n'),
+            tone: NoticeTone.information,
           ),
+        Well(
+          child: Column(
+            children: [
+              CalendarFace(
+                today: today,
+                amount: total == null ? null : f.money(total, currency),
+                onPressed: () => inspect(StatsTab.costs),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                child: Column(
+                  spacing: 4,
+                  children: [
+                    Text(
+                      dates(span),
+                      style: sans(14, color: signal.ink),
+                      textAlign: TextAlign.center,
+                    ),
+                    if (delta != null)
+                      Text(
+                        '${delta.sign > 0 ? '+' : ''}${f.money(delta, currency)} vs ${dates(previous)}',
+                        style: note,
+                        textAlign: TextAlign.center,
+                      ),
+                    if (total == null && !spend.partial) Text(s.costEmpty, style: note, textAlign: TextAlign.center),
+                    if (report.categories.isNotEmpty)
+                      Text(
+                        [s.costCategories, ...report.categories.keys.map((c) => spendCategoryLabel(c, s))].join(' · '),
+                        style: note,
+                        textAlign: TextAlign.center,
+                      ),
+                    if (trend.pending) Text(s.costPending, style: note),
+                    if (trend.otherCurrency) Text(s.costCurrency, style: note),
+                    if (synced != null)
+                      Text('${s.syncLast} · ${f.moment(synced)}', style: note, textAlign: TextAlign.center),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (distance.distanceKm case final km?) ...[
+          const SizedBox(height: Space.sm),
+          DashboardMetric(
+            title: s.distance,
+            value: distance.minimum ? s.atLeast(f.travelled(km)) : f.travelled(km),
+            detail: [
+              if (distance.vehicles.any((v) => !v.coversWindow)) s.statsChargingPartial,
+              if (distance.coveredStart != null &&
+                  distance.coveredEnd != null &&
+                  (distance.coveredStart != span.start || distance.coveredEnd != span.end))
+                s.statsCoveredRange(f.date(distance.coveredStart!.iso), f.date(distance.coveredEnd!.iso)),
+              if (distance.estimated) s.statsEstimatedBoundary,
+            ].join(' · '),
+            onPressed: () => inspect(StatsTab.distance),
+          ),
+        ],
+        if (rate != null) ...[
+          const SizedBox(height: Space.sm),
+          DashboardMetric(title: s.recordedRate(f.distanceUnit), value: rate, onPressed: () => inspect(StatsTab.costs)),
+        ],
+        const SizedBox(height: Space.md),
+        for (final vehicle in vehicles) comparison(vehicle),
+        for (final vehicle in spend.vehicles.values)
+          if (vehicle.archivedAt != null &&
+              (report.vehicles.containsKey(vehicle.id) ||
+                  distance.vehicles.any((v) => v.vehicleId == vehicle.id && v.distanceKm != null)))
+            comparison(vehicle),
+        SpendingTrend(report: trend, currency: currency, names: names),
+        if (records.isNotEmpty) RecentActivity(records, names: names),
         const SizedBox(height: Space.lg),
         ManageVehiclesRow(onPressed: () => context.go(Routes.vehicles)),
         const _Garage(),

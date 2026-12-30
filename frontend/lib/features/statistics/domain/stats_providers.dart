@@ -76,12 +76,14 @@ final periodDistanceProvider = Provider.autoDispose(
 );
 
 final distanceForProvider = Provider.autoDispose.family<PeriodDistance, PeriodSelection>((ref, selection) {
-  final vehicles = ref.watch(statsVehiclesProvider);
+  return distanceFor(ref, selection, ref.watch(statsVehiclesProvider));
+});
+
+PeriodDistance distanceFor(Ref ref, PeriodSelection selection, Iterable<Vehicle> vehicles) {
   final records = ref.watch(timelineProvider).value ?? const <LocalRecord>[];
   final now = ref.watch(clockProvider)().toLocal();
   final today = CalendarDate.fromDateTime(now);
   final span = selection.resolve(today);
-  final activeOnly = ref.watch(chosenVehicleProvider) == null && ref.watch(statsActiveOnlyProvider);
 
   final byVehicle = <String, List<Observation>>{for (final v in vehicles) v.id: []};
   for (final record in records) {
@@ -102,11 +104,5 @@ final distanceForProvider = Provider.autoDispose.family<PeriodDistance, PeriodSe
       ),
   ];
 
-  return computePeriodDistance(
-    inputs,
-    start: span?.start,
-    end: span?.end,
-    activeOnly: activeOnly,
-    calendar: const PeriodCalendar.local(),
-  );
-});
+  return computePeriodDistance(inputs, start: span?.start, end: span?.end, calendar: const PeriodCalendar.local());
+}

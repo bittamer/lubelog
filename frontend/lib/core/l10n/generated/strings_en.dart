@@ -10,6 +10,9 @@ class StringsEn extends Strings {
   StringsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get calendarProgress => 'Calendar progress';
+
+  @override
   String get home => 'Home';
 
   @override

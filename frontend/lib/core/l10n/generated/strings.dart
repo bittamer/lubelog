@@ -89,6 +89,12 @@ abstract class Strings {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('id')];
 
+  /// No description provided for @calendarProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar progress'**
+  String get calendarProgress;
+
   /// No description provided for @home.
   ///
   /// In en, this message translates to:

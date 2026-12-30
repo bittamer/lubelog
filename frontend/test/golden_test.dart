@@ -145,7 +145,7 @@ void main() {
     ]) {
       testWidgets('$name, ${theme.name}', (tester) async {
         final server = FakeServer(signedIn: true, vehicles: vehicles);
-        await launch(tester, server, theme: theme, at: at, size: size);
+        await launch(tester, server, theme: theme, at: at, size: size, now: _now);
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
       });
     }
@@ -165,6 +165,7 @@ void main() {
         await launch(
           tester,
           FakeServer(signedIn: true, vehicles: [_detailed, if (name == 'vehicle-selector') xsr]),
+          now: _now,
           at: at,
           size: const Size(280, 900),
           saved: {'language': 'id', 'theme': theme.name},
@@ -181,7 +182,7 @@ void main() {
 
     testWidgets('a photo and the calendar, ${theme.name}', (tester) async {
       final server = FakeServer(signedIn: true, vehicles: [_pictured, xsr])..photos['a'] = smallPhoto;
-      await launch(tester, server, theme: theme, at: '/choose-vehicle');
+      await launch(tester, server, theme: theme, at: '/choose-vehicle', now: _now);
       await showPhotos(tester);
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/vehicle-photo-${theme.name}.png'));
 
@@ -293,7 +294,9 @@ void main() {
               ..photos['a'] = smallPhoto
               ..garageReachable = garage;
         final storage = FakeStorage();
-        await launch(tester, server, storage: storage, now: _now);
+        // Preserve a missing archive for History by avoiding Overview's automatic refresh.
+        final missingArchive = name.startsWith('offline-history') || name == 'offline-archived';
+        await launch(tester, server, storage: storage, now: _now, at: missingArchive ? '/history' : '/');
         final account = page.savedPreferences['account']!;
         await tester.pumpWidget(const SizedBox());
         server.reachable = false;

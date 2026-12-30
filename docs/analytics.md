@@ -6,6 +6,14 @@ Default to the current month. Label headline totals “Recorded spending” and 
 
 On a vehicle, prioritize overdue work, then the closest maintenance threshold. Show time or distance remaining and open Care on tap. Without a schedule, show the odometer and monthly distance without an artificial maximum. Include current odometer, monthly spending, distance, energy efficiency, total cost per distance, upcoming work and recent activity.
 
+### All vehicles
+
+Home opens the overview with two or more active vehicles. One active vehicle opens its own dashboard even when the garage contains archives. The calendar dial counts local days through today. Its signed spending change compares the same dates last month, ending on that month’s last day if shorter. Both periods need a recorded amount, verified history and matching currency. Missing amounts stay unknown.
+
+Overview always includes archived vehicles within ownership dates, even after using **Active only** in Stats. Opening a metric inspects the same month and garage in Stats without changing the saved period. Active rows open individual dashboards. Archived contributors are labelled and lead to Stats. Expand a month in the six-month trend or select a recent entry to open its source.
+
+Overview refreshes archived records on entry and after sync. It shows the last sync time, labels incomplete history and names unverified archives. Cached amounts remain visible when refresh fails. Partial history suppresses the change and cost per distance.
+
 ### Individual vehicle
 
 Home uses the same local calculations as Stats, from the first of this month through today. Tap the distance dial, a recorded amount, a rate or an efficiency value to inspect that month in the corresponding Stats tab. This leaves the account’s saved Stats period unchanged. Distance shows its covered dates when they differ from the month so far. The dial has no progress scale without a maintenance schedule.

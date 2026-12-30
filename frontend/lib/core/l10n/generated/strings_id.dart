@@ -10,6 +10,9 @@ class StringsId extends Strings {
   StringsId([String locale = 'id']) : super(locale);
 
   @override
+  String get calendarProgress => 'Progres kalender';
+
+  @override
   String get home => 'Beranda';
 
   @override
