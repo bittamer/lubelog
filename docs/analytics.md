@@ -32,6 +32,12 @@ Rates require positive distance and continuous coverage of every included vehicl
 - For plug-in hybrids show separate inputs and combined energy cost per distance. Avoid attributing all distance to either source. Report charging energy and consumption separately. Flag incomplete data. Compare efficiency only across compatible vehicles. Compare expenditure, energy cost per distance, total cost per distance, distance and maintenance spending across powertrains.
 - Make metrics traceable to the contributing records. Defer generated commentary.
 
+## Energy comparisons
+
+The Energy tab groups fuel and charging records by vehicle for the selected period and ownership dates. Open **View energy records** to inspect the saved inputs. Quantities use separate units. The comparison uses each saved total once, including zero for free charging. Unknown amounts stay absent. A plug-in hybrid with only one recorded source shows partial coverage and its recorded spending.
+
+The [shared examples](../fixtures/calculations/charging_usage.json) check litres, kWh, fuel cost, charging cost, combined cost, cost per kilometre, kilometres per kWh and partial coverage in that order. Times are milliseconds with a synthetic covered interval from 0 through 100. Django and Flutter calculate exact ratios. Flutter converts to preferred units for display. This local view uses existing timeline data and adds no API fields.
+
 ## Export
 
 Provide CSV for underlying records and filtered datasets plus a simple printable vehicle history. Defer customizable reports and elaborate PDF dashboards.

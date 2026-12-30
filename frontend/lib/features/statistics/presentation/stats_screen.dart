@@ -8,6 +8,7 @@ import '../../../app/preferences.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../domain/stats_providers.dart';
+import 'charging_section.dart';
 import 'distance_tab.dart';
 import 'period_picker_sheet.dart';
 import 'spend_tab.dart';
@@ -61,7 +62,8 @@ class StatsScreen extends ConsumerWidget {
         switch (tab) {
           StatsTab.distance => const DistanceTab(),
           StatsTab.costs => const SpendTab(),
-          StatsTab.energy || StatsTab.maintenance => StatsPlaceholderTab(tab: tab),
+          StatsTab.maintenance => StatsPlaceholderTab(tab: tab),
+          StatsTab.energy => const ChargingSection(),
         },
       ],
     );

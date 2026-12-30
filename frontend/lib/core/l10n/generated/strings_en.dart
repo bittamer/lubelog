@@ -2272,6 +2272,30 @@ class StringsEn extends Strings {
   String get costPending => 'Includes pending payments';
 
   @override
+  String get statsChargingCosts => 'Recorded energy costs';
+
+  @override
+  String get statsChargingEmpty => 'No fuel or charging records in this period';
+
+  @override
+  String get statsChargingMixed => 'Distance can’t be split by energy source.';
+
+  @override
+  String get statsChargingPartial => 'Partial coverage';
+
+  @override
+  String get statsChargingShow => 'View energy records';
+
+  @override
+  String get statsChargingHide => 'Hide energy records';
+
+  @override
+  String get statsChargingUnmatched => 'No matching distance';
+
+  @override
+  String get statsChargingMissing => 'Some inputs or prices are missing.';
+
+  @override
   String get statsEnergyPlaceholder => 'Fuel economy, charging efficiency and unit price trends will appear here.';
 
   @override

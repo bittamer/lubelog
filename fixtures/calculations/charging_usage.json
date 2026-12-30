@@ -1,0 +1,16 @@
+[
+  {"name":"free EV session","powertrain":"battery_electric","km":"100","entries":[{"kwh":"20","cost":"0"}],"expected":[null,"20",null,"0","0","0","5",false]},
+  {"name":"mixed PHEV inputs","powertrain":"plug_in_hybrid","km":"100","entries":[{"litres":"3","cost":"40.25"},{"kwh":"12","cost":"9.75"},{"kwh":"2","cost":"0"}],"expected":["3","14","40.25","9.75","50","0.5",null,false]},
+  {"name":"one PHEV source logged","powertrain":"plug_in_hybrid","km":"50","entries":[{"kwh":"7","cost":"10"}],"expected":[null,"7",null,"10","10","0.2",null,true]},
+  {"name":"cost only","powertrain":"battery_electric","km":"20","entries":[{"cost":"2"}],"expected":[null,null,null,"2","2","0.1",null,true]},
+  {"name":"energy only","powertrain":"battery_electric","km":"60","entries":[{"kwh":"10"}],"expected":[null,"10",null,null,null,null,"6",true]},
+  {"name":"partially priced","powertrain":"battery_electric","km":"60","entries":[{"kwh":"10"},{"kwh":"2","cost":"5"}],"expected":[null,"12",null,"5","5",null,"5",true]},
+  {"name":"combustion comparison","powertrain":"combustion","km":"120","entries":[{"litres":"8","cost":"30"}],"expected":["8",null,"30",null,"30","0.25",null,false]},
+  {"name":"after last reading","powertrain":"battery_electric","km":"100","entries":[{"kwh":"20","cost":"1","at":101}],"expected":[null,"20",null,"1","1",null,null,true]},
+  {"name":"meter gap","powertrain":"battery_electric","km":"50","gap":true,"entries":[{"kwh":"20","cost":"1"}],"expected":[null,"20",null,"1","1",null,null,true]},
+  {"name":"partial cache","powertrain":"battery_electric","km":"50","offline":true,"entries":[{"kwh":"20","cost":"1"}],"expected":[null,"20",null,"1","1",null,null,true]},
+  {"name":"zero distance","powertrain":"battery_electric","km":"0","entries":[{"kwh":"5","cost":"0"}],"expected":[null,"5",null,"0","0",null,null,true]},
+  {"name":"missing readings","powertrain":"battery_electric","km":null,"entries":[{"kwh":"5","cost":"3"}],"expected":[null,"5",null,"3","3",null,null,true]},
+  {"name":"missed fill","powertrain":"hybrid","km":"100","entries":[{"litres":"4","cost":"10","missed":true}],"expected":["4",null,"10",null,"10",null,null,true]},
+  {"name":"currency mismatch","powertrain":"plug_in_hybrid","km":"100","entries":[{"litres":"4","cost":"10"},{"kwh":"5","cost":"1","currency":"EUR"}],"expected":["4","5",null,null,null,null,null,true]}
+]

@@ -64,7 +64,7 @@ void main() {
     await tapVisible(tester, find.byKey(const ValueKey('stats-tab-costs')));
     expect(find.text('No recorded amounts in this period.'), findsOneWidget);
     await tapVisible(tester, find.byKey(const ValueKey('stats-tab-energy')));
-    expect(find.textContaining('Fuel economy'), findsOneWidget);
+    expect(find.text('No fuel or charging records in this period'), findsOneWidget);
     await tapVisible(tester, find.byKey(const ValueKey('stats-tab-maintenance')));
     expect(find.textContaining('Service frequency'), findsOneWidget);
     await tapVisible(tester, find.byKey(const ValueKey('stats-tab-distance')));
