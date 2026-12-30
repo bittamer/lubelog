@@ -81,10 +81,13 @@ window.odx = (() => {
       worker.addEventListener('statechange', ready);
       ready();
     };
-    if (registration.waiting) replace(registration.waiting);
+    // The browser looks for an update by itself on every launch, and may be ahead of this.
+    for (const worker of [registration.installing, registration.waiting]) if (worker) replace(worker);
     registration.addEventListener('updatefound', () => replace(registration.installing));
     const { active } = await navigator.serviceWorker.ready;
-    active.postMessage({ keep: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.startsWith(location.origin)) });
+    // Only the worker of this very build knows these files. The one it replaces has to fall idle
+    // first, and a message to it can hold up the change for good.
+    (registration.installing ?? registration.waiting ?? active).postMessage({ keep: performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.startsWith(location.origin)) });
   }
 
   addEventListener('flutter-first-frame', async () => {

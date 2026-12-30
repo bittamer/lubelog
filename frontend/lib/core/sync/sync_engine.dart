@@ -61,6 +61,13 @@ class SyncEngine {
   /// rest waiting.
   Future<void> push({bool refusedToo = false}) async {
     for (final record in await _store.waiting(refused: refusedToo)) {
+      if (!record.readable) {
+        // Left exactly as it is, for the owner to export or for an app that knows it.
+        if (record.lastError != LocalStore.incompatible) {
+          await _store.endAttempt(record, LocalStore.incompatible, refused: true);
+        }
+        continue;
+      }
       final sending = await _store.beginAttempt(record);
       if (sending == null) continue;
       try {

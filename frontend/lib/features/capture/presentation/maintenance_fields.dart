@@ -67,7 +67,7 @@ class VisitDraft {
   void bind(CaptureDraft draft) {
     _capture = draft;
     draft.bind({'work': work, 'total': total, 'workshop': workshop, 'tags': tags});
-    if (draft.values['category'] case final String name) category = VisitCategory.values.byName(name);
+    if (draft.values['category'] case final String name) category = VisitCategory.values.asNameMap()[name] ?? category;
     for (final row in (draft.values['tasks'] as List<Object?>? ?? []).cast<Map<String, Object?>>()) {
       _addTask(row['description']! as String, row['amount']! as String);
     }

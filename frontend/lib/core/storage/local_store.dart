@@ -16,6 +16,8 @@ import '../l10n/units.dart';
 import 'local_database.dart';
 import 'open_storage.dart' as platform;
 
+export 'local_database.dart' show OtherAppVersion;
+
 /// This browser offers no storage that keeps a confirmed save.
 class StorageUnavailable implements Exception {
   const StorageUnavailable(this.reason);
@@ -202,6 +204,31 @@ extension ExpenseRecord on LocalRecord {
       expenseJson == null ? null : Expense.fromJson(jsonDecode(expenseJson!) as Map<String, Object?>);
 }
 
+extension ReadableRecord on LocalRecord {
+  /// Whether this version understands what another one stored. Without that it can neither show the
+  /// record nor send it, and every screen that lists records would fail on it.
+  bool get readable {
+    try {
+      final body = switch (RecordType.fromJson(recordType)) {
+        RecordType.reading => enteredValue,
+        RecordType.fuel => fuel,
+        RecordType.charging => _detail(chargingJson, Charging.fromJson),
+        RecordType.maintenance => _detail(maintenanceJson, Maintenance.fromJson),
+        RecordType.expense => expense,
+        RecordType.note => note,
+      };
+      // Read for its errors alone.
+      final _ = completes;
+      return body != null;
+    } on Object {
+      return false;
+    }
+  }
+
+  static T? _detail<T>(String? body, T Function(Map<String, Object?> json) read) =>
+      body == null ? null : read(jsonDecode(body) as Map<String, Object?>);
+}
+
 extension ErrorFieldsRecord on LocalRecord {
   Set<String> get errorFields {
     if (lastErrorFields == null) return const {};
@@ -265,11 +292,14 @@ class LocalStore {
   }
 
   /// Just after a reload, the page before may still hold the file for a moment. SQLite then reports an
-  /// I/O error although everything is in it, so wait before believing that.
+  /// I/O error although everything is in it, or an older app still serves its tables from a shared
+  /// worker, so wait before believing that.
   Future<LocalDatabase> _start() async {
     for (final pause in const [200, 600, 1200]) {
       try {
         return await _connect();
+      } on OtherAppVersion catch (error) {
+        if (error.stored > error.known) rethrow;
       } on Object catch (error) {
         // In a browser the database runs in a worker, which wraps its errors.
         final cause = error is DriftRemoteException ? error.remoteCause : error;
@@ -283,12 +313,16 @@ class LocalStore {
   Future<LocalDatabase> _connect() async {
     final database = LocalDatabase(await _open(_name));
     try {
-      // Drift opens on first use. Create or refuse the tables here instead.
-      await database.customSelect('SELECT 1').get();
+      // Drift opens on first use. Create or refuse the tables here instead. Drift also skips the
+      // migration when another window holds the database open, so look at what is there.
+      final row = await database.customSelect('PRAGMA user_version').getSingle();
+      final stored = row.read<int>('user_version');
+      if (stored != database.schemaVersion) throw OtherAppVersion(stored, database.schemaVersion);
     } on Object catch (error, trace) {
       // Drift's worker would keep serving a connection that failed to open.
       await _discard(database);
-      Error.throwWithStackTrace(error, trace);
+      final newer = database.newer;
+      Error.throwWithStackTrace(newer == null ? error : OtherAppVersion(newer, database.schemaVersion), trace);
     }
     if (_closed) {
       await _discard(database);
@@ -381,6 +415,22 @@ class LocalStore {
                 (record) => OrderingTerm.desc(record.createdLocalAt),
               ]))
             .watch(),
+  );
+
+  /// Records of the garage that wait for the server and that this version cannot read. No list of
+  /// records can show them, so they have a place of their own.
+  Stream<List<LocalRecord>> watchUnreadable(String garageId) => watch(
+    (database) =>
+        (database.select(database.localRecords)
+              ..where((row) => row.garageId.equals(garageId) & row.syncStatus.equalsValue(SyncStatus.synced).not())
+              ..orderBy([(row) => OrderingTerm.desc(row.occurredAt)]))
+            .watch()
+            .map(
+              (rows) => [
+                for (final row in rows)
+                  if (!row.readable) row,
+              ],
+            ),
   );
 
   static const _lastVehicle = 'last_vehicle', _lastSynced = 'last_synced_at';
@@ -764,11 +814,19 @@ class LocalStore {
     return true;
   });
 
+  /// The version of the app that set the record aside could not read it.
+  static const incompatible = 'incompatible';
+
   /// Records the server has not confirmed, oldest first. With [refused], those it turned down too.
+  /// Those no server ever saw because an earlier app could not read them always get another look.
   Future<List<LocalRecord>> waiting({required bool refused}) async {
     final database = await _ready();
     return (database.select(database.localRecords)
-          ..where((record) => record.syncStatus.isInValues([SyncStatus.pending, if (refused) SyncStatus.failed]))
+          ..where(
+            (record) =>
+                record.syncStatus.isInValues([SyncStatus.pending, if (refused) SyncStatus.failed]) |
+                (record.syncStatus.equalsValue(SyncStatus.failed) & record.lastError.equals(incompatible)),
+          )
           ..orderBy([(record) => OrderingTerm.asc(record.createdLocalAt)]))
         .get();
   }

@@ -14,13 +14,31 @@ import '../../vehicles/domain/vehicles.dart';
 import 'vehicle_distance.dart';
 
 /// Every record of the signed-in account's garage on this device, newest first. Those still waiting
-/// for the server are among them.
+/// for the server are among them. Whatever this version cannot read is left out. The month then counts
+/// as partial, or the record waits in [unreadableProvider].
 final timelineProvider = StreamProvider.autoDispose<List<LocalRecord>>((ref) {
   final account = ref.watch(accountIdProvider);
   if (account == null) return const Stream.empty();
   final garage = ref.watch(personalGarageProvider(account).select((garage) => garage.value?.id));
   if (garage == null) return const Stream.empty();
-  return ref.watch(localStoreProvider(account)).watchRecords(garage);
+  return ref
+      .watch(localStoreProvider(account))
+      .watchRecords(garage)
+      .map(
+        (records) => [
+          for (final record in records)
+            if (record.readable) record,
+        ],
+      );
+});
+
+/// Records another version of the app left here unsent, which this one cannot read.
+final unreadableProvider = StreamProvider.autoDispose<List<LocalRecord>>((ref) {
+  final account = ref.watch(accountIdProvider);
+  if (account == null) return const Stream.empty();
+  final garage = ref.watch(personalGarageProvider(account).select((garage) => garage.value?.id));
+  if (garage == null) return const Stream.empty();
+  return ref.watch(localStoreProvider(account)).watchUnreadable(garage);
 });
 
 final lastSyncedProvider = StreamProvider.autoDispose<DateTime?>((ref) {

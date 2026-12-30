@@ -17,13 +17,25 @@ import '../../vehicles/domain/vehicles.dart';
 import 'timeline.dart';
 import 'vehicle_distance.dart';
 
-final correctionsProvider = StreamProvider.autoDispose<Map<String, LocalRecord>>((ref) {
+final storedCorrectionsProvider = StreamProvider.autoDispose<Map<String, LocalRecord>>((ref) {
   final account = ref.watch(accountIdProvider);
   if (account == null) return const Stream.empty();
   final garage = ref.watch(personalGarageProvider(account)).value;
   if (garage == null) return const Stream.empty();
   return ref.watch(localStoreProvider(account)).watchCorrections(garage.id);
 });
+
+/// Those this version can open. The others wait in Needs attention.
+final correctionsProvider = Provider.autoDispose<AsyncValue<Map<String, LocalRecord>>>(
+  (ref) => ref
+      .watch(storedCorrectionsProvider)
+      .whenData(
+        (all) => {
+          for (final MapEntry(:key, :value) in all.entries)
+            if (value.readable) key: value,
+        },
+      ),
+);
 
 String editNumber(Formats formats, String? value) => value == null ? '' : formats.write(Decimal.parse(value));
 

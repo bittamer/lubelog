@@ -52,6 +52,8 @@ Then it does this, in order:
 4. It runs the migrations with the new image, then starts web, then the worker.
 5. It checks that both are healthy and ready from the new image, that sign-in answers and that garages stay private.
 
+Phones pick up the new app at their next launch with a connection, together with [what they still hold](offline.md#after-an-update). Nobody has to sync before an upgrade.
+
 Afterwards sign in yourself and open a vehicle, a record and one of its files. The tool has no account and can't do that for you.
 
 Owners can't reach the server from step 1 to step 4. Most of that time goes into sending the backup and reading it back, so look at how large and how fast the last scheduled copy was. Run it inside `tmux` or `screen`. If the terminal goes away before step 4, the previous containers start again.
@@ -75,7 +77,7 @@ tools/upgrade.py recover --yes
 
 This fetches the recovery point from the destination and compares it with the checksum noted during the upgrade. Only then does it stop web and worker, restore the database and files with the previous image, and start that image. A failed fetch leaves the running app untouched. Once restoration starts, the state is `recovering`. If it fails or is interrupted, keep web and worker stopped and retry `tools/upgrade.py recover --yes` after addressing the cause. Restarting the newer version could migrate the restored database again.
 
-**Everything entered since the upgrade is lost on the server**, so go back early or not at all. Changes that a phone has not sent yet stay on the phone. Files added since stay in the `media` volume, but nothing shows them.
+**Everything entered since the upgrade is lost on the server**, so go back early or not at all. Changes that a phone has not sent yet stay on the phone. If the newer app changed the phone's storage, the older one may not open it, and they wait there until you upgrade again. Files added since stay in the `media` volume, but nothing shows them.
 
 Never start an older image on a newer database by editing `ODX_IMAGE`. The schema no longer fits, and nothing would tell you.
 
@@ -103,3 +105,26 @@ tools/rehearse-upgrade.sh --destination deploy/backup.env .s3_secrets # with the
 Four installations run side by side. One is refused for every kind of reason, one loses its destination during the recovery point, one meets a migration that breaks halfway, and one is upgraded and used. The last two then go back with the previous image and the copy from the destination, after their own archives were deleted. The next version always gets two migrations that exist only in the rehearsal, so that there is something to migrate.
 
 With `--destination` it works under new prefixes that begin with `odometrix-rehearsal-` and empties them at the end, as [the rehearsal of copies](local-setup.md#rehearse-with-the-real-destination) does, and leaves out the outage. It never touches a running installation. It needs about 1.5 GB of memory and prints neither the destination nor the key.
+
+### Rehearse installed apps
+
+`tools/rehearse-pwa-upgrade.sh` upgrades a disposable installation while six installed apps of the previous release hold unsent work:
+
+```sh
+export CHROMIUM_PATH=/path/to/chrome                                  # a full Chromium, not the headless shell
+tools/rehearse-pwa-upgrade.sh                                         # builds the older release and this checkout
+tools/rehearse-pwa-upgrade.sh --from odometrix:0.1.0-1a2b3c4 --to odometrix:0.2.0-5d6e7f8
+```
+
+Each app has a Chromium profile of its own and installs the PWA the way the browser does. Its launcher stays inside the rehearsal. The older release is built from the last commit with device schema 10, so the phone's storage migrates as well as the database. `--from` accepts any image whose device schema is 10. The server after the upgrade also wants a label on every payment, which the older app cannot know.
+
+| Story | What it shows |
+| --- | --- |
+| Never sent, and signed out during the upgrade | The same account signs in and one record and one photo arrive |
+| The record's answer was lost before the upgrade | The repeat gets 200, then its photo follows |
+| The photo's answer was lost before the upgrade | The repeat gets 200, and one file is on the disk |
+| The older app stays open and talks to the new server | Its record is taken once, although the answer is lost and the app is then replaced |
+| The new server refuses an entry | It can be exported and corrected, and the entry behind it is sent |
+| The new app cannot read an entry | It can be exported, and goes out once it can be read again |
+
+It takes three to five minutes with both images at hand and swaps the images without `tools/upgrade.py`, because the older release predates the commands that tool needs. It opens at most three browsers at once. Set `ODX_BROWSERS` to change that.

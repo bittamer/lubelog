@@ -82,17 +82,21 @@ class StaleEdit {
 class AttentionSummary {
   const AttentionSummary({
     this.refusedRecords = const [],
+    this.unreadable = const [],
     this.refusedFiles = const [],
     this.staleEdits = const [],
     this.duplicates = const [],
   });
 
   final List<LocalRecord> refusedRecords;
+
+  /// Unsent entries of another version of the app. They can only be exported or discarded.
+  final List<LocalRecord> unreadable;
   final List<LocalAttachment> refusedFiles;
   final List<StaleEdit> staleEdits;
   final List<LikelyDuplicate> duplicates;
 
-  int get refusedCount => refusedRecords.length + refusedFiles.length;
+  int get refusedCount => refusedRecords.length + unreadable.length + refusedFiles.length;
   int get total => refusedCount + staleEdits.length + duplicates.length;
   bool get isEmpty => total == 0;
 }
@@ -332,14 +336,15 @@ final keptPairsProvider = StreamProvider.autoDispose<Set<(String, String)>>((ref
 final attentionProvider = Provider.autoDispose<AttentionSummary>((ref) {
   final records = ref.watch(timelineProvider).value ?? const <LocalRecord>[];
   final attachments = ref.watch(attachmentsProvider).value ?? const <LocalAttachment>[];
-  final corrections = ref.watch(correctionsProvider).value ?? const <String, LocalRecord>{};
+  final corrections = ref.watch(storedCorrectionsProvider).value ?? const <String, LocalRecord>{};
   final kept = ref.watch(keptPairsProvider).value ?? const <(String, String)>{};
 
   final refusedRecords = [
     for (final record in records)
       if (record.syncStatus == SyncStatus.failed) record,
   ];
-  final refusedRecordIds = {for (final r in refusedRecords) r.clientId};
+  final unreadable = ref.watch(unreadableProvider).value ?? const <LocalRecord>[];
+  final refusedRecordIds = {for (final r in refusedRecords.followedBy(unreadable)) r.clientId};
   final refusedFiles = [
     for (final file in attachments)
       if (file.syncStatus == SyncStatus.failed && !refusedRecordIds.contains(file.recordClientId)) file,
@@ -351,6 +356,7 @@ final attentionProvider = Provider.autoDispose<AttentionSummary>((ref) {
   final duplicates = findLikelyDuplicates(records, kept: kept);
   return AttentionSummary(
     refusedRecords: refusedRecords,
+    unreadable: unreadable,
     refusedFiles: refusedFiles,
     staleEdits: staleEdits,
     duplicates: duplicates,

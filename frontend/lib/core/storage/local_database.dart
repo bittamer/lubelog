@@ -124,14 +124,30 @@ class _UtcMilliseconds extends TypeConverter<DateTime, int> {
   int toSql(DateTime value) => value.millisecondsSinceEpoch;
 }
 
+/// Another version of the app changed this storage last, or still holds it open. Nothing was changed.
+class OtherAppVersion implements Exception {
+  const OtherAppVersion(this.stored, this.known);
+
+  /// The version of the tables in storage, and the one this app brings.
+  final int stored, known;
+
+  @override
+  String toString() => 'OtherAppVersion($stored, not $known)';
+}
+
 /// One account's database. After changing a table, raise [schemaVersion], write the migration inside
-/// a transaction that also sets user_version, and run "dart run build_runner build".
+/// a transaction that also sets user_version, and run "dart run build_runner build". A migration has
+/// to add only what is missing, as ADR 49 explains, and leave what waits for the server alone.
 @DriftDatabase(tables: [LocalRecords, LocalAttachments, LocalMeta, LocalPhotos])
 class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
   int get schemaVersion => 11;
+
+  /// Set when a newer app wrote this storage. In a browser the error itself crosses a worker, which
+  /// keeps only its text.
+  int? newer;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -142,19 +158,29 @@ class LocalDatabase extends _$LocalDatabase {
       await customStatement('PRAGMA user_version = $schemaVersion');
     }),
     onUpgrade: (migrator, from, to) => transaction(() async {
+      // Drift calls this for a newer database too, and would then note the older version on it.
+      if (from > to) throw OtherAppVersion(newer = from, to);
+      // Releases without the line above did just that, so the number can be older than the tables.
+      final here = {
+        for (final column in await customSelect('PRAGMA table_info(local_records)').get()) column.read<String>('name'),
+      };
+      Future<void> add(GeneratedColumn column) async {
+        if (!here.contains(column.name)) await migrator.addColumn(localRecords, column);
+      }
+
       if (from < 2) await migrator.createTable(localPhotos);
       if (from < 3) {
-        await migrator.addColumn(localRecords, localRecords.meterChange);
-        await migrator.addColumn(localRecords, localRecords.meterEnd);
+        await add(localRecords.meterChange);
+        await add(localRecords.meterEnd);
       }
       if (from < 4) await migrator.createTable(localAttachments);
-      if (from < 5) await migrator.addColumn(localRecords, localRecords.maintenanceJson);
-      if (from < 6) await migrator.addColumn(localRecords, localRecords.expenseJson);
-      if (from < 7) await migrator.addColumn(localRecords, localRecords.fuelJson);
-      if (from < 8) await migrator.addColumn(localRecords, localRecords.chargingJson);
-      if (from < 9) await migrator.addColumn(localRecords, localRecords.noteJson);
-      if (from < 10) await migrator.addColumn(localRecords, localRecords.lastErrorFields);
-      if (from < 11) await migrator.addColumn(localRecords, localRecords.completesJson);
+      if (from < 5) await add(localRecords.maintenanceJson);
+      if (from < 6) await add(localRecords.expenseJson);
+      if (from < 7) await add(localRecords.fuelJson);
+      if (from < 8) await add(localRecords.chargingJson);
+      if (from < 9) await add(localRecords.noteJson);
+      if (from < 10) await add(localRecords.lastErrorFields);
+      if (from < 11) await add(localRecords.completesJson);
       await customStatement('PRAGMA user_version = $to');
     }),
     // Drift's file system flushes the marker that retires a journal only at this level. Without it a

@@ -57,10 +57,9 @@ class RecordApi {
   /// 201 when the record is new and 200 when the server already had it.
   Future<TimelineRecord> sendRecord(LocalRecord record) => _send(record, correction: false);
 
-  Future<TimelineRecord> _send(LocalRecord record, {required bool correction}) => ApiFailure.guard(() async {
-    final fuel = record.fuel;
-    final expense = record.expense;
-    final note = record.note;
+  /// Where to send [record], and what. The queue must not stop at one that cannot be written this way.
+  static (String, Map<String, Object?>) _request(LocalRecord record) {
+    final fuel = record.fuel, expense = record.expense, note = record.note;
     final completes = switch (record.completes) {
       final named? => CompletesRequest(
         doneOn: named.doneOn,
@@ -68,7 +67,7 @@ class RecordApi {
       ),
       null => null,
     };
-    final (path, data) = switch (RecordType.fromJson(record.recordType)) {
+    return switch (RecordType.fromJson(record.recordType)) {
       RecordType.note => (
         'notes',
         NewNoteRequest(
@@ -174,6 +173,18 @@ class RecordApi {
         ).toJson(),
       ),
     };
+  }
+
+  Future<TimelineRecord> _send(LocalRecord record, {required bool correction}) => ApiFailure.guard(() async {
+    final (String, Map<String, Object?>) request;
+    try {
+      request = _request(record);
+    } on Object {
+      // Nothing was sent. Asking again would not change what is stored.
+      throw const ApiFailure(ApiFailure.invalid);
+    }
+    final (path, data) = request;
+    final expense = record.expense, note = record.note;
     final TimelineRecord answer;
     if (correction) {
       // The generated call leaves out nulls. Here a null takes back what the record completed, and
@@ -183,7 +194,7 @@ class RecordApi {
         '/api/v1/garages/${record.garageId}/records/${record.serverId}/',
         queryParameters: {'version': record.version},
         data: {
-          record.recordType: {...data, if (completing && completes == null) 'completes': null},
+          record.recordType: {...data, if (completing && record.completes == null) 'completes': null},
         },
       );
       answer = TimelineRecord.fromJson(response.data!);

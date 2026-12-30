@@ -127,6 +127,31 @@ def test_an_update_replaces_the_whole_build_and_opens_offline(browser: Browser, 
     page.context.close()
 
 
+def test_a_worker_that_was_faster_than_the_app_still_takes_over(
+    browser: Browser, site: Site
+) -> None:
+    page = browser.new_context().new_page()
+    site.files = release(1)
+    page.goto(site.origin)
+    settled(page, 1)
+
+    # The browser looks for a new worker by itself on every launch. On a slow phone it has begun, or
+    # is done, before the app starts and asks.
+    for number, state in ((2, "installing"), (3, "waiting")):
+        site.files = release(number)
+        start = next(name for name in site.files if name.startswith("flutter_bootstrap.js"))
+        slow = f"""
+          navigator.serviceWorker.getRegistration().then(async registration => {{
+            await registration.update();
+            while (!registration.{state}) await new Promise(done => setTimeout(done, 5));
+          }}).then(() => {{ {site.files[start]} }});"""
+        site.files = site.files | {start: slow}
+        page.reload()
+        expect(page).to_have_title(f"build {number}")
+        settled(page, number)
+    page.context.close()
+
+
 def test_a_broken_release_keeps_the_working_one(browser: Browser, site: Site) -> None:
     page = browser.new_context().new_page()
     site.files = release(1)

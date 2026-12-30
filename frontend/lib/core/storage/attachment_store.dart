@@ -627,10 +627,11 @@ class AttachmentStore {
   Future<String?> reassignRefusedRecord(LocalRecord original, String vehicleId) =>
       resolveRefusedRecord(original, original.copyWith(vehicleId: vehicleId));
 
-  /// Explicitly discard a refused record and every pending file attached to it.
+  /// Explicitly discard a refused record and every pending file attached to it. One this version
+  /// cannot read may still wait for the pass that sets it aside.
   Future<bool> discardRefusedRecord(LocalRecord original) async {
     final gone = await _store.write((database) async {
-      if (original.syncStatus != SyncStatus.failed) return null;
+      if (original.syncStatus != SyncStatus.failed && original.readable) return null;
       final current = await (database.select(
         database.localRecords,
       )..where((r) => r.garageId.equals(original.garageId) & r.clientId.equals(original.clientId))).getSingleOrNull();

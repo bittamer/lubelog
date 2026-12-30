@@ -377,6 +377,23 @@ class _NeedsAttentionScreenState extends ConsumerState<NeedsAttentionScreen> {
                 }),
                 onConfirmDiscard: () => _discardRecord(account, record),
               ),
+            for (final record in attention.unreadable)
+              _UnreadableCard(
+                key: ValueKey('unreadable-${record.clientId}'),
+                record: record,
+                vehicle: vehiclesById[record.vehicleId],
+                files: filesOf(record),
+                formats: formats,
+                busy: _busy,
+                discarding: _discarding == 'record:${record.clientId}',
+                onExport: () => _exportRecord(account, record, filesOf(record)),
+                onToggleDiscard: () => setState(() {
+                  final key = 'record:${record.clientId}';
+                  _discarding = _discarding == key ? null : key;
+                  _reassigning = null;
+                }),
+                onConfirmDiscard: () => _discardRecord(account, record),
+              ),
             for (final file in attention.refusedFiles)
               _RefusedFileCard(
                 key: ValueKey('refused-file-${file.clientId}'),
@@ -417,7 +434,7 @@ class _NeedsAttentionScreenState extends ConsumerState<NeedsAttentionScreen> {
                 formats: formats,
                 busy: _busy,
                 discarding: _discarding == 'edit:${stale.proposal.clientId}',
-                onReview: stale.current == null
+                onReview: stale.current == null || !stale.proposal.readable
                     ? null
                     : () => openForm(
                         context,
@@ -711,6 +728,66 @@ class _RefusedRecordCard extends StatelessWidget {
               style: ActionStyle.dangerOutlined,
               onPressed: busy ? null : onToggleDiscard,
             ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// An unsent entry of another version of the app. Nothing here may look inside it.
+class _UnreadableCard extends StatelessWidget {
+  const _UnreadableCard({
+    super.key,
+    required this.record,
+    required this.vehicle,
+    required this.files,
+    required this.formats,
+    required this.busy,
+    required this.discarding,
+    required this.onExport,
+    required this.onToggleDiscard,
+    required this.onConfirmDiscard,
+  });
+
+  final LocalRecord record;
+  final Vehicle? vehicle;
+  final List<LocalAttachment> files;
+  final Formats formats;
+  final bool busy, discarding;
+  final VoidCallback onExport, onToggleDiscard, onConfirmDiscard;
+
+  @override
+  Widget build(BuildContext context) {
+    final signal = Signal.of(context);
+    final strings = Strings.of(context);
+    return _CardFrame(
+      problem: true,
+      children: [
+        Text(strings.unreadableEntry, style: reading(22, height: 1.15, color: signal.ink)),
+        Text(
+          [vehicle?.name ?? strings.unknownVehicle, formats.moment(record.occurredAt)].join(' · '),
+          style: sans(13, color: signal.muted),
+        ),
+        Text(strings.unreadableHelp, style: sans(14, color: signal.ink)),
+        if (files.isNotEmpty) _FactsBox([(strings.attachedFiles, files.map((file) => file.name).join(', '))]),
+        if (discarding) ...[
+          Notice(
+            files.isEmpty ? strings.discardEntryAsk : strings.discardEntryFilesAsk(files.length),
+            tone: NoticeTone.warning,
+          ),
+          ActionButton(
+            label: strings.confirmDiscard,
+            style: ActionStyle.danger,
+            onPressed: busy ? null : onConfirmDiscard,
+          ),
+          ActionButton(label: strings.cancel, style: ActionStyle.outlined, onPressed: busy ? null : onToggleDiscard),
+        ] else ...[
+          ActionButton(label: strings.exportEntry, style: ActionStyle.filled, onPressed: busy ? null : onExport),
+          ActionButton(
+            label: strings.discardEntry,
+            style: ActionStyle.dangerOutlined,
+            onPressed: busy ? null : onToggleDiscard,
           ),
         ],
       ],
@@ -1130,6 +1207,7 @@ String _recordTypeLabel(LocalRecord record, Strings strings) {
 }
 
 String _recordHeadline(LocalRecord record, Strings strings, Formats formats) {
+  if (!record.readable) return strings.unreadableEntry;
   if (record.fuel case final fuel?) return '${strings.fuel} · ${fuelSummary(record, fuel, strings, formats)}';
   if (record.chargingJson != null) return '${strings.charging} · ${record.sessionSummary(strings, formats)}';
   if (record.visit != null) return [record.description, record.visitPrice(strings, formats)].join(' · ');

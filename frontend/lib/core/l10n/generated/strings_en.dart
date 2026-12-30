@@ -1185,6 +1185,27 @@ class StringsEn extends Strings {
   String get syncStorage => 'This device’s storage failed';
 
   @override
+  String get syncVersion => 'Another version is open';
+
+  @override
+  String get syncLabelVersion => 'Sync: another version is open';
+
+  @override
+  String get otherVersion =>
+      'Another version of Odometrix has this device’s records open or changed them last. Close its other windows, then reopen it while online. Nothing was removed.';
+
+  @override
+  String get notSavedVersion =>
+      'Not saved. Another version of Odometrix has this device’s records open or changed them last. Close its other windows, then reopen it while online.';
+
+  @override
+  String get unreadableEntry => 'Entry from another version';
+
+  @override
+  String get unreadableHelp =>
+      'This version of Odometrix can’t read it, so it was not sent. It stays on this device and goes out by itself once a version that knows it opens. Export keeps a copy with its files.';
+
+  @override
   String get syncDone => 'Everything is synced';
 
   @override
