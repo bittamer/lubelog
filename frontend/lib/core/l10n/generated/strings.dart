@@ -3028,6 +3028,504 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Check the value for'**
   String get chargeInvalid;
+
+  /// No description provided for @needsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get needsAttention;
+
+  /// No description provided for @needsAttentionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing to review} =1{1 item to review} other{{count} items to review}}'**
+  String needsAttentionHint(int count);
+
+  /// No description provided for @needsAttentionEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs attention'**
+  String get needsAttentionEmptyTitle;
+
+  /// No description provided for @needsAttentionEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected entries, stale edits and likely duplicates appear here when your decision is needed.'**
+  String get needsAttentionEmpty;
+
+  /// No description provided for @syncLabelAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync: {count} need attention'**
+  String syncLabelAttention(int count);
+
+  /// No description provided for @notAcceptedSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Not accepted ({count})'**
+  String notAcceptedSection(int count);
+
+  /// No description provided for @staleEditsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved edits ({count})'**
+  String staleEditsSection(int count);
+
+  /// No description provided for @likelyDuplicatesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Likely duplicates ({count})'**
+  String likelyDuplicatesSection(int count);
+
+  /// No description provided for @likelyDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Likely duplicate'**
+  String get likelyDuplicate;
+
+  /// No description provided for @affectedFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Affected fields'**
+  String get affectedFields;
+
+  /// No description provided for @provisionalEffects.
+  ///
+  /// In en, this message translates to:
+  /// **'Provisional effects'**
+  String get provisionalEffects;
+
+  /// No description provided for @attachedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Attached files'**
+  String get attachedFiles;
+
+  /// No description provided for @fieldVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get fieldVehicle;
+
+  /// No description provided for @fieldCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get fieldCurrency;
+
+  /// No description provided for @fieldAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get fieldAmount;
+
+  /// No description provided for @fieldReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer'**
+  String get fieldReading;
+
+  /// No description provided for @fieldDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date and time'**
+  String get fieldDateTime;
+
+  /// No description provided for @fieldFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel details'**
+  String get fieldFuel;
+
+  /// No description provided for @fieldCharging.
+  ///
+  /// In en, this message translates to:
+  /// **'Charging details'**
+  String get fieldCharging;
+
+  /// No description provided for @fieldMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance details'**
+  String get fieldMaintenance;
+
+  /// No description provided for @fieldExpense.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense details'**
+  String get fieldExpense;
+
+  /// No description provided for @fieldNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get fieldNotes;
+
+  /// No description provided for @fieldRelatedRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Related record'**
+  String get fieldRelatedRecord;
+
+  /// No description provided for @fieldSubmissionId.
+  ///
+  /// In en, this message translates to:
+  /// **'Submission ID'**
+  String get fieldSubmissionId;
+
+  /// No description provided for @fieldAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Garage access'**
+  String get fieldAccess;
+
+  /// No description provided for @fieldSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get fieldSession;
+
+  /// No description provided for @fieldFileSize.
+  ///
+  /// In en, this message translates to:
+  /// **'File size'**
+  String get fieldFileSize;
+
+  /// No description provided for @fieldFileType.
+  ///
+  /// In en, this message translates to:
+  /// **'File type'**
+  String get fieldFileType;
+
+  /// No description provided for @fieldStoredFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored file'**
+  String get fieldStoredFile;
+
+  /// No description provided for @fieldFileId.
+  ///
+  /// In en, this message translates to:
+  /// **'File ID'**
+  String get fieldFileId;
+
+  /// No description provided for @fieldRecordDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Record details'**
+  String get fieldRecordDetails;
+
+  /// No description provided for @effectHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Local history'**
+  String get effectHistory;
+
+  /// No description provided for @effectSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending totals'**
+  String get effectSpending;
+
+  /// No description provided for @effectFuelEfficiency.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel efficiency'**
+  String get effectFuelEfficiency;
+
+  /// No description provided for @effectChargingEfficiency.
+  ///
+  /// In en, this message translates to:
+  /// **'Charging efficiency'**
+  String get effectChargingEfficiency;
+
+  /// No description provided for @effectDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer and distance'**
+  String get effectDistance;
+
+  /// No description provided for @effectWaitingFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 attached file waiting} other{{count} attached files waiting}}'**
+  String effectWaitingFiles(int count);
+
+  /// No description provided for @effectLocalFileOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored only on this device; not on other devices'**
+  String get effectLocalFileOnly;
+
+  /// No description provided for @effectSeparateEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved separately on this device; excluded from History and totals'**
+  String get effectSeparateEdit;
+
+  /// No description provided for @refusedPowertrain.
+  ///
+  /// In en, this message translates to:
+  /// **'This vehicle doesn’t support this energy type. Move this entry to a compatible active vehicle or discard it.'**
+  String get refusedPowertrain;
+
+  /// No description provided for @refusedNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This vehicle is no longer available on the server. Move this entry to an active vehicle, export or discard it.'**
+  String get refusedNotFound;
+
+  /// No description provided for @refusedRelated.
+  ///
+  /// In en, this message translates to:
+  /// **'The linked record is no longer available. Correct the link or discard this entry.'**
+  String get refusedRelated;
+
+  /// No description provided for @refusedSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired before this entry could sync. Sign in again to keep and upload it.'**
+  String get refusedSession;
+
+  /// No description provided for @refusedFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Some fields weren’t accepted by the server. Review and correct them, or export before discarding.'**
+  String get refusedFields;
+
+  /// No description provided for @refusedConflictHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The server already has a different record under this submission ID. Correct saves it under a new ID and keeps its files.'**
+  String get refusedConflictHelp;
+
+  /// No description provided for @refusedFileConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The server already has a different file under this ID. Retry saves it under a new ID.'**
+  String get refusedFileConflict;
+
+  /// No description provided for @correctEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct'**
+  String get correctEntry;
+
+  /// No description provided for @retryEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retryEntry;
+
+  /// No description provided for @signInAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get signInAgain;
+
+  /// No description provided for @signInPermissionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This session is still active without write access. Export your work or sign in with an authorized account from Settings.'**
+  String get signInPermissionHelp;
+
+  /// No description provided for @moveToVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to another vehicle'**
+  String get moveToVehicle;
+
+  /// No description provided for @chooseNewVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an active vehicle'**
+  String get chooseNewVehicle;
+
+  /// No description provided for @openVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open vehicle'**
+  String get openVehicle;
+
+  /// No description provided for @openEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Open entry'**
+  String get openEntry;
+
+  /// No description provided for @openFileLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Open file'**
+  String get openFileLabel;
+
+  /// No description provided for @exportEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get exportEntry;
+
+  /// No description provided for @discardEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardEntry;
+
+  /// No description provided for @discardEntryAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently discard this entry from this device? This can’t be undone.'**
+  String get discardEntryAsk;
+
+  /// No description provided for @discardEntryFilesAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Permanently discard this entry and its 1 attached file from this device? This can’t be undone.} other{Permanently discard this entry and its {count} attached files from this device? This can’t be undone.}}'**
+  String discardEntryFilesAsk(int count);
+
+  /// No description provided for @discardFileAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently discard “{name}” from this device? This can’t be undone.'**
+  String discardFileAsk(String name);
+
+  /// No description provided for @confirmDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard permanently'**
+  String get confirmDiscard;
+
+  /// No description provided for @duplicateReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Entered separately with different submission IDs (not a retry). Nothing is merged or deleted automatically.'**
+  String get duplicateReason;
+
+  /// No description provided for @duplicateSameTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Same minute'**
+  String get duplicateSameTime;
+
+  /// No description provided for @duplicateMinutesApart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 min apart} other{{count} min apart}}'**
+  String duplicateMinutesApart(int count);
+
+  /// No description provided for @duplicateHoursApart.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hr apart} other{{count} hr apart}}'**
+  String duplicateHoursApart(int count);
+
+  /// No description provided for @keepBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep both'**
+  String get keepBoth;
+
+  /// No description provided for @removeThisEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this entry'**
+  String get removeThisEntry;
+
+  /// No description provided for @removeDuplicateAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this entry from History? The other entry and its files stay untouched.'**
+  String get removeDuplicateAsk;
+
+  /// No description provided for @removeDuplicateFilesAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Remove this entry and its 1 attached file? Open it first if you want to save a copy. The other entry stays untouched.} other{Remove this entry and its {count} attached files? Open it first if you want to save a copy. The other entry stays untouched.}}'**
+  String removeDuplicateFilesAsk(int count);
+
+  /// No description provided for @synced.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced'**
+  String get synced;
+
+  /// No description provided for @noFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get noFiles;
+
+  /// No description provided for @compareVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get compareVehicle;
+
+  /// No description provided for @compareType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get compareType;
+
+  /// No description provided for @compareTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get compareTime;
+
+  /// No description provided for @compareCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Cost'**
+  String get compareCost;
+
+  /// No description provided for @compareReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get compareReading;
+
+  /// No description provided for @compareFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get compareFiles;
+
+  /// No description provided for @openNeedsAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Needs attention'**
+  String get openNeedsAttention;
+
+  /// No description provided for @currencyUpdatedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This entry was saved in {oldCurrency}. Saving updates it to {newCurrency} — check the amount first.'**
+  String currencyUpdatedNotice(String oldCurrency, String newCurrency);
+
+  /// No description provided for @reassignedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {vehicle} and queued to sync.'**
+  String reassignedNotice(String vehicle);
+
+  /// No description provided for @staleEditChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The server record changed on another device. Review your edit against the latest version, export or discard it.'**
+  String get staleEditChanged;
+
+  /// No description provided for @staleEditGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The original record was deleted. Review, export or discard your saved edit.'**
+  String get staleEditGone;
+
+  /// No description provided for @unknownVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable vehicle'**
+  String get unknownVehicle;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

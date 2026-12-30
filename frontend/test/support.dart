@@ -735,12 +735,19 @@ class FakeServer implements HttpClientAdapter {
   ResponseBody _reading(Map<String, Object?> body) {
     final known = records.where((record) => record['client_id'] == body['client_id']).firstOrNull;
     if (known != null) return _json(200, known);
-    if (body['maintenance'] != null || body['note'] != null) {
+    if (body['maintenance'] != null || body['note'] != null || body['expense'] != null || body['fuel'] != null) {
       final reading = body['reading'] as Map<String, Object?>?;
+      final type = body['note'] != null
+          ? 'note'
+          : body['expense'] != null
+          ? 'expense'
+          : body['fuel'] != null
+          ? 'fuel'
+          : 'maintenance';
       final visit = {
         ...readingRecord(body['client_id']! as String),
         ...body,
-        'record_type': body['note'] == null ? 'maintenance' : 'note',
+        'record_type': type,
         'reading': reading == null
             ? null
             : {...reading, 'odometer_km': reading['entered_value'], 'meter_change': 'none', 'meter_end_value': null},

@@ -1,10 +1,15 @@
 import 'dart:typed_data';
 
+import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odometrix/app/design/controls.dart';
 import 'package:odometrix/app/platform/page_memory.dart' as page;
 import 'package:odometrix/app/sheet.dart';
+import 'package:odometrix/core/api/generated/odometrix_api.dart';
+import 'package:odometrix/core/l10n/units.dart';
+import 'package:odometrix/core/storage/attachment_store.dart';
+import 'package:odometrix/core/storage/local_store.dart';
 import 'package:odometrix/features/attachments/presentation/add_files.dart';
 import 'package:odometrix/features/attachments/presentation/file_row.dart';
 
@@ -472,5 +477,91 @@ void main() {
       );
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings-id-280-${theme.name}.png'));
     });
+
+    // Compare these with docs/design/conflicts.html.
+    for (final (name, size, language) in const [
+      ('conflicts', Size(412, 1300), 'en'),
+      ('conflicts-id-280', Size(280, 1500), 'id'),
+      ('conflicts-wide', Size(1180, 960), 'en'),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        const account = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0001';
+        const garage = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0002';
+        final storage = FakeStorage();
+        final store = LocalStore(storage.open, account);
+        final files = AttachmentStore(store, storage.openFiles(account), budget: 10 * 1024 * 1024);
+        await files.addRecord(
+          NewReading(
+            clientId: 'refused-arch',
+            garageId: garage,
+            vehicleId: 'v',
+            occurredAt: DateTime(2026, 12, 29, 8, 15),
+            value: Decimal.parse('40500'),
+            unit: DistanceUnit.km,
+            km: Decimal.parse('40500'),
+          ),
+          [NewFile(name: 'receipt-pump.pdf', kind: AttachmentKind.pdf, bytes: smallPdf)],
+        );
+        await store.close();
+        Map<String, Object?> fuelRow(String id, String at) => {
+          'id': 'server-$id',
+          'garage_id': garage,
+          'vehicle_id': 'a',
+          'client_id': id,
+          'record_type': 'fuel',
+          'occurred_at': at,
+          'description': '',
+          'notes': '',
+          'total_amount': '250000.000',
+          'currency': 'IDR',
+          'author_id': account,
+          'version': 1,
+          'created_at': at,
+          'updated_at': at,
+          'fuel': {
+            'unit': 'litre',
+            'volume': '25.000',
+            'unit_price': '10000.000',
+            'grade': 'Pertalite',
+            'station': 'SPBU Senayan',
+            'fill': 'full',
+            'missed': false,
+            'calculated': 'none',
+          },
+          'charging': null,
+          'expense': null,
+          'maintenance': null,
+          'note': null,
+          'reading': {
+            'entered_value': '48201.0',
+            'entered_unit': 'km',
+            'odometer_km': '48201.0',
+            'meter_change': 'none',
+            'meter_end_value': null,
+          },
+        };
+        final server =
+            FakeServer(
+                signedIn: true,
+                vehicles: [avanza, vario],
+                records: [fuelRow('f1', local(12, 29, 13, 25)), fuelRow('f2', local(12, 29, 13, 29))],
+              )
+              ..attachments = [attachment('att-1', 'pump.jpg', vehicle: 'a', record: 'f1')]
+              ..refusals['POST readings'] = (
+                409,
+                {'code': 'vehicle_archived', 'detail': 'Archived', 'field_errors': {}},
+              );
+        await launch(
+          tester,
+          server,
+          storage: storage,
+          at: '/attention',
+          size: size,
+          saved: {'language': language, 'theme': theme.name},
+          now: _now,
+        );
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
   }
 }

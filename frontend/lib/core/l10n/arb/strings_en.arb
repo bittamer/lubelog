@@ -919,5 +919,182 @@
   "chargeVehicle": "Choose a battery electric or plug-in hybrid vehicle.",
   "chargeNotSaved": "Not saved. This device couldn’t store the charging session. Your entries are still here. Free some space, then try again.",
   "chargeRequired": "Enter energy or the total cost, including 0 for free.",
-  "chargeInvalid": "Check the value for"
+  "chargeInvalid": "Check the value for",
+  "needsAttention": "Needs attention",
+  "needsAttentionHint": "{count, plural, =0{Nothing to review} =1{1 item to review} other{{count} items to review}}",
+  "@needsAttentionHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "needsAttentionEmptyTitle": "Nothing needs attention",
+  "needsAttentionEmpty": "Rejected entries, stale edits and likely duplicates appear here when your decision is needed.",
+  "syncLabelAttention": "Sync: {count} need attention",
+  "@syncLabelAttention": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notAcceptedSection": "Not accepted ({count})",
+  "@notAcceptedSection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "staleEditsSection": "Saved edits ({count})",
+  "@staleEditsSection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "likelyDuplicatesSection": "Likely duplicates ({count})",
+  "@likelyDuplicatesSection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "likelyDuplicate": "Likely duplicate",
+  "affectedFields": "Affected fields",
+  "provisionalEffects": "Provisional effects",
+  "attachedFiles": "Attached files",
+  "fieldVehicle": "Vehicle",
+  "fieldCurrency": "Currency",
+  "fieldAmount": "Amount",
+  "fieldReading": "Odometer",
+  "fieldDateTime": "Date and time",
+  "fieldFuel": "Fuel details",
+  "fieldCharging": "Charging details",
+  "fieldMaintenance": "Maintenance details",
+  "fieldExpense": "Expense details",
+  "fieldNotes": "Notes",
+  "fieldRelatedRecord": "Related record",
+  "fieldSubmissionId": "Submission ID",
+  "fieldAccess": "Garage access",
+  "fieldSession": "Session",
+  "fieldFileSize": "File size",
+  "fieldFileType": "File type",
+  "fieldStoredFile": "Stored file",
+  "fieldFileId": "File ID",
+  "fieldRecordDetails": "Record details",
+  "effectHistory": "Local history",
+  "effectSpending": "Spending totals",
+  "effectFuelEfficiency": "Fuel efficiency",
+  "effectChargingEfficiency": "Charging efficiency",
+  "effectDistance": "Odometer and distance",
+  "effectWaitingFiles": "{count, plural, =1{1 attached file waiting} other{{count} attached files waiting}}",
+  "@effectWaitingFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "effectLocalFileOnly": "Stored only on this device; not on other devices",
+  "effectSeparateEdit": "Saved separately on this device; excluded from History and totals",
+  "refusedPowertrain": "This vehicle doesn’t support this energy type. Move this entry to a compatible active vehicle or discard it.",
+  "refusedNotFound": "This vehicle is no longer available on the server. Move this entry to an active vehicle, export or discard it.",
+  "refusedRelated": "The linked record is no longer available. Correct the link or discard this entry.",
+  "refusedSession": "Your session expired before this entry could sync. Sign in again to keep and upload it.",
+  "refusedFields": "Some fields weren’t accepted by the server. Review and correct them, or export before discarding.",
+  "refusedConflictHelp": "The server already has a different record under this submission ID. Correct saves it under a new ID and keeps its files.",
+  "refusedFileConflict": "The server already has a different file under this ID. Retry saves it under a new ID.",
+  "correctEntry": "Correct",
+  "retryEntry": "Retry",
+  "signInAgain": "Sign in again",
+  "signInPermissionHelp": "This session is still active without write access. Export your work or sign in with an authorized account from Settings.",
+  "moveToVehicle": "Move to another vehicle",
+  "chooseNewVehicle": "Choose an active vehicle",
+  "openVehicle": "Open vehicle",
+  "openEntry": "Open entry",
+  "openFileLabel": "Open file",
+  "exportEntry": "Export",
+  "discardEntry": "Discard",
+  "discardEntryAsk": "Permanently discard this entry from this device? This can’t be undone.",
+  "discardEntryFilesAsk": "{count, plural, =1{Permanently discard this entry and its 1 attached file from this device? This can’t be undone.} other{Permanently discard this entry and its {count} attached files from this device? This can’t be undone.}}",
+  "@discardEntryFilesAsk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "discardFileAsk": "Permanently discard “{name}” from this device? This can’t be undone.",
+  "@discardFileAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmDiscard": "Discard permanently",
+  "duplicateReason": "Entered separately with different submission IDs (not a retry). Nothing is merged or deleted automatically.",
+  "duplicateSameTime": "Same minute",
+  "duplicateMinutesApart": "{count, plural, =1{1 min apart} other{{count} min apart}}",
+  "@duplicateMinutesApart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "duplicateHoursApart": "{count, plural, =1{1 hr apart} other{{count} hr apart}}",
+  "@duplicateHoursApart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keepBoth": "Keep both",
+  "removeThisEntry": "Remove this entry",
+  "removeDuplicateAsk": "Remove this entry from History? The other entry and its files stay untouched.",
+  "removeDuplicateFilesAsk": "{count, plural, =1{Remove this entry and its 1 attached file? Open it first if you want to save a copy. The other entry stays untouched.} other{Remove this entry and its {count} attached files? Open it first if you want to save a copy. The other entry stays untouched.}}",
+  "@removeDuplicateFilesAsk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "synced": "Synced",
+  "noFiles": "None",
+  "compareVehicle": "Vehicle",
+  "compareType": "Type",
+  "compareTime": "Time",
+  "compareCost": "Cost",
+  "compareReading": "Reading",
+  "compareFiles": "Files",
+  "openNeedsAttention": "Open Needs attention",
+  "currencyUpdatedNotice": "This entry was saved in {oldCurrency}. Saving updates it to {newCurrency} — check the amount first.",
+  "@currencyUpdatedNotice": {
+    "placeholders": {
+      "oldCurrency": {
+        "type": "String"
+      },
+      "newCurrency": {
+        "type": "String"
+      }
+    }
+  },
+  "reassignedNotice": "Moved to {vehicle} and queued to sync.",
+  "@reassignedNotice": {
+    "placeholders": {
+      "vehicle": {
+        "type": "String"
+      }
+    }
+  },
+  "staleEditChanged": "The server record changed on another device. Review your edit against the latest version, export or discard it.",
+  "staleEditGone": "The original record was deleted. Review, export or discard your saved edit.",
+  "unknownVehicle": "Unavailable vehicle"
 }

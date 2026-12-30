@@ -18,6 +18,7 @@ import '../../../core/clock.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/attachment_store.dart';
+import '../../../core/storage/local_database.dart';
 import '../../../core/storage/local_store.dart';
 import '../../attachments/domain/attachments.dart';
 import '../../attachments/presentation/add_files.dart';
@@ -123,6 +124,7 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
   late final _shown = ref.read(unsavedFilesProvider);
   late Vehicle _vehicle;
   late _Draft _draft;
+  String? _previousCurrency;
   bool _picking = false;
   String? _problem;
   Contradiction? _warning;
@@ -141,8 +143,18 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
 
     if (widget.edit case final edit?) {
       final row = edit.initial, formats = edit.formats(ref.read(formatsProvider));
-      _vehicle = ref.read(vehiclesProvider).firstWhere((v) => v.id == row.vehicleId);
-      _draft = _Draft(row.occurredAt.toLocal(), row.currency, formats, id: row.clientId)
+      final active = ref.read(vehiclesProvider);
+      final all = ref.read(vehicleListProvider).value ?? active;
+      _vehicle =
+          active.where((v) => v.id == row.vehicleId).firstOrNull ??
+          all.where((v) => v.id == row.vehicleId).firstOrNull ??
+          active.first;
+      var currency = row.currency;
+      if (edit.original.syncStatus == SyncStatus.failed && currency.isNotEmpty && currency != widget.garage.currency) {
+        _previousCurrency = currency;
+        currency = widget.garage.currency;
+      }
+      _draft = _Draft(row.occurredAt.toLocal(), currency, formats, id: row.clientId)
         ..category = row.expense!.category
         ..amount.text = editNumber(formats, row.totalAmount)
         ..label.text = row.expense!.label
@@ -326,17 +338,23 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
       children: [
         if (widget.capture case final CaptureDraft capture when capture.restored) ResumeNotice(capture),
         if (widget.edit?.draft != null) Notice(s.reviewNotice, tone: NoticeTone.warning),
+        if (_previousCurrency case final previous?) ...[
+          Notice(s.currencyUpdatedNotice(previous, draft.currency), tone: NoticeTone.warning),
+          const SizedBox(height: Space.sm),
+        ],
         if (available)
           TargetVehicle(
             _vehicle,
-            open: widget.edit == null && active.length > 1 ? _picking : null,
+            open: (widget.edit == null || widget.edit!.original.syncStatus == SyncStatus.failed) && active.length > 1
+                ? _picking
+                : null,
             onPressed: () {
               if (!draft.busy) setState(() => _picking = !_picking);
             },
           )
         else
           FieldProblem(s.vehicleMissing),
-        if (widget.edit == null && (_picking || !available))
+        if ((widget.edit == null || widget.edit!.original.syncStatus == SyncStatus.failed) && (_picking || !available))
           for (final other in active)
             VehicleRow(
               other,
@@ -345,7 +363,11 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
               onPressed: () => setState(() {
                 if (draft.busy) return;
                 _picking = false;
-                widget.capture!.changeVehicle(other);
+                if (widget.capture != null) {
+                  widget.capture!.changeVehicle(other);
+                } else {
+                  _vehicle = other;
+                }
               }),
             ),
         gap,

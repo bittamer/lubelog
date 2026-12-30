@@ -20,6 +20,7 @@ import '../features/settings/presentation/about_screen.dart';
 import '../features/settings/presentation/sessions_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/statistics/presentation/stats_screen.dart';
+import '../features/sync/presentation/needs_attention_screen.dart';
 import '../features/sync/presentation/sync_sheet.dart';
 import '../features/vehicles/presentation/delete_vehicle_sheet.dart';
 import '../features/vehicles/presentation/vehicle_form_screen.dart';
@@ -34,6 +35,7 @@ abstract final class Routes {
   static const home = '/', history = '/history', care = '/care', stats = '/stats';
   static const settings = '/settings', about = '/settings/about';
   static const sessions = '/settings/sessions';
+  static const attention = '/attention';
   static const signIn = '/sign-in';
 
   /// Django serves these pages, so only the browser itself can open them.
@@ -272,6 +274,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.attention,
+        parentNavigatorKey: navigator,
+        pageBuilder: (context, state) => NoTransitionPage(
+          key: state.pageKey,
+          child: NeedsAttentionScreen(state: state),
+        ),
+        routes: [
+          file(),
+          form('edit', (state) => EditRecord(key: ValueKey(state.uri), state: state)),
         ],
       ),
       GoRoute(

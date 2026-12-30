@@ -1628,4 +1628,317 @@ class StringsEn extends Strings {
 
   @override
   String get chargeInvalid => 'Check the value for';
+
+  @override
+  String get needsAttention => 'Needs attention';
+
+  @override
+  String needsAttentionHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items to review',
+      one: '1 item to review',
+      zero: 'Nothing to review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get needsAttentionEmptyTitle => 'Nothing needs attention';
+
+  @override
+  String get needsAttentionEmpty =>
+      'Rejected entries, stale edits and likely duplicates appear here when your decision is needed.';
+
+  @override
+  String syncLabelAttention(int count) {
+    return 'Sync: $count need attention';
+  }
+
+  @override
+  String notAcceptedSection(int count) {
+    return 'Not accepted ($count)';
+  }
+
+  @override
+  String staleEditsSection(int count) {
+    return 'Saved edits ($count)';
+  }
+
+  @override
+  String likelyDuplicatesSection(int count) {
+    return 'Likely duplicates ($count)';
+  }
+
+  @override
+  String get likelyDuplicate => 'Likely duplicate';
+
+  @override
+  String get affectedFields => 'Affected fields';
+
+  @override
+  String get provisionalEffects => 'Provisional effects';
+
+  @override
+  String get attachedFiles => 'Attached files';
+
+  @override
+  String get fieldVehicle => 'Vehicle';
+
+  @override
+  String get fieldCurrency => 'Currency';
+
+  @override
+  String get fieldAmount => 'Amount';
+
+  @override
+  String get fieldReading => 'Odometer';
+
+  @override
+  String get fieldDateTime => 'Date and time';
+
+  @override
+  String get fieldFuel => 'Fuel details';
+
+  @override
+  String get fieldCharging => 'Charging details';
+
+  @override
+  String get fieldMaintenance => 'Maintenance details';
+
+  @override
+  String get fieldExpense => 'Expense details';
+
+  @override
+  String get fieldNotes => 'Notes';
+
+  @override
+  String get fieldRelatedRecord => 'Related record';
+
+  @override
+  String get fieldSubmissionId => 'Submission ID';
+
+  @override
+  String get fieldAccess => 'Garage access';
+
+  @override
+  String get fieldSession => 'Session';
+
+  @override
+  String get fieldFileSize => 'File size';
+
+  @override
+  String get fieldFileType => 'File type';
+
+  @override
+  String get fieldStoredFile => 'Stored file';
+
+  @override
+  String get fieldFileId => 'File ID';
+
+  @override
+  String get fieldRecordDetails => 'Record details';
+
+  @override
+  String get effectHistory => 'Local history';
+
+  @override
+  String get effectSpending => 'Spending totals';
+
+  @override
+  String get effectFuelEfficiency => 'Fuel efficiency';
+
+  @override
+  String get effectChargingEfficiency => 'Charging efficiency';
+
+  @override
+  String get effectDistance => 'Odometer and distance';
+
+  @override
+  String effectWaitingFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attached files waiting',
+      one: '1 attached file waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get effectLocalFileOnly => 'Stored only on this device; not on other devices';
+
+  @override
+  String get effectSeparateEdit => 'Saved separately on this device; excluded from History and totals';
+
+  @override
+  String get refusedPowertrain =>
+      'This vehicle doesn’t support this energy type. Move this entry to a compatible active vehicle or discard it.';
+
+  @override
+  String get refusedNotFound =>
+      'This vehicle is no longer available on the server. Move this entry to an active vehicle, export or discard it.';
+
+  @override
+  String get refusedRelated => 'The linked record is no longer available. Correct the link or discard this entry.';
+
+  @override
+  String get refusedSession =>
+      'Your session expired before this entry could sync. Sign in again to keep and upload it.';
+
+  @override
+  String get refusedFields =>
+      'Some fields weren’t accepted by the server. Review and correct them, or export before discarding.';
+
+  @override
+  String get refusedConflictHelp =>
+      'The server already has a different record under this submission ID. Correct saves it under a new ID and keeps its files.';
+
+  @override
+  String get refusedFileConflict =>
+      'The server already has a different file under this ID. Retry saves it under a new ID.';
+
+  @override
+  String get correctEntry => 'Correct';
+
+  @override
+  String get retryEntry => 'Retry';
+
+  @override
+  String get signInAgain => 'Sign in again';
+
+  @override
+  String get signInPermissionHelp =>
+      'This session is still active without write access. Export your work or sign in with an authorized account from Settings.';
+
+  @override
+  String get moveToVehicle => 'Move to another vehicle';
+
+  @override
+  String get chooseNewVehicle => 'Choose an active vehicle';
+
+  @override
+  String get openVehicle => 'Open vehicle';
+
+  @override
+  String get openEntry => 'Open entry';
+
+  @override
+  String get openFileLabel => 'Open file';
+
+  @override
+  String get exportEntry => 'Export';
+
+  @override
+  String get discardEntry => 'Discard';
+
+  @override
+  String get discardEntryAsk => 'Permanently discard this entry from this device? This can’t be undone.';
+
+  @override
+  String discardEntryFilesAsk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Permanently discard this entry and its $count attached files from this device? This can’t be undone.',
+      one: 'Permanently discard this entry and its 1 attached file from this device? This can’t be undone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discardFileAsk(String name) {
+    return 'Permanently discard “$name” from this device? This can’t be undone.';
+  }
+
+  @override
+  String get confirmDiscard => 'Discard permanently';
+
+  @override
+  String get duplicateReason =>
+      'Entered separately with different submission IDs (not a retry). Nothing is merged or deleted automatically.';
+
+  @override
+  String get duplicateSameTime => 'Same minute';
+
+  @override
+  String duplicateMinutesApart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count min apart', one: '1 min apart');
+    return '$_temp0';
+  }
+
+  @override
+  String duplicateHoursApart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hr apart', one: '1 hr apart');
+    return '$_temp0';
+  }
+
+  @override
+  String get keepBoth => 'Keep both';
+
+  @override
+  String get removeThisEntry => 'Remove this entry';
+
+  @override
+  String get removeDuplicateAsk => 'Remove this entry from History? The other entry and its files stay untouched.';
+
+  @override
+  String removeDuplicateFilesAsk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Remove this entry and its $count attached files? Open it first if you want to save a copy. The other entry stays untouched.',
+      one: 'Remove this entry and its 1 attached file? Open it first if you want to save a copy. The other entry stays untouched.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get synced => 'Synced';
+
+  @override
+  String get noFiles => 'None';
+
+  @override
+  String get compareVehicle => 'Vehicle';
+
+  @override
+  String get compareType => 'Type';
+
+  @override
+  String get compareTime => 'Time';
+
+  @override
+  String get compareCost => 'Cost';
+
+  @override
+  String get compareReading => 'Reading';
+
+  @override
+  String get compareFiles => 'Files';
+
+  @override
+  String get openNeedsAttention => 'Open Needs attention';
+
+  @override
+  String currencyUpdatedNotice(String oldCurrency, String newCurrency) {
+    return 'This entry was saved in $oldCurrency. Saving updates it to $newCurrency — check the amount first.';
+  }
+
+  @override
+  String reassignedNotice(String vehicle) {
+    return 'Moved to $vehicle and queued to sync.';
+  }
+
+  @override
+  String get staleEditChanged =>
+      'The server record changed on another device. Review your edit against the latest version, export or discard it.';
+
+  @override
+  String get staleEditGone => 'The original record was deleted. Review, export or discard your saved edit.';
+
+  @override
+  String get unknownVehicle => 'Unavailable vehicle';
 }

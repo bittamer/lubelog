@@ -54,6 +54,7 @@ class LocalRecords extends Table {
   /// How often it was sent. Zero means the server cannot have it.
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   TextColumn get lastError => text().nullable()();
+  TextColumn get lastErrorFields => text().nullable()();
   IntColumn get createdLocalAt => integer().map(const _UtcMilliseconds())();
 
   @override
@@ -127,7 +128,7 @@ class LocalDatabase extends _$LocalDatabase {
   LocalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -149,6 +150,7 @@ class LocalDatabase extends _$LocalDatabase {
       if (from < 7) await migrator.addColumn(localRecords, localRecords.fuelJson);
       if (from < 8) await migrator.addColumn(localRecords, localRecords.chargingJson);
       if (from < 9) await migrator.addColumn(localRecords, localRecords.noteJson);
+      if (from < 10) await migrator.addColumn(localRecords, localRecords.lastErrorFields);
       await customStatement('PRAGMA user_version = $to');
     }),
     // Drift's file system flushes the marker that retires a journal only at this level. Without it a

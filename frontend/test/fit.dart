@@ -26,6 +26,7 @@ const everyPage = [
   '/history/odometer',
   '/history/record?record=one',
   '/care/sync',
+  '/attention',
   '/history/choose-vehicle',
   '/vehicles',
   '/vehicles/l',

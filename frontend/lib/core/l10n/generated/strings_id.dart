@@ -1632,4 +1632,311 @@ class StringsId extends Strings {
 
   @override
   String get chargeInvalid => 'Periksa nilai untuk';
+
+  @override
+  String get needsAttention => 'Perlu perhatian';
+
+  @override
+  String needsAttentionHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count item perlu ditinjau',
+      zero: 'Tidak ada yang perlu ditinjau',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get needsAttentionEmptyTitle => 'Tidak ada yang perlu ditinjau';
+
+  @override
+  String get needsAttentionEmpty =>
+      'Catatan yang ditolak, suntingan usang, dan dugaan duplikat muncul di sini saat keputusan Anda diperlukan.';
+
+  @override
+  String syncLabelAttention(int count) {
+    return 'Sinkronisasi: $count perlu perhatian';
+  }
+
+  @override
+  String notAcceptedSection(int count) {
+    return 'Tidak diterima ($count)';
+  }
+
+  @override
+  String staleEditsSection(int count) {
+    return 'Suntingan tersimpan ($count)';
+  }
+
+  @override
+  String likelyDuplicatesSection(int count) {
+    return 'Dugaan duplikat ($count)';
+  }
+
+  @override
+  String get likelyDuplicate => 'Dugaan duplikat';
+
+  @override
+  String get affectedFields => 'Kolom terkait';
+
+  @override
+  String get provisionalEffects => 'Dampak sementara';
+
+  @override
+  String get attachedFiles => 'Berkas terlampir';
+
+  @override
+  String get fieldVehicle => 'Kendaraan';
+
+  @override
+  String get fieldCurrency => 'Mata uang';
+
+  @override
+  String get fieldAmount => 'Jumlah';
+
+  @override
+  String get fieldReading => 'Odometer';
+
+  @override
+  String get fieldDateTime => 'Tanggal dan waktu';
+
+  @override
+  String get fieldFuel => 'Detail bahan bakar';
+
+  @override
+  String get fieldCharging => 'Detail pengisian daya';
+
+  @override
+  String get fieldMaintenance => 'Detail perawatan';
+
+  @override
+  String get fieldExpense => 'Detail pengeluaran';
+
+  @override
+  String get fieldNotes => 'Catatan';
+
+  @override
+  String get fieldRelatedRecord => 'Catatan terkait';
+
+  @override
+  String get fieldSubmissionId => 'ID pengiriman';
+
+  @override
+  String get fieldAccess => 'Akses garasi';
+
+  @override
+  String get fieldSession => 'Sesi';
+
+  @override
+  String get fieldFileSize => 'Ukuran berkas';
+
+  @override
+  String get fieldFileType => 'Jenis berkas';
+
+  @override
+  String get fieldStoredFile => 'Berkas tersimpan';
+
+  @override
+  String get fieldFileId => 'ID berkas';
+
+  @override
+  String get fieldRecordDetails => 'Detail catatan';
+
+  @override
+  String get effectHistory => 'Riwayat lokal';
+
+  @override
+  String get effectSpending => 'Total pengeluaran';
+
+  @override
+  String get effectFuelEfficiency => 'Efisiensi bahan bakar';
+
+  @override
+  String get effectChargingEfficiency => 'Efisiensi pengisian daya';
+
+  @override
+  String get effectDistance => 'Odometer dan jarak';
+
+  @override
+  String effectWaitingFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count berkas terlampir menunggu');
+    return '$_temp0';
+  }
+
+  @override
+  String get effectLocalFileOnly => 'Hanya tersimpan di perangkat ini; belum ada di perangkat lain';
+
+  @override
+  String get effectSeparateEdit => 'Tersimpan terpisah di perangkat ini; tidak dihitung dalam Riwayat dan total';
+
+  @override
+  String get refusedPowertrain =>
+      'Kendaraan ini tidak mendukung jenis energi ini. Pindahkan catatan ini ke kendaraan aktif yang sesuai atau buang.';
+
+  @override
+  String get refusedNotFound =>
+      'Kendaraan ini tidak lagi tersedia di server. Pindahkan catatan ini ke kendaraan aktif, ekspor, atau buang.';
+
+  @override
+  String get refusedRelated => 'Catatan terkait tidak lagi tersedia. Perbaiki tautan atau buang catatan ini.';
+
+  @override
+  String get refusedSession =>
+      'Sesi Anda berakhir sebelum catatan ini tersinkronisasi. Masuk lagi untuk menyimpan dan mengunggahnya.';
+
+  @override
+  String get refusedFields =>
+      'Beberapa kolom tidak diterima server. Tinjau dan perbaiki, atau ekspor sebelum membuangnya.';
+
+  @override
+  String get refusedConflictHelp =>
+      'Server sudah memiliki catatan berbeda dengan ID pengiriman ini. Perbaiki akan menyimpannya dengan ID baru dan tetap menjaga berkasnya.';
+
+  @override
+  String get refusedFileConflict =>
+      'Server sudah memiliki berkas berbeda dengan ID ini. Coba lagi akan menyimpannya dengan ID baru.';
+
+  @override
+  String get correctEntry => 'Perbaiki';
+
+  @override
+  String get retryEntry => 'Coba lagi';
+
+  @override
+  String get signInAgain => 'Masuk lagi';
+
+  @override
+  String get signInPermissionHelp =>
+      'Sesi ini masih aktif tanpa izin tulis. Ekspor pekerjaan Anda atau masuk dengan akun berwenang melalui Pengaturan.';
+
+  @override
+  String get moveToVehicle => 'Pindahkan ke kendaraan lain';
+
+  @override
+  String get chooseNewVehicle => 'Pilih kendaraan aktif';
+
+  @override
+  String get openVehicle => 'Buka kendaraan';
+
+  @override
+  String get openEntry => 'Buka catatan';
+
+  @override
+  String get openFileLabel => 'Buka berkas';
+
+  @override
+  String get exportEntry => 'Ekspor';
+
+  @override
+  String get discardEntry => 'Buang';
+
+  @override
+  String get discardEntryAsk =>
+      'Buang catatan ini secara permanen dari perangkat ini? Tindakan ini tidak dapat dibatalkan.';
+
+  @override
+  String discardEntryFilesAsk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Buang catatan ini beserta $count berkas terlampirnya secara permanen dari perangkat ini? Tindakan ini tidak dapat dibatalkan.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String discardFileAsk(String name) {
+    return 'Buang “$name” secara permanen dari perangkat ini? Tindakan ini tidak dapat dibatalkan.';
+  }
+
+  @override
+  String get confirmDiscard => 'Buang permanen';
+
+  @override
+  String get duplicateReason =>
+      'Dimasukkan secara terpisah dengan ID pengiriman berbeda (bukan pengiriman ulang). Tidak ada yang digabung atau dihapus otomatis.';
+
+  @override
+  String get duplicateSameTime => 'Menit yang sama';
+
+  @override
+  String duplicateMinutesApart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Selisih $count menit');
+    return '$_temp0';
+  }
+
+  @override
+  String duplicateHoursApart(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Selisih $count jam');
+    return '$_temp0';
+  }
+
+  @override
+  String get keepBoth => 'Simpan keduanya';
+
+  @override
+  String get removeThisEntry => 'Hapus catatan ini';
+
+  @override
+  String get removeDuplicateAsk => 'Hapus catatan ini dari Riwayat? Catatan lainnya dan berkasnya tetap utuh.';
+
+  @override
+  String removeDuplicateFilesAsk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Hapus catatan ini beserta $count berkas terlampirnya? Buka dulu jika ingin menyimpan salinan. Catatan lainnya tetap utuh.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get synced => 'Tersinkronisasi';
+
+  @override
+  String get noFiles => 'Tidak ada';
+
+  @override
+  String get compareVehicle => 'Kendaraan';
+
+  @override
+  String get compareType => 'Jenis';
+
+  @override
+  String get compareTime => 'Waktu';
+
+  @override
+  String get compareCost => 'Biaya';
+
+  @override
+  String get compareReading => 'Odometer';
+
+  @override
+  String get compareFiles => 'Berkas';
+
+  @override
+  String get openNeedsAttention => 'Buka Perlu perhatian';
+
+  @override
+  String currencyUpdatedNotice(String oldCurrency, String newCurrency) {
+    return 'Catatan ini disimpan dalam $oldCurrency. Menyimpan akan mengubahnya ke $newCurrency — periksa jumlahnya terlebih dahulu.';
+  }
+
+  @override
+  String reassignedNotice(String vehicle) {
+    return 'Dipindahkan ke $vehicle dan masuk antrean sinkronisasi.';
+  }
+
+  @override
+  String get staleEditChanged =>
+      'Catatan di server berubah di perangkat lain. Tinjau suntingan Anda terhadap versi terbaru, ekspor, atau buang.';
+
+  @override
+  String get staleEditGone => 'Catatan asli telah dihapus. Tinjau, ekspor, atau buang suntingan tersimpan Anda.';
+
+  @override
+  String get unknownVehicle => 'Kendaraan tidak tersedia';
 }

@@ -100,9 +100,10 @@ class NewRecord {
   );
 
   LocalRecord correct(LocalRecord original) {
+    final canReassign = original.syncStatus == SyncStatus.failed;
     if (clientId != original.clientId ||
         garageId != original.garageId ||
-        vehicleId != original.vehicleId ||
+        (!canReassign && vehicleId != original.vehicleId) ||
         type.value != original.recordType) {
       throw ArgumentError('An edit cannot change record identity.');
     }
@@ -173,6 +174,17 @@ extension NoteRecord on LocalRecord {
 extension ExpenseRecord on LocalRecord {
   Expense? get expense =>
       expenseJson == null ? null : Expense.fromJson(jsonDecode(expenseJson!) as Map<String, Object?>);
+}
+
+extension ErrorFieldsRecord on LocalRecord {
+  Set<String> get errorFields {
+    if (lastErrorFields == null) return const {};
+    try {
+      return (jsonDecode(lastErrorFields!) as List<Object?>).whereType<String>().toSet();
+    } on Object {
+      return const {};
+    }
+  }
 }
 
 typedef OpenStorage = Future<QueryExecutor> Function(String name);
@@ -516,8 +528,10 @@ class LocalStore {
   static Future<PendingWork> _pending(LocalDatabase db) async => PendingWork(
     await (db.select(db.localRecords)..where((r) => r.syncStatus.equalsValue(SyncStatus.synced).not())).get(),
     await (db.select(db.localAttachments)..where((r) => r.syncStatus.equalsValue(SyncStatus.synced).not())).get(),
-    // Undo guards protect against late replies. They are not drafts or exportable work.
-    await (db.select(db.localMeta)..where((r) => _replaceable(r).not() & r.name.like('undo:%').not())).get(),
+    // Undo guards and reviewed duplicate pairs are local bookkeeping, not drafts or exportable work.
+    await (db.select(
+      db.localMeta,
+    )..where((r) => _replaceable(r).not() & r.name.like('undo:%').not() & r.name.like('kept_pair:%').not())).get(),
   );
 
   Future<PendingWork> pendingWork() async {
@@ -669,6 +683,52 @@ class LocalStore {
     await (database.delete(database.localMeta)..where((row) => row.name.equals(_draftKey(record)))).go();
   });
 
+  static (String, String) _orderedPair(String a, String b) => a.compareTo(b) <= 0 ? (a, b) : (b, a);
+
+  static String _keptPairKey(String garageId, String a, String b) {
+    final (first, second) = _orderedPair(a, b);
+    return 'kept_pair:$garageId:$first:$second';
+  }
+
+  /// Pairs of independently entered records the owner explicitly chose to keep together.
+  Stream<Set<(String, String)>> watchKeptPairs(String garageId) {
+    final prefix = 'kept_pair:$garageId:';
+    return watch(
+      (database) =>
+          (database.select(database.localMeta)..where((row) => row.name.like('$prefix%'))).watch().map((rows) {
+            final pairs = <(String, String)>{};
+            for (final row in rows) {
+              final rest = row.name.substring(prefix.length);
+              final cut = rest.indexOf(':');
+              if (cut > 0 && cut < rest.length - 1) {
+                pairs.add(_orderedPair(rest.substring(0, cut), rest.substring(cut + 1)));
+              }
+            }
+            return pairs;
+          }),
+    );
+  }
+
+  Future<void> keepBoth(String garageId, String firstClientId, String secondClientId) =>
+      write((database) => _setMeta(database, _keptPairKey(garageId, firstClientId, secondClientId), '1'));
+
+  /// Queue a refused record again without changing its content.
+  Future<bool> retryRefused(LocalRecord original) => write((database) async {
+    if (original.syncStatus != SyncStatus.failed) return false;
+    final current = await _find(database, original.garageId, original.clientId);
+    if (current == null || current != original) return false;
+    await _update(
+      database,
+      current,
+      const LocalRecordsCompanion(
+        syncStatus: Value(SyncStatus.pending),
+        lastError: Value(null),
+        lastErrorFields: Value(null),
+      ),
+    );
+    return true;
+  });
+
   /// Records the server has not confirmed, oldest first. With [refused], those it turned down too.
   Future<List<LocalRecord>> waiting({required bool refused}) async {
     final database = await _ready();
@@ -688,18 +748,21 @@ class LocalStore {
   });
 
   /// The server did not take [record]. It stays, and with [refused] waits for the owner.
-  Future<void> endAttempt(LocalRecord record, String error, {required bool refused}) => write((database) async {
-    final current = await _find(database, record.garageId, record.clientId);
-    if (current == null || current.syncStatus == SyncStatus.synced) return;
-    await _update(
-      database,
-      current,
-      LocalRecordsCompanion(
-        syncStatus: Value(refused ? SyncStatus.failed : SyncStatus.pending),
-        lastError: Value(error),
-      ),
-    );
-  });
+  Future<void> endAttempt(LocalRecord record, String error, {required bool refused, Set<String> fields = const {}}) =>
+      write((database) async {
+        final current = await _find(database, record.garageId, record.clientId);
+        if (current == null || current.syncStatus == SyncStatus.synced) return;
+        final encoded = fields.isEmpty ? null : jsonEncode(fields.toList()..sort());
+        await _update(
+          database,
+          current,
+          LocalRecordsCompanion(
+            syncStatus: Value(refused ? SyncStatus.failed : SyncStatus.pending),
+            lastError: Value(error),
+            lastErrorFields: Value(encoded),
+          ),
+        );
+      });
 
   static Future<void> _update(LocalDatabase database, LocalRecord record, LocalRecordsCompanion changes) =>
       (database.update(

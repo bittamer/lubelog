@@ -7,6 +7,7 @@ import '../../../core/api/api_failure.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/l10n/units.dart';
+import '../../../core/storage/attachment_store.dart';
 import '../../../core/storage/local_database.dart';
 import '../../../core/storage/local_store.dart';
 import '../../../core/sync/record_api.dart';
@@ -59,6 +60,12 @@ class RecordEdit {
       if (original.syncStatus == SyncStatus.synced) {
         final answer = await ref.read(recordApiProvider).replace(edit);
         await store.accept(answer, correction: true);
+        if (draft != null) await store.forgetCorrection(original);
+        return original.clientId;
+      } else if (original.syncStatus == SyncStatus.failed) {
+        final nextId = await ref.read(attachmentStoreProvider(account)).resolveRefusedRecord(original, edit);
+        if (nextId == null) throw const ApiFailure('stale_record');
+        return nextId;
       } else if (!await store.correctUnsent(original, edit)) {
         throw const ApiFailure('stale_record');
       }

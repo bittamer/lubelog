@@ -60,10 +60,10 @@ The server recognizes a repeated submission and returns its existing result. App
 
 Stay silent when synchronized. Use a subtle progress icon during sync and a small offline indicator with a pending count when relevant. Show failures or expired authentication inline. Avoid modal interruptions, repeated banners and push notifications for connectivity changes. Keep explicit save failures visible at the point of entry.
 
-Tap the indicator or open **Settings → Sync and storage** for the last successful sync, separate record and file counts, refused count and manual retry. Quick saves and polls stay quiet. A longer exchange shows a small sync icon. Review refusal reasons on the record or file. A dedicated conflict screen is planned.
+Tap the indicator or open **Settings → Sync and storage** for the last successful sync, separate record and file counts, refused count, manual retry and **Needs attention**. Quick saves and polls stay quiet. A longer exchange shows a small sync icon. Opening **Needs attention** shows refused records, refused files, stale edits and likely duplicates on one dedicated screen, reviewed against the [conflicts mockup](design/conflicts.html). See [ADR 32](adr/0032-conflict-resolution.md).
 
 - Distinguish retries from independently entered possible duplicates. Compare vehicle, type, time, amount and reading. Allow manual review and keeping both. Defer complex duplicate detection. Never silently merge or delete.
-- Keep rejected submissions and attachments available to the originating account. Explain the reason and which calculations remain provisional. Offer correction, reauthentication, retry, selection of another authorized vehicle, export or explicit discard as applicable. Enforce current permissions on the server.
+- Keep rejected submissions and attachments available to the originating account. Explain the reason, affected fields and which calculations remain provisional. Offer correction, reauthentication, retry, selection of another authorized vehicle, export or explicit discard as applicable. Enforce current permissions on the server.
 - Preserve pending work and drafts across session expiry. Require the same account to sign in again before recovery and upload. On logout warn about unsynced work and offer sync, export, explicit discard or cancel. Clear personal device data on completed logout.
 
 ## Storage

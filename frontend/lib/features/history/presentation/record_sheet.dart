@@ -125,7 +125,7 @@ class RecordSheet extends ConsumerWidget {
           ],
           if (current == null)
             _Discard(record: record, onDone: close)
-          else if (vehicle != null && vehicle.archivedAt == null)
+          else if (record.syncStatus == SyncStatus.failed || (vehicle != null && vehicle.archivedAt == null))
             _Actions(key: ValueKey('actions-${record.clientId}'), record: record, close: close),
           if (current != null) ...[
             const SizedBox(height: 18),
@@ -263,7 +263,8 @@ class _ActionsState extends ConsumerState<_Actions> {
     final role = garage?.role;
     if (role == null || role == GarageRole.viewer) return const SizedBox.shrink();
     final s = Strings.of(context);
-    final sending = record.syncStatus != SyncStatus.synced && record.attempts > 0;
+    final refused = record.syncStatus == SyncStatus.failed;
+    final sending = record.syncStatus == SyncStatus.pending && record.attempts > 0;
     final vehicle = ref.watch(vehiclesProvider).where((v) => v.id == record.vehicleId).firstOrNull;
     final canRepeat =
         vehicle != null &&
@@ -290,7 +291,15 @@ class _ActionsState extends ConsumerState<_Actions> {
             style: ActionStyle.outlined,
             onPressed: _busy ? null : () => _repeat(account, garage!.currency),
           ),
-        if (sending)
+        if (refused) ...[
+          Notice(s.syncRefusedHelp, tone: NoticeTone.problem),
+          ActionButton(
+            label: s.openNeedsAttention,
+            onPressed: () {
+              Router.neglect(context, () => openForm(context, Routes.attention, Routes.history));
+            },
+          ),
+        ] else if (sending)
           Notice(s.recordSending, tone: NoticeTone.information)
         else if (_confirm case final original?) ...[
           Notice(s.removeRecordAsk, tone: NoticeTone.warning),

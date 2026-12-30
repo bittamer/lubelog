@@ -164,12 +164,28 @@ class _ReadingForm extends ConsumerStatefulWidget {
 class _ReadingFormState extends ConsumerState<_ReadingForm> {
   final _charging = GlobalKey<ChargingFieldsState>();
   late final _fuel = widget.fuel ? FuelDraft() : null;
-  // Keep an amount in the currency in which it was entered, including an
-  // offline entry whose garage settings changed on another device.
-  late String? _currency = widget.edit?.initial.currency.isNotEmpty == true ? widget.edit!.initial.currency : null;
+  String? _previousCurrency;
+  // Keep an amount in the currency in which it was entered, unless correcting a
+  // refused record after the garage currency changed.
+  late String? _currency = _initialCurrency();
   late final _visit = widget.maintenance
       ? VisitDraft(_currency ?? ref.read(personalGarageProvider(ref.read(accountIdProvider)!)).requireValue.currency)
       : null;
+
+  String? _initialCurrency() {
+    final edit = widget.edit;
+    if (edit == null) return null;
+    final initial = edit.initial.currency;
+    if (edit.original.syncStatus == SyncStatus.failed) {
+      final garageCurrency = ref.read(personalGarageProvider(ref.read(accountIdProvider)!)).value?.currency;
+      if (garageCurrency != null && garageCurrency.isNotEmpty && initial.isNotEmpty && initial != garageCurrency) {
+        _previousCurrency = initial;
+        return garageCurrency;
+      }
+    }
+    return initial.isNotEmpty ? initial : null;
+  }
+
   final _value = TextEditingController(), _note = TextEditingController();
   final _oldEnd = TextEditingController(), _rollsOverAt = TextEditingController();
   String? _related;
@@ -502,7 +518,8 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
         fuel.suggestGrade(vehicle.id, recent);
       }
     }
-    final picking = widget.edit == null && (_picking || vehicle == null);
+    final canChangeVehicle = widget.edit == null || widget.edit!.original.syncStatus == SyncStatus.failed;
+    final picking = canChangeVehicle && (_picking || vehicle == null);
     // Say so before anything is typed. A failed save has its own message.
     final unavailable = ref.watch(timelineProvider).error is StorageUnavailable;
     // The page underneath is asleep, and with it everything only it uses.
@@ -574,10 +591,14 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       children: [
         if (widget.capture case final CaptureDraft capture when capture.restored) ResumeNotice(capture),
         if (widget.edit?.draft != null) Notice(strings.reviewNotice, tone: NoticeTone.warning),
+        if (_previousCurrency case final previous? when _currency != null && _currency != previous) ...[
+          Notice(strings.currencyUpdatedNotice(previous, _currency!), tone: NoticeTone.warning),
+          const SizedBox(height: Space.sm),
+        ],
         if (vehicle != null)
           TargetVehicle(
             vehicle,
-            open: widget.edit == null && active.length > 1 ? picking : null,
+            open: canChangeVehicle && active.length > 1 ? picking : null,
             onPressed: () => setState(() => _picking = !_picking),
           )
         else
@@ -591,7 +612,12 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
               trailing: other.id == _vehicleId ? SignalIcons.check : null,
               onPressed: () => setState(() {
                 if (_busy) return;
-                widget.capture!.changeVehicle(other);
+                if (widget.capture != null) {
+                  widget.capture!.changeVehicle(other);
+                } else {
+                  if (_vehicleId != other.id) _related = null;
+                  _vehicleId = other.id;
+                }
                 _picking = false;
                 _contradiction = null;
               }),

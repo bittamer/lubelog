@@ -645,19 +645,30 @@ class Caution extends StatelessWidget {
 
 /// A small label that says where something stands.
 class StatusTag extends StatelessWidget {
-  const StatusTag(this.text, {super.key, required this.icon, this.problem = false});
+  const StatusTag(this.text, {super.key, required this.icon, this.problem = false, this.warning = false});
   final String text;
   final SignalIcons icon;
-  final bool problem;
+  final bool problem, warning;
 
   @override
   Widget build(BuildContext context) {
     final signal = Signal.of(context);
+    final outlined = problem || warning;
+    final tint = problem
+        ? signal.bad
+        : warning
+        ? signal.warn
+        : signal.action;
+    final labelColor = problem
+        ? signal.bad
+        : warning
+        ? signal.warn
+        : signal.ink;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: problem ? null : signal.badge,
+        color: outlined ? null : signal.badge,
         borderRadius: const BorderRadius.all(Radius.circular(20)),
-        border: problem ? Border.all(color: signal.bad) : null,
+        border: outlined ? Border.all(color: tint) : null,
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(7, Space.xs, 9, Space.xs),
@@ -665,11 +676,11 @@ class StatusTag extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 5,
           children: [
-            SignalIcon(icon, size: 14, color: problem ? signal.bad : signal.action),
+            SignalIcon(icon, size: 14, color: tint),
             Flexible(
               child: Text(
                 text,
-                style: sans(13, weight: FontWeight.w500, height: 1.2, color: problem ? signal.bad : signal.ink),
+                style: sans(13, weight: FontWeight.w500, height: 1.2, color: labelColor),
               ),
             ),
           ],

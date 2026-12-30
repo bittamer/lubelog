@@ -234,6 +234,15 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _lastErrorFieldsMeta = const VerificationMeta('lastErrorFields');
+  @override
+  late final GeneratedColumn<String> lastErrorFields = GeneratedColumn<String>(
+    'last_error_fields',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   late final GeneratedColumnWithTypeConverter<DateTime, int> createdLocalAt = GeneratedColumn<int>(
     'created_local_at',
@@ -269,6 +278,7 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     syncStatus,
     attempts,
     lastError,
+    lastErrorFields,
     createdLocalAt,
   ];
   @override
@@ -354,6 +364,12 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     if (data.containsKey('last_error')) {
       context.handle(_lastErrorMeta, lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta));
     }
+    if (data.containsKey('last_error_fields')) {
+      context.handle(
+        _lastErrorFieldsMeta,
+        lastErrorFields.isAcceptableOrUnknown(data['last_error_fields']!, _lastErrorFieldsMeta),
+      );
+    }
     return context;
   }
 
@@ -399,6 +415,10 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
       ),
       attempts: attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}attempts'])!,
       lastError: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}last_error']),
+      lastErrorFields: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error_fields'],
+      ),
       createdLocalAt: $LocalRecordsTable.$convertercreatedLocalAt.fromSql(
         attachedDatabase.typeMapping.read(DriftSqlType.int, data['${effectivePrefix}created_local_at'])!,
       ),
@@ -458,6 +478,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
   /// How often it was sent. Zero means the server cannot have it.
   final int attempts;
   final String? lastError;
+  final String? lastErrorFields;
   final DateTime createdLocalAt;
   const LocalRecord({
     required this.garageId,
@@ -485,6 +506,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     required this.syncStatus,
     required this.attempts,
     this.lastError,
+    this.lastErrorFields,
     required this.createdLocalAt,
   });
   @override
@@ -549,6 +571,9 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     if (!nullToAbsent || lastError != null) {
       map['last_error'] = Variable<String>(lastError);
     }
+    if (!nullToAbsent || lastErrorFields != null) {
+      map['last_error_fields'] = Variable<String>(lastErrorFields);
+    }
     {
       map['created_local_at'] = Variable<int>($LocalRecordsTable.$convertercreatedLocalAt.toSql(createdLocalAt));
     }
@@ -582,6 +607,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       syncStatus: Value(syncStatus),
       attempts: Value(attempts),
       lastError: lastError == null && nullToAbsent ? const Value.absent() : Value(lastError),
+      lastErrorFields: lastErrorFields == null && nullToAbsent ? const Value.absent() : Value(lastErrorFields),
       createdLocalAt: Value(createdLocalAt),
     );
   }
@@ -616,6 +642,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       syncStatus: $LocalRecordsTable.$convertersyncStatus.fromJson(serializer.fromJson<String>(json['syncStatus'])),
       attempts: serializer.fromJson<int>(json['attempts']),
       lastError: serializer.fromJson<String?>(json['lastError']),
+      lastErrorFields: serializer.fromJson<String?>(json['lastErrorFields']),
       createdLocalAt: serializer.fromJson<DateTime>(json['createdLocalAt']),
     );
   }
@@ -648,6 +675,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       'syncStatus': serializer.toJson<String>($LocalRecordsTable.$convertersyncStatus.toJson(syncStatus)),
       'attempts': serializer.toJson<int>(attempts),
       'lastError': serializer.toJson<String?>(lastError),
+      'lastErrorFields': serializer.toJson<String?>(lastErrorFields),
       'createdLocalAt': serializer.toJson<DateTime>(createdLocalAt),
     };
   }
@@ -678,6 +706,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     SyncStatus? syncStatus,
     int? attempts,
     Value<String?> lastError = const Value.absent(),
+    Value<String?> lastErrorFields = const Value.absent(),
     DateTime? createdLocalAt,
   }) => LocalRecord(
     garageId: garageId ?? this.garageId,
@@ -705,6 +734,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     syncStatus: syncStatus ?? this.syncStatus,
     attempts: attempts ?? this.attempts,
     lastError: lastError.present ? lastError.value : this.lastError,
+    lastErrorFields: lastErrorFields.present ? lastErrorFields.value : this.lastErrorFields,
     createdLocalAt: createdLocalAt ?? this.createdLocalAt,
   );
   LocalRecord copyWithCompanion(LocalRecordsCompanion data) {
@@ -734,6 +764,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       syncStatus: data.syncStatus.present ? data.syncStatus.value : this.syncStatus,
       attempts: data.attempts.present ? data.attempts.value : this.attempts,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      lastErrorFields: data.lastErrorFields.present ? data.lastErrorFields.value : this.lastErrorFields,
       createdLocalAt: data.createdLocalAt.present ? data.createdLocalAt.value : this.createdLocalAt,
     );
   }
@@ -766,6 +797,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
           ..write('syncStatus: $syncStatus, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
+          ..write('lastErrorFields: $lastErrorFields, ')
           ..write('createdLocalAt: $createdLocalAt')
           ..write(')'))
         .toString();
@@ -798,6 +830,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     syncStatus,
     attempts,
     lastError,
+    lastErrorFields,
     createdLocalAt,
   ]);
   @override
@@ -829,6 +862,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
           other.syncStatus == this.syncStatus &&
           other.attempts == this.attempts &&
           other.lastError == this.lastError &&
+          other.lastErrorFields == this.lastErrorFields &&
           other.createdLocalAt == this.createdLocalAt);
 }
 
@@ -858,6 +892,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
   final Value<SyncStatus> syncStatus;
   final Value<int> attempts;
   final Value<String?> lastError;
+  final Value<String?> lastErrorFields;
   final Value<DateTime> createdLocalAt;
   final Value<int> rowid;
   const LocalRecordsCompanion({
@@ -886,6 +921,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     this.syncStatus = const Value.absent(),
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.lastErrorFields = const Value.absent(),
     this.createdLocalAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -915,6 +951,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     required SyncStatus syncStatus,
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.lastErrorFields = const Value.absent(),
     required DateTime createdLocalAt,
     this.rowid = const Value.absent(),
   }) : garageId = Value(garageId),
@@ -950,6 +987,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     Expression<String>? syncStatus,
     Expression<int>? attempts,
     Expression<String>? lastError,
+    Expression<String>? lastErrorFields,
     Expression<int>? createdLocalAt,
     Expression<int>? rowid,
   }) {
@@ -979,6 +1017,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
       if (syncStatus != null) 'sync_status': syncStatus,
       if (attempts != null) 'attempts': attempts,
       if (lastError != null) 'last_error': lastError,
+      if (lastErrorFields != null) 'last_error_fields': lastErrorFields,
       if (createdLocalAt != null) 'created_local_at': createdLocalAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1010,6 +1049,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     Value<SyncStatus>? syncStatus,
     Value<int>? attempts,
     Value<String?>? lastError,
+    Value<String?>? lastErrorFields,
     Value<DateTime>? createdLocalAt,
     Value<int>? rowid,
   }) {
@@ -1039,6 +1079,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
       syncStatus: syncStatus ?? this.syncStatus,
       attempts: attempts ?? this.attempts,
       lastError: lastError ?? this.lastError,
+      lastErrorFields: lastErrorFields ?? this.lastErrorFields,
       createdLocalAt: createdLocalAt ?? this.createdLocalAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1122,6 +1163,9 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     if (lastError.present) {
       map['last_error'] = Variable<String>(lastError.value);
     }
+    if (lastErrorFields.present) {
+      map['last_error_fields'] = Variable<String>(lastErrorFields.value);
+    }
     if (createdLocalAt.present) {
       map['created_local_at'] = Variable<int>($LocalRecordsTable.$convertercreatedLocalAt.toSql(createdLocalAt.value));
     }
@@ -1159,6 +1203,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
           ..write('syncStatus: $syncStatus, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
+          ..write('lastErrorFields: $lastErrorFields, ')
           ..write('createdLocalAt: $createdLocalAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -2302,6 +2347,7 @@ typedef $$LocalRecordsTableCreateCompanionBuilder = LocalRecordsCompanion Functi
   required SyncStatus syncStatus,
   Value<int> attempts,
   Value<String?> lastError,
+  Value<String?> lastErrorFields,
   required DateTime createdLocalAt,
   Value<int> rowid,
 });
@@ -2331,6 +2377,7 @@ typedef $$LocalRecordsTableUpdateCompanionBuilder = LocalRecordsCompanion Functi
   Value<SyncStatus> syncStatus,
   Value<int> attempts,
   Value<String?> lastError,
+  Value<String?> lastErrorFields,
   Value<DateTime> createdLocalAt,
   Value<int> rowid,
 });
@@ -2417,6 +2464,9 @@ class $$LocalRecordsTableFilterComposer extends Composer<_$LocalDatabase, $Local
 
   ColumnFilters<String> get lastError =>
       $composableBuilder(column: $table.lastError, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get lastErrorFields =>
+      $composableBuilder(column: $table.lastErrorFields, builder: (column) => ColumnFilters(column));
 
   ColumnWithTypeConverterFilters<DateTime, DateTime, int> get createdLocalAt =>
       $composableBuilder(column: $table.createdLocalAt, builder: (column) => ColumnWithTypeConverterFilters(column));
@@ -2505,6 +2555,9 @@ class $$LocalRecordsTableOrderingComposer extends Composer<_$LocalDatabase, $Loc
   ColumnOrderings<String> get lastError =>
       $composableBuilder(column: $table.lastError, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get lastErrorFields =>
+      $composableBuilder(column: $table.lastErrorFields, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<int> get createdLocalAt =>
       $composableBuilder(column: $table.createdLocalAt, builder: (column) => ColumnOrderings(column));
 }
@@ -2577,6 +2630,9 @@ class $$LocalRecordsTableAnnotationComposer extends Composer<_$LocalDatabase, $L
 
   GeneratedColumn<String> get lastError => $composableBuilder(column: $table.lastError, builder: (column) => column);
 
+  GeneratedColumn<String> get lastErrorFields =>
+      $composableBuilder(column: $table.lastErrorFields, builder: (column) => column);
+
   GeneratedColumnWithTypeConverter<DateTime, int> get createdLocalAt =>
       $composableBuilder(column: $table.createdLocalAt, builder: (column) => column);
 }
@@ -2631,6 +2687,7 @@ class $$LocalRecordsTableTableManager
                 Value<SyncStatus> syncStatus = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<String?> lastErrorFields = const Value.absent(),
                 Value<DateTime> createdLocalAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LocalRecordsCompanion(
@@ -2659,6 +2716,7 @@ class $$LocalRecordsTableTableManager
                 syncStatus: syncStatus,
                 attempts: attempts,
                 lastError: lastError,
+                lastErrorFields: lastErrorFields,
                 createdLocalAt: createdLocalAt,
                 rowid: rowid,
               ),
@@ -2689,6 +2747,7 @@ class $$LocalRecordsTableTableManager
                 required SyncStatus syncStatus,
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<String?> lastErrorFields = const Value.absent(),
                 required DateTime createdLocalAt,
                 Value<int> rowid = const Value.absent(),
               }) => LocalRecordsCompanion.insert(
@@ -2717,6 +2776,7 @@ class $$LocalRecordsTableTableManager
                 syncStatus: syncStatus,
                 attempts: attempts,
                 lastError: lastError,
+                lastErrorFields: lastErrorFields,
                 createdLocalAt: createdLocalAt,
                 rowid: rowid,
               ),

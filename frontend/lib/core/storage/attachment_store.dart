@@ -565,6 +565,151 @@ class AttachmentStore {
     await _forget([?file]);
   }
 
+  /// Update or reassign a refused record and keep every attached file linked to it.
+  /// When the previous refusal was a client_id conflict, allocate a fresh client_id so
+  /// the corrected entry can be submitted without colliding with the existing server row.
+  Future<String?> resolveRefusedRecord(LocalRecord original, LocalRecord edit) => _store.write((database) async {
+    if (original.syncStatus != SyncStatus.failed ||
+        original.garageId != edit.garageId ||
+        original.recordType != edit.recordType) {
+      return null;
+    }
+    final current = await (database.select(
+      database.localRecords,
+    )..where((r) => r.garageId.equals(original.garageId) & r.clientId.equals(original.clientId))).getSingleOrNull();
+    if (current == null || current != original) return null;
+    final freshId = original.lastError == 'conflict';
+    final nextId = freshId ? const Uuid().v4() : original.clientId;
+    var noteJson = edit.noteJson;
+    if (edit.vehicleId != original.vehicleId && edit.note?.relatedId != null) {
+      final note = edit.note!;
+      noteJson = jsonEncode(Note(tags: note.tags));
+    }
+    final updated = edit.copyWith(
+      clientId: nextId,
+      serverId: const Value(null),
+      authorId: const Value(null),
+      version: const Value(null),
+      noteJson: Value(noteJson),
+      syncStatus: SyncStatus.pending,
+      attempts: 0,
+      lastError: const Value(null),
+      lastErrorFields: const Value(null),
+    );
+    if (nextId != original.clientId) {
+      await database.delete(database.localRecords).delete(current);
+      await database.into(database.localRecords).insert(updated.toCompanion(false));
+    } else {
+      await database.update(database.localRecords).replace(updated);
+    }
+    for (final file in await _of(database, original.garageId, original.clientId).get()) {
+      await _change(
+        database,
+        file,
+        LocalAttachmentsCompanion(
+          vehicleId: Value(updated.vehicleId),
+          recordClientId: Value(nextId),
+          syncStatus: file.syncStatus == SyncStatus.failed ? const Value(SyncStatus.pending) : const Value.absent(),
+          attempts: file.syncStatus == SyncStatus.failed ? const Value(0) : const Value.absent(),
+          lastError: file.syncStatus == SyncStatus.failed ? const Value(null) : const Value.absent(),
+        ),
+      );
+    }
+    await database
+        .into(database.localMeta)
+        .insertOnConflictUpdate(LocalMetaCompanion.insert(name: 'last_vehicle', value: updated.vehicleId));
+    return nextId;
+  });
+
+  /// Move a refused record and its attached files to another authorized active vehicle.
+  Future<String?> reassignRefusedRecord(LocalRecord original, String vehicleId) =>
+      resolveRefusedRecord(original, original.copyWith(vehicleId: vehicleId));
+
+  /// Explicitly discard a refused record and every pending file attached to it.
+  Future<bool> discardRefusedRecord(LocalRecord original) async {
+    final gone = await _store.write((database) async {
+      if (original.syncStatus != SyncStatus.failed) return null;
+      final current = await (database.select(
+        database.localRecords,
+      )..where((r) => r.garageId.equals(original.garageId) & r.clientId.equals(original.clientId))).getSingleOrNull();
+      if (current == null || current != original) return null;
+      final pending = {for (final row in await _of(database, original.garageId, original.clientId).get()) row.clientId};
+      await database.delete(database.localRecords).delete(current);
+      return _removeFiles(database, original.garageId, original.clientId, pending);
+    });
+    if (gone == null) return false;
+    await _forget(gone);
+    return true;
+  }
+
+  /// Queue a refused attachment again, allocating a fresh ID on client_id conflict.
+  Future<bool> retryRefusedFile(LocalAttachment original) => _store.write((database) async {
+    if (original.syncStatus != SyncStatus.failed) return false;
+    final current = await _find(database, original.garageId, original.clientId);
+    if (current == null || current != original) return false;
+    if (original.lastError == 'conflict') {
+      final next = current.copyWith(
+        clientId: const Uuid().v4(),
+        syncStatus: SyncStatus.pending,
+        attempts: 0,
+        lastError: const Value(null),
+      );
+      await _delete(database, current);
+      await database.into(database.localAttachments).insert(next.toCompanion(false));
+      return true;
+    }
+    await _change(
+      database,
+      current,
+      const LocalAttachmentsCompanion(syncStatus: Value(SyncStatus.pending), lastError: Value(null)),
+    );
+    return true;
+  });
+
+  /// Move a refused standalone vehicle document to another authorized active vehicle.
+  Future<bool> reassignRefusedFile(LocalAttachment original, String vehicleId) => _store.write((database) async {
+    if (original.syncStatus != SyncStatus.failed || original.recordClientId != null) return false;
+    final current = await _find(database, original.garageId, original.clientId);
+    if (current == null || current != original) return false;
+    if (original.lastError == 'conflict') {
+      final next = current.copyWith(
+        clientId: const Uuid().v4(),
+        vehicleId: vehicleId,
+        syncStatus: SyncStatus.pending,
+        attempts: 0,
+        lastError: const Value(null),
+      );
+      await _delete(database, current);
+      await database.into(database.localAttachments).insert(next.toCompanion(false));
+      return true;
+    }
+    await _change(
+      database,
+      current,
+      LocalAttachmentsCompanion(
+        vehicleId: Value(vehicleId),
+        syncStatus: const Value(SyncStatus.pending),
+        attempts: const Value(0),
+        lastError: const Value(null),
+      ),
+    );
+    return true;
+  });
+
+  /// Explicitly discard a refused attachment and reclaim its bytes on this device.
+  Future<bool> discardRefusedFile(LocalAttachment original) async {
+    final gone = await _store.write((database) async {
+      if (original.syncStatus != SyncStatus.failed) return null;
+      final current = await _find(database, original.garageId, original.clientId);
+      if (current == null || current != original) return null;
+      await _delete(database, current);
+      return [?current.file];
+    });
+    if (gone == null) return false;
+    await _forget(gone);
+    return true;
+  }
+
   /// Compare against the capture inside the same transaction that competes
   /// with beginAttempt. Null means the unsent record was cancelled locally.
   Future<LocalRecord?> beginUndo(NewRecord entry, String id, Set<String> files) async {

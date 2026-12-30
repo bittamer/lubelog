@@ -4,14 +4,18 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/controls.dart';
 import '../../../app/design/fact_panel.dart';
+import '../../../app/design/icons.dart';
+import '../../../app/design/page_body.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/preferences.dart';
+import '../../../app/router.dart';
 import '../../../app/sheet.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/protection.dart';
 import '../../../core/storage/attachment_store.dart';
 import '../../history/domain/timeline.dart';
 import '../../vehicles/domain/vehicles.dart';
+import '../domain/conflicts.dart';
 import '../domain/sync_controller.dart';
 import 'sync_indicator.dart';
 
@@ -44,9 +48,16 @@ class _SyncSheetState extends ConsumerState<SyncSheet> {
     final account = ref.watch(accountIdProvider);
     final sync = account == null ? const SyncState() : ref.watch(syncProvider(account));
     final (:waiting, :refused, files: unsent, :cached) = ref.watch(syncCountsProvider).value ?? noCounts;
+    final attention = ref.watch(attentionProvider);
+    final attentionCount = attention.total > refused ? attention.total : refused;
     final last = ref.watch(lastSyncedProvider).value;
     final kept = ref.watch(storageProtectionProvider).value;
     final formats = ref.watch(formatsProvider);
+    void openAttention() {
+      final from = beneathSheet(widget.state);
+      Router.neglect(context, () => openForm(context, Routes.attention, from));
+    }
+
     String status(Strings strings) => switch (sync) {
       SyncState(syncing: true) => strings.syncing,
       SyncState(problem: SyncProblem.unreachable) => strings.syncOffline,
@@ -64,9 +75,18 @@ class _SyncSheetState extends ConsumerState<SyncSheet> {
             strings.pendingFiles: '$unsent',
             if (cached > 0) strings.cachedFiles: formats.fileSize(cached),
             if (refused > 0) strings.syncRefusedCount: '$refused',
+            if (attentionCount > 0) strings.needsAttention: '$attentionCount',
             strings.syncLast: last == null ? strings.never : formats.moment(last),
             if (kept != null) strings.storage: kept ? strings.storageKept : strings.storageEvictable,
           },
+        ),
+        const SizedBox(height: Space.sm),
+        ActionRow(
+          leading: attentionCount > 0 ? SignalIcons.alert : SignalIcons.check,
+          title: strings.needsAttention,
+          subtitle: strings.needsAttentionHint(attentionCount),
+          trailing: SignalIcons.right,
+          onPressed: openAttention,
         ),
         const SizedBox(height: 14),
         for (final help in [

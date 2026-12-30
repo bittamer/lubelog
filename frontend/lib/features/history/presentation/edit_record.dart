@@ -6,9 +6,11 @@ import '../../../app/form_frame.dart';
 import '../../../app/router.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../../core/storage/local_database.dart';
 import '../../capture/presentation/expense_form_screen.dart';
 import '../../capture/presentation/reading_form_screen.dart';
 import '../../garage/data/garage_repository.dart';
+import '../../sync/domain/conflicts.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../domain/corrections.dart';
 import '../domain/timeline.dart';
@@ -38,12 +40,17 @@ class _EditRecordState extends ConsumerState<EditRecord> {
     final current = timeline.value?.where((r) => r.clientId == query['record']).firstOrNull;
     final garage = ref.watch(personalGarageProvider(account)).value;
     final vehicles = ref.watch(vehiclesProvider);
+    final allVehicles = ref.watch(vehicleListProvider).value ?? const <Vehicle>[];
     final s = Strings.of(context);
-    if (_edit == null &&
+    final editable =
         current != null &&
         garage != null &&
         garage.role != GarageRole.viewer &&
-        vehicles.any((v) => v.id == current.vehicleId)) {
+        (vehicles.any((v) => v.id == current.vehicleId) ||
+            (current.syncStatus == SyncStatus.failed &&
+                (allVehicles.any((v) => v.id == current.vehicleId) ||
+                    compatibleActiveVehicles(current, vehicles, garage.role).isNotEmpty)));
+    if (_edit == null && editable) {
       if (!query.containsKey('review')) {
         _edit = RecordEdit(current, null);
       } else {

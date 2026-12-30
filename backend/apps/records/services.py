@@ -181,7 +181,7 @@ def _create(
     ):
         raise ValidationError({"related_id": ["Choose a record on this vehicle."]})
     if fuel is not None and vehicle.powertrain == Powertrain.BATTERY_ELECTRIC:
-        raise ValidationError("This vehicle does not take fuel.")
+        raise ValidationError({"vehicle_id": ["This vehicle does not take fuel."]})
     if common.get("total_amount") is not None:
         if garage.currency != common["currency"]:
             raise ValidationError({"currency": ["Use the garage currency."]})

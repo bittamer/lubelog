@@ -157,6 +157,13 @@ _Avoid_: Empty month, incomplete history
 A pending record the server turned down. It stays on its device with the reason.
 _Avoid_: Lost record, failed save
 
+**Likely duplicate**:
+Two independently entered records with different submission IDs that match on vehicle, type, time, cost or reading. Both remain intact until the owner chooses to keep both or remove one.
+_Avoid_: Replay, retry
+
+**Needs attention**:
+The conflict-resolution screen opened from sync status for reviewing refused records, refused files, stale edits and likely duplicates.
+
 **Attachment**:
 A photo or PDF kept with one record or with a vehicle itself.
 _Avoid_: Upload, media

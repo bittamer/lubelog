@@ -67,7 +67,7 @@ class SyncEngine {
         await _store.accept(await _api.sendRecord(sending));
       } on ApiFailure catch (failure, trace) {
         final refused = refusals.contains(failure.code);
-        await _store.endAttempt(sending, failure.code, refused: refused);
+        await _store.endAttempt(sending, failure.code, refused: refused, fields: failure.fields);
         if (!refused) Error.throwWithStackTrace(failure, trace);
       }
     }

@@ -6,10 +6,11 @@ import '../../../app/design/signal.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/local_store.dart';
 import '../../vehicles/domain/vehicles.dart';
+import '../domain/conflicts.dart';
 import '../domain/sync_controller.dart';
 
 /// What the header has to say about sync.
-typedef SyncSignal = ({int waiting, int refused, bool unreachable, bool storage, bool syncing});
+typedef SyncSignal = ({int waiting, int refused, int attention, bool unreachable, bool storage, bool syncing});
 
 /// Records and files the server has not confirmed.
 final syncCountsProvider = StreamProvider.autoDispose<SyncCounts>((ref) {
@@ -27,11 +28,14 @@ final syncSignalProvider = Provider.autoDispose<SyncSignal?>((ref) {
   if (account == null) return null;
   final state = ref.watch(syncProvider(account));
   final counts = ref.watch(syncCountsProvider).value ?? noCounts;
+  final summary = ref.watch(attentionProvider);
+  final attention = summary.total > counts.refused ? summary.total : counts.refused;
   final late = counts.waiting > 0 && !state.syncing;
-  if (state.problem == null && counts.refused == 0 && !late && !state.slow) return null;
+  if (state.problem == null && attention == 0 && !late && !state.slow) return null;
   return (
     waiting: counts.waiting,
     refused: counts.refused,
+    attention: attention,
     unreachable: state.problem == SyncProblem.unreachable,
     storage: state.problem == SyncProblem.storage,
     syncing: state.syncing,
@@ -49,14 +53,21 @@ class SyncIndicator extends StatelessWidget {
     final colors = Signal.of(context);
     final strings = Strings.of(context);
     final refused = signal.refused > 0;
-    final color = refused ? colors.bad : colors.muted;
-    final count = refused ? signal.refused : signal.waiting;
+    final attention = signal.attention > 0;
+    final color = refused
+        ? colors.bad
+        : attention
+        ? colors.warn
+        : colors.muted;
+    final count = attention ? signal.attention : signal.waiting;
     return Semantics(
       button: true,
       excludeSemantics: true,
       onTap: onPressed,
-      label: refused
-          ? strings.syncLabelRefused(count)
+      label: refused && signal.attention == signal.refused
+          ? strings.syncLabelRefused(signal.refused)
+          : attention
+          ? strings.syncLabelAttention(signal.attention)
           : count > 0
           ? strings.syncLabel(count)
           : signal.unreachable
@@ -84,7 +95,7 @@ class SyncIndicator extends StatelessWidget {
             spacing: Space.xs,
             children: [
               SignalIcon(
-                refused || signal.storage
+                attention || signal.storage
                     ? SignalIcons.alert
                     : signal.unreachable && !signal.syncing
                     ? SignalIcons.offline
