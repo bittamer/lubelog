@@ -19,9 +19,7 @@ def _post_record(phone: Phone, garage_id: str, endpoint: str, payload: dict[str,
     assert response.status == 201, f"{endpoint} failed: {response.status} {response.text()}"
 
 
-@pytest.mark.parametrize("theme", ["dark", "light"])
-def test_history_search_filters_and_detail_roundtrip(new_owner: NewOwner, theme: str) -> None:
-    phone = new_owner(theme, width=390)
+def _seed_history(phone: Phone) -> None:
     avanza = add_through_api(phone, "Avanza", "car", "combustion")
     xsr = add_through_api(phone, "XSR 155", "motorcycle", "combustion")
     garage_id = phone.fetch("/api/v1/garages/")["personal_garage"]["id"]
@@ -81,6 +79,11 @@ def test_history_search_filters_and_detail_roundtrip(new_owner: NewOwner, theme:
         },
     )
 
+
+@pytest.mark.parametrize("theme", ["dark", "light"])
+def test_history_search_filters_and_detail_roundtrip(new_owner: NewOwner, theme: str) -> None:
+    phone = new_owner(theme, width=390)
+    _seed_history(phone)
     phone.open("/history")
     page = phone.page
     expect(said(page, "December 2026").first).to_be_visible(timeout=15_000)
@@ -143,3 +146,24 @@ def test_history_wide_table_layout(new_owner: NewOwner) -> None:
     expect(header).to_be_visible(timeout=15_000)
     expect(said(page, "Trans-Java").first).to_be_visible()
     phone.shot("history-wide-dark")
+
+
+def test_stats_share_period_and_local_records_offline(new_owner: NewOwner) -> None:
+    phone = new_owner("light", width=390)
+    _seed_history(phone)
+    page = phone.page
+    phone.open("/stats")
+    phone.button("Last 6 months").click()
+    phone.button("All time").click()
+    expect(said(page, "Need another reading").first).to_be_visible(timeout=15_000)
+    eventually(lambda: "main.dart" in page.evaluate(KEPT))
+    phone.context.set_offline(True)
+    phone.button("Costs").click()
+    expect(said(page, "745,000").first).to_be_visible()
+    phone.button("Energy").click()
+    expect(said(page, "250,000").first).to_be_visible()
+    expect(said(page, "Fuel economy").first).to_be_visible()
+    phone.button("Maintenance").click()
+    expect(said(page, "325,000").first).to_be_visible()
+    expect(phone.button("All time")).to_be_visible()
+    phone.context.set_offline(False)
