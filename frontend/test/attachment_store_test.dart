@@ -83,6 +83,62 @@ void main() {
     expect(storage.rows(), isEmpty);
   });
 
+  test('failed cache clear, restart, retry and export keep every unconfirmed byte', () async {
+    await files.addReading(reading('sent'), [pdf('sent.pdf')]);
+    await engine.push();
+    final receipt = pdf('mine.pdf');
+    await files.addReading(reading('mine'), [receipt]);
+    await store.saveDraft(garage, 'fuel', {'amount': '4.'});
+    await store.preserveCorrection((await store.waiting(refused: true)).single);
+    storage.full = true;
+    await expectLater(files.clearCopies(), throwsStateError);
+    storage.full = false;
+    await restart();
+    await files.clearCopies();
+    await restart();
+    expect(storage.rows().single['client_id'], 'mine');
+    expect(storage.allFiles.single, receipt.bytes);
+    final work = await store.pendingWork();
+    expect(work.files.single.name, 'mine.pdf');
+    expect(work.drafts, hasLength(2));
+    final export = jsonDecode(utf8.decode(await files.exportWork(work))) as Map;
+    expect((export['records'] as List).single['clientId'], 'mine');
+    expect(base64Decode((export['files'] as List).single['base64'] as String), receipt.bytes);
+    expect(export['drafts'], hasLength(2));
+    storage.files['sari']!.clear();
+    await expectLater(files.exportWork(work), throwsStateError);
+  });
+
+  test('discard cannot delete a newer draft or newly queued file', () async {
+    await store.saveDraft(garage, 'fuel', {'amount': '4.'});
+    final reviewed = await store.pendingWork();
+    await store.saveDraft(garage, 'fuel', {'amount': '4.5'});
+    await add(pdf('late.pdf'));
+    expect(await files.clearCopies(discard: reviewed), isFalse);
+    expect(await store.draft(garage, 'fuel'), {'amount': '4.5'});
+    expect(storage.allFiles, hasLength(1));
+    expect(await files.clearCopies(discard: await store.pendingWork()), isTrue);
+    expect(storage.allFiles, isEmpty);
+    expect((await store.pendingWork()).isEmpty, isTrue);
+  });
+
+  test('persistent quota pressure reclaims thumbnails and history but keeps drafts and pending bytes', () async {
+    await store.addReading(reading('sent'));
+    await engine.push();
+    await engine.pull(garage);
+    await store.keepPhoto('x', 'v', Uint8List(40));
+    await store.saveDraft(garage, 'reading', {'value': '4.'});
+    final mine = pdf('mine.pdf');
+    await files.addReading(reading('mine'), [mine]);
+    storage.room = mine.bytes.length;
+    await expectLater(add(pdf('extra.pdf')), throwsStateError);
+    expect(storage.rows('local_photos'), isEmpty);
+    expect(storage.rows().single['client_id'], 'mine');
+    expect(await store.cursor(garage), isNull);
+    expect(await store.draft(garage, 'reading'), {'value': '4.'});
+    expect(storage.allFiles.single, mine.bytes);
+  });
+
   group('saving', () {
     test('a reading and its files are stored together and survive a restart', () async {
       final nota = pdf('nota.pdf'), faktur = pdf('faktur.pdf', size: 300);

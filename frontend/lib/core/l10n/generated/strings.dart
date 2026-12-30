@@ -2021,6 +2021,114 @@ abstract class Strings {
   /// **'Opening your records…'**
   String get openingRecords;
 
+  /// No description provided for @syncStorageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and storage'**
+  String get syncStorageTitle;
+
+  /// No description provided for @pendingRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsynced records'**
+  String get pendingRecords;
+
+  /// No description provided for @pendingFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsynced files'**
+  String get pendingFiles;
+
+  /// No description provided for @pendingDrafts.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts and edits'**
+  String get pendingDrafts;
+
+  /// No description provided for @cachedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached files'**
+  String get cachedFiles;
+
+  /// No description provided for @clearCopies.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear cached data'**
+  String get clearCopies;
+
+  /// No description provided for @clearHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync again to restore offline history. Drafts, edits and unsynced records and files stay here.'**
+  String get clearHelp;
+
+  /// No description provided for @clearDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached data cleared. Sync to refresh your history.'**
+  String get clearDone;
+
+  /// No description provided for @clearFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t clear all copies. Your unsynced work is safe. Try again.'**
+  String get clearFailed;
+
+  /// No description provided for @cleanupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out, but some data may remain on this device. Sign in with the same account to review it.'**
+  String get cleanupFailed;
+
+  /// No description provided for @pendingWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Some work is only on this device. Sync sends saved records and files. Drafts and proposed edits need your review.'**
+  String get pendingWarning;
+
+  /// No description provided for @syncSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and sign out'**
+  String get syncSignOut;
+
+  /// No description provided for @exportPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Export unsynced work'**
+  String get exportPending;
+
+  /// No description provided for @exportCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your private JSON download before discarding anything. The app can’t import it.'**
+  String get exportCheck;
+
+  /// No description provided for @exportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t export all your work. Nothing was discarded.'**
+  String get exportFailed;
+
+  /// No description provided for @discardSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard and sign out'**
+  String get discardSignOut;
+
+  /// No description provided for @discardWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently delete the drafts, edits and unsynced copies on this device? Anything already sent stays on the server.'**
+  String get discardWarning;
+
+  /// No description provided for @confirmDiscardSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete local work and sign out'**
+  String get confirmDiscardSignOut;
+
   /// No description provided for @sync.
   ///
   /// In en, this message translates to:

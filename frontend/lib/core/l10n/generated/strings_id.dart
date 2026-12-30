@@ -1074,6 +1074,65 @@ class StringsId extends Strings {
   String get openingRecords => 'Membuka catatan Anda…';
 
   @override
+  String get syncStorageTitle => 'Sinkronisasi dan penyimpanan';
+
+  @override
+  String get pendingRecords => 'Catatan belum tersinkron';
+
+  @override
+  String get pendingFiles => 'Berkas belum tersinkron';
+
+  @override
+  String get pendingDrafts => 'Draf dan perubahan';
+
+  @override
+  String get cachedFiles => 'Salinan berkas';
+
+  @override
+  String get clearCopies => 'Hapus data tembolok';
+
+  @override
+  String get clearHelp =>
+      'Sinkronkan lagi untuk memulihkan riwayat luring. Draf, perubahan, catatan dan berkas yang belum terkirim tetap di sini.';
+
+  @override
+  String get clearDone => 'Data tembolok dihapus. Sinkronkan untuk memperbarui riwayat.';
+
+  @override
+  String get clearFailed => 'Sebagian salinan gagal dihapus. Data yang belum terkirim tetap aman. Coba lagi.';
+
+  @override
+  String get cleanupFailed =>
+      'Anda sudah keluar, tetapi sebagian data mungkin masih ada di perangkat ini. Masuk dengan akun yang sama untuk memeriksanya.';
+
+  @override
+  String get pendingWarning =>
+      'Sebagian data hanya ada di perangkat ini. Sinkronisasi mengirim catatan dan berkas tersimpan. Periksa draf dan usulan perubahan Anda.';
+
+  @override
+  String get syncSignOut => 'Sinkronkan dan keluar';
+
+  @override
+  String get exportPending => 'Ekspor data yang belum terkirim';
+
+  @override
+  String get exportCheck =>
+      'Periksa unduhan JSON pribadi Anda sebelum membuang data. Aplikasi ini tidak dapat mengimpornya.';
+
+  @override
+  String get exportFailed => 'Ekspor tidak lengkap. Tidak ada data yang dibuang.';
+
+  @override
+  String get discardSignOut => 'Buang dan keluar';
+
+  @override
+  String get discardWarning =>
+      'Hapus permanen draf, perubahan, dan salinan yang belum terkirim di perangkat ini? Data yang sudah terkirim tetap di server.';
+
+  @override
+  String get confirmDiscardSignOut => 'Hapus data lokal dan keluar';
+
+  @override
   String get sync => 'Sinkronisasi';
 
   @override

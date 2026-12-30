@@ -21,7 +21,22 @@ Allow new records, receipts, edits to unsent entries and maintenance completion 
 
 History marks a month as partial when the counts name records the device lacks. If nothing was ever counted, it says that months may be partial. A garage or history that never arrived is reported as not on this device, never as empty.
 
-Signing out currently clears replaceable copies and retains unconfirmed records, drafts and proposed corrections for the same account. The warnings, export and discard choices around that, and clearing copies on request, come with [#26](https://github.com/bittamer/lubelog/issues/26).
+The offline deadline applies while the app stays open and on resume. When it expires, connect and choose **Try again**. If the session ended, sign in with the same account to recover pending work. A shared device requires a live session check and has no offline window.
+
+## Sign out and keep your work
+
+**Settings → Sign out** checks this account on this device, including any refused entries, waiting files, drafts and proposed edits. The same check applies when signing out of Pocket ID too.
+
+- **Sync and sign out** retries saved records and files. If any work remains, including a draft or proposed edit, you stay signed in for review.
+- **Export unsynced work** downloads a private JSON file. Verify the download and store it somewhere safe. The app has no importer for this file. Export leaves everything in place.
+- **Discard and sign out** asks for a second confirmation. It removes local work only after the server confirms logout. Anything already sent stays on the server.
+- **Cancel** returns to Settings.
+
+Completed logout removes the account’s cached data, offline permission and account-specific preferences. If storage fails or new work arrives during logout, the sign-in page warns that data may remain. Sign in again with the same account to check. See [ADR 29](adr/0029-device-cleanup.md).
+
+### Pending export format
+
+`odometrix-pending.json` is UTF-8 JSON with `format` equal to `odometrix-pending-v1`. The `records` and `files` arrays use the local rows’ JSON fields, including garage, vehicle and client identifiers. Dates are Unix milliseconds. Each file replaces its private storage path with `base64` containing the original bytes. Match `recordClientId` to the record’s `clientId` in the same garage. Vehicle documents have no record ID. The `drafts` object maps local keys, including `draft:` and `correction:` prefixes, to their original JSON strings. A missing or truncated file stops the export.
 
 ## Correct or delete a record
 
@@ -45,7 +60,7 @@ The server recognizes a repeated submission and returns its existing result. App
 
 Stay silent when synchronized. Use a subtle progress icon during sync and a small offline indicator with a pending count when relevant. Show failures or expired authentication inline. Avoid modal interruptions, repeated banners and push notifications for connectivity changes. Keep explicit save failures visible at the point of entry.
 
-A tap opens the sync panel with last successful sync, pending records and files, manual retry and a Needs attention link to a dedicated conflict-resolution screen.
+Tap the indicator or open **Settings → Sync and storage** for the last successful sync, separate record and file counts, refused count and manual retry. Quick saves and polls stay quiet. A longer exchange shows a small sync icon. Review refusal reasons on the record or file. A dedicated conflict screen is planned.
 
 - Distinguish retries from independently entered possible duplicates. Compare vehicle, type, time, amount and reading. Allow manual review and keeping both. Defer complex duplicate detection. Never silently merge or delete.
 - Keep rejected submissions and attachments available to the originating account. Explain the reason and which calculations remain provisional. Offer correction, reauthentication, retry, selection of another authorized vehicle, export or explicit discard as applicable. Enforce current permissions on the server.
@@ -55,7 +70,9 @@ A tap opens the sync panel with last successful sync, pending records and files,
 
 Retain pending files and automatically cache recent attachments within a budget. The budget is 100 MB, and pending files do not count against it. Attaching works offline. Removing a file the server may already have needs the server. Show basic usage and allow clearing replaceable copies without losing drafts or pending uploads. Defer manual pinning and detailed storage controls.
 
-Reclaim recent attachments and derived analytics first, then thumbnails, then replaceable records and schedules. Protect drafts and pending submissions and files ahead of all replaceable caches. Never automatically discard unsynchronized work. Report local persistence failures immediately.
+**Clear cached data** removes replaceable history, profiles, thumbnails and attachment copies. Offline history needs a new sync. If clearing fails, retry it. Pending counts still work after an offline restart without a garage profile.
+
+When a save runs out of space, reclaim cached attachments first, then thumbnails, then confirmed history. Retry after each step that frees space. Protect drafts and pending submissions and files ahead of all replaceable caches. Never automatically discard unsynchronized work. Report local persistence failures immediately.
 
 Closed-app background delivery varies by browser. See [background synchronization](https://developer.mozilla.org/en-US/docs/Web/API/Background_Synchronization_API).
 

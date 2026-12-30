@@ -28,14 +28,14 @@ class SignInOptions {
 }
 
 class SignedOut extends AuthState {
-  const SignedOut(this.options, {this.sessionEnded = false, this.chosen = false});
+  const SignedOut(this.options, {this.sessionEnded = false, this.chosen = false, this.cleanupFailed = false});
   final SignInOptions options;
 
   /// The session ended by itself, so the screen should explain why it appeared.
   final bool sessionEnded;
 
   /// The person just signed out, so the next sign-in starts at Home and not on the page they left.
-  final bool chosen;
+  final bool chosen, cleanupFailed;
 }
 
 class SignedIn extends AuthState {

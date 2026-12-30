@@ -1071,6 +1071,64 @@ class StringsEn extends Strings {
   String get openingRecords => 'Opening your records…';
 
   @override
+  String get syncStorageTitle => 'Sync and storage';
+
+  @override
+  String get pendingRecords => 'Unsynced records';
+
+  @override
+  String get pendingFiles => 'Unsynced files';
+
+  @override
+  String get pendingDrafts => 'Drafts and edits';
+
+  @override
+  String get cachedFiles => 'Cached files';
+
+  @override
+  String get clearCopies => 'Clear cached data';
+
+  @override
+  String get clearHelp =>
+      'Sync again to restore offline history. Drafts, edits and unsynced records and files stay here.';
+
+  @override
+  String get clearDone => 'Cached data cleared. Sync to refresh your history.';
+
+  @override
+  String get clearFailed => 'Couldn’t clear all copies. Your unsynced work is safe. Try again.';
+
+  @override
+  String get cleanupFailed =>
+      'Signed out, but some data may remain on this device. Sign in with the same account to review it.';
+
+  @override
+  String get pendingWarning =>
+      'Some work is only on this device. Sync sends saved records and files. Drafts and proposed edits need your review.';
+
+  @override
+  String get syncSignOut => 'Sync and sign out';
+
+  @override
+  String get exportPending => 'Export unsynced work';
+
+  @override
+  String get exportCheck => 'Check your private JSON download before discarding anything. The app can’t import it.';
+
+  @override
+  String get exportFailed => 'Couldn’t export all your work. Nothing was discarded.';
+
+  @override
+  String get discardSignOut => 'Discard and sign out';
+
+  @override
+  String get discardWarning =>
+      'Permanently delete the drafts, edits and unsynced copies on this device? Anything already sent stays on the server.';
+
+  @override
+  String get confirmDiscardSignOut => 'Delete local work and sign out';
+
+  @override
   String get sync => 'Sync';
 
   @override

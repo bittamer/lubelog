@@ -21,8 +21,8 @@ import '../../vehicles/domain/vehicles.dart';
 enum SyncProblem { unreachable, storage }
 
 class SyncState {
-  const SyncState({this.syncing = false, this.problem});
-  final bool syncing;
+  const SyncState({this.syncing = false, this.slow = false, this.problem});
+  final bool syncing, slow;
   final SyncProblem? problem;
 }
 
@@ -41,7 +41,7 @@ class SyncController extends Notifier<SyncState> {
   late LocalStore _store;
   late AttachmentStore _attachments;
   Future<void>? _running;
-  Timer? _retry;
+  Timer? _retry, _progress;
   int _failures = 0;
   bool _asked = false, _pull = false, _refusedToo = false, _swept = false;
 
@@ -57,6 +57,7 @@ class SyncController extends Notifier<SyncState> {
       ..onDispose(() {
         stopListening();
         _retry?.cancel();
+        _progress?.cancel();
       });
     // The app opened from this device's copies, so the server has already failed to answer once.
     final confirmed = switch (ref.read(authControllerProvider)) {
@@ -80,6 +81,10 @@ class SyncController extends Notifier<SyncState> {
   Future<void> _run() async {
     _retry?.cancel();
     state = SyncState(syncing: true, problem: state.problem);
+    // Avoid flashing an indicator on every fast poll or save.
+    _progress = Timer(const Duration(milliseconds: 750), () {
+      state = SyncState(syncing: true, slow: true, problem: state.problem);
+    });
     SyncProblem? problem;
     try {
       while (_asked && problem == null) {
@@ -89,6 +94,7 @@ class SyncController extends Notifier<SyncState> {
       }
     } finally {
       // In one step with the last look at _asked, or a request in between would be forgotten.
+      _progress?.cancel();
       _running = null;
     }
     _asked = false;
@@ -115,7 +121,8 @@ class SyncController extends Notifier<SyncState> {
   }
 
   /// Signed out, or somebody else signed in.
-  bool get _left => !ref.mounted || ref.read(accountIdProvider) != _accountId;
+  bool get _left =>
+      !ref.mounted || ref.read(accountIdProvider) != _accountId || ref.read(authControllerProvider.notifier).signingOut;
 
   /// Neither of these may hold up the next record.
   void _afterPull() {
@@ -129,6 +136,7 @@ class SyncController extends Notifier<SyncState> {
     final pull = _pull, refusedToo = _refusedToo;
     _pull = _refusedToo = false;
     try {
+      if (_left) return null;
       await ref.read(authControllerProvider.notifier).check();
       if (_left) return null;
       Object? unsent;

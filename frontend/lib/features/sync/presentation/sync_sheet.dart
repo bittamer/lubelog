@@ -9,21 +9,41 @@ import '../../../app/preferences.dart';
 import '../../../app/sheet.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/protection.dart';
+import '../../../core/storage/attachment_store.dart';
 import '../../history/domain/timeline.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../domain/sync_controller.dart';
 import 'sync_indicator.dart';
 
 /// Where sync stands, and a way to try it now.
-class SyncSheet extends ConsumerWidget {
+class SyncSheet extends ConsumerStatefulWidget {
   const SyncSheet({super.key, required this.state});
   final GoRouterState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SyncSheet> createState() => _SyncSheetState();
+}
+
+class _SyncSheetState extends ConsumerState<SyncSheet> {
+  bool _clearing = false;
+  bool? _cleared;
+
+  Future<void> _clear(String account) async {
+    setState(() => _clearing = true);
+    try {
+      _cleared = await ref.read(attachmentStoreProvider(account)).clearCopies();
+    } on Object {
+      _cleared = false;
+    } finally {
+      if (mounted) setState(() => _clearing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final account = ref.watch(accountIdProvider);
     final sync = account == null ? const SyncState() : ref.watch(syncProvider(account));
-    final (:waiting, :refused) = ref.watch(syncCountsProvider);
+    final (:waiting, :refused, files: unsent, :cached) = ref.watch(syncCountsProvider).value ?? noCounts;
     final last = ref.watch(lastSyncedProvider).value;
     final kept = ref.watch(storageProtectionProvider).value;
     final formats = ref.watch(formatsProvider);
@@ -34,13 +54,15 @@ class SyncSheet extends ConsumerWidget {
       _ => waiting + refused > 0 || last == null ? strings.syncWaiting : strings.syncDone,
     };
     return SheetFrame(
-      state: state,
+      state: widget.state,
       title: (strings) => strings.sync,
       builder: (context, strings, close) => [
         FactPanel(
           facts: {
             strings.syncStatus: status(strings),
-            strings.syncCount: '$waiting',
+            strings.pendingRecords: '${waiting + refused - unsent}',
+            strings.pendingFiles: '$unsent',
+            if (cached > 0) strings.cachedFiles: formats.fileSize(cached),
             if (refused > 0) strings.syncRefusedCount: '$refused',
             strings.syncLast: last == null ? strings.never : formats.moment(last),
             if (kept != null) strings.storage: kept ? strings.storageKept : strings.storageEvictable,
@@ -59,9 +81,26 @@ class SyncSheet extends ConsumerWidget {
         ActionButton(
           label: sync.syncing ? strings.syncing : strings.syncNow,
           style: waiting + refused > 0 ? ActionStyle.filled : ActionStyle.outlined,
-          onPressed: sync.syncing || account == null
+          onPressed: sync.syncing || _clearing || account == null
               ? null
-              : () => ref.read(syncProvider(account).notifier).sync(refusedToo: true),
+              : () {
+                  setState(() => _cleared = null);
+                  ref.read(syncProvider(account).notifier).sync(refusedToo: true);
+                },
+        ),
+        const SizedBox(height: Space.lg),
+        if (_cleared == false)
+          Notice(strings.clearFailed, tone: NoticeTone.problem)
+        else
+          Text(
+            _cleared == true && last == null ? strings.clearDone : strings.clearHelp,
+            style: sans(15, color: Signal.of(context).muted),
+          ),
+        const SizedBox(height: Space.sm),
+        ActionButton(
+          label: strings.clearCopies,
+          style: ActionStyle.outlined,
+          onPressed: sync.syncing || _clearing || account == null ? null : () => _clear(account),
         ),
       ],
     );

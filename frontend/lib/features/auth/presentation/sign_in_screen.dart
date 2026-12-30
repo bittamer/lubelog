@@ -131,6 +131,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       final problem? => (problem(strings), NoticeTone.problem),
       null when busy => null,
       null => switch (_returned(strings, provider)) {
+        null when auth is SignedOut && auth.cleanupFailed => (strings.cleanupFailed, NoticeTone.problem),
         null when auth is SignedOut && auth.sessionEnded => (strings.sessionEnded, NoticeTone.information),
         final returned => returned,
       },
