@@ -104,7 +104,11 @@ class SyncEngine {
 
   /// Bring in what other devices saved for active vehicles, plus attachment metadata. Archived
   /// vehicles' records wait for [load]; attachment bytes come when they are opened.
-  Future<void> pull(String garageId, {Future<void> Function()? refreshVehicles}) async {
+  Future<void> pull(
+    String garageId, {
+    Future<void> Function()? refreshVehicles,
+    Future<void> Function()? refreshReminders,
+  }) async {
     var previous = await _store.cursor(garageId);
     var restarted = false;
     while (true) {
@@ -128,6 +132,7 @@ class SyncEngine {
         } while (pages.last.more);
       }
       if (pages.any((page) => page.vehiclesChanged)) await refreshVehicles?.call();
+      if (pages.any((page) => page.remindersChanged)) await refreshReminders?.call();
       final page = pages.last;
       final summary = !page.more && page.cursor != previous ? await _api.summary(garageId) : null;
       if (!await _attachments.applyPages(pages, previous, summary, obsolete: replaceable)) {

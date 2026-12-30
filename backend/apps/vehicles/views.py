@@ -123,9 +123,9 @@ class VehicleView(APIView):
     @extend_schema(
         operation_id="delete_vehicle",
         tags=["vehicles"],
-        description="Delete the vehicle with its records, attachments and photo for good. Only "
-        "the owner can, and only with recent proof. Without it the answer is 403 with the code "
-        "reauthentication_required and nothing changes.",
+        description="Delete the vehicle with its records, reminders, attachments and photo for "
+        "good. Only the owner can, and only with recent proof. Without it the answer is 403 with "
+        "the code reauthentication_required and nothing changes.",
         responses={204: None, **_errors(401, 403, 404)},
     )
     def delete(self, request: Request, garage_id: UUID, vehicle_id: UUID) -> Response:

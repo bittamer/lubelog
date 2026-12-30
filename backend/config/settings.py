@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "apps.garages",
     "apps.vehicles",
     "apps.records",
+    "apps.care",
     "apps.analytics",
     "apps.attachments",
     "apps.sync",

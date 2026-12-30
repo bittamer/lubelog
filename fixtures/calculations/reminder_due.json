@@ -1,0 +1,109 @@
+{
+  "about": "When one-off work is due. Dart reads this file, and the server has to agree with it once it sends alerts. today is a calendar day. odometer is the number the owner entered, with the moment they chose it, which tells which odometer it means. readings are the vehicle's, as in vehicle_distance.json. days is the calendar days left and km the distance left in kilometres to a tenth, both negative once past. counts names what gives the status. at_most is true when part of the distance is unknown, so less may be left.",
+  "cases": [
+    {"name": "without a date or distance it is planned", "today": "2026-12-29", "readings": [], "status": "planned", "days": null, "km": null, "counts": []},
+    {"name": "eight days ahead is on track", "today": "2026-12-29", "date": "2027-01-06", "readings": [], "status": "on_track", "days": 8, "km": null, "counts": ["date"]},
+    {"name": "seven days ahead is due soon", "today": "2026-12-29", "date": "2027-01-05", "readings": [], "status": "due_soon", "days": 7, "km": null, "counts": ["date"]},
+    {"name": "on the day it is due", "today": "2026-12-29", "date": "2026-12-29", "readings": [], "status": "due", "days": 0, "km": null, "counts": ["date"]},
+    {"name": "the day after it is overdue", "today": "2026-12-29", "date": "2026-12-28", "readings": [], "status": "overdue", "days": -1, "km": null, "counts": ["date"]},
+    {"name": "a leap day counts", "today": "2028-02-28", "date": "2028-03-01", "readings": [], "status": "due_soon", "days": 2, "km": null, "counts": ["date"]},
+    {
+      "name": "just over 100 km ahead is on track", "today": "2026-12-29",
+      "odometer": {"value": "18800.1", "unit": "km", "set_at": "2026-12-15T00:00:00Z"},
+      "readings": [{"id": "a", "at": "2026-12-14T00:00:00Z", "value": "18700", "unit": "km"}],
+      "status": "on_track", "days": null, "km": "100.1", "counts": ["distance"]
+    },
+    {
+      "name": "100 km ahead is due soon", "today": "2026-12-29",
+      "odometer": {"value": "18800", "unit": "km", "set_at": "2026-12-15T00:00:00Z"},
+      "readings": [{"id": "a", "at": "2026-12-14T00:00:00Z", "value": "18700", "unit": "km"}],
+      "status": "due_soon", "days": null, "km": "100", "counts": ["distance"]
+    },
+    {
+      "name": "at the number it is due", "today": "2026-12-29",
+      "odometer": {"value": "18800", "unit": "km", "set_at": "2026-12-15T00:00:00Z"},
+      "readings": [
+        {"id": "a", "at": "2026-12-14T00:00:00Z", "value": "18700", "unit": "km"},
+        {"id": "b", "at": "2026-12-20T00:00:00Z", "value": "18800", "unit": "km"}
+      ],
+      "status": "due", "days": null, "km": "0", "counts": ["distance"]
+    },
+    {
+      "name": "a tenth past it is overdue", "today": "2026-12-29",
+      "odometer": {"value": "18800", "unit": "km", "set_at": "2026-12-15T00:00:00Z"},
+      "readings": [{"id": "a", "at": "2026-12-20T00:00:00Z", "value": "18800.1", "unit": "km"}],
+      "status": "overdue", "days": null, "km": "-0.1", "counts": ["distance"]
+    },
+    {
+      "name": "miles and kilometres meet at a tenth", "today": "2026-12-29",
+      "odometer": {"value": "100", "unit": "mi", "set_at": "2026-12-15T00:00:00Z"},
+      "readings": [{"id": "a", "at": "2026-12-20T00:00:00Z", "value": "160.9", "unit": "km"}],
+      "status": "due", "days": null, "km": "0", "counts": ["distance"]
+    },
+    {
+      "name": "the date comes first", "today": "2026-12-29", "date": "2026-12-28",
+      "odometer": {"value": "20000", "unit": "km", "set_at": "2026-12-15T00:00:00Z"},
+      "readings": [{"id": "a", "at": "2026-12-14T00:00:00Z", "value": "18700", "unit": "km"}],
+      "status": "overdue", "days": -1, "km": "1300", "counts": ["date"]
+    },
+    {
+      "name": "the distance comes first", "today": "2026-12-29", "date": "2027-06-01",
+      "odometer": {"value": "18750", "unit": "km", "set_at": "2026-12-15T00:00:00Z"},
+      "readings": [{"id": "a", "at": "2026-12-14T00:00:00Z", "value": "18700", "unit": "km"}],
+      "status": "due_soon", "days": 154, "km": "50", "counts": ["distance"]
+    },
+    {
+      "name": "both at once", "today": "2026-12-29", "date": "2027-06-01",
+      "odometer": {"value": "20000", "unit": "km", "set_at": "2026-12-15T00:00:00Z"},
+      "readings": [{"id": "a", "at": "2026-12-14T00:00:00Z", "value": "18700", "unit": "km"}],
+      "status": "on_track", "days": 154, "km": "1300", "counts": ["date", "distance"]
+    },
+    {
+      "name": "without a reading the distance raises no alarm", "today": "2026-12-29",
+      "odometer": {"value": "18800", "unit": "km", "set_at": "2026-12-15T00:00:00Z"},
+      "readings": [], "status": "on_track", "days": null, "km": null, "counts": []
+    },
+    {
+      "name": "without a reading the date still counts", "today": "2026-12-29", "date": "2026-12-29",
+      "odometer": {"value": "18800", "unit": "km", "set_at": "2026-12-15T00:00:00Z"},
+      "readings": [], "status": "due", "days": 0, "km": null, "counts": ["date"]
+    },
+    {
+      "name": "a replacement keeps the distance that was left", "today": "2026-12-29",
+      "odometer": {"value": "50000", "unit": "km", "set_at": "2026-12-02T00:00:00Z"},
+      "readings": [
+        {"id": "a", "at": "2026-12-01T00:00:00Z", "value": "49000", "unit": "km"},
+        {"id": "b", "at": "2026-12-10T00:00:00Z", "value": "10", "unit": "km", "change": "replacement", "end": "49900"},
+        {"id": "c", "at": "2026-12-20T00:00:00Z", "value": "60", "unit": "km"}
+      ],
+      "status": "due_soon", "days": null, "km": "50", "counts": ["distance"]
+    },
+    {
+      "name": "a number chosen after the replacement means the new odometer", "today": "2026-12-29",
+      "odometer": {"value": "1000", "unit": "km", "set_at": "2026-12-11T00:00:00Z"},
+      "readings": [
+        {"id": "a", "at": "2026-12-01T00:00:00Z", "value": "49000", "unit": "km"},
+        {"id": "b", "at": "2026-12-10T00:00:00Z", "value": "10", "unit": "km", "change": "replacement", "end": "49900"}
+      ],
+      "status": "on_track", "days": null, "km": "990", "counts": ["distance"]
+    },
+    {
+      "name": "a rollover keeps counting", "today": "2026-12-29",
+      "odometer": {"value": "99990", "unit": "km", "set_at": "2026-12-02T00:00:00Z"},
+      "readings": [
+        {"id": "a", "at": "2026-12-01T00:00:00Z", "value": "99900", "unit": "km"},
+        {"id": "b", "at": "2026-12-10T00:00:00Z", "value": "5", "unit": "km", "change": "rollover", "end": "100000"}
+      ],
+      "status": "overdue", "days": null, "km": "-15", "counts": ["distance"]
+    },
+    {
+      "name": "an unknown end leaves at most this much", "today": "2026-12-29",
+      "odometer": {"value": "50000", "unit": "km", "set_at": "2026-12-02T00:00:00Z"},
+      "readings": [
+        {"id": "a", "at": "2026-12-01T00:00:00Z", "value": "49000", "unit": "km"},
+        {"id": "b", "at": "2026-12-10T00:00:00Z", "value": "10", "unit": "km", "change": "replacement"}
+      ],
+      "status": "on_track", "days": null, "km": "1000", "counts": ["distance"], "at_most": true
+    }
+  ]
+}

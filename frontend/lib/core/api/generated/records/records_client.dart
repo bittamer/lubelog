@@ -22,7 +22,7 @@ class RecordsClient {
 
   final Dio _transport;
 
-  /// Read the next ordered page of garage changes. Keys resolve to current active records, attachment metadata or deleted client IDs. Refresh profiles when vehicles_changed. Commit the whole page before sending its cursor. On 410 replay from the beginning, preserving pending work.
+  /// Read the next ordered page of garage changes. Keys resolve to current active records, attachment metadata or deleted client IDs. Refresh profiles when vehicles_changed and reminders when reminders_changed. Commit the whole page before sending its cursor. On 410 replay from the beginning, preserving pending work.
   Future<models.ChangePage> listChanges({
     Map<String, Object?> extra = const {
       "openapi.security": [

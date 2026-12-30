@@ -142,6 +142,7 @@ void main() {
           'cursor': 'old',
           'more': false,
           'vehicles_changed': false,
+          'reminders_changed': false,
           'records': server.records,
           'removed_records': <String>[],
           'files': {'attachments': server.attachments, 'removed': <String>[]},

@@ -24,6 +24,8 @@ Use full-screen forms for creation and editing, with an accessible save action, 
 
 Review changes to capture, the timeline and sync status against the [odometer reading mockup](design/capture-reading.html), and warnings, replacements, rollovers and vehicle distance against the [meter changes mockup](design/meter-changes.html). The vehicle's dashboard shows its distance beside the odometer only once the two differ. The five-second target runs from tapping Add to the confirmed save, and `tools/e2e.sh` measures it.
 
+Review Care, its reminder sheet and form against the [Care mockup](design/care.html). Urgent work comes first on the page, and each status has its own icon and words beside its color.
+
 Review visits against the [maintenance mockup](design/maintenance.html). The first suggestion fills an empty description. With a description in place, a different suggestion adds a task. The save action stays above the keyboard. The [browser check](../tools/e2e/test_maintenance.py) times a suggested oil change with a total from Add to the save confirmation against a fifteen-second target.
 
 Review changes to what the app shows without the server, and to partial months, against the [offline garage mockup](design/offline-garage.html). Being offline shows as one small icon in the header, never as a banner. Say that something is not on this device only where it would otherwise look empty or complete.

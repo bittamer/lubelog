@@ -194,6 +194,7 @@ class ActionRow extends StatelessWidget {
     this.picture,
     required this.title,
     this.subtitle,
+    this.details,
     this.trailing,
     this.selected,
     required this.onPressed,
@@ -204,6 +205,9 @@ class ActionRow extends StatelessWidget {
   final Widget? picture;
   final String title;
   final String? subtitle;
+
+  /// More under the title than one line of text.
+  final Widget? details;
 
   /// Null when the row is not one of several choices.
   final bool? selected;
@@ -251,6 +255,7 @@ class ActionRow extends StatelessWidget {
                       style: sans(15, weight: FontWeight.w600, height: 1.25, color: signal.ink),
                     ),
                     if (subtitle case final subtitle?) Text(subtitle, style: sans(13, color: signal.muted)),
+                    ?details,
                   ],
                 ),
               ),

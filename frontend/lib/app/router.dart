@@ -12,6 +12,8 @@ import '../features/capture/presentation/add_sheet.dart';
 import '../features/capture/presentation/expense_form_screen.dart';
 import '../features/capture/presentation/reading_form_screen.dart';
 import '../features/care/presentation/care_screen.dart';
+import '../features/care/presentation/reminder_form_screen.dart';
+import '../features/care/presentation/reminder_sheet.dart';
 import '../features/dashboard/presentation/home_screen.dart';
 import '../features/history/presentation/history_screen.dart';
 import '../features/history/presentation/edit_record.dart';
@@ -53,6 +55,14 @@ abstract final class Routes {
   /// One record over History.
   static String record(String clientId) => '${_over(history, Sheet.record.segment)}?record=$clientId';
 
+  /// One reminder over Care, and the form to change it. With [due], only what makes it due.
+  static String reminder(String id) => '${_over(care, Sheet.reminder.segment)}?reminder=$id';
+  static String editReminder(String id, {bool due = false}) => '$care/edit?reminder=$id${due ? '&only=due' : ''}';
+
+  /// The form for a new reminder, over the page at [location]. [note] is the record it starts from.
+  static String newReminder(String location, {String? note}) =>
+      '${_over(location, 'new-reminder')}${note == null ? '' : '?note=$note'}';
+
   /// Forms for a new record, over the page at [location].
   static String fuel(String location) => _over(location, 'fuel');
   static String charging(String location) => _over(location, 'charging');
@@ -69,6 +79,7 @@ enum Sheet {
   sync('sync'),
   confirm('confirm', everywhere: false),
   record('record', everywhere: false),
+  reminder('reminder', everywhere: false),
   deleteVehicle('delete', everywhere: false);
 
   const Sheet(this.segment, {this.everywhere = true});
@@ -88,6 +99,9 @@ void openSheet(BuildContext context, Sheet sheet, String location) =>
 
 /// Open the sheet of one record over History.
 void openRecord(BuildContext context, String clientId) => context.go(Routes.record(clientId), extra: _openedInApp);
+
+/// Open the sheet of one reminder over Care.
+void openReminder(BuildContext context, String id) => context.go(Routes.reminder(id), extra: _openedInApp);
 
 /// Show an attached file over the page at [location], which may have a query of its own.
 void openFile(BuildContext context, String clientId, String location) {
@@ -153,13 +167,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     pageBuilder: (context, state) => SheetPage(
       // A related record opens the same sheet path with a different query. The modal
       // builds its child once, so each record needs its own page identity.
-      key: sheet == Sheet.record ? ValueKey(state.uri.toString()) : state.pageKey,
+      key: sheet == Sheet.record || sheet == Sheet.reminder ? ValueKey(state.uri.toString()) : state.pageKey,
       child: switch (sheet) {
         Sheet.add => AddSheet(state: state),
         Sheet.vehicles => VehicleSheet(state: state),
         Sheet.sync => SyncSheet(state: state),
         Sheet.confirm => ConfirmSheet(state: state),
         Sheet.record => RecordSheet(state: state),
+        Sheet.reminder => ReminderSheet(state: state),
         Sheet.deleteVehicle => DeleteVehicleSheet(state: state, vehicleId: state.pathParameters['id']!),
       },
     ),
@@ -186,6 +201,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     form('expense', (state) => ExpenseFormScreen(state: state), routes: [file()]),
     form('odometer', (state) => ReadingFormScreen(state: state), routes: [file()]),
     form('maintenance', (state) => ReadingFormScreen(state: state, maintenance: true), routes: [file()]),
+    form('new-reminder', (state) => ReminderFormScreen(state: state)),
   ];
 
   StatefulShellBranch branch(String path, Widget screen, {List<RouteBase> routes = const []}) => StatefulShellBranch(
@@ -233,7 +249,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               form('edit', (state) => EditRecord(key: ValueKey(state.uri), state: state)),
             ],
           ),
-          branch(Routes.care, const CareScreen()),
+          branch(
+            Routes.care,
+            const CareScreen(),
+            routes: [
+              sheetRoute(Sheet.reminder),
+              form('edit', (state) => ReminderFormScreen(key: ValueKey(state.uri), state: state)),
+            ],
+          ),
           branch(Routes.stats, const StatsScreen()),
           branch(
             Routes.settings,

@@ -9,6 +9,7 @@ import 'package:odometrix/app/sheet.dart';
 import 'package:odometrix/core/api/generated/odometrix_api.dart' show MeterChange;
 import 'package:odometrix/features/attachments/presentation/add_files.dart';
 import 'package:odometrix/features/attachments/presentation/file_row.dart';
+import 'package:odometrix/features/care/presentation/reminder_sheet.dart';
 import 'package:odometrix/features/history/presentation/history_screen.dart';
 
 import 'support.dart';
@@ -17,6 +18,11 @@ const everyPage = [
   '/',
   '/history',
   '/care',
+  '/care/reminder?reminder=soon',
+  '/care/edit?reminder=soon',
+  '/care/edit?reminder=soon&only=due',
+  '/care/new-reminder',
+  '/history/new-reminder?note=note1',
   '/stats',
   '/settings',
   '/settings/garage',
@@ -134,8 +140,32 @@ final _records = [
   },
 ];
 
+final _reminders = [
+  reminder('over', 'Perpanjang STNK dan bayar pajak tahunan di Samsat Yogyakarta', vehicle: 'l', date: '2020-01-01'),
+  reminder(
+    'soon',
+    'Ganti minyak rem dan periksa kampas',
+    vehicle: 'l',
+    date: '2099-12-31',
+    km: '9999999.9',
+    snoozed: '2099-12-30',
+    notes: 'Rem depan mulai berbunyi saat hujan',
+  ),
+  reminder('later', 'Uji emisi', vehicle: 'l', date: '2099-12-31'),
+  reminder('plan', 'Periksa bunyi rem depan', vehicle: 'l'),
+];
+
 /// Pages that look different once the server is gone.
-const _offlinePages = ['/', '/history', '/stats', '/history/sync', '/vehicles', '/vehicles/v', '/vehicles/v/history'];
+const _offlinePages = [
+  '/',
+  '/history',
+  '/care',
+  '/stats',
+  '/history/sync',
+  '/vehicles',
+  '/vehicles/v',
+  '/vehicles/v/history',
+];
 
 /// Test every page and sheet at [widths]. The files that call this run side by side.
 void testFit(List<double> widths) {
@@ -225,6 +255,7 @@ void testFit(List<double> widths) {
                   attachment('short', 'invoice.pdf', vehicle: 'l', record: 'one', size: 15 * 1024 * 1024),
                 ]
                 ..contents['long'] = smallPhoto
+                ..reminders = _reminders
                 ..refusals['POST readings'] = (
                   409,
                   {'code': 'vehicle_archived', 'detail': '', 'field_errors': <String, Object?>{}},
@@ -303,6 +334,21 @@ void testFit(List<double> widths) {
               await tapVisible(tester, changes.last);
               await tester.enterText(find.byType(TextField).at(1), '');
               await tapVisible(tester, find.byType(ActionButton).last);
+            }
+            if (at.startsWith('/care/edit') || at.endsWith('/new-reminder')) {
+              await tester.enterText(find.byType(TextField).last, 'x');
+              if (!at.endsWith('due')) await tester.enterText(find.byType(TextField).first, '');
+              await tapVisible(tester, find.byType(ActionButton).last);
+            }
+            // Finishing, snoozing and deleting each ask something.
+            if (at.startsWith('/care/reminder')) {
+              final sheet = find.byType(ReminderSheet);
+              final actions = find.descendant(of: sheet, matching: find.byType(ActionButton));
+              await tapVisible(tester, actions.first);
+              await tapVisible(tester, actions.last);
+              await tapVisible(tester, actions.last);
+              await tapVisible(tester, actions.last);
+              await tapVisible(tester, find.descendant(of: sheet, matching: find.byType(ActionRow)).first);
             }
             // A choice adds a message to the Add sheet.
             if (at == '/add') await tapVisible(tester, find.byType(ActionRow).last);

@@ -19,7 +19,11 @@ _Avoid_: Trip distance
 A prompt for work, payment or another vehicle task due on a date, at an odometer reading or when either threshold is reached.
 
 **Snooze**:
-A temporary pause in notifications that leaves the due date and distance unchanged.
+A temporary pause in notifications that leaves the due date and distance unchanged. Rescheduling ends it.
+_Avoid_: Postpone
+
+**Mark done**:
+To close a reminder without a record. History and spending stay as they are.
 
 **Reschedule**:
 A change to the date or distance at which a task is due.
@@ -162,7 +166,7 @@ Two independently entered records with different submission IDs that match on ve
 _Avoid_: Replay, retry
 
 **Needs attention**:
-The conflict-resolution screen opened from sync status for reviewing refused records, refused files, stale edits and likely duplicates.
+The conflict-resolution screen opened from sync status for reviewing refused records, refused files, stale edits and likely duplicates. In Care the same words name the group of work that is due soon, due or overdue.
 
 **Attachment**:
 A photo or PDF kept with one record or with a vehicle itself.

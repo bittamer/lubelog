@@ -2391,4 +2391,179 @@ class StringsId extends Strings {
   @override
   String get statsFuelHybrid =>
       'Hibrida plug-in juga bisa menggunakan listrik sehingga jarak per satuan BBM tidak tersedia.';
+
+  @override
+  String get careAdd => 'Tambah pengingat';
+
+  @override
+  String get careUpcoming => 'Mendatang';
+
+  @override
+  String get carePlanned => 'Rencana';
+
+  @override
+  String careGroup(String name, int count) {
+    return '$name · $count';
+  }
+
+  @override
+  String get careOverdue => 'Terlambat';
+
+  @override
+  String get careDue => 'Jatuh tempo';
+
+  @override
+  String get careDueSoon => 'Segera';
+
+  @override
+  String get careOnTrack => 'Sesuai jadwal';
+
+  @override
+  String get careNoDue => 'Tanpa tenggat';
+
+  @override
+  String get careToday => 'Hari ini';
+
+  @override
+  String careDaysLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Sisa $count hari');
+    return '$_temp0';
+  }
+
+  @override
+  String careDaysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hari lalu');
+    return '$_temp0';
+  }
+
+  @override
+  String careDistanceLeft(String distance) {
+    return 'Sisa $distance';
+  }
+
+  @override
+  String careDistancePast(String distance) {
+    return 'Lewat $distance';
+  }
+
+  @override
+  String get careDistanceReached => 'Jarak tercapai';
+
+  @override
+  String get careNeedsReading => 'Tambahkan angka odometer untuk melihat sisa jarak';
+
+  @override
+  String careEither(String first, String second) {
+    return '$first atau $second';
+  }
+
+  @override
+  String careSnoozed(String date) {
+    return 'Ditunda hingga $date';
+  }
+
+  @override
+  String get careLastReading => 'Angka terakhir';
+
+  @override
+  String get careFinish => 'Tandai selesai';
+
+  @override
+  String get careFinishAsk => 'Tandai selesai? Tidak ada yang ditambahkan ke Riwayat atau pengeluaran.';
+
+  @override
+  String get careFinished => 'Selesai';
+
+  @override
+  String get careSnooze => 'Tunda';
+
+  @override
+  String get careSnoozeHint => 'Menjeda pemberitahuan. Tenggatnya tetap sama.';
+
+  @override
+  String get careSnoozeUntil => 'Tunda hingga';
+
+  @override
+  String get careTomorrow => 'Besok';
+
+  @override
+  String get careNextWeek => 'Minggu depan';
+
+  @override
+  String get careChooseDate => 'Pilih tanggal';
+
+  @override
+  String get careWake => 'Akhiri penundaan';
+
+  @override
+  String get careReschedule => 'Jadwalkan ulang';
+
+  @override
+  String get careSchedule => 'Jadwalkan';
+
+  @override
+  String get careRescheduleHint => 'Ubah tanggal atau jaraknya';
+
+  @override
+  String get careEditHint => 'Judul, catatan, dan tenggat';
+
+  @override
+  String get careDelete => 'Hapus pengingat';
+
+  @override
+  String get careDeleteAsk => 'Hapus pengingat ini untuk selamanya?';
+
+  @override
+  String get careReminder => 'Pengingat';
+
+  @override
+  String get careEdit => 'Ubah pengingat';
+
+  @override
+  String get careTitle => 'Apa yang perlu dilakukan?';
+
+  @override
+  String get careTitleMissing => 'Isi apa yang perlu dilakukan.';
+
+  @override
+  String get careTitleLong => 'Gunakan maksimal 200 karakter.';
+
+  @override
+  String get careDueDate => 'Tanggal tenggat (opsional)';
+
+  @override
+  String careDueOdometer(String unit) {
+    return 'Tenggat pada odometer (opsional) ($unit)';
+  }
+
+  @override
+  String get careDueHint =>
+      'Kosongkan keduanya agar tetap di Rencana. Jika keduanya diisi, yang lebih dulu tercapai yang berlaku.';
+
+  @override
+  String get careSave => 'Simpan pengingat';
+
+  @override
+  String get careSaved => 'Tersimpan di Perawatan';
+
+  @override
+  String get careFromNote => 'Buat pengingat';
+
+  @override
+  String get careGone => 'Pengingat ini sudah tidak ada. Sudah selesai atau dihapus.';
+
+  @override
+  String get careChanged => 'Pengingat ini berubah di perangkat lain. Periksa lagi sebelum mengubahnya.';
+
+  @override
+  String get careRefused => 'Anda tidak dapat mengubah pengingat ini.';
+
+  @override
+  String get careUnconfirmed => 'Odometrix tidak dapat dihubungi. Mengubah pengingat perlu koneksi. Coba lagi.';
+
+  @override
+  String get careOpening => 'Membuka pengingat Anda…';
+
+  @override
+  String get careNotHere => 'Pengingat Anda belum ada di perangkat ini. Pengingat dimuat setelah Anda tersambung.';
 }

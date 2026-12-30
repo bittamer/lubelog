@@ -35,6 +35,10 @@ class ChangePageSerializer(serializers.Serializer[Any]):
     cursor = serializers.UUIDField()
     more = serializers.BooleanField()
     vehicles_changed = serializers.BooleanField()
+    reminders_changed = serializers.BooleanField(
+        help_text="Fetch the reminders again. Also true after a vehicle change, because archiving "
+        "one hides its reminders."
+    )
     records = RecordSerializer(many=True)
     removed_records = serializers.ListField(child=serializers.UUIDField())
     files = AttachmentListSerializer()
@@ -46,8 +50,8 @@ class ChangesView(APIView):
         tags=["records"],
         description="Read the next ordered page of garage changes. Keys resolve to current "
         "active records, attachment metadata or deleted client IDs. Refresh profiles when "
-        "vehicles_changed. Commit the whole page before sending its cursor. On 410 replay "
-        "from the beginning, preserving pending work.",
+        "vehicles_changed and reminders when reminders_changed. Commit the whole page before "
+        "sending its cursor. On 410 replay from the beginning, preserving pending work.",
         parameters=[ChangeFilterSerializer],
         responses={
             200: ChangePageSerializer,
@@ -93,6 +97,7 @@ def page(garage: Garage, limit: int, cursor: UUID = START) -> dict[str, Any]:
         "cursor": batch[-1].cursor if batch else cursor,
         "more": len(rows) > limit,
         "vehicles_changed": any(row.kind == "vehicle" for row in batch),
+        "reminders_changed": any(row.kind in ("reminder", "vehicle") for row in batch),
         "records": [
             records[k] for k in keys if k in records and not records[k].vehicle.is_archived
         ],

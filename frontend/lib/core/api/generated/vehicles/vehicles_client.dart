@@ -141,7 +141,7 @@ class VehiclesClient {
     return models.Vehicle.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Delete the vehicle with its records, attachments and photo for good. Only the owner can, and only with recent proof. Without it the answer is 403 with the code reauthentication_required and nothing changes.
+  /// Delete the vehicle with its records, reminders, attachments and photo for good. Only the owner can, and only with recent proof. Without it the answer is 403 with the code reauthentication_required and nothing changes.
   Future<void> deleteVehicle({
     Map<String, Object?> extra = const {
       "openapi.security": [

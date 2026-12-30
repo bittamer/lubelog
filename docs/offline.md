@@ -16,6 +16,7 @@ Allow new records, receipts, edits to unsent entries and maintenance completion 
 | Photos | A copy of at most 640 pixels for each active vehicle, and for others once shown |
 | Records of active vehicles | All, refreshed at launch, resume, reconnection, after writes and once a minute while active |
 | Records of an archived vehicle | None until somebody opens its history, taps its row in History, opens All vehicles on Home or includes it in Stats → Costs, then all |
+| Reminders and planned work | All that is not done, for active vehicles. Their status follows this device's date and readings. Changes need the server |
 | Record counts by vehicle and month | All, with the time they were counted |
 | Language, units, appearance, last used vehicle | Per account in this browser |
 

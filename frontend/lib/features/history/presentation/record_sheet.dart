@@ -291,6 +291,18 @@ class _ActionsState extends ConsumerState<_Actions> {
             style: ActionStyle.outlined,
             onPressed: _busy ? null : () => _repeat(account, garage!.currency),
           ),
+        if (_confirm == null && record.noteJson != null && vehicle != null)
+          ActionButton(
+            label: s.careFromNote,
+            style: ActionStyle.outlined,
+            onPressed: _busy
+                ? null
+                : () => openForm(
+                    context,
+                    Routes.newReminder(Routes.history, note: record.clientId),
+                    Routes.record(record.clientId),
+                  ),
+          ),
         if (refused) ...[
           Notice(s.syncRefusedHelp, tone: NoticeTone.problem),
           ActionButton(

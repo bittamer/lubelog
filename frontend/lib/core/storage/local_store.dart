@@ -378,7 +378,7 @@ class LocalStore {
   // Copies of what the server has. Losing one costs a download, so a copy that cannot be kept or read
   // counts as absent and never stops anything. ADR 18 explains what may be kept, and for how long.
 
-  static const _garage = 'garage', _vehicles = 'vehicles', _summary = 'summary';
+  static const _garage = 'garage', _vehicles = 'vehicles', _reminders = 'reminders', _summary = 'summary';
 
   Future<Garage?> garage() => _copy(_garage, Garage.fromJson);
   Future<void> keepGarage(Garage garage) => _keepCopy(_garage, garage.toJson());
@@ -389,6 +389,15 @@ class LocalStore {
     final kept = await _copy(_vehicles, (body) => body['garage_id'] == garageId ? VehicleList.fromJson(body) : null);
     return kept?.vehicles;
   }
+
+  /// What this garage has to do. Null when it was never here, which is not the same as nothing.
+  Future<List<Reminder>?> reminders(String garageId) async {
+    final kept = await _copy(_reminders, (body) => body['garage_id'] == garageId ? ReminderList.fromJson(body) : null);
+    return kept?.reminders;
+  }
+
+  Future<void> keepReminders(String garageId, List<Reminder> reminders) =>
+      _keepCopy(_reminders, {...ReminderList(reminders: reminders).toJson(), 'garage_id': garageId});
 
   /// Photos of vehicles that left, and earlier versions, go with them.
   Future<void> keepVehicles(String garageId, List<Vehicle> vehicles) => _quietly(
@@ -523,7 +532,7 @@ class LocalStore {
 
   // Only known server copies may be reclaimed. New local work survives by default.
   static Expression<bool> _replaceable($LocalMetaTable row) =>
-      row.name.isIn([_garage, _vehicles, _summary, _lastVehicle, _lastSynced]) | row.name.like('cursor:%');
+      row.name.isIn([_garage, _vehicles, _reminders, _summary, _lastVehicle, _lastSynced]) | row.name.like('cursor:%');
 
   static Future<PendingWork> _pending(LocalDatabase db) async => PendingWork(
     await (db.select(db.localRecords)..where((r) => r.syncStatus.equalsValue(SyncStatus.synced).not())).get(),
