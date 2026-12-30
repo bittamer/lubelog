@@ -41,6 +41,7 @@ export 'records/models/calculated_enum.dart';
 export 'records/models/change_page.dart';
 export 'records/models/charging.dart';
 export 'records/models/charging_request.dart';
+export 'records/models/correction_request.dart';
 export 'records/models/current_enum.dart';
 export 'records/models/distance_problem.dart';
 export 'records/models/expense.dart';

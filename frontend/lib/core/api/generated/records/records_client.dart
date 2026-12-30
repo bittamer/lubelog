@@ -5,6 +5,7 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/change_page.dart' as models show ChangePage;
+import 'models/correction_request.dart' as models show CorrectionRequest;
 import 'models/history_summary.dart' as models show HistorySummary;
 import 'models/new_charging_request.dart' as models show NewChargingRequest;
 import 'models/new_expense_request.dart' as models show NewExpenseRequest;
@@ -107,6 +108,98 @@ class RecordsClient {
       cancelToken: cancelToken,
     );
     return models.Timeline.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Supply one complete creation payload under its original type. A stale version returns 409.
+  Future<models.TimelineRecord> replaceRecord({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String garageId,
+    required String recordId,
+    required int version,
+    models.CorrectionRequest? body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(garageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(recordId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/records/" + Uri.encodeComponent(recordId) + "/",
+      options: _options,
+      queryParameters: <String, Object?>{"version": version},
+      data: body == null ? null : convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.TimelineRecord.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Remove this version and its files. A stale version returns 409.
+  Future<void> deleteRecord({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String garageId,
+    required String recordId,
+    required int version,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(garageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(recordId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 204),
+    );
+    await _transport.request<dynamic>(
+      "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/records/" + Uri.encodeComponent(recordId) + "/",
+      options: _options,
+      queryParameters: <String, Object?>{"version": version},
+      cancelToken: cancelToken,
+    );
   }
 
   /// Save one plug-in session with kWh or total cost (zero means free). A tariff and energy calculate an omitted total to three decimal places. Include garage currency for any known or calculated cost. Retrying the same client_id returns the saved record.

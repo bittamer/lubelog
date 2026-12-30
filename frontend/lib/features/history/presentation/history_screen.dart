@@ -16,6 +16,7 @@ import '../../sync/domain/sync_controller.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicles_state.dart';
+import '../domain/corrections.dart';
 import '../domain/timeline.dart';
 import 'record_row.dart';
 
@@ -42,6 +43,17 @@ class HistoryScreen extends ConsumerWidget {
       names: chosen == null ? names : const {},
       top: [
         PageTitle(strings.history),
+        for (final draft in ref.watch(correctionsProvider).value?.values ?? const <LocalRecord>[])
+          if (chosen == null || draft.vehicleId == chosen.id)
+            ActionButton(
+              label: [
+                strings.reviewEdit,
+                ?names[draft.vehicleId],
+                ref.watch(formatsProvider).moment(draft.occurredAt),
+              ].join(' · '),
+              style: ActionStyle.outlined,
+              onPressed: () => openRecord(context, draft.clientId),
+            ),
         if (gaps.isNotEmpty && counted != null)
           _Aside('${strings.archivedOnDemand} ${strings.counted(ref.watch(formatsProvider).moment(counted))}'),
         for (final name in failed) _Message(strings.archivedLoadFailed(name), tone: NoticeTone.problem),

@@ -947,6 +947,90 @@ abstract class Strings {
   /// **'New vehicle'**
   String get newVehicle;
 
+  /// No description provided for @editRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit record'**
+  String get editRecord;
+
+  /// No description provided for @removeRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete record'**
+  String get removeRecord;
+
+  /// No description provided for @removeRecordAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this record and its files? This can’t be undone.'**
+  String get removeRecordAsk;
+
+  /// No description provided for @recordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The record changed. Review it before deleting.'**
+  String get recordChanged;
+
+  /// No description provided for @editOrphan.
+  ///
+  /// In en, this message translates to:
+  /// **'The original record is no longer available. This is your edit. It is excluded from totals.'**
+  String get editOrphan;
+
+  /// No description provided for @recordStale.
+  ///
+  /// In en, this message translates to:
+  /// **'This record changed. Your edit is saved for review. Close to see the latest record.'**
+  String get recordStale;
+
+  /// No description provided for @recordOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t confirm the change. Check your connection and try again.'**
+  String get recordOnline;
+
+  /// No description provided for @recordRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'You can’t change this record.'**
+  String get recordRefused;
+
+  /// No description provided for @recordSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync this record before changing it. An earlier upload may have reached the server.'**
+  String get recordSending;
+
+  /// No description provided for @reviewEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Review my edit'**
+  String get reviewEdit;
+
+  /// No description provided for @forgetEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard my edit'**
+  String get forgetEdit;
+
+  /// No description provided for @reviewNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'These are your earlier changes. Saving replaces the version you just reviewed.'**
+  String get reviewNotice;
+
+  /// No description provided for @recordInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the record and garage currency before saving.'**
+  String get recordInvalid;
+
+  /// No description provided for @recordFilesWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync or remove pending files before deleting this record.'**
+  String get recordFilesWaiting;
+
   /// No description provided for @editVehicle.
   ///
   /// In en, this message translates to:

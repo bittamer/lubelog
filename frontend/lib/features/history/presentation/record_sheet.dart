@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,15 +10,23 @@ import '../../../app/design/signal.dart';
 import '../../../app/preferences.dart';
 import '../../../app/router.dart';
 import '../../../app/sheet.dart';
+import '../../../core/api/api_failure.dart';
 import '../../../core/api/generated/odometrix_api.dart';
+import '../../../core/l10n/generated/strings.dart';
+import '../../../core/storage/attachment_store.dart';
+import '../../../core/storage/local_database.dart';
 import '../../../core/storage/local_store.dart';
+import '../../../core/sync/record_api.dart';
 import '../../attachments/presentation/attached_files.dart';
-import '../../capture/domain/expense.dart';
-import '../../vehicles/domain/vehicles.dart';
-import '../../capture/domain/maintenance.dart';
 import '../../capture/domain/charging.dart';
-import 'fuel_summary.dart';
+import '../../capture/domain/expense.dart';
+import '../../capture/domain/maintenance.dart';
+import '../../garage/data/garage_repository.dart';
+import '../../sync/domain/sync_controller.dart';
+import '../../vehicles/domain/vehicles.dart';
+import '../domain/corrections.dart';
 import '../domain/timeline.dart';
+import 'fuel_summary.dart';
 
 /// One record and the files kept with it.
 class RecordSheet extends ConsumerWidget {
@@ -29,7 +39,9 @@ class RecordSheet extends ConsumerWidget {
     final formats = ref.watch(formatsProvider);
     final timeline = ref.watch(timelineProvider);
     final id = state.uri.queryParameters['record'];
-    final record = timeline.value?.where((record) => record.clientId == id).firstOrNull;
+    final current = timeline.value?.where((record) => record.clientId == id).firstOrNull;
+    final draft = ref.watch(correctionsProvider).value?[id];
+    final record = current ?? draft;
     final vehicle = ref
         .watch(vehicleListProvider)
         .value
@@ -55,6 +67,7 @@ class RecordSheet extends ConsumerWidget {
         }
         final odometer = record.odometer(formats);
         return [
+          if (current == null) Notice(strings.editOrphan, tone: NoticeTone.warning),
           if (record.chargingJson != null)
             Text(record.sessionSummary(strings, formats, detailed: true), style: sans(16, color: signal.ink)),
           if (record.fuel case final fuel?)
@@ -81,23 +94,174 @@ class RecordSheet extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(record.notes, style: sans(15, color: signal.ink)),
             ),
-          const SizedBox(height: 18),
-          Semantics(
-            header: true,
-            child: Text(
-              strings.files,
-              style: sans(15, weight: FontWeight.w500, color: signal.ink),
+          if (current == null)
+            _Discard(record: record, onDone: close)
+          else if (vehicle != null && vehicle.archivedAt == null)
+            _Actions(key: ValueKey('actions-${record.clientId}'), record: record, close: close),
+          if (current != null) ...[
+            const SizedBox(height: 18),
+            Semantics(
+              header: true,
+              child: Text(
+                strings.files,
+                style: sans(15, weight: FontWeight.w500, color: signal.ink),
+              ),
             ),
-          ),
-          const SizedBox(height: Space.sm),
-          AttachedFiles(
-            key: ValueKey(record.clientId),
-            owner: (garageId: record.garageId, vehicleId: record.vehicleId, recordClientId: record.clientId),
-            location: Routes.record(record.clientId),
-            canAdd: vehicle != null && vehicle.archivedAt == null,
-          ),
+            const SizedBox(height: Space.sm),
+            AttachedFiles(
+              key: ValueKey(record.clientId),
+              owner: (garageId: record.garageId, vehicleId: record.vehicleId, recordClientId: record.clientId),
+              location: Routes.record(record.clientId),
+              canAdd: vehicle != null && vehicle.archivedAt == null,
+            ),
+          ],
         ];
       },
+    );
+  }
+}
+
+class _Actions extends ConsumerStatefulWidget {
+  const _Actions({super.key, required this.record, required this.close});
+  final LocalRecord record;
+  final VoidCallback close;
+  @override
+  ConsumerState<_Actions> createState() => _ActionsState();
+}
+
+class _ActionsState extends ConsumerState<_Actions> {
+  LocalRecord? _confirm;
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _delete(LocalRecord record) async {
+    final account = ref.read(accountIdProvider)!;
+    final sync = ref.read(syncProvider(account).notifier);
+    final files = ref.read(attachmentStoreProvider(account));
+    final api = ref.read(recordApiProvider);
+    final s = Strings.of(context);
+    final close = widget.close;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      if (record.syncStatus == SyncStatus.synced) {
+        if ((await files.watch(record.garageId).first).any(
+          (f) => f.recordClientId == record.clientId && f.syncStatus != SyncStatus.synced,
+        )) {
+          if (mounted) setState(() => _error = s.recordFilesWaiting);
+          return;
+        }
+        await api.remove(record);
+      }
+      if (!await files.dropRecord(record)) {
+        if (mounted) setState(() => _error = s.recordSending);
+        return;
+      }
+      if (mounted) close();
+    } on Object catch (error) {
+      if (mounted) {
+        setState(
+          () =>
+              _error = error is ApiFailure && error.code == 'stale_record' ? s.recordChanged : changeProblem(error, s),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _confirm = null;
+        });
+      }
+      unawaited(sync.sync(pull: false));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final record = widget.record;
+    final account = ref.watch(accountIdProvider);
+    if (account == null) return const SizedBox.shrink();
+    final role = ref.watch(personalGarageProvider(account)).value?.role;
+    if (role == null || role == GarageRole.viewer) return const SizedBox.shrink();
+    final s = Strings.of(context);
+    if (record.syncStatus != SyncStatus.synced && record.attempts > 0) {
+      return Notice(s.recordSending, tone: NoticeTone.information);
+    }
+    final draft = ref.watch(correctionsProvider).value?[record.clientId];
+    void open(bool review) {
+      final uri = Uri(
+        path: '${Routes.history}/edit',
+        queryParameters: {'record': record.clientId, if (review) 'review': '${record.version}'},
+      );
+      openForm(context, '$uri', Routes.record(record.clientId));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.sm,
+      children: [
+        const SizedBox(height: Space.sm),
+        if (_error case final problem?) Notice(problem, tone: NoticeTone.problem),
+        if (_confirm case final original?) ...[
+          Notice(s.removeRecordAsk, tone: NoticeTone.warning),
+          ActionButton(
+            label: s.deletePermanently,
+            style: ActionStyle.danger,
+            onPressed: _busy ? null : () => _delete(original),
+          ),
+          ActionButton(
+            label: s.cancel,
+            style: ActionStyle.outlined,
+            onPressed: _busy ? null : () => setState(() => _confirm = null),
+          ),
+        ] else if (draft != null) ...[
+          ActionButton(label: s.reviewEdit, onPressed: () => open(true)),
+          _Discard(record: record),
+        ] else ...[
+          ActionButton(label: s.editRecord, style: ActionStyle.outlined, onPressed: () => open(false)),
+          ActionButton(
+            label: s.removeRecord,
+            style: ActionStyle.dangerOutlined,
+            onPressed: () => setState(() => _confirm = record),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _Discard extends ConsumerStatefulWidget {
+  const _Discard({required this.record, this.onDone});
+  final LocalRecord record;
+  final VoidCallback? onDone;
+  @override
+  ConsumerState<_Discard> createState() => _DiscardState();
+}
+
+class _DiscardState extends ConsumerState<_Discard> {
+  bool failed = false;
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Column(
+      children: [
+        if (failed) Notice(s.notSavedHere, tone: NoticeTone.problem),
+        ActionButton(
+          label: s.forgetEdit,
+          style: ActionStyle.outlined,
+          onPressed: () async {
+            final account = ref.read(accountIdProvider)!;
+            try {
+              await ref.read(localStoreProvider(account)).forgetCorrection(widget.record);
+              if (mounted) widget.onDone?.call();
+            } on Object {
+              if (mounted) setState(() => failed = true);
+            }
+          },
+        ),
+      ],
     );
   }
 }

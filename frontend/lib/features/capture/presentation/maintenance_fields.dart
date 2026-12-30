@@ -6,6 +6,7 @@ import '../../../app/design/signal.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../history/domain/corrections.dart';
 import '../domain/maintenance.dart';
 
 class _Task {
@@ -28,6 +29,20 @@ class VisitDraft {
   final _tasks = <_Task>[];
   VisitCategory category = VisitCategory.service;
   bool open = false;
+
+  void restore(RecordEdit edit, Formats formats) {
+    final record = edit.initial;
+    final detail = record.visit!;
+    category = detail.category;
+    work.text = record.description;
+    total.text = editNumber(formats, record.totalAmount);
+    workshop.text = detail.workshop;
+    tags.text = detail.tags?.join(', ') ?? '';
+    for (final item in detail.items ?? const <WorkItem>[]) {
+      _tasks.add(_Task(item.description)..amount.text = editNumber(formats, item.amount));
+    }
+    open = true;
+  }
 
   void dispose() {
     for (final field in [work, total, workshop, tags]) {

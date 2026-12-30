@@ -467,6 +467,48 @@ class StringsEn extends Strings {
   String get newVehicle => 'New vehicle';
 
   @override
+  String get editRecord => 'Edit record';
+
+  @override
+  String get removeRecord => 'Delete record';
+
+  @override
+  String get removeRecordAsk => 'Delete this record and its files? This can’t be undone.';
+
+  @override
+  String get recordChanged => 'The record changed. Review it before deleting.';
+
+  @override
+  String get editOrphan => 'The original record is no longer available. This is your edit. It is excluded from totals.';
+
+  @override
+  String get recordStale => 'This record changed. Your edit is saved for review. Close to see the latest record.';
+
+  @override
+  String get recordOnline => 'Couldn’t confirm the change. Check your connection and try again.';
+
+  @override
+  String get recordRefused => 'You can’t change this record.';
+
+  @override
+  String get recordSending => 'Sync this record before changing it. An earlier upload may have reached the server.';
+
+  @override
+  String get reviewEdit => 'Review my edit';
+
+  @override
+  String get forgetEdit => 'Discard my edit';
+
+  @override
+  String get reviewNotice => 'These are your earlier changes. Saving replaces the version you just reviewed.';
+
+  @override
+  String get recordInvalid => 'Check the record and garage currency before saving.';
+
+  @override
+  String get recordFilesWaiting => 'Sync or remove pending files before deleting this record.';
+
+  @override
   String get editVehicle => 'Edit vehicle';
 
   @override

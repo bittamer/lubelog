@@ -23,6 +23,12 @@ History marks a month as partial when the counts name records the device lacks. 
 
 Signing out removes every copy and keeps only records the server has not confirmed. The warnings, export and discard choices around that, and clearing copies on request, come with [#26](https://github.com/bittamer/lubelog/issues/26).
 
+## Correct or delete a record
+
+Open a record in History. An unsent entry can be edited or deleted offline. Once an upload has started, wait for confirmation before changing it. Editing leaves attachments in place. Deleting requires confirmation and removes the record and its files. Sync or remove pending files before deleting a synced record.
+
+Changes to synced records require an answer from the server. If someone else saved first, close the form to see their version. **Review my edit** reopens your proposed values against that version. Saving replaces the whole record. **Discard my edit** keeps the other version. A separate link in History also lets you review a proposal after a restart or if the original was deleted. These proposals are local to the account on this device and are cleared with its copies on sign-out.
+
 ## Save and retry
 
 Validate and persist a new record locally with a permanent client-generated identifier before acknowledging success, even online. Update local history, dashboards and reminders immediately. Mark provisional results until accepted. Shared visibility follows server acceptance once household sharing ships.

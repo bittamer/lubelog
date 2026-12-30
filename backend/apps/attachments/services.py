@@ -14,6 +14,7 @@ from rest_framework.exceptions import APIException, NotFound
 
 from apps.accounts.models import User
 from apps.garages.models import Garage
+from apps.records.models import Record
 from apps.records.services import SubmissionConflict, VehicleArchived, require_writer
 from apps.vehicles.models import Vehicle
 
@@ -105,9 +106,9 @@ def remove_attachment(garage: Garage, *, actor: User, client_id: UUID) -> None:
         _clear(attachment)
 
 
-def remove_attachments_of(vehicle: Vehicle) -> None:
-    """Part of deleting a vehicle for good. Runs in that transaction, which locks the vehicle."""
-    for attachment in vehicle.attachments.select_for_update(of=("self",)):
+def remove_attachments_of(owner: Vehicle | Record) -> None:
+    """Part of deleting a vehicle or record. Runs in that transaction, which locks the vehicle."""
+    for attachment in owner.attachments.select_for_update(of=("self",)):
         _clear(attachment)
 
 

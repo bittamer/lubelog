@@ -103,6 +103,8 @@ def create_maintenance(
         current.records.select_related("maintenance", "reading").filter(client_id=client_id).first()
     )
     if saved:
+        if saved.deleted_at is not None:
+            raise SubmissionConflict
         if (
             saved.record_type != RecordType.MAINTENANCE
             or any(getattr(saved, key) != value for key, value in common.items())

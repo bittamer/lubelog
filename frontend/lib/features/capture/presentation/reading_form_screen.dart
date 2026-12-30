@@ -33,6 +33,7 @@ import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicle_art.dart';
 import '../../vehicles/presentation/vehicles_state.dart';
+import '../../history/domain/corrections.dart';
 import '../domain/maintenance.dart';
 import 'charging_fields.dart';
 import 'fuel_fields.dart';
@@ -46,10 +47,12 @@ class ReadingFormScreen extends ConsumerWidget {
   const ReadingFormScreen({
     super.key,
     required this.state,
+    this.edit,
     this.charging = false,
     this.fuel = false,
     this.maintenance = false,
   });
+  final RecordEdit? edit;
   final GoRouterState state;
   final bool charging;
   final bool fuel;
@@ -64,7 +67,9 @@ class ReadingFormScreen extends ConsumerWidget {
         .watch(vehiclesProvider)
         .where((v) => (!fuel || v.powertrain.takesFuel) && (!charging || v.powertrain.plugsIn))
         .toList();
-    if (active.isNotEmpty) return _ReadingForm(state: state, charging: charging, fuel: fuel, maintenance: maintenance);
+    if (edit != null || active.isNotEmpty) {
+      return _ReadingForm(edit: edit, state: state, charging: charging, fuel: fuel, maintenance: maintenance);
+    }
     return FormFrame(
       title: charging
           ? strings.logCharging
@@ -100,7 +105,14 @@ class ReadingFormScreen extends ConsumerWidget {
 typedef _Problem = String Function(Strings strings, Formats formats);
 
 class _ReadingForm extends ConsumerStatefulWidget {
-  const _ReadingForm({required this.state, required this.charging, required this.fuel, required this.maintenance});
+  const _ReadingForm({
+    required this.edit,
+    required this.state,
+    required this.charging,
+    required this.fuel,
+    required this.maintenance,
+  });
+  final RecordEdit? edit;
   final GoRouterState state;
   final bool charging;
   final bool fuel;
@@ -113,16 +125,19 @@ class _ReadingForm extends ConsumerStatefulWidget {
 class _ReadingFormState extends ConsumerState<_ReadingForm> {
   final _charging = GlobalKey<ChargingFieldsState>();
   late final _fuel = widget.fuel ? FuelDraft() : null;
-  String? _currency;
+  // Keep an amount in the currency in which it was entered, including an
+  // offline entry whose garage settings changed on another device.
+  late String? _currency = widget.edit?.initial.currency.isNotEmpty == true ? widget.edit!.initial.currency : null;
   late final _visit = widget.maintenance
-      ? VisitDraft(ref.read(personalGarageProvider(ref.read(accountIdProvider)!)).requireValue.currency)
+      ? VisitDraft(_currency ?? ref.read(personalGarageProvider(ref.read(accountIdProvider)!)).requireValue.currency)
       : null;
   final _value = TextEditingController(), _note = TextEditingController();
   final _oldEnd = TextEditingController(), _rollsOverAt = TextEditingController();
   final _warning = GlobalKey();
 
   /// Kept across failed saves, so trying again can never add a second reading.
-  final _clientId = const Uuid().v4();
+  late final _clientId = widget.edit?.original.clientId ?? const Uuid().v4();
+  late final _editFormats = widget.edit?.formats(ref.read(formatsProvider));
   late DateTime _at = _now();
 
   /// Fixed when the form opens. A change elsewhere must not move the reading to another vehicle.
@@ -155,6 +170,18 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   @override
   void initState() {
     super.initState();
+    if (widget.edit case final edit?) {
+      final row = edit.initial, formats = _editFormats!;
+      _vehicleId = row.vehicleId;
+      _at = row.occurredAt.toLocal();
+      _note.text = row.notes;
+      _value.text = editNumber(formats, row.enteredValue);
+      _change = row.meterChange;
+      if (_change == MeterChange.replacement) _oldEnd.text = editNumber(formats, row.meterEnd);
+      if (_change == MeterChange.rollover) _rollsOverAt.text = editNumber(formats, row.meterEnd);
+      _visit?.restore(edit, formats);
+      _fuel?.restore(row.fuel!, row.totalAmount, formats);
+    }
     // Opened by its address, the form is alone. No page underneath has fetched the readings that
     // this one is compared with.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -194,7 +221,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
 
   Future<void> _save(Vehicle? vehicle) async {
     if (_busy || (_settling?.isActive ?? false)) return;
-    final formats = ref.read(formatsProvider);
+    final formats = _editFormats ?? ref.read<Formats>(formatsProvider);
     final visit = _visit;
     final problem =
         _fuel?.problem(Strings.of(context), formats) ?? visit?.problem(Strings.of(context), formats, _note.text);
@@ -251,7 +278,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       notes: _note.text.trim(),
     );
     if (value != null && _contradiction == null) {
-      final found = ref.read(vehicleDistanceProvider(vehicle.id)).contradiction(_observe(entry));
+      final found = distanceForEdit(ref, vehicle.id, widget.edit).contradiction(_observe(entry));
       if (found != null) return _warn(found);
     }
     setState(() => _busy = true);
@@ -264,12 +291,14 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     final messenger = ScaffoldMessenger.of(context);
     final String savedAs;
     try {
-      savedAs = await store.addRecord(entry, files);
+      savedAs = await (widget.edit?.save(ref, entry) ?? store.addRecord(entry, files));
     } on Object catch (error) {
       if (!mounted) return;
       return setState(() {
         _busy = false;
-        _message = error is StorageUnavailable
+        _message = widget.edit != null
+            ? (strings, _) => changeProblem(error, strings)
+            : error is StorageUnavailable
             ? (strings, _) => strings.storageUnavailable
             : (strings, _) => visit != null
                   ? strings.visitFailed
@@ -283,8 +312,8 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     // It is in storage. Nothing below may claim otherwise.
     rememberVehicle(account, vehicle.id);
     if (messenger.mounted) confirmSaved(messenger, savedAs);
+    if (widget.edit == null) unawaited(sync.sync(pull: false));
     if (mounted) _close();
-    unawaited(sync.sync(pull: false));
   }
 
   static Observation _observe(NewRecord reading) => Observation(
@@ -314,7 +343,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     _change = change;
     _endProblem = _contradiction = null;
     if (change == MeterChange.rollover && _rollsOverAt.text.isEmpty) {
-      _rollsOverAt.text = ref.read(formatsProvider).write(_likelyRollover(vehicle));
+      _rollsOverAt.text = (_editFormats ?? ref.read<Formats>(formatsProvider)).write(_likelyRollover(vehicle));
     }
   });
 
@@ -324,7 +353,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     if (vehicle == null) return likely;
     final added = Observation(id: _clientId, at: _at, value: Decimal.zero, unit: DistanceUnit.km);
     final before = ref.read(vehicleDistanceProvider(vehicle.id)).previous(added)?.km ?? Decimal.zero;
-    final unit = ref.read(formatsProvider).units.distance;
+    final unit = (_editFormats ?? ref.read<Formats>(formatsProvider)).units.distance;
     while (likely < Formats.largestRollover && unit.toKm(likely) <= before) {
       likely = likely.shift(1);
     }
@@ -385,7 +414,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   @override
   Widget build(BuildContext context) {
     final strings = Strings.of(context);
-    final formats = ref.watch(formatsProvider);
+    final formats = _editFormats ?? ref.watch<Formats>(formatsProvider);
     final active = ref
         .watch(vehiclesProvider)
         .where((v) => (!widget.fuel || v.powertrain.takesFuel) && (!widget.charging || v.powertrain.plugsIn))
@@ -406,7 +435,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
         fuel.suggestGrade(vehicle.id, recent);
       }
     }
-    final picking = _picking || vehicle == null;
+    final picking = widget.edit == null && (_picking || vehicle == null);
     // Say so before anything is typed. A failed save has its own message.
     final unavailable = ref.watch(timelineProvider).error is StorageUnavailable;
     // The page underneath is asleep, and with it everything only it uses.
@@ -415,7 +444,9 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     final message = _message?.call(strings, formats) ?? (unavailable ? strings.storageUnavailable : null);
     const gap = SizedBox(height: Space.lg);
     final visit = _visit;
-    final saveLabel = widget.charging
+    final saveLabel = widget.edit != null
+        ? strings.saveChanges
+        : widget.charging
         ? strings.saveCharging
         : widget.fuel
         ? strings.saveFuel
@@ -429,7 +460,9 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       capitalization: TextCapitalization.sentences,
     );
     return FormFrame(
-      title: widget.charging
+      title: widget.edit != null
+          ? strings.editRecord
+          : widget.charging
           ? strings.logCharging
           : widget.fuel
           ? strings.logFuel
@@ -452,10 +485,11 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
         ],
       ),
       children: [
+        if (widget.edit?.draft != null) Notice(strings.reviewNotice, tone: NoticeTone.warning),
         if (vehicle != null)
           TargetVehicle(
             vehicle,
-            open: active.length > 1 ? picking : null,
+            open: widget.edit == null && active.length > 1 ? picking : null,
             onPressed: () => setState(() => _picking = !_picking),
           )
         else
@@ -478,8 +512,10 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
         if (widget.charging) ...[
           ChargingFields(
             key: _charging,
+            initial: widget.edit?.initial,
             formats: formats,
-            currency: ref.watch(personalGarageProvider(ref.watch(accountIdProvider)!)).value?.currency ?? '',
+            currency:
+                _currency ?? ref.watch(personalGarageProvider(ref.watch(accountIdProvider)!)).value?.currency ?? '',
             history: ref.watch(timelineProvider).value ?? const [],
           ),
           gap,
@@ -572,31 +608,33 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
           notes,
           gap,
         ],
-        Text(
-          strings.filesOptional,
-          style: sans(15, weight: FontWeight.w500, color: Signal.of(context).ink),
-        ),
-        const SizedBox(height: Space.xs),
-        Text(
-          strings.filesHint(ref.watch(installationProvider).attachmentMaxMb),
-          style: sans(14, color: Signal.of(context).muted),
-        ),
-        const SizedBox(height: 10),
-        FileRows(
-          rows: [
-            for (final file in _files)
-              FileRow(
-                key: ValueKey(file.clientId),
-                name: file.name,
-                kind: file.kind,
-                size: file.bytes.length,
-                photo: file.kind == AttachmentKind.image ? file.bytes : null,
-                onOpen: () => openFile(context, file.clientId, widget.state.uri.path),
-                onRemove: _busy ? null : () => _detach(file),
-              ),
-          ],
-        ),
-        AddFiles(onPicked: _busy ? null : _attach),
+        if (widget.edit == null) ...[
+          Text(
+            strings.filesOptional,
+            style: sans(15, weight: FontWeight.w500, color: Signal.of(context).ink),
+          ),
+          const SizedBox(height: Space.xs),
+          Text(
+            strings.filesHint(ref.watch(installationProvider).attachmentMaxMb),
+            style: sans(14, color: Signal.of(context).muted),
+          ),
+          const SizedBox(height: 10),
+          FileRows(
+            rows: [
+              for (final file in _files)
+                FileRow(
+                  key: ValueKey(file.clientId),
+                  name: file.name,
+                  kind: file.kind,
+                  size: file.bytes.length,
+                  photo: file.kind == AttachmentKind.image ? file.bytes : null,
+                  onOpen: () => openFile(context, file.clientId, widget.state.uri.path),
+                  onRemove: _busy ? null : () => _detach(file),
+                ),
+            ],
+          ),
+          AddFiles(onPicked: _busy ? null : _attach),
+        ],
         if (visit != null)
           ...visit.extra(
             strings,

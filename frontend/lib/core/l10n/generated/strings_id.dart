@@ -468,6 +468,50 @@ class StringsId extends Strings {
   String get newVehicle => 'Kendaraan baru';
 
   @override
+  String get editRecord => 'Edit catatan';
+
+  @override
+  String get removeRecord => 'Hapus catatan';
+
+  @override
+  String get removeRecordAsk => 'Hapus catatan ini beserta berkasnya? Tindakan ini tidak dapat dibatalkan.';
+
+  @override
+  String get recordChanged => 'Catatan berubah. Tinjau sebelum menghapus.';
+
+  @override
+  String get editOrphan => 'Catatan asli tidak tersedia lagi. Ini edit Anda dan tidak dihitung dalam total.';
+
+  @override
+  String get recordStale =>
+      'Catatan ini berubah. Edit Anda disimpan untuk ditinjau. Tutup untuk melihat catatan terbaru.';
+
+  @override
+  String get recordOnline => 'Perubahan belum dapat dikonfirmasi. Periksa koneksi dan coba lagi.';
+
+  @override
+  String get recordRefused => 'Anda tidak dapat mengubah catatan ini.';
+
+  @override
+  String get recordSending =>
+      'Sinkronkan catatan ini sebelum mengubahnya. Unggahan sebelumnya mungkin sudah diterima server.';
+
+  @override
+  String get reviewEdit => 'Tinjau edit saya';
+
+  @override
+  String get forgetEdit => 'Buang edit saya';
+
+  @override
+  String get reviewNotice => 'Ini perubahan Anda sebelumnya. Jika disimpan, versi yang baru Anda tinjau akan diganti.';
+
+  @override
+  String get recordInvalid => 'Periksa catatan dan mata uang garasi sebelum menyimpan.';
+
+  @override
+  String get recordFilesWaiting => 'Sinkronkan atau hapus berkas tertunda sebelum menghapus catatan ini.';
+
+  @override
   String get editVehicle => 'Ubah kendaraan';
 
   @override

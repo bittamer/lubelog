@@ -6,6 +6,7 @@ import '../../../app/design/signal.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../history/domain/corrections.dart';
 import '../domain/fuel.dart';
 
 class FuelDraft {
@@ -15,6 +16,17 @@ class FuelDraft {
   bool missed = false;
   bool _gradeEdited = false;
   String? _vehicle;
+
+  void restore(Fuel detail, String? amount, Formats formats) {
+    _gradeEdited = true;
+    grade.text = detail.grade;
+    station.text = detail.station;
+    fill = detail.fill ?? FillEnum.unknown;
+    missed = detail.missed;
+    if (detail.calculated != CalculatedEnum.total) total.text = editNumber(formats, amount);
+    if (detail.calculated != CalculatedEnum.volume) volume.text = editNumber(formats, detail.volume);
+    if (detail.calculated != CalculatedEnum.unitPrice) price.text = editNumber(formats, detail.unitPrice);
+  }
 
   void suggestGrade(String id, List<Fuel> recent) {
     if (_vehicle != id) {

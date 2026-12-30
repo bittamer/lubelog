@@ -1,6 +1,7 @@
 from typing import Any, cast
 from uuid import UUID
 
+from django.db import transaction
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound
@@ -14,6 +15,7 @@ from config.errors import ApiErrorSerializer
 
 from . import services
 from .charging import NewChargingSerializer, create_charging
+from .corrections import CorrectionSerializer, ExpectedVersionSerializer, change_record
 from .distance import vehicle_distance
 from .expenses import NewExpenseSerializer, create_expense
 from .maintenance import NewMaintenanceSerializer, create_maintenance
@@ -237,3 +239,48 @@ class ChargingListView(APIView):
         data.is_valid(raise_exception=True)
         record, created = create_charging(garage, actor=actor, **data.validated_data)
         return Response(RecordSerializer(record).data, status=201 if created else 200)
+
+
+class RecordView(APIView):
+    @extend_schema(
+        operation_id="replace_record",
+        tags=["records"],
+        description="Supply one complete creation payload under its original type. "
+        "A stale version returns 409.",
+        parameters=[ExpectedVersionSerializer],
+        request=CorrectionSerializer,
+        responses={200: RecordSerializer, **_errors(400, 401, 403, 404, 409)},
+    )
+    @transaction.atomic
+    def put(self, request: Request, garage_id: UUID, record_id: UUID) -> Response:
+        garage = _garage(request, garage_id)
+        services.require_writer(garage.pk, cast(User, request.user))
+        version = ExpectedVersionSerializer(data=request.query_params)
+        version.is_valid(raise_exception=True)
+        data = CorrectionSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        record = change_record(
+            garage,
+            cast(User, request.user),
+            record_id,
+            version.validated_data["version"],
+            data.validated_data,
+        )
+        return Response(RecordSerializer(record).data)
+
+    @extend_schema(
+        operation_id="delete_record",
+        tags=["records"],
+        parameters=[ExpectedVersionSerializer],
+        description="Remove this version and its files. A stale version returns 409.",
+        responses={204: None, **_errors(400, 401, 403, 404, 409)},
+    )
+    def delete(self, request: Request, garage_id: UUID, record_id: UUID) -> Response:
+        garage = _garage(request, garage_id)
+        services.require_writer(garage.pk, cast(User, request.user))
+        version = ExpectedVersionSerializer(data=request.query_params)
+        version.is_valid(raise_exception=True)
+        change_record(
+            garage, cast(User, request.user), record_id, version.validated_data["version"], None
+        )
+        return Response(status=204)

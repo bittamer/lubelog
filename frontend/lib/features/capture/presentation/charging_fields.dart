@@ -7,13 +7,15 @@ import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/local_database.dart';
+import '../../history/domain/corrections.dart';
 import '../domain/charging.dart';
 
 typedef SessionInput = ({Charging detail, Decimal? total, String currency});
 
 /// The form keeps unconfirmed edits separate from the last tariffs in local history.
 class ChargingFields extends StatefulWidget {
-  const ChargingFields({super.key, required this.formats, required this.currency, required this.history});
+  const ChargingFields({super.key, this.initial, required this.formats, required this.currency, required this.history});
+  final LocalRecord? initial;
   final Formats formats;
   final String currency;
   final List<LocalRecord> history;
@@ -28,6 +30,23 @@ class ChargingFieldsState extends State<ChargingFields> {
   final _start = TextEditingController(), _end = TextEditingController();
   LocationEnum _location = LocationEnum.home;
   CurrentEnum? _current;
+
+  @override
+  void initState() {
+    super.initState();
+    final record = widget.initial;
+    if (record == null) return;
+    final detail = record.session!;
+    _location = detail.location;
+    _current = detail.current;
+    _energy.text = editNumber(widget.formats, detail.energyKwh);
+    _power.text = editNumber(widget.formats, detail.powerKw);
+    _tariff.text = editNumber(widget.formats, detail.tariffPerKwh);
+    _cost.text = editNumber(widget.formats, record.totalAmount);
+    _minutes.text = detail.durationMinutes?.toString() ?? '';
+    _start.text = detail.batteryStart?.toString() ?? '';
+    _end.text = detail.batteryEnd?.toString() ?? '';
+  }
 
   @override
   void dispose() {

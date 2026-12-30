@@ -66,6 +66,38 @@ void main() {
 
   Future<List<LocalRecord>> records() => store.watchRecords(garage).first;
 
+  test('an offline correction keeps its identity and rejects a racing edit or upload', () async {
+    await store.addReading(reading('one'));
+    final original = (await records()).single;
+    final edit = reading('one', value: '20').correct(original);
+    expect(await store.correctUnsent(original, edit), isTrue);
+    expect(await store.correctUnsent(original, reading('one', value: '30').correct(original)), isFalse);
+    await store.close();
+    store = LocalStore(storage.open, 'sari');
+    final corrected = (await records()).single;
+    expect(corrected.enteredValue, '20');
+    expect(await store.beginAttempt(original), corrected);
+    expect(await store.correctUnsent(corrected, original), isFalse);
+    expect((await records()).single.enteredValue, '20');
+  });
+
+  test('late upload and edit answers cannot reverse a newer version or deletion', () async {
+    await store.addReading(reading('one'));
+    await engine.push();
+    final original = TimelineRecord.fromJson(server.records.single);
+    final edited = TimelineRecord.fromJson({...readingRecord('one', value: '50'), 'version': 2});
+    await store.accept(edited, correction: true);
+    await store.accept(original);
+    await engine.pull(garage);
+    expect((await records()).single.enteredValue, '50');
+    server.records.clear();
+    server.removedRecords.add('one');
+    await engine.pull(garage);
+    await store.accept(edited, correction: true);
+    await store.accept(original);
+    expect(await records(), isEmpty);
+  });
+
   group('saving', () {
     test('a reading waits in storage with everything it needs, and survives a restart', () async {
       expect(await store.addReading(reading('one', notes: 'Bandung')), 'one');

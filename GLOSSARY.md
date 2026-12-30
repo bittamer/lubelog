@@ -121,6 +121,12 @@ An entry describing something that happened or was observed. Its type is energy,
 A record that is safe on the device that made it but not yet confirmed by the server.
 _Avoid_: Draft, unsaved record
 
+**Unsent record**:
+A pending record whose first upload has not started. Its owner can still correct it offline.
+
+**Stale edit**:
+A proposed correction to a version that has since changed. It stays separate from the timeline until someone reviews and saves it.
+
 **Synced record**:
 A record the server has confirmed.
 
