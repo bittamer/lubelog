@@ -3,7 +3,7 @@
 An archive is a gzipped tar. The manifest comes first and describes and checksums everything else:
 a pg_dump of the database and, in a complete backup, each file below media/. Deployment secrets
 never enter it. Accounts do, with their password hashes, so archives are created readable by their
-owner only. See docs/adr/0040-complete-archives.md.
+owner only. See docs/adr/0042-complete-archives.md.
 """
 
 import gzip
@@ -63,7 +63,7 @@ class Verified:
 
 def create(output: Path) -> dict[str, Any]:
     """Write a new archive of the database alone."""
-    with _new_archive(output, ".backup-") as work:
+    with new_archive(output, ".backup-") as work:
         manifest, _ = _dump(work / DUMP, BackupScope.DATABASE_ONLY)
         _pack(work, manifest)
     return manifest
@@ -84,7 +84,7 @@ def create_complete(output: Path, *, prefix: str = ".backup-") -> dict[str, Any]
         )
     for _ in range(_SNAPSHOTS):
         try:
-            with _new_archive(output, prefix) as work:
+            with new_archive(output, prefix) as work:
                 manifest, names = _dump(work / DUMP, BackupScope.COMPLETE)
                 files, missing = media.describe(names)
                 manifest["media"] = {
@@ -95,23 +95,23 @@ def create_complete(output: Path, *, prefix: str = ".backup-") -> dict[str, Any]
                 manifest["configuration"] = configuration.public()
                 manifest["secrets_to_supply"] = configuration.configured_secrets()
                 dump = manifest["dump"]["bytes"]
-                _require_space(work, sum(file["bytes"] for file in files.values()) + 2 * dump)
+                require_space(work, sum(file["bytes"] for file in files.values()) + 2 * dump)
                 _pack(work, manifest)
                 # Nothing counts as a backup before it was read back.
                 (work / "check").mkdir()
-                verify(work / _PARTIAL, work / "check")
+                verify(work / PARTIAL, work / "check")
             return manifest
         except media.Changed:
             continue
     raise BackupError("Files kept being removed during the backup. Nothing was written. Try again.")
 
 
-_PARTIAL = "archive"
+PARTIAL = "archive"
 
 
 @contextmanager
-def _new_archive(output: Path, prefix: str) -> Iterator[Path]:
-    """A private directory in which to _pack. The archive gets its name only if all went well."""
+def new_archive(output: Path, prefix: str) -> Iterator[Path]:
+    """A private directory for a file named PARTIAL, which gets its name only if all went well."""
     if output.exists():
         raise BackupError(f"{output} already exists. Nothing was written.")
     if not output.parent.is_dir():
@@ -120,7 +120,7 @@ def _new_archive(output: Path, prefix: str) -> Iterator[Path]:
         with tempfile.TemporaryDirectory(prefix=prefix, dir=output.parent) as directory:
             work = Path(directory)
             yield work
-            os.link(work / _PARTIAL, output)  # Unlike a rename, this never replaces a file.
+            os.link(work / PARTIAL, output)  # Unlike a rename, this never replaces a file.
             media.sync(output.parent)
     except OSError as error:
         raise BackupError(f"Could not write {output}: {error.strerror}.") from error
@@ -128,7 +128,7 @@ def _new_archive(output: Path, prefix: str) -> Iterator[Path]:
 
 def _pack(work: Path, manifest: dict[str, Any]) -> None:
     (work / MANIFEST).write_text(json.dumps(manifest, indent=2) + "\n")
-    partial = work / _PARTIAL
+    partial = work / PARTIAL
     # The dump and the photos are compressed already.
     with (
         os.fdopen(os.open(partial, os.O_CREAT | os.O_WRONLY, 0o600), "wb") as raw,
@@ -175,10 +175,10 @@ def verify(source: Path, work: Path, files: Path | None = None) -> Verified:
                 "that the manifest lists."
             )
         contents = _contents(manifest)
-        _require_space(work, manifest["dump"]["bytes"])
+        require_space(work, manifest["dump"]["bytes"])
         if files is not None:
             total = sum(entry["bytes"] for entry in contents.values())
-            _require_space(files, total - manifest["dump"]["bytes"])
+            require_space(files, total - manifest["dump"]["bytes"])
         for member in members:
             if member.name == MANIFEST:
                 continue
@@ -249,7 +249,7 @@ def _unpack(
     return {"bytes": size, "sha256": digest.hexdigest()}
 
 
-def _require_space(directory: Path, needed: int) -> None:
+def require_space(directory: Path, needed: int) -> None:
     """Stop early. The database may live on the same disk and must not run out of room."""
     if shutil.disk_usage(directory).free < needed:
         raise BackupError(

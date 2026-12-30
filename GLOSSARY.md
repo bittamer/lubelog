@@ -121,6 +121,14 @@ _Avoid_: Full backup, snapshot
 **Scheduled backup**:
 A complete backup the installation makes by itself and deletes once enough newer ones exist.
 
+**Copy of a backup**:
+The same archive at a destination away from this server. It counts once every byte was read back.
+_Avoid_: Replica, sync, remote backup
+
+**Destination**:
+The S3-compatible storage that holds copies of backups, such as IDrive e2. Only the worker knows where it is.
+_Avoid_: Cloud, remote
+
 **Manifest**:
 The list inside an archive that says what it holds, from which version, and how to tell that it is undamaged.
 

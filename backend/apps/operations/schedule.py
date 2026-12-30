@@ -29,6 +29,10 @@ def every() -> timedelta | None:
     return EVERY.get(installation.current().backup_schedule)
 
 
+def is_scheduled(name: str) -> bool:
+    return bool(_SCHEDULED.fullmatch(name))
+
+
 def run() -> None:
     """Make a complete backup, then delete the oldest ones over the limit."""
     folder = Path(settings.BACKUP_ROOT)
@@ -56,7 +60,7 @@ def prune(newest: Path, keep: int) -> None:
     stays as well, or the limit would soon delete the last copy.
     """
     older = sorted(
-        (p for p in newest.parent.iterdir() if _SCHEDULED.fullmatch(p.name) and p != newest),
+        (p for p in newest.parent.iterdir() if is_scheduled(p.name) and p != newest),
         reverse=True,
     )
     surplus = older[keep - 1 :]

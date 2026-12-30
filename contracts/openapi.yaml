@@ -3453,10 +3453,14 @@ components:
           type: boolean
         replicated:
           type: boolean
-          description: Whether archives are copied off this host.
+          description: Whether every scheduled archive so far has a copy off this
+            host.
+        replication:
+          $ref: '#/components/schemas/Replication'
       required:
       - includes_media
       - replicated
+      - replication
       - scope
     BackupScope:
       enum:
@@ -5574,6 +5578,44 @@ components:
           description: Count the next one from when this one was due, as renewals
             do. Otherwise from when the work was done. Left out, it is true for insurance
             and registration payments.
+    Replication:
+      type: object
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ReplicationStatus'
+          description: |-
+            off unless the deployment names a destination. failing while the latest attempt did not work, which the worker repeats by itself.
+
+            * `off` - Off
+            * `waiting` - Waiting
+            * `ok` - Ok
+            * `failing` - Failing
+        waiting:
+          type: integer
+          description: Backups on this host without a finished copy.
+        last_copied_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When a copy was last read back in full.
+      required:
+      - last_copied_at
+      - status
+      - waiting
+    ReplicationStatus:
+      enum:
+      - 'off'
+      - waiting
+      - ok
+      - failing
+      type: string
+      description: |-
+        * `off` - Off
+        * `waiting` - Waiting
+        * `ok` - Ok
+        * `failing` - Failing
     SavedDueOdometer:
       type: object
       properties:

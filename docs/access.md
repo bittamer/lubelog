@@ -45,7 +45,8 @@ Bootstrap the first permanent administrator via an operator command while regist
 | `/admin/`, restricted Django Admin | User accounts, new accounts, offline duration, default language, upload limit, ntfy server, backup schedule and retention. Shows health and masked deployment settings. | Installation administrators |
 | Settings in the app | Own garage, language, units, theme, [notifications](care.md#delivery), sessions and password | Every owner, for themselves |
 | `.env` on the server | Database, signing secret, address, sign-in mode, provider, session limits, `ODX_NTFY_TOKEN` | Whoever has the server |
-| Commands on the server | First administrator, recovery, passwords and identities of existing accounts, backups by hand, checking and restoring them | Whoever has the server |
+| `deploy/backup.env` and `.s3_secrets` on the server | Where copies of backups go, and the key. Only the worker reads them. The administration shows neither, only whether copies succeed. | Whoever has the server |
+| Commands on the server | First administrator, recovery, passwords and identities of existing accounts, backups by hand, copying, fetching, checking and restoring them | Whoever has the server |
 
 ### Rules for the administration
 

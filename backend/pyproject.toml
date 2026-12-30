@@ -5,6 +5,7 @@ description = "Odometrix API, authentication and web service"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "authlib>=1.10,<1.11",
+    "boto3>=1.42,<2",
     "brotli>=1.2",
     "django>=5.2.20,<5.3",
     "djangorestframework>=3.18,<3.19",
@@ -57,7 +58,7 @@ exclude = ["migrations/", "\\.venv/"]
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = ["whitenoise.*"]
+module = ["boto3.*", "botocore.*", "whitenoise.*"]
 ignore_missing_imports = true
 
 [tool.django-stubs]

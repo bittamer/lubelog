@@ -6,6 +6,7 @@ from apps.accounts.modes import AuthMode
 from config.health import HealthStatus
 
 from .configuration import BackupScope
+from .replication import ReplicationStatus
 from .worker import WorkerStatus
 
 
@@ -41,10 +42,25 @@ class WorkerConfigSerializer(serializers.Serializer[Any]):
     last_seen_at = serializers.DateTimeField(allow_null=True)
 
 
+class ReplicationSerializer(serializers.Serializer[Any]):
+    status = serializers.ChoiceField(
+        choices=ReplicationStatus.choices,
+        help_text="off unless the deployment names a destination. failing while the latest "
+        "attempt did not work, which the worker repeats by itself.",
+    )
+    waiting = serializers.IntegerField(help_text="Backups on this host without a finished copy.")
+    last_copied_at = serializers.DateTimeField(
+        allow_null=True, help_text="When a copy was last read back in full."
+    )
+
+
 class BackupConfigSerializer(serializers.Serializer[Any]):
     scope = serializers.ChoiceField(choices=BackupScope.choices)
     includes_media = serializers.BooleanField()
-    replicated = serializers.BooleanField(help_text="Whether archives are copied off this host.")
+    replicated = serializers.BooleanField(
+        help_text="Whether every scheduled archive so far has a copy off this host."
+    )
+    replication = ReplicationSerializer()
 
 
 class SecretConfigSerializer(serializers.Serializer[Any]):

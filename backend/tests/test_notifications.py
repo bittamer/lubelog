@@ -236,7 +236,7 @@ def test_each_transition_is_told_once(
             "click": f"http://localhost:8080/care/reminder?reminder={row['id']}",
         }
     ]
-    assert ntfy.authorization == ["Bearer tk_tests-only-notification-credential"]
+    assert ntfy.authorization == ["Bearer tk_tests-only-ntfy-credential"]
     for day in ("2027-01-10", "2027-01-11", "2027-02-11"):
         clock.go(day)
         delivery.run()

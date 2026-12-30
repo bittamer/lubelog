@@ -38,7 +38,7 @@
     <h2>Backups <a href="{{ settings_url }}">Change</a></h2>
     <dl>
       <dt>What a backup holds</dt><dd>{% if configuration.backup.includes_media %}Database and files{% else %}The database only, no photos{% endif %}</dd>
-      <dt>Copied off this server</dt><dd>{{ configuration.backup.replicated|yesno:"Yes,No" }}</dd>
+      <dt>Copied off this server</dt><dd>{% with copies=configuration.backup.replication %}{% if copies.status == "off" %}No{% elif copies.status == "failing" %}<strong class="problem">Failing</strong>. The worker’s log says why.{% elif copies.status == "waiting" %}Not yet.{% else %}Yes.{% endif %}{% if copies.status != "off" %}{% if copies.waiting %} {{ copies.waiting }} waiting.{% endif %}{% if copies.last_copied_at %} Last copy {{ copies.last_copied_at|date:"M j, H:i" }} UTC{% endif %}{% endif %}{% endwith %}</dd>
       <dt>Schedule</dt>
       <dd>{{ installation.get_backup_schedule_display }}{% if installation.backup_schedule != "off" %}, keeping {{ installation.backup_keep }}{% endif %}</dd>
     </dl>
