@@ -196,6 +196,7 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 | `tools/check-frontend.sh` | Dart formatting, translations, analysis, widget tests and goldens |
 | `tools/e2e.sh` | Builds the image, starts a disposable installation, bootstraps it and drives it with a phone-sized Chromium. Then backs it up, deletes it, restores it and signs in again |
 | `tools/check.sh` | All of the above |
+| `tools/rehearse-proxy.sh` | Builds the image and rehearses the [reverse proxy](reverse-proxy.md) over HTTPS, including ways around it, a misconfigured proxy, outages and recovery |
 | `tools/pocket-id.sh` | Builds the web app and signs in through a disposable Pocket ID, including refusals, confirming with a passkey, recovery during an outage and sign-out from its side |
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.

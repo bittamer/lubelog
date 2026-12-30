@@ -1,0 +1,41 @@
+# Lets only the reverse proxy in, over Tailscale. Set these in .env:
+#   COMPOSE_FILE=compose.yaml:deploy/gate.yaml
+#   ODX_TAILNET_ADDRESS, ODX_PROXY_ADDRESS
+# See docs/reverse-proxy.md.
+services:
+  web:
+    ports: !override # Whatever ODX_BIND_ADDRESS says, web itself stays on this computer.
+      - "127.0.0.1:${ODX_PORT:-8080}:8000"
+
+  gate:
+    image: nginx:1.29-alpine
+    # On the host's own network, because Tailscale hides who connects from a published port.
+    network_mode: host
+    user: nginx
+    restart: unless-stopped # Also retries until Tailscale has brought the address up.
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      ODX_TAILNET_ADDRESS: ${ODX_TAILNET_ADDRESS:?Set ODX_TAILNET_ADDRESS in .env}
+      ODX_PROXY_ADDRESS: ${ODX_PROXY_ADDRESS:?Set ODX_PROXY_ADDRESS in .env}
+      ODX_PORT: ${ODX_PORT:-8080}
+      NGINX_ENVSUBST_TEMPLATE_DIR: /etc/odometrix
+      NGINX_ENVSUBST_OUTPUT_DIR: /tmp
+      NGINX_ENVSUBST_FILTER: ^ODX_
+      NGINX_ENTRYPOINT_QUIET_LOGS: "1"
+    command: [nginx, -c, /tmp/gate.conf, -g, daemon off;]
+    volumes:
+      - ./deploy/gate.conf.template:/etc/odometrix/gate.conf.template:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      # Listening is enough. A request from here would be refused like any other stranger's.
+      test: ["CMD-SHELL", "nc -z -w 3 $$ODX_TAILNET_ADDRESS $$ODX_PORT"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+      start_interval: 1s

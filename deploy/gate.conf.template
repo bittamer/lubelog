@@ -1,0 +1,57 @@
+# The way in from the reverse proxy. deploy/gate.yaml fills in the ODX_ values.
+worker_processes 1;
+pid /tmp/gate.pid;
+# Lower levels quote whole addresses, and a recovery link carries its token in one.
+error_log stderr crit;
+
+events {
+  worker_connections 512;
+}
+
+http {
+  # Decided by the connection itself, never by a header.
+  geo $from_proxy {
+    default 0;
+    ${ODX_PROXY_ADDRESS} 1;
+  }
+
+  log_format gate '$time_iso8601 peer=$remote_addr status=$status method=$request_method path=$uri';
+  access_log /dev/stdout gate;
+  server_tokens off;
+  client_body_temp_path /tmp/body;
+  proxy_temp_path /tmp/proxy;
+  fastcgi_temp_path /tmp/fastcgi;
+  uwsgi_temp_path /tmp/uwsgi;
+  scgi_temp_path /tmp/scgi;
+
+  server {
+    listen ${ODX_TAILNET_ADDRESS}:${ODX_PORT};
+
+    if ($from_proxy = 0) {
+      return 403;
+    }
+    # The one forwarded header that counts, and only from the proxy. Force SSL is off there.
+    if ($http_x_forwarded_proto != https) {
+      return 421;
+    }
+
+    location / {
+      proxy_pass http://127.0.0.1:${ODX_PORT};
+      proxy_http_version 1.1;
+      proxy_redirect off;
+      proxy_set_header Host $http_host;
+      # An empty value removes the header. Django has no use for any of them.
+      proxy_set_header Forwarded "";
+      proxy_set_header X-Forwarded-For "";
+      proxy_set_header X-Forwarded-Host "";
+      proxy_set_header X-Forwarded-Port "";
+      proxy_set_header X-Forwarded-Proto "";
+      proxy_set_header X-Forwarded-Scheme "";
+      proxy_set_header X-Real-IP "";
+      # The proxy limits and buffers bodies. A second copy here would fill memory.
+      client_max_body_size 0;
+      proxy_request_buffering off;
+      proxy_buffering off;
+    }
+  }
+}

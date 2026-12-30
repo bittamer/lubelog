@@ -1,0 +1,62 @@
+# Stands in for Nginx Proxy Manager. The garage host holds what it generates for a proxy host with
+# Force SSL and HSTS on, and everything else in docs/reverse-proxy.md off.
+map $http_x_forwarded_proto $x_forwarded_proto {
+  "http" "http";
+  "https" "https";
+  default $scheme;
+}
+gzip on;
+client_max_body_size 2000m;
+proxy_http_version 1.1;
+proxy_cache_path /tmp/cache levels=1:2 keys_zone=public-cache:1m max_size=16m;
+ssl_certificate /rig/leaf.crt;
+ssl_certificate_key /rig/leaf.key;
+
+server {
+  listen 80;
+  listen 443 ssl;
+  server_name garage.odometrix.test;
+  if ($scheme = http) {
+    return 301 https://$host$request_uri;
+  }
+  location / {
+    add_header Strict-Transport-Security "max-age=63072000; preload" always;
+    add_header X-Served-By $host;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Scheme $scheme;
+    proxy_set_header X-Forwarded-Proto $x_forwarded_proto;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_pass http://${ODX_TAILNET_ADDRESS}:${ODX_PORT};
+  }
+}
+
+# The same installation behind a careless proxy: no Force SSL, Cache Assets on and a second opener
+# policy.
+server {
+  listen 80;
+  listen 443 ssl;
+  server_name careless.odometrix.test;
+  proxy_set_header Host garage.odometrix.test;
+  proxy_set_header X-Forwarded-Proto $x_forwarded_proto;
+  add_header Cross-Origin-Opener-Policy same-origin always;
+  location ~* ^.*\.(css|js|png|ico)$ {
+    proxy_cache public-cache;
+    proxy_ignore_headers Set-Cookie Cache-Control Expires X-Accel-Expires;
+    proxy_cache_valid any 30m;
+    proxy_hide_header Cache-Control;
+    expires @30m;
+    proxy_pass http://${ODX_TAILNET_ADDRESS}:${ODX_PORT};
+  }
+  location / {
+    proxy_pass http://${ODX_TAILNET_ADDRESS}:${ODX_PORT};
+  }
+}
+
+server {
+  listen 443 ssl;
+  server_name id.pocket.test;
+  location / {
+    proxy_pass http://127.0.0.1:9000;
+  }
+}
