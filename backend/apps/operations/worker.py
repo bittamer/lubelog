@@ -3,6 +3,9 @@
 import logging
 import socket
 import threading
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 
 from django.db import Error, connection, models
@@ -13,8 +16,11 @@ from .models import WorkerHeartbeat
 
 logger = logging.getLogger(__name__)
 
-# Jobs run inside the loop, so one that takes longer than this makes its worker look stale.
 FRESH = timedelta(seconds=60)
+# Jobs run inside the loop. A backup may take longer than FRESH, so a thread reports meanwhile. It
+# gives up after a while, so that a worker stuck in a job looks stale in the end.
+_BEAT_SECONDS = 20.0
+_LONGEST_TURN = timedelta(hours=2)
 _FORGET = timedelta(days=1)
 
 
@@ -53,8 +59,33 @@ def turn(stop: threading.Event) -> None:
     beat()
     jobs.recover_abandoned()
     jobs.schedule_recurring()
-    while not stop.is_set() and jobs.run_next():
-        beat()
+    with _beating():
+        while not stop.is_set() and jobs.run_next():
+            beat()
+
+
+@contextmanager
+def _beating() -> Iterator[None]:
+    """Report from another thread, which has a database connection of its own."""
+    done = threading.Event()
+    until = time.monotonic() + _LONGEST_TURN.total_seconds()
+
+    def report() -> None:
+        while not done.wait(_BEAT_SECONDS) and time.monotonic() < until:
+            try:
+                beat()
+            except Error as error:
+                logger.error("worker.database_unavailable error=%s", type(error).__name__)
+            finally:
+                connection.close()
+
+    thread = threading.Thread(target=report, name="heartbeat", daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        done.set()
+        thread.join()
 
 
 def run(stop: threading.Event, poll_seconds: float) -> None:

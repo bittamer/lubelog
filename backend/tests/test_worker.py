@@ -233,7 +233,9 @@ def test_simultaneous_workers_plan_a_recurring_job_once() -> None:
         thread.start()
     for thread in threads:
         thread.join()
-    assert sorted(BackgroundJob.objects.values_list("name", flat=True)) == sorted(jobs.JOBS)
+    # Backups are off until an administrator chooses a schedule.
+    planned = set(jobs.JOBS) - {"back_up"}
+    assert sorted(BackgroundJob.objects.values_list("name", flat=True)) == sorted(planned)
 
 
 @pytest.mark.django_db
@@ -244,6 +246,37 @@ def test_a_heartbeat_goes_stale() -> None:
     assert worker.status_at(worker.last_seen()) is worker.WorkerStatus.OK
     WorkerHeartbeat.objects.update(seen_at=timezone.now() - worker.FRESH - timedelta(seconds=1))
     assert worker.status_at(worker.last_seen()) is worker.WorkerStatus.STALE
+
+
+@pytest.mark.django_db(transaction=True)
+def test_a_long_job_does_not_make_its_worker_look_stale(
+    define: Callable[..., None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(worker, "_BEAT_SECONDS", 0.05)
+    long_ago = timezone.now() - timedelta(minutes=5)
+
+    def reported(seconds: float) -> bool:
+        WorkerHeartbeat.objects.update(seen_at=long_ago)
+        deadline = time.monotonic() + seconds
+        while time.monotonic() < deadline:
+            if worker.status_at(worker.last_seen()) is worker.WorkerStatus.OK:
+                return True
+            time.sleep(0.02)
+        return False
+
+    seen: list[bool] = []
+    define(lambda: seen.append(reported(10)))
+    jobs.enqueue("sample")
+    run_once()
+    assert seen == [True]
+    assert not reported(0.3)  # Nobody vouches for a worker that has stopped.
+
+    # A job that never ends is noticed.
+    monkeypatch.setattr(worker, "_LONGEST_TURN", timedelta(0))
+    define(lambda: seen.append(reported(0.3)))
+    jobs.enqueue("sample")
+    run_once()
+    assert seen == [True, False]
 
 
 @pytest.fixture

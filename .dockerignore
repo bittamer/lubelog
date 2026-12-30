@@ -12,6 +12,7 @@
 **/__pycache__
 **/.*_cache
 backend/media
+backend/backups
 backend/tests
 frontend/build
 frontend/test

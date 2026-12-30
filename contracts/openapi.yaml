@@ -3109,8 +3109,11 @@ components:
     BackupScope:
       enum:
       - database-only
+      - complete
       type: string
-      description: '* `database-only` - Database Only'
+      description: |-
+        * `database-only` - Database Only
+        * `complete` - Complete
     CalculatedEnum:
       enum:
       - none

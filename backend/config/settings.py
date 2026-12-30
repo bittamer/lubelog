@@ -173,6 +173,8 @@ WHITENOISE_ADD_HEADERS_FUNCTION = web.add_static_headers
 # Owners' photos and attachments. No URL points here, so only views that check garage membership
 # can serve them.
 MEDIA_ROOT = Path(os.environ.get("ODX_MEDIA_ROOT") or BASE_DIR / "media")
+# Where the worker puts scheduled backups. Compose mounts a volume there.
+BACKUP_ROOT = Path(os.environ.get("ODX_BACKUP_ROOT") or BASE_DIR / "backups")
 FILE_UPLOAD_PERMISSIONS = 0o600
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
 

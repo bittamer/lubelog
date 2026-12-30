@@ -48,7 +48,7 @@ COPY --from=python /srv/web /srv/web
 COPY --chmod=u=rwX,go=rX backend /app
 COPY --chmod=755 deploy/entrypoint.sh /usr/local/bin/odometrix
 ENV PATH="/opt/venv/bin:${PATH}" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 ODX_WEB_ROOT=/srv/web \
-    ODX_MEDIA_ROOT=/media
+    ODX_MEDIA_ROOT=/media ODX_BACKUP_ROOT=/backups
 WORKDIR /app
 USER odometrix
 EXPOSE 8000

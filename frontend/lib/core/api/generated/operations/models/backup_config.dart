@@ -5,6 +5,7 @@ import 'backup_scope.dart';
 class BackupConfig {
   const BackupConfig({
     /// * `database-only` - Database Only
+    /// * `complete` - Complete
     required this.scope,
     required this.includesMedia,
 
@@ -24,6 +25,7 @@ class BackupConfig {
   );
 
   /// * `database-only` - Database Only
+  /// * `complete` - Complete
   final BackupScope scope;
 
   final bool includesMedia;

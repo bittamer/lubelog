@@ -111,11 +111,18 @@ _Avoid_: Configuration, deployment settings
 What the server is started with, including every secret. The administration shows them but cannot change them.
 
 **Database-only backup**:
-A copy of accounts, sessions and records without photos or attachments.
+A copy of accounts, sessions and records without photos or attachments, made by hand.
 _Avoid_: Full backup
 
 **Complete backup**:
-A copy of the database and every original photo and attachment.
+A copy of the database, every original photo and attachment, and the deployment settings that are not secret, in one archive.
+_Avoid_: Full backup, snapshot
+
+**Scheduled backup**:
+A complete backup the installation makes by itself and deletes once enough newer ones exist.
+
+**Manifest**:
+The list inside an archive that says what it holds, from which version, and how to tell that it is undamaged.
 
 **Background job**:
 Work the installation does by itself, such as removing expired sessions.

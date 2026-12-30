@@ -61,7 +61,7 @@ def test_an_administrator_sees_settings_and_masked_secrets(
             "name": database["NAME"],
         },
         "worker": {"status": "missing", "last_seen_at": None},
-        "backup": {"scope": "database-only", "includes_media": False, "replicated": False},
+        "backup": {"scope": "complete", "includes_media": True, "replicated": False},
         # Secrets of different lengths look the same.
         "secrets": [
             {"name": "ODX_SECRET_KEY", "configured": True, "value": "********"},

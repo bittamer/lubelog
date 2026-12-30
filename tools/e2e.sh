@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build the image, start a disposable Compose installation, create its administrator with the
-# operator command and drive it with a phone-sized browser. Then back it up, delete everything,
-# restore the backup and sign in again. Removes the installation afterwards.
+# operator command and drive it with a phone-sized browser. Then back it up by hand and on a
+# schedule, delete everything, restore the backup, compare every private file and sign in again.
+# Removes the installation afterwards.
 #   tools/e2e.sh [--no-build] [pytest arguments]
 # CHROMIUM_PATH selects a browser binary. ODX_SCREENSHOTS names a directory for screenshots.
 set -euo pipefail
@@ -65,26 +66,54 @@ browse() {
 browse "$@"
 
 operate() { docker compose run --rm --no-deps -T "$@"; }
-# Take a backup and copy it off the installation.
-docker compose exec -T worker python manage.py backup_database --output /backups/e2e.tar.gz
-docker compose exec -T worker cat /backups/e2e.tar.gz >"$work/e2e.tar.gz"
-tar --extract --gzip --to-stdout --file "$work/e2e.tar.gz" manifest.json | grep '"scope": "database-only"'
+# Every private file with its checksum, wherever /media is.
+files() { operate worker sh -c 'cd /media && find . -type f -exec sha256sum {} + | sort -k 2'; }
+# The browser tests may be filtered down to none that upload.
+docker compose exec -T worker sh -c 'mkdir -p -m 700 /media/garages && echo synthetic > /media/garages/unlisted.txt'
 
-# Rehearse the restore in a separate database, beside the live one.
+# Take a backup and copy it off the installation. It leaves out the file that no row names.
+docker compose exec -T worker python manage.py backup_installation --output /backups/e2e.tar.gz
+docker compose exec -T worker cat /backups/e2e.tar.gz >"$work/e2e.tar.gz"
+tar --extract --gzip --to-stdout --file "$work/e2e.tar.gz" manifest.json >"$work/manifest.json"
+grep '"scope": "complete"' "$work/manifest.json"
+files | grep -v unlisted >"$work/files" || true
+for name in ODX_SECRET_KEY ODX_DB_PASSWORD; do
+  value=$(sed -n "s/^$name=//p" "$work/env")
+  if grep --fixed-strings --quiet -- "$value" "$work/manifest.json"; then
+    fail "The archive names the value of $name"
+  fi
+done
+
+# An administrator turns the schedule on. The worker follows by itself.
+docker compose exec -T worker python manage.py shell --command "
+from apps.operations.models import InstallationSettings
+InstallationSettings.objects.update_or_create(pk=1, defaults={'backup_schedule': 'daily'})" >/dev/null
+for attempt in $(seq 60); do
+  scheduled=$(docker compose exec -T worker sh -c 'ls /backups/odometrix-scheduled-*.tar.gz 2>/dev/null' || true)
+  [ -z "$scheduled" ] || break
+  [ "$attempt" -lt 60 ] || fail "The worker made no scheduled backup"
+  sleep 1
+done
+docker compose exec -T worker python manage.py verify_backup --input "$scheduled" | grep 'Scope: complete'
+
+# Rehearse the restore beside the live installation, with a database and files of its own.
 docker compose exec -T db createdb --username odometrix rehearsal
-operate --env ODX_DB_NAME=rehearsal worker python manage.py restore_database --input /backups/e2e.tar.gz
+operate --env ODX_DB_NAME=rehearsal --env ODX_MEDIA_ROOT=/tmp/media worker \
+  python manage.py restore_installation --input /backups/e2e.tar.gz
 operate --env ODX_DB_NAME=rehearsal worker python manage.py bootstrap_admin --username owner --if-missing |
   grep 'already exists' || fail "The rehearsal has no administrator"
 
-# Lose the database, the backup volume and every container. Start again from the copy.
+# Lose the database, the files, the backup volume and every container. Start again from the copy.
 docker compose down --volumes --timeout 5
 docker compose up --detach --wait db
 operate worker sh -c 'cat > /backups/e2e.tar.gz' <"$work/e2e.tar.gz"
 operate worker sh -c 'head -c 5000 /backups/e2e.tar.gz > /backups/cut.tar.gz'
-if operate worker python manage.py restore_database --input /backups/cut.tar.gz --yes; then
+if operate worker python manage.py restore_installation --input /backups/cut.tar.gz --yes; then
   fail "A damaged backup was accepted"
 fi
-operate worker python manage.py restore_database --input /backups/e2e.tar.gz
+operate worker python manage.py restore_installation --input /backups/e2e.tar.gz
 docker compose up --detach --wait --wait-timeout 120
+files | diff "$work/files" - || fail "The private files differ from before"
+echo "$(wc -l <"$work/files") private files came back unchanged."
 browse -k 'signs_in_reloads or masked'
 echo "Recovered the installation from its backup."

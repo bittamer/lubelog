@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.accounts import sessions
 from apps.notifications import delivery
 
+from . import schedule
 from .models import BackgroundJob, JobStatus
 
 logger = logging.getLogger(__name__)
@@ -18,12 +19,14 @@ logger = logging.getLogger(__name__)
 _RUNNING_LOCK = 0x4F4458  # "ODX". Pairs with the job's id while a worker is running it.
 RETRY_DELAY = timedelta(minutes=1)
 KEEP_FINISHED = timedelta(days=14)
+TRY_AGAIN = timedelta(days=1)  # At the latest, once a run of a rarer job failed for good.
 
 
 @dataclass(frozen=True)
 class Job:
     run: Callable[[], object]
-    every: timedelta | None = None
+    # A function where administrators choose. None means that nothing is planned.
+    every: timedelta | Callable[[], timedelta | None] | None = None
     max_attempts: int = 3
 
 
@@ -37,6 +40,7 @@ JOBS: dict[str, Job] = {
     "clear_sessions": Job(sessions.clear_expired, every=timedelta(days=1)),
     "clear_jobs": Job(forget_finished, every=timedelta(days=1)),
     "notify": Job(delivery.run, every=delivery.EVERY),
+    "back_up": Job(schedule.run, every=schedule.every),
 }
 
 
@@ -49,15 +53,22 @@ def enqueue(name: str, *, at: datetime | None = None) -> BackgroundJob:
 def schedule_recurring() -> None:
     """Plan the next run of every recurring job that has none open."""
     for name, job in JOBS.items():
-        if job.every is None:
+        runs = BackgroundJob.objects.filter(name=name, recurring=True).order_by("-id")
+        every = job.every() if callable(job.every) else job.every
+        if every is None:
+            if callable(job.every):  # Turned off since the next run was planned.
+                runs.filter(status=JobStatus.PENDING).delete()
             continue
-        runs = BackgroundJob.objects.filter(name=name, recurring=True)
-        latest = runs.order_by("-id").first()
-        if latest and latest.status in {JobStatus.PENDING, JobStatus.RUNNING}:
-            continue
+        finished = runs.exclude(finished_at=None).first()
         due = timezone.now()
-        if latest and latest.finished_at:
-            due = latest.finished_at + job.every
+        if finished and finished.finished_at:
+            failed = finished.status == JobStatus.FAILED
+            due = finished.finished_at + (min(every, TRY_AGAIN) if failed else every)
+        if runs.filter(status__in=[JobStatus.PENDING, JobStatus.RUNNING]).exists():
+            if callable(job.every) and finished:
+                # The interval may have changed. A retry keeps its own time.
+                runs.filter(status=JobStatus.PENDING, attempts=0).update(scheduled_for=due)
+            continue
         BackgroundJob.objects.bulk_create(
             [BackgroundJob(name=name, recurring=True, scheduled_for=due)], ignore_conflicts=True
         )

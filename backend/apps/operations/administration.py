@@ -309,8 +309,9 @@ class SettingsAdmin(ProofRequired, SettingsModelAdmin):
             "Backups",
             {
                 "fields": ["backup_schedule", "backup_keep"],
-                "description": "No backup runs by itself yet. Until then, use the "
-                "backup_database command on the server.",
+                "description": "The worker writes complete backups, with photos and attachments, "
+                "to its backups directory. They stay on this server until somebody copies them. "
+                "Backups made by hand are never deleted.",
             },
         ),
     )
