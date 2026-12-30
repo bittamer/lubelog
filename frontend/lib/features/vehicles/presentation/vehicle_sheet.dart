@@ -10,6 +10,8 @@ import '../../../app/destination.dart';
 import '../../../app/router.dart';
 import '../../../app/sheet.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../care/domain/cue.dart';
+import '../../care/presentation/care_cue.dart';
 import '../domain/vehicle_choice.dart';
 import '../domain/vehicles.dart';
 import 'vehicle_art.dart';
@@ -25,6 +27,7 @@ class VehicleSheet extends ConsumerWidget {
     final active = ref.watch(vehiclesProvider), archived = ref.watch(archivedVehiclesProvider);
     final chosen = ref.watch(chosenVehicleProvider);
     final beneath = beneathSheet(state);
+    final attention = ref.watch(careCueProvider(null))?.attention ?? 0;
     // Takes the sheet's place in the browser's history, so Back returns to the page underneath.
     void leaveFor(void Function() go) => Router.neglect(context, go);
     return SheetFrame(
@@ -50,18 +53,30 @@ class VehicleSheet extends ConsumerWidget {
                 child: Center(child: SignalIcon(SignalIcons.garage, size: 26, color: Signal.of(context).action)),
               ),
               title: strings.allVehicles,
-              subtitle: strings.activeCount(active.length),
+              subtitle: [
+                strings.activeCount(active.length),
+                if (attention > 0) strings.careAttention(attention),
+              ].join(' · '),
               selected: chosen == null,
               trailing: chosen == null ? SignalIcons.check : null,
               onPressed: () => choose(null),
             ),
-          for (final vehicle in active)
+          for (final vehicle in active) ...[
             VehicleRow(
               vehicle,
               selected: vehicle.id == chosen?.id,
               trailing: vehicle.id == chosen?.id ? SignalIcons.check : null,
               onPressed: () => choose(vehicle.id),
             ),
+            if (ref.watch(careCueProvider(vehicle.id)) case final cue? when cue.urgent)
+              CareCueLine(
+                cue,
+                onPressed: () {
+                  ref.read(vehicleChoiceProvider.notifier).choose(vehicle.id);
+                  leaveFor(() => context.go(Routes.care));
+                },
+              ),
+          ],
           if (list.hasValue) ...[
             const SizedBox(height: 14),
             ActionButton(

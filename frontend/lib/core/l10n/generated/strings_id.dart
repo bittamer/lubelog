@@ -2653,6 +2653,21 @@ class StringsId extends Strings {
   String get careAwaits => 'Jarak mulai dihitung setelah Anda mengisi angka odometer saat terakhir dikerjakan.';
 
   @override
+  String careMoreAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count lainnya perlu perhatian');
+    return '$_temp0';
+  }
+
+  @override
+  String careAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count perlu perhatian');
+    return '$_temp0';
+  }
+
+  @override
+  String get careOpens => 'Membuka Perawatan';
+
+  @override
   String get careAwaitsTag => 'Perlu angka terakhir';
 
   @override

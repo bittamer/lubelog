@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show min;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -176,25 +177,21 @@ class CareItem {
     _ => CareGroup.attention,
   };
 
-  /// What makes noise first, then the most urgent, then the nearest date and the shortest distance.
+  /// Home and Care use the same order so the highlighted work is easy to find.
   static int mostUrgentFirst(CareItem a, CareItem b) {
     for (final order in [
       (a.snoozed ? 1 : 0).compareTo(b.snoozed ? 1 : 0),
       b.due.status.index.compareTo(a.due.status.index),
-      _nullsLast(a.due.days, b.due.days),
-      _nullsLast(a.due.km, b.due.km),
+      _nearness(a.due).compareTo(_nearness(b.due)),
     ]) {
       if (order != 0) return order;
     }
     return a.reminder.createdAt.compareTo(b.reminder.createdAt);
   }
 
-  static int _nullsLast<T extends Object>(Comparable<T>? a, Comparable<T>? b) => switch ((a, b)) {
-    (null, null) => 0,
-    (null, _) => 1,
-    (_, null) => -1,
-    (final a?, final b?) => a.compareTo(b as T),
-  };
+  /// Rank mixed thresholds by the default warning caps. Unmeasured work comes last.
+  static double _nearness(Due due) =>
+      min(due.days?.toDouble() ?? double.infinity, due.km == null ? double.infinity : due.km!.toDouble() * 30 / 500);
 }
 
 /// Everything to do for active vehicles, the most urgent first. Null until both lists are here.

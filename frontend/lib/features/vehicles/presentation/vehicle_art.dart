@@ -130,12 +130,15 @@ class VehicleRow extends StatelessWidget {
 
 /// A vehicle's picture, name, class, powertrain and year, on one instrument face.
 class VehicleIdentity extends StatelessWidget {
-  const VehicleIdentity(this.vehicle, {super.key, this.below, this.face});
+  const VehicleIdentity(this.vehicle, {super.key, this.below, this.face, this.cue});
   final Vehicle vehicle;
 
   /// Another strip under the name.
   final Widget? below;
   final Widget? face;
+
+  /// What needs doing, between the face and the name.
+  final Widget? cue;
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +168,7 @@ class VehicleIdentity extends StatelessWidget {
                   ),
                 ),
               ),
+          ?cue,
           strip(
             const EdgeInsets.fromLTRB(Space.lg, 14, Space.lg, Space.lg),
             Column(

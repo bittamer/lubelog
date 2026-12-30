@@ -236,6 +236,13 @@ _Avoid_: Snooze, archive
 **Reminder occurrence**:
 One instance of work or payment becoming due under a schedule. Several records can refer to the same occurrence, but it can be completed only once.
 
+**Care cue**:
+The most urgent work of a vehicle or garage, shown on Home or in the vehicle selector and leading to Care. Paused and snoozed work never appears in one.
+_Avoid_: Alert, notification
+
+**Service gauge**:
+A dial that shows how much of a schedule's interval is left. Only repeating work has one, because the interval is its maximum.
+
 **Stale reading**:
 A last odometer reading too old to tell reliably how much distance is left. Dates are unaffected.
 _Avoid_: Stale edit

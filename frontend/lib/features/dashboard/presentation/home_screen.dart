@@ -13,6 +13,9 @@ import '../../../app/router.dart';
 import '../../../core/api/generated/odometrix_api.dart' show Vehicle;
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/local_database.dart';
+import '../../care/domain/cue.dart';
+import '../../care/domain/reminders.dart';
+import '../../care/presentation/care_cue.dart';
 import '../../garage/presentation/personal_garage_panel.dart';
 import '../../history/domain/timeline.dart';
 import '../../history/presentation/record_row.dart';
@@ -128,6 +131,21 @@ class _FirstVehicle extends StatelessWidget {
   }
 }
 
+/// Says so when nobody knows what is due, since Home would otherwise look as if nothing was.
+class _CareMissing extends ConsumerWidget {
+  const _CareMissing();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reminders = ref.watch(reminderListProvider);
+    if (reminders.hasValue || !reminders.hasError) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.sm),
+      child: Text(Strings.of(context).careNotHere, style: sans(13, color: Signal.of(context).muted)),
+    );
+  }
+}
+
 class _AllVehicles extends ConsumerWidget {
   const _AllVehicles(this.vehicles);
   final List<Vehicle> vehicles;
@@ -183,7 +201,9 @@ class _AllVehicles extends ConsumerWidget {
       children: [
         PageTitle(s.allVehicles),
         Text(s.activeCount(vehicles.length), style: note),
+        const _CareMissing(),
         const SizedBox(height: Space.sm),
+        if (ref.watch(careCueProvider(null)) case final cue?) ...[CareCueCard(cue), const SizedBox(height: Space.md)],
         if (spend.partial)
           Notice(
             [
@@ -282,6 +302,7 @@ class _VehicleDashboard extends ConsumerWidget {
     final records =
         ref.watch(timelineProvider).value?.where((r) => r.vehicleId == vehicle.id).toList() ?? const <LocalRecord>[];
     final complete = ref.watch(historyCompleteProvider(vehicle.id));
+    final cue = ref.watch(careCueProvider(vehicle.id)), gauge = cue == null ? null : CareGauge.of(cue.item);
     final account = ref.watch(accountIdProvider);
     final away =
         latest == null &&
@@ -294,7 +315,10 @@ class _VehicleDashboard extends ConsumerWidget {
         const SizedBox(height: 2),
         VehicleIdentity(
           vehicle,
-          face: latest != null && ref.watch(distanceForProvider(homePeriod)).distanceKm != null
+          cue: cue == null || gauge != null ? null : CareCueStrip(cue),
+          face: cue != null && gauge != null
+              ? CareCueStrip(cue, gauge: gauge)
+              : latest != null && ref.watch(distanceForProvider(homePeriod)).distanceKm != null
               ? DistanceFace(vehicle)
               : null,
           below: latest == null
@@ -315,6 +339,7 @@ class _VehicleDashboard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const _CareMissing(),
               if (records.isEmpty && complete) ...[
                 SectionTitle(strings.vehicleEmptyTitle),
                 const SizedBox(height: 3),
@@ -323,7 +348,10 @@ class _VehicleDashboard extends ConsumerWidget {
               ] else
                 const SizedBox(height: 18),
               if (away) ...[Notice(strings.historyUnreachable, tone: NoticeTone.problem), const SizedBox(height: 18)],
-              if (records.isNotEmpty) ...[MonthSummary(records), const SizedBox(height: Space.md)],
+              if (records.isNotEmpty) ...[
+                MonthSummary(records, distance: gauge != null),
+                const SizedBox(height: Space.md),
+              ],
               ActionButton(
                 label: strings.addTitle,
                 style: ActionStyle.outlined,

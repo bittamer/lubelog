@@ -16,7 +16,7 @@ Overview refreshes archived records on entry and after sync. It shows the last s
 
 ### Individual vehicle
 
-Home uses the same local calculations as Stats, from the first of this month through today. Tap the distance dial, a recorded amount, a rate or an efficiency value to inspect that month in the corresponding Stats tab. This leaves the account’s saved Stats period unchanged. Distance shows its covered dates when they differ from the month so far. The dial has no progress scale without a maintenance schedule.
+Home uses the same local calculations as Stats, from the first of this month through today. Tap the distance dial, a recorded amount, a rate or an efficiency value to inspect that month in the corresponding Stats tab. This leaves the account’s saved Stats period unchanged. Distance shows its covered dates when they differ from the month so far. A maintenance schedule takes over the dial, bounded by its interval, and the distance moves below. Without one the dial has no progress scale. [Care](care.md#on-home) decides which work appears.
 
 A single visit is enough to populate Recent activity, even without a price or reading. Open any of the three latest entries to see the original record. When at least two of the last six months have recorded payments, expand a month under Monthly spending to inspect its payments. A missing month contributes no bar. Pending changes and partial history are labelled.
 

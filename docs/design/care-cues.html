@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odometrix · Care on Home</title>
+<!-- Design mockup for issue #39. Tokens, lamps, the service gauge and the vehicle sheet come from odometrix-signal.html
+     and care.html. Add #overview, #gauge, #overdue, #once, #none, #selector or #narrow to see one part. -->
+<style>
+@font-face{font-family:Barlow;font-weight:400;src:url(../../frontend/assets/fonts/Barlow-Regular.ttf)}
+@font-face{font-family:Barlow;font-weight:500;src:url(../../frontend/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:Barlow;font-weight:600;src:url(../../frontend/assets/fonts/Barlow-SemiBold.ttf)}
+@font-face{font-family:Condensed;src:url(../../frontend/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+*{box-sizing:border-box;margin:0}
+body{padding:16px;background:#cdd0d2;font:400 15px/1.4 Barlow,sans-serif}
+h1{font-size:17px;font-weight:600;margin-bottom:12px}
+#board{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+figcaption{font-size:14px;padding:0 4px 6px}figure{max-width:100%}
+.ph{--w:412px;width:var(--w);max-width:100%;height:760px;position:relative;overflow:hidden;border-radius:26px;background:var(--bg);color:var(--ink)}
+.ph.narrow{--w:280px}
+.dark{--ac:#ff7433;--act:#ff7433;--on:#1c0a02;--bg:#161616;--pan:#212121;--line:#343434;--ink:#f5f4f2;--mut:#aaa8a5;--well:#090909;--edge:#2d2d2d;--tick:#cfccc8;--bad:#ff7d8e;--warn:#ffd25a;--badge:#2c2a29;--art:#5b5957}
+.light{--ac:#d24e0a;--act:#c04405;--on:#fff;--bg:#eef0f1;--pan:#fff;--line:#d0d4d7;--ink:#141618;--mut:#565c61;--well:#fff;--edge:#c6cbce;--tick:#24282b;--bad:#b3152f;--warn:#7d5200;--badge:#e6e9eb;--art:#7d858b}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+b,h2,h3{font-weight:600}small{display:block;font-size:13px;color:var(--mut)}
+.hd{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 16px;font-weight:600}
+.hd i{font-style:normal;letter-spacing:3px}.hd span{display:flex;gap:6px;align-items:center}.hd .ic{width:17px}
+.narrow .hd i{letter-spacing:1px;font-size:13px}
+.scr{padding:0 16px}.car .scr{padding:0 8px}
+h2{font-size:24px;line-height:1.2;padding-top:12px}
+/* the cue: one button that opens Care */
+.cue{display:grid;grid-template-columns:40px 1fr 22px;gap:12px;align-items:center;min-height:60px;padding:11px 12px}
+.cue>.ic{color:var(--act)}
+.card{margin:10px 0 12px;border-radius:12px;background:var(--pan);box-shadow:inset 0 0 0 1px var(--line)}
+.strip{padding:11px 16px;border-top:1px solid var(--edge)}
+.cue b{display:block;line-height:1.25}.st{font-size:14px;font-weight:600}
+.lamp{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--pan);box-shadow:inset 0 0 0 1px var(--line);color:var(--mut)}
+.lamp .ic{width:20px;height:20px}
+.over .lamp{background:#d62843;color:#fff;box-shadow:none}.soon .lamp{background:#ffc93c;color:#2a1c00;box-shadow:none}
+.over .st{color:var(--bad)}.soon .st{color:var(--warn)}.ok .st{color:var(--mut);font-weight:500}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.tag{display:inline-flex;gap:5px;align-items:center;padding:4px 9px;border-radius:20px;background:var(--badge);font-size:13px;font-weight:500;line-height:1.2}
+.tag .ic{width:14px;height:14px;color:var(--act)}
+/* instruments */
+.well{border-radius:16px;background:var(--well);box-shadow:inset 0 0 0 1px var(--edge),inset 0 3px 8px #0003}
+.dial{position:relative;width:90%;margin:auto;padding-top:8px}.dial svg.g{display:block;width:100%}
+.face{position:absolute;inset:17% 18% auto;text-align:center;font-size:14px}
+.face u{display:block;font:600 38px/1.1 Condensed;text-decoration:none}.narrow .face u{font-size:27px}.narrow .face{font-size:12px}
+.art{display:block;width:62%;margin:0 auto 6px;fill:var(--art)}
+.name{padding:14px 16px 16px;border-top:1px solid var(--edge);font:600 34px/1.1 Condensed}
+.q{margin-top:18px;padding:12px;border-radius:10px;background:var(--pan)}.q b{display:block;font:600 28px/1.1 Condensed}
+/* sheet */
+.sheet{position:absolute;inset:auto 0 0;background:var(--pan);border-radius:16px 16px 0 0;padding:14px 16px 20px}
+.veil{position:absolute;inset:0;background:#0008}
+.row{display:grid;grid-template-columns:76px 1fr 22px;gap:12px;align-items:center;min-height:60px;padding:7px 0;border-top:1px solid var(--line)}
+.narrow .row{grid-template-columns:62px 1fr 22px}.row>.ic{color:var(--act);justify-self:center}
+.thumb{height:46px;border-radius:8px;background:var(--well);box-shadow:inset 0 0 0 1px var(--edge);display:grid;place-items:center}.thumb .art{width:78%;margin:0}
+.mini{display:grid;grid-template-columns:18px 1fr 18px;gap:8px;align-items:center;min-height:48px;margin:0 0 7px 88px;padding:6px 10px;border-radius:10px;background:var(--badge);font-size:14px;line-height:1.3}
+.narrow .mini{margin-left:0}.mini .ic{width:18px;height:18px}.mini>.ic:last-child{color:var(--act)}.mini b{display:block}
+.over.mini>.ic:first-child{color:var(--bad)}.soon.mini>.ic:first-child{color:var(--warn)}
+.btn{display:grid;place-items:center;min-height:52px;margin-top:14px;border-radius:10px;background:var(--act);color:var(--on);font-weight:600;font-size:17px}
+</style>
+<h1>Odometrix · Care on Home and in the vehicle selector</h1>
+<div id="board"></div>
+<script>
+const P={care:'M14.5 10.5L5 20a1.8 1.8 0 0 1-2.500-2.500L12 8a5 5 0 0 1 6.300-4L15.500 7l.6 2.400 2.400.6 2.800-2.800a5 5 0 0 1-6.800 3.300z',down:'M6 9.500l6 6 6-6',right:'M9 5l7 7-7 7',alert:'M12 4l9 16H3zM12 10v4.500M12 17v.1',clock:'M3.500 12a8.500 8.500 0 1 0 17 0a8.500 8.500 0 1 0-17 0M12 7v5l3.500 2',odo:'M3 7.5h18v9H3zM9 7.5v9M15 7.5v9M18 10.5v3',check:'M5 12.500l4.500 4.500L19 7.500',garage:'M3 9l9-5 9 5v11H3zM7 20v-8h10v8M7 15h10'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const art=`<svg class="art" viewBox="0 0 240 110" aria-hidden="true"><path d="M9 80C8 68 10 57 19 53L47 47C62 30 76 21 96 20H134C154 20 168 31 184 46C206 48 223 53 229 63C232 69 233 77 231 83C230 86 227 88 223 88H211A24 24 0 0 0 163 88H81A24 24 0 0 0 33 88H17C12 88 10 85 9 80Z"/><circle cx="57" cy="88" r="17"/><circle cx="187" cy="88" r="17"/></svg>`;
+const T={
+en:{all:'All vehicles',count:'2 active',
+ lead:['over','alert','Renew registration','Overdue · 7 days ago','Dec 22, 2026 · Avanza','2 more need attention'],
+ soon:['soon','clock','Oil change','Due soon','18,800 km or Jan 15, 2027'],left:'58 km left',every:'Every 5,000 km',old:'Reading 45 days old',
+ late:['over','alert','Oil change','Overdue','18,600 km'],past:'142 km past',
+ once:['soon','clock','Emissions test','Due soon · 5 days left','Jan 3, 2027'],
+ month:['618 km','Distance · This month'],spend:['Recorded spending','Rp 471,000','Calendar progress · 29/31'],dist:'Distance',
+ pick:'Choose a vehicle',sum:'2 active · 3 need attention',kind:'Car, Combustion',mini:[['over','alert','Renew registration','Overdue · 7 days ago'],['soon','clock','Oil change','Due soon · 58 km left']],add:'Add vehicle'},
+id:{all:'Semua kendaraan',count:'2 aktif',
+ lead:['over','alert','Perpanjang STNK','Terlambat · 7 hari lalu','22 Des 2026 · Avanza','2 lainnya perlu perhatian'],
+ soon:['soon','clock','Ganti oli mesin','Segera','18.800 km atau 15 Jan 2027'],left:'Sisa 58 km',every:'Setiap 5.000 km',old:'Angka 45 hari lalu',
+ spend:['Pengeluaran tercatat','Rp 471.000','Kemajuan kalender · 29/31'],dist:'Jarak',month:['618 km','Jarak · Bulan ini'],
+ pick:'Pilih kendaraan',sum:'2 aktif · 3 perlu perhatian',kind:'Mobil, Bensin',mini:[['over','alert','Perpanjang STNK','Terlambat · 7 hari lalu'],['soon','clock','Ganti oli mesin','Segera · Sisa 58 km']],add:'Tambah kendaraan'}};
+const pol=(r,a)=>{a*=Math.PI/180;return `${(170+r*Math.cos(a)).toFixed(1)} ${(166+r*Math.sin(a)).toFixed(1)}`};
+const arc=(r,a,b)=>`M${pol(r,a)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${pol(r,b)}`;
+/* Bounded: 0 on the left, one whole interval on the right. Past the target the needle rests on 0. */
+const gauge=(f,zone,over)=>{const A=150,W=240,n=A+W*f;let s=`<path d="${arc(146,A,A+W)}" stroke="var(--edge)" stroke-width="6" fill="none"/><path d="${arc(146,A,A+W*zone)}" stroke="${over?'#d62843':'#ffc93c'}" stroke-width="9" fill="none"/>`;
+ for(let i=0;i<=30;i++){const a=A+8*i,M=i%5==0;s+=`<path d="M${pol(138-(M?15:8),a)}L${pol(138,a)}" stroke="var(--tick)" stroke-width="${M?2:1.1}"/>`}
+ return `<svg class="g" viewBox="0 0 340 246" aria-hidden="true">${s}<path d="M${pol(141,n)}L${pol(100,n-2.4)}L${pol(100,n+2.4)}z" fill="var(--ac)"/></svg>`};
+/* No schedule, no maximum: the rim has marks but no needle and no filled part. */
+const open_=()=>{let s=`<path d="${arc(146,180,360)}" stroke="var(--edge)" stroke-width="6" fill="none"/>`;for(let i=0;i<=48;i++){const a=180+3.75*i,M=i%6==0;s+=`<path d="M${pol(138-(M?10:4),a)}L${pol(138,a)}" stroke="${M?'var(--ac)':'var(--tick)'}" stroke-width="2"/>`}return `<svg class="g" viewBox="0 0 340 246" aria-hidden="true">${s}</svg>`};
+const tag=(i,t)=>`<span class="tag">${i?ic(i):''}${t}</span>`;
+const cue=(c,box,tags='')=>`<div class="cue ${box} ${c[0]}" role="button"><span class="lamp">${ic(c[1])}</span><span><b>${c[2]}</b><span class="st">${c[3]}</span><small>${c[4]}</small>${tags?`<span class="tags">${tags}</span>`:''}</span>${ic('right')}</div>`;
+const head=t=>`<div class="hd"><i>ODOMETRIX</i><span>${t}${ic('down')}</span></div>`;
+const dial=(g,big,small,pic=1)=>`<div class="dial">${g}<div class="face">${pic?art:'<div style="height:44px"></div>'}<u>${big}</u><small>${small}</small></div></div>`;
+const overview=t=>`${head(t.all)}<div class="scr"><h2>${t.all}</h2><small>${t.count}</small>${cue(t.lead,'card',tag('',t.lead[5]))}<div class="well">${dial(open_(),t.spend[1],t.spend[2],0)}</div></div>`;
+const car=(t,face,strip,metric)=>`${head('Avanza')}<div class="scr"><div class="well">${face}${strip}<div class="name">Avanza</div></div>${metric?`<div class="q">${t.dist}<b>${t.month[0]}</b></div>`:''}</div>`;
+const V={
+ overview:['All vehicles: the most urgent work, above the month',overview],
+ gauge:['A schedule: bounded by its interval, with the reading’s age',t=>car(t,dial(gauge(58/5000,.1),t.left,t.every),cue(t.soon,'strip',tag('odo',t.old)),1)],
+ overdue:['Overdue: the needle rests on zero',t=>car(t,dial(gauge(0,.1,1),t.past,t.every),cue(t.late,'strip'),1)],
+ once:['A one-off has no interval, so no gauge',t=>car(t,dial(open_(),...t.month),cue(t.once,'strip'))],
+ none:['Nothing scheduled: distance without a maximum',t=>car(t,dial(open_(),...t.month),'')],
+ selector:['Selector: choose the vehicle, or go straight to its work',t=>`${overview(t)}<div class="veil"></div><div class="sheet"><b style="font-size:18px">${t.pick}</b><div style="height:10px"></div><div class="row">${ic('garage')}<span><b>${t.all}</b><small>${t.sum}</small></span>${ic('check')}</div>${['Avanza','Ioniq 5'].map((n,i)=>{const m=t.mini[i];return `<div class="row"><span class="thumb">${art}</span><span><b>${n}</b><small>${t.kind}</small></span></div><div class="mini ${m[0]}" role="button">${ic(m[1])}<span><b>${m[2]}</b>${m[3]}</span>${ic('right')}</div>`}).join('')}<div class="btn">${t.add}</div></div>`]};
+const only=location.hash.slice(1),keys=Object.keys(V).filter(k=>!only||k==only);
+const show=(k,th,t,n)=>`<figure><figcaption>${V[k][0]}</figcaption><section class="ph ${th} ${n?'narrow':''} ${k=='overview'||k=='selector'?'':'car'}">${V[k][1](t)}</section></figure>`;
+document.getElementById('board').innerHTML=[...keys.flatMap(k=>['dark','light'].map(th=>show(k,th,T.en))),...(!only||only=='narrow'?['overview','gauge','selector']:[]).flatMap(k=>['dark','light'].map(th=>show(k,th,T.id,1)))].join('');
+</script>

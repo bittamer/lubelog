@@ -4811,6 +4811,24 @@ abstract class Strings {
   /// **'The distance counts once you add the odometer reading from last time.'**
   String get careAwaits;
 
+  /// No description provided for @careMoreAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more needs attention} other{{count} more need attention}}'**
+  String careMoreAttention(int count);
+
+  /// No description provided for @careAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 needs attention} other{{count} need attention}}'**
+  String careAttention(int count);
+
+  /// No description provided for @careOpens.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens Care'**
+  String get careOpens;
+
   /// No description provided for @careAwaitsTag.
   ///
   /// In en, this message translates to:
