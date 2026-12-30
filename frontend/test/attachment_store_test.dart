@@ -325,6 +325,90 @@ void main() {
       expect(storage.allFiles, hasLength(3));
     });
 
+    test('an expired cursor replaces history only after the last page and keeps work for retry', () async {
+      final cached = pdf('old.pdf'), pending = pdf('waiting.pdf', size: 400);
+      await add(cached);
+      await engine.push();
+      server.records = [readingRecord('stale'), readingRecord('deleted')];
+      await engine.pull(garage);
+      await files.addReading(reading('queued'), [pending]);
+      final draft = {'notes': 'unfinished', 'value': '12.'};
+      await store.saveDraft(garage, 'reading', draft);
+      final original = (await byName())[pending.name]!;
+      final summary = await store.watchSummary().first;
+
+      Future<void> checkWork() async {
+        expect(await store.draft(garage, 'reading'), draft);
+        final row = (await byName())[pending.name]!;
+        expect(row, original);
+        expect(await files.read(row), pending.bytes);
+        expect((await store.waiting(refused: true)).single.clientId, 'queued');
+      }
+
+      Future<Iterable<String>> ids() async => (await store.watchRecords(garage).first).map((r) => r.clientId);
+      server.records = [readingRecord('fresh')];
+      server.changePages[null] = {
+        'cursor': 'middle',
+        'more': true,
+        'records': [readingRecord('deleted'), readingRecord('fresh')],
+        'files': {
+          'attachments': <Map<String, Object?>>[],
+          'removed': [cached.clientId, pending.clientId],
+        },
+      };
+      // Even a second expiry midway through a rebuild must leave the old view intact.
+      await expectLater(engine.pull(garage), throwsA(isA<ApiFailure>()));
+      await restart();
+      await checkWork();
+      expect(await ids(), unorderedEquals(['stale', 'deleted', 'queued']));
+      expect(await store.cursor(garage), 'page-1');
+      expect((await store.watchSummary().first)!.toJson(), summary!.toJson());
+      expect(await files.read((await byName())[cached.name]!), cached.bytes);
+
+      server.changePages['middle'] = {
+        'cursor': 'done',
+        'removed_records': ['deleted', 'queued'],
+        'files': {'attachments': <Map<String, Object?>>[], 'removed': <String>[]},
+      };
+      storage.full = true;
+      await expectLater(engine.pull(garage), throwsStateError);
+      storage.full = false;
+      await restart();
+      await checkWork();
+      expect(await ids(), unorderedEquals(['stale', 'deleted', 'queued']));
+      expect(await store.cursor(garage), 'page-1');
+      expect(storage.allFiles, hasLength(2));
+
+      await engine.pull(garage);
+      await restart();
+      await checkWork();
+      expect(await ids(), unorderedEquals(['fresh', 'queued']));
+      expect(await store.cursor(garage), 'done');
+      expect((await store.watchSummary().first)!.months.single.records, 1);
+      expect(storage.allFiles.single, pending.bytes);
+      expect(server.cursors, [
+        null,
+        for (var i = 0; i < 3; i++) ...['page-1', null, 'middle'],
+      ]);
+
+      server.lostAnswers.add('POST readings');
+      await expectLater(engine.push(), throwsA(isA<ApiFailure>()));
+      await restart();
+      await engine.push();
+      await engine.push();
+      server.changePages['done'] = {'cursor': 'caught-up'};
+      await engine.pull(garage);
+      expect(server.cursors.last, 'done');
+      expect(server.readings.map((body) => body['client_id']), ['queued', 'queued']);
+      expect(server.records.map((r) => r['client_id']), unorderedEquals(['fresh', 'queued']));
+      expect(
+        server.uploads.where((upload) => upload.id == pending.clientId).single.fields['record_client_id'],
+        'queued',
+      );
+      expect(await ids(), unorderedEquals(['fresh', 'queued']));
+      expect(await store.draft(garage, 'reading'), draft);
+    });
+
     test('a page commits records, files and its cursor together before deleting cached bytes', () async {
       final saved = pdf('saved.pdf'), waiting = pdf('waiting.pdf');
       await add(saved);

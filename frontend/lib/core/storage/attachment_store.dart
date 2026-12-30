@@ -435,11 +435,16 @@ class AttachmentStore {
   /// Take over what the server has. A file still waiting here is left alone: sending it again
   /// confirms it. Only what the server calls removed goes, because one it does not mention could
   /// also mean a server restored from an older backup.
-  Future<bool> applyPage(ChangePage page, String? previous, HistorySummary? summary) async {
+  Future<bool> applyPages(
+    List<ChangePage> pages,
+    String? previous,
+    HistorySummary? summary, {
+    Set<String>? obsolete,
+  }) async {
     final gone = <String>[];
-    final answer = page.files;
-    final garageId = page.garageId;
-    final applied = await _store.applyPage(page, previous, summary, (database) async {
+    final applied = await _store.applyPages(pages, previous, summary, (database, page) async {
+      final answer = page.files;
+      final garageId = page.garageId;
       final ids = [...answer.removed, for (final file in answer.attachments) file.clientId];
       if (ids.isEmpty) return;
       final rows = await (database.select(
@@ -471,7 +476,7 @@ class AttachmentStore {
           await _change(database, before, _confirmed(attachment));
         }
       }
-    });
+    }, obsolete: obsolete);
     await _forget(gone);
     return applied;
   }

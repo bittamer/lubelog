@@ -31,7 +31,7 @@ Try the server on save, launch, resume, reconnection, periodically while active 
 
 The device picks up changes one page at a time. An interrupted transfer resumes from the last page saved with its [cursor](adr/0021-garage-changes.md). Failed attempts wait five seconds, then twice as long each time up to five minutes. Returning to the app or coming online tries again immediately.
 
-On cursor expiry, rebuild cached history and Care data without replacing drafts, queued records, pending attachment bytes or unsent completions. Verify that an interrupted refresh can resume without advancing an occurrence twice.
+On cursor expiry, keep the old history visible until all replacement pages and counts arrive. [Replace history in one commit](adr/0026-history-replacement.md). An interrupted rebuild retries from the beginning. Saved drafts, queued and refused records, and pending file references and bytes survive either outcome. When Care arrives, preserve unsent completions and verify that retry cannot advance an occurrence twice.
 
 The server recognizes a repeated submission and returns its existing result. Apply retry protection to files and reminder completion too. One occurrence can advance its schedule only once. Accept other valid records and explain if the occurrence was already completed.
 
