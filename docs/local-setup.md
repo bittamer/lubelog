@@ -324,7 +324,35 @@ If it was interrupted or you are not sure that it finished, run it again. What i
 
 Then compare the dates and distances under each vehicle with the reminders in LubeLogger. Nothing arrives as done, so delete in Care what no longer matters.
 
-Keep the source. What has no counterpart here is only there.
+Keep the source. What has no counterpart here is only there until you archive it.
+
+### Compare both and archive LubeLogger
+
+Before you switch, run the same command with the same options once more, with `reconcile_legacy` and a name for the archive. For PostgreSQL, do so before dropping the `legacy` database.
+
+```sh
+docker compose run --rm --no-deps --volume "$PWD/lubelogger/data:/legacy:ro" worker \
+  python manage.py reconcile_legacy --litedb /legacy/cartracker.db --media /legacy \
+  --archive /backups/lubelogger.zip   # and the options of the import
+```
+
+It shows LubeLogger's figures beside those here and says why any of them differ. It ends with “You can switch”, or fails with what is left to settle. [Migration](migration.md#reconcile) explains the report. `--json` prints all of it, with every record number.
+
+The archive holds the whole LubeLogger installation without passwords, tokens and keys. It needs about as much space as `images/` and `documents/`. Neither retention nor [replication](#copy-backups-elsewhere) touches it, so copy it out of the `backups` volume and keep it with your backups:
+
+```sh
+(umask 077; docker compose exec -T worker cat /backups/lubelogger.zip > deploy/backups/lubelogger.zip)
+```
+
+Look something up in it, or unpack it, at any time. Neither needs LubeLogger:
+
+```sh
+docker compose exec worker python manage.py read_legacy_archive --input /backups/lubelogger.zip
+docker compose exec worker python manage.py read_legacy_archive --input /backups/lubelogger.zip --show supplyrecords --vehicle 1
+docker compose exec worker python manage.py read_legacy_archive --input /backups/lubelogger.zip --extract /backups/lubelogger
+```
+
+Any program that opens ZIP files can do so too. It is private, as it names people and holds their receipts and notes.
 
 ## Upgrade
 
@@ -356,7 +384,7 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 | `tools/rehearse-pwa-upgrade.sh` | Builds an older release and this one, and rehearses an [upgrade under installed apps](upgrade.md#rehearse-installed-apps) that hold unsent records and photos |
 | `tools/pocket-id.sh` | Builds the web app and signs in through a disposable Pocket ID, including refusals, confirming with a passkey, recovery during an outage and sign-out from its side |
 
-`tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
+`tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md), and the figures that LubeLogger's own code calculates from them. It needs the .NET SDK image.
 
 After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After changing a table in `frontend/lib/core/storage/local_database.dart`, run `dart run build_runner build` in `frontend/` and commit the generated file. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html), [sessions](design/sessions-security.html), [vehicles](design/vehicles.html), [odometer reading](design/capture-reading.html), [offline garage](design/offline-garage.html), [meter changes](design/meter-changes.html), [attachments](design/attachments.html), [Care](design/care.html), [notifications](design/notifications.html) and [export](design/export.html) mockups, and Home with the [Care cues](design/care-cues.html). The [administration](design/administration.html) and the printable page have mockups but no images to compare.
 

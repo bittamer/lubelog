@@ -1,0 +1,17 @@
+{
+  "vehicles": [
+    {
+      "id": 1,
+      "total_cost": "0",
+      "highest_reading": 0,
+      "lowest_reading": 0,
+      "average": {
+        "records": 0,
+        "distance": 0,
+        "quantity": "0",
+        "distance_per_unit": "0",
+        "units_per_100": "0"
+      }
+    }
+  ]
+}

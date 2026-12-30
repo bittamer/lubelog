@@ -19,6 +19,7 @@ from apps.garages.models import Garage
 from apps.vehicles.models import Powertrain, Vehicle, VehicleClass
 
 from .details import Conversion, Details, convert, day_of
+from .figures import COSTED
 from .media import FOLDERS, FileState, Media
 from .models import ImportedVehicle, fingerprint
 from .records import (
@@ -42,8 +43,6 @@ from .rules import (
 )
 from .sources import BY_VEHICLE, Document, Person, Source
 
-# LubeLogger's own totals count these. Stock is left out, as its cost is already in a visit.
-COSTED = ("gasrecords", "servicerecords", "collisionrecords", "upgraderecords", "taxrecords")
 _NO_PHOTO = "/defaults/"  # Pictures the legacy application ships.
 INSTALLATION = "lubelogger"  # Unless the operator names it. Few people have two.
 _DATES = {"PurchaseDate": ("bought", "purchased"), "SoldDate": ("sold", "sold")}  # And options.
@@ -193,19 +192,37 @@ def build(source: Source, media: Media, choices: Choices) -> Preview:
         return inspect(source, media, choices)
 
 
-def inspect(source: Source, media: Media, choices: Choices, *, lock: bool = False) -> Preview:
-    """The same inside the caller's transaction. A lock keeps the garages as they are until then."""
-    return _Builder(source, media, choices, lock=lock).run()
+def inspect(
+    source: Source,
+    media: Media,
+    choices: Choices,
+    *,
+    lock: bool = False,
+    everything: bool = False,
+) -> Preview:
+    """The same inside the caller's transaction. A lock keeps the garages as they are until then.
+
+    To compare everything with an earlier import, all of its choices are needed again, and not only
+    those that decide about what is still missing.
+    """
+    return _Builder(source, media, choices, lock=lock, everything=everything).run()
 
 
 class _Builder:
     def __init__(
-        self, source: Source, media: Media, choices: Choices, *, lock: bool = False
+        self,
+        source: Source,
+        media: Media,
+        choices: Choices,
+        *,
+        lock: bool = False,
+        everything: bool = False,
     ) -> None:
         self.source = source
         self.media = media
         self.choices = choices
         self.lock = lock
+        self.everything = everything
         self.vehicles = {int(v["Id"]): v for v in source.documents["vehicles"]}
         self.fields: dict[tuple[str, str], UnsupportedField] = {}
         self.findings: dict[tuple[str, str, str], Finding] = {}
@@ -404,7 +421,7 @@ class _Builder:
             plan.losing = [p.username for p in everybody if people.get(p.id) != plan.account]
         if plan.imported:
             self._check_imported(plan, plan.imported, label)
-        else:
+        if self.everything or not plan.imported:
             self._check_details(plan, details, label)
         self._check_vehicle(vehicle, plan)
         return plan
@@ -472,9 +489,9 @@ class _Builder:
         priced = [
             plan
             for plan in plans
-            if any(entry.total is not None for entry in plan.pending)
+            if any(entry.total is not None for entry in self._decided(plan))
             or (
-                not plan.imported
+                (self.everything or not plan.imported)
                 and any(plan.fields[name] is not None for name in ("purchase_price", "sale_price"))
             )
         ]
@@ -554,7 +571,8 @@ class _Builder:
         Choices are not stored, but untouched readings tell which ones an earlier import had.
         """
         unit = self.choices.distance_unit
-        if unit is None or not any(work.measured for work in plan.new_works):
+        needed = self.everything or any(work.measured for work in plan.new_works)
+        if unit is None or not needed:
             return
         adjustment = adjustment_of(self.vehicles[plan.id])
         added = 0 if adjustment is None or adjustment.multiplied else adjustment.difference
@@ -573,7 +591,11 @@ class _Builder:
                     "other_choices",
                     f"An earlier import stored the readings of “{plan.name}” (vehicle {plan.id}) "
                     "with another --distance-unit or --meter-replaced. Repeat what you chose then, "
-                    "or its reminders would be due at the wrong distance.",
+                    + (
+                        "because nothing can be compared otherwise."
+                        if self.everything
+                        else "or its reminders would be due at the wrong distance."
+                    ),
                     plan.id,
                 )
                 return
@@ -601,8 +623,8 @@ class _Builder:
         label = f"“{plan.name}” (vehicle {plan.id})"
         adjustment = adjustment_of(self.vehicles[plan.id])
         replaced = self.choices.replaced.get(plan.id)
-        read: list[Entry | Work] = [e for e in plan.pending if e.mileage is not None]
-        read += [work for work in plan.new_works if work.mileage is not None]
+        read: list[Entry | Work] = [e for e in self._decided(plan) if e.mileage is not None]
+        read += [w for w in self._decided_works(plan) if w.mileage is not None]
         if adjustment and adjustment.multiplied:
             if replaced:
                 raise ChoiceError(
@@ -645,11 +667,18 @@ class _Builder:
                 "name the day with --meter-replaced.",
             )
 
+    def _decided(self, plan: VehiclePlan) -> list[Entry]:
+        """The records that the choices are about."""
+        return plan.entries if self.everything else plan.pending
+
+    def _decided_works(self, plan: VehiclePlan) -> list[Work]:
+        return plan.works if self.everything else plan.new_works
+
     def _check_units(self, plans: list[VehiclePlan]) -> None:
-        pending = [entry for plan in plans for entry in plan.pending]
+        pending = [entry for plan in plans for entry in self._decided(plan)]
         if self.choices.distance_unit is None and (
             any(e.shown is not None for e in pending)
-            or any(work.measured for plan in plans for work in plan.new_works)
+            or any(work.measured for plan in plans for work in self._decided_works(plan))
         ):
             message = "The source names no unit of distance. Say --distance-unit km or mi."
             self._ask("no_distance_unit", message)

@@ -12,6 +12,7 @@ Each source has the same records in both formats the legacy application supports
 - `data/cartracker.db`: the LiteDB database, beside its `images/` and `documents/`
 - `postgres.sql`: a script that creates the PostgreSQL schema `app` in an empty database. Use it with the same `data/` directory.
 - `facts.json`: record counts, costs and quantities per vehicle, file checksums, and record ids by scenario
+- `lubelogger.json`: total cost, highest and lowest reading and average economy per vehicle, as the frozen application's own code calculates them
 
 "Today" is 30 June 2026. Distances are in kilometers, fuel in liters, charging in kWh and money in rupiah. The legacy database names no unit or currency.
 
@@ -32,12 +33,12 @@ Each source has the same records in both formats the legacy application supports
 | `credentials` | Password hashes, a token, an API key and an administrator flag. An import must leave them behind. |
 | `unsupported` | Inventory, equipment and an inspection. |
 
-`backend/tests/test_legacy_preview.py` holds what a [preview](../../docs/migration.md#preview) must say about them, `test_legacy_import.py` what becomes of the vehicles, `test_legacy_records.py` what becomes of their records and files, and `test_legacy_reminders.py` what becomes of their reminders and plans.
+`backend/tests/test_legacy_preview.py` holds what a [preview](../../docs/migration.md#preview) must say about them, `test_legacy_import.py` what becomes of the vehicles, `test_legacy_records.py` what becomes of their records and files, and `test_legacy_reminders.py` what becomes of their reminders and plans. `test_legacy_reconcile.py` compares both sides with `lubelogger.json`, and `test_legacy_archive.py` holds what the archive keeps.
 
 The two formats differ in three ways. LiteDB stores empty strings as null, enums by name and dates in UTC. PostgreSQL keeps empty strings, enum numbers and dates without a zone.
 
 ## Change them
 
-Edit `generate.py`, then run `tools/legacy-fixtures.sh`. It needs Docker, because only .NET can write LiteDB. It compiles the frozen application's own models, stores the records through them and reads them back. `tools/legacy-fixtures.sh --check` changes nothing.
+Edit `generate.py`, then run `tools/legacy-fixtures.sh`. It needs Docker, because only .NET can write LiteDB. It compiles the frozen application's own models, stores the records through them and reads them back. It also runs that application's calculations for `lubelogger.json`. `tools/legacy-fixtures.sh --check` changes nothing.
 
-`tools/check-backend.sh` checks everything else without .NET, including that the LiteDB files were built from the current records.
+`tools/check-backend.sh` checks everything else without .NET, including that the LiteDB files and `lubelogger.json` were made from the current records.

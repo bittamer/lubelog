@@ -20,6 +20,9 @@ _DAY = re.compile(r"(\d{4}-\d{2}-\d{2})(?:[T ]00:00(?::00(?:\.0+)?)?)?")
 _NAME_LIMIT: int = Vehicle._meta.get_field("name").max_length or 0
 _CENTS = Decimal("0.001")  # The app stores three decimals of an amount
 _TOO_MUCH = Decimal(10) ** 14  # and fourteen digits before them.
+# Reasons that a final report sorts by.
+NOT_ENTERED = "0 means that nobody entered it."
+CHOSEN = "Chosen by the operator."
 
 
 @dataclass(frozen=True)
@@ -115,7 +118,7 @@ def _year(vehicle: Document, result: Details) -> int | None:
         return None
     if OLDEST_YEAR <= year <= LATEST_YEAR:
         return year
-    reason = "It is not a model year." if year else "0 means that nobody entered it."
+    reason = "It is not a model year." if year else NOT_ENTERED
     result.conversions.append(Conversion("Year", str(year), None, reason))
     return None
 
@@ -131,7 +134,7 @@ def _day(
         if days[name] != day:
             chosen = days[name]
             after = chosen.isoformat() if chosen else None
-            result.conversions.append(Conversion(name, text, after, "Chosen by the operator."))
+            result.conversions.append(Conversion(name, text, after, CHOSEN))
         return days[name]
     if day is None:
         result.unclear.append(name)
@@ -152,7 +155,7 @@ def _price(vehicle: Document, name: str, result: Details) -> Decimal | None:
         price = Decimal("NaN")
     if price.is_finite() and price == 0:
         if name != "SoldPrice" or result.archived:  # No news about a vehicle that was not sold.
-            leave_out("0 means that nobody entered it.")
+            leave_out(NOT_ENTERED)
         return None
     if not price.is_finite() or price < 0 or price >= _TOO_MUCH:
         leave_out("The app cannot store that amount.")

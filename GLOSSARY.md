@@ -172,8 +172,19 @@ _Avoid_: Completed reminder
 A legacy value that an import changes or leaves empty, such as a price of 0 that becomes unknown. The report names each one.
 
 **Legacy archive**:
-A portable file with everything from the legacy installation that has no counterpart here, except secrets.
+A portable file with everything the legacy installation holds, except secrets. It is the only place for what has no counterpart here, and needs neither program to be read.
 _Avoid_: Backup, export
+
+**Reconciliation**:
+The final comparison of the legacy installation with what is here, before somebody switches. It explains every figure that differs and fails if anything is lost.
+_Avoid_: Verification, sync
+
+**Deliberate difference**:
+A figure or value that is not the same in both because Odometrix has another rule for it. Data that LubeLogger never had is missing, not different.
+_Avoid_: Discrepancy, error
+
+**Loss**:
+A record, file or figure that differs while no rule, no gap in the source and no correction explains it. It speaks against switching.
 
 ## History
 

@@ -1,4 +1,4 @@
-"""Take what a preview may know out of a LubeLogger installation, the same from either database.
+"""Take everything but the secrets out of a LubeLogger installation, the same from either database.
 
 Passwords, tokens, API keys, email addresses and preferences are never asked for. The tables that
 hold only those are counted, and of an account only its name is read and whether it administers.
@@ -28,22 +28,37 @@ BY_VEHICLE = (
     "odometerrecords", "notes", "reminderrecords", "planrecords", "supplyrecords",
     "equipmentrecords", "inspectionrecords", "planrecordtemplates", "inspectionrecordtemplates",
 )  # fmt: skip
-# Tables that are only counted. Most of them hold secrets.
-COUNTED = ("userconfigrecords", "extrafields", "tokenrecords", "apikeyrecords")
-KNOWN = {
-    "vehicles", *BY_VEHICLE, *COUNTED, "userrecords", "useraccessrecords", "userhouseholdrecords",
-}  # fmt: skip
+CUSTOM_FIELDS = "extrafields"  # How its owners defined their own fields, by kind of record.
+READ = ("vehicles", *BY_VEHICLE, CUSTOM_FIELDS)
+# Tables that are only counted. They hold secrets and settings.
+COUNTED = ("userconfigrecords", "tokenrecords", "apikeyrecords")
+KNOWN = {*READ, *COUNTED, "userrecords", "useraccessrecords", "userhouseholdrecords"}
 
 _DATES = ("Date", "DateCreated", "DateModified")
+# Forms that somebody saved to fill in again. Their days are text in the old server's format.
+_TEMPLATES = ("planrecordtemplates", "inspectionrecordtemplates")
 _MONTHS = {
     "Other": 0, "OneMonth": 1, "ThreeMonths": 3, "SixMonths": 6, "OneYear": 12, "TwoYears": 24,
     "ThreeYears": 36, "FiveYears": 60,
 }  # fmt: skip
-# LiteDB stores these by name and PostgreSQL by number.
-_ENUMS = {
-    "Priority": {"Critical": 0, "Normal": 1, "Low": 2},
+_PRIORITIES = {"Critical": 0, "Normal": 1, "Low": 2}
+_KINDS = {
+    "ServiceRecord": 0, "RepairRecord": 1, "GasRecord": 2, "TaxRecord": 3, "UpgradeRecord": 4,
+    "ReminderRecord": 5, "NoteRecord": 6, "SupplyRecord": 7, "Dashboard": 8, "PlanRecord": 9,
+    "OdometerRecord": 10, "VehicleRecord": 11, "InspectionRecord": 12, "EquipmentRecord": 13,
+}  # fmt: skip
+# LiteDB stores these by name and PostgreSQL by number, wherever they are in a document.
+ENUMS = {
+    "Priority": _PRIORITIES,
     "Progress": {"Backlog": 0, "InProgress": 1, "Testing": 2, "Done": 3},
-    "ImportMode": {"ServiceRecord": 0, "RepairRecord": 1, "UpgradeRecord": 4},
+    "ImportMode": _KINDS,
+    "ActionItemType": _KINDS,
+    "ActionItemPriority": _PRIORITIES,
+    # Of a custom field, and of a question in an inspection. No name means both.
+    "FieldType": {
+        "Text": 0, "Number": 1, "Decimal": 2, "Date": 3, "Time": 4, "Location": 5,
+        "Check": 1, "Radio": 2,
+    },
     "DashboardMetrics": {"Default": 0, "TotalCost": 1, "CostPerMile": 2},
     "Metric": {"Date": 0, "Odometer": 1, "Both": 2},
     "ReminderMonthInterval": _MONTHS,
@@ -85,14 +100,17 @@ class Source:
     unknown: list[str] = field(default_factory=list)
     # Records whose date is not at midnight. The legacy application only asks for a day.
     shifted: int = 0
+    # The full moment behind a day, by table, number and field, if it was not midnight.
+    moments: dict[tuple[str, int, str], datetime] = field(default_factory=dict)
 
     def add(self, table: str, documents: list[Document]) -> None:
         for document in documents:
-            for name in _DATES:
+            for name in _DATES if table not in _TEMPLATES else ():
                 if name in document:
                     moment = document[name]
-                    if name == "Date" and moment is not None and moment.time() != time.min:
-                        self.shifted += 1
+                    if moment is not None and moment.time() != time.min:
+                        self.shifted += name == "Date"
+                        self.moments[table, document["Id"], name] = moment
                     document[name] = _day(moment)
         self.documents[table] = documents
         self.counts[table] = len(documents)
@@ -105,7 +123,7 @@ def read_litedb(path: Path, zone: tzinfo) -> Source:
         database = LiteDb.open(path)
         if "vehicles" not in database.collections and "userrecords" not in database.collections:
             raise SourceError(f"{path} is not a LubeLogger database.")
-        for table in ("vehicles", *BY_VEHICLE):
+        for table in READ:
             source.add(table, [_plain(d, zone) for d in database.documents(table)])
         for table in COUNTED:
             source.counts[table] = database.count(table)
@@ -189,10 +207,12 @@ def _read_tables(connection: "psycopg.Connection[tuple[Any, ...]]") -> Source:
         return connection.execute(query).fetchall()
 
     # The columns count, because the document can lag behind them after a failed save.
-    source.add("vehicles", [_parsed(d) | {"Id": n} for n, d in rows("vehicles", "id", "data")])
+    source.add("vehicles", [dict(d) | {"Id": n} for n, d in rows("vehicles", "id", "data")])
     for table in BY_VEHICLE:
         found = rows(table, "id", "vehicleid", "data")
-        source.add(table, [_parsed(d) | {"Id": n, "VehicleId": v} for n, v, d in found])
+        read = dict if table in _TEMPLATES else _parsed
+        source.add(table, [read(d) | {"Id": n, "VehicleId": v} for n, v, d in found])
+    source.add(CUSTOM_FIELDS, [dict(d) | {"Id": n} for n, d in rows(CUSTOM_FIELDS, "id", "data")])
     for table in COUNTED:
         source.counts[table] = len(rows(table, "id"))
     source.people = [
@@ -217,14 +237,18 @@ def _plain(document: Document, zone: tzinfo) -> Document:
     """A LiteDB document as PostgreSQL would hold it, with moments in the old server's time."""
     plain: Document = {}
     for name, value in document.items():
-        if name in _DATES and value is not None:
-            value = _local(value, zone)
-        elif name in _ENUMS:
-            numbers = _ENUMS[name]
+        if name in ENUMS:
+            numbers = ENUMS[name]
             if isinstance(value, list):
                 value = [numbers.get(item, item) for item in value]
             else:
                 value = numbers.get(value, value)
+        elif isinstance(value, datetime):
+            value = _local(value, zone)
+        elif isinstance(value, dict):
+            value = _plain(value, zone)
+        elif isinstance(value, list):
+            value = [_plain(item, zone) if isinstance(item, dict) else item for item in value]
         plain["Id" if name == "_id" else name] = value
     return plain
 

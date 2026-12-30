@@ -2,7 +2,7 @@
 
 ## Repository
 
-Use a monorepo with coordinated releases. Keep Django in `backend/`, Flutter in `frontend/`, the generated schema in `contracts/openapi.yaml`, deployment settings in `deploy/`, utilities in `tools/`, synthetic legacy sources in `fixtures/` and Compose at the root. `backend/apps/legacy/` reads LubeLogger installations, as [ADR 40](adr/0040-read-legacy-sources-directly.md) explains, and imports their vehicles [once](adr/0044-import-vehicles-once.md), with their [records and files](adr/0046-import-records-with-their-files.md) and their [reminders](adr/0048-import-reminders-as-open-work.md). The original application stays on `legacy-lubelogger` at `b515838bf084d5c26a759b1d33ed476df6d93db8`. The independent main history starts with the design baseline.
+Use a monorepo with coordinated releases. Keep Django in `backend/`, Flutter in `frontend/`, the generated schema in `contracts/openapi.yaml`, deployment settings in `deploy/`, utilities in `tools/`, synthetic legacy sources in `fixtures/` and Compose at the root. `backend/apps/legacy/` reads LubeLogger installations, as [ADR 40](adr/0040-read-legacy-sources-directly.md) explains, and imports their vehicles [once](adr/0044-import-vehicles-once.md), with their [records and files](adr/0046-import-records-with-their-files.md) and their [reminders](adr/0048-import-reminders-as-open-work.md). It then [compares both sides and archives the source](adr/0050-reconcile-and-keep-a-legacy-archive.md). The original application stays on `legacy-lubelogger` at `b515838bf084d5c26a759b1d33ed476df6d93db8`. The independent main history starts with the design baseline.
 
 ## Flutter
 

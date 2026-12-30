@@ -1,13 +1,18 @@
-// Write or check the LiteDB fixtures. tools/legacy-fixtures.sh compiles this together with the
-// frozen application's own model classes, so the files have the types and names it would write.
+// Write or check the LiteDB fixtures and what LubeLogger works out from them. The script
+// tools/legacy-fixtures.sh compiles this together with the frozen application's own models and
+// calculations, so the files have the types and names it would write and the figures it would show.
 //   litedb write|check documents.json directory
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using CarCareTracker.Helper;
+using CarCareTracker.Logic;
 using CarCareTracker.Models;
 using LiteDB;
 using JsonSerializer = System.Text.Json.JsonSerializer;
 
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 var write = args[0] == "write";
 var sources = JsonNode.Parse(File.ReadAllText(args[1]))!.AsObject();
 var failures = 0;
@@ -25,8 +30,64 @@ foreach (var (source, tables) in sources)
         db.Checkpoint();
     }
     Console.WriteLine($"{(write ? "wrote" : "checked")} {source}/data/cartracker.db");
+
+    var shown = Path.Combine(args[2], source, "lubelogger.json");
+    var figures = Figures(tables!.AsObject());
+    if (write) File.WriteAllText(shown, figures);
+    else if (File.ReadAllText(shown) != figures)
+    {
+        Console.Error.WriteLine($"{source}/lubelogger.json differs from what LubeLogger calculates");
+        failures++;
+    }
+    Console.WriteLine($"{(write ? "wrote" : "checked")} {source}/lubelogger.json");
 }
 return failures == 0 ? 0 : 1;
+
+// What its reports say about each vehicle. Its own code calculates every number here.
+string Figures(JsonObject tables)
+{
+    List<T> Of<T>(string table, int vehicle) => tables[table]!.AsArray()
+        .Where(d => (int)d!["VehicleId"]! == vehicle).Select(d => d.Deserialize<T>()!).ToList();
+    // Neither calculation reaches the database that these would open.
+    var logic = new VehicleLogic(null!, null!, null!, null!, null!, null!, null!, null!, null!, null!,
+        null!, null!, null!, null!, null!, null!, null!);
+    var gas = new GasHelper();
+    var vehicles = new JsonArray();
+    foreach (var vehicle in tables["vehicles"]!.AsArray().Select(d => d.Deserialize<Vehicle>()!))
+    {
+        var records = new VehicleRecords
+        {
+            ServiceRecords = Of<ServiceRecord>("servicerecords", vehicle.Id),
+            CollisionRecords = Of<CollisionRecord>("collisionrecords", vehicle.Id),
+            UpgradeRecords = Of<UpgradeRecord>("upgraderecords", vehicle.Id),
+            GasRecords = Of<GasRecord>("gasrecords", vehicle.Id),
+            TaxRecords = Of<TaxRecord>("taxrecords", vehicle.Id),
+            OdometerRecords = Of<OdometerRecord>("odometerrecords", vehicle.Id),
+        };
+        var fills = gas.GetGasRecordViewModels(records.GasRecords, true, false, vehicle.IsElectric);
+        var metric = gas.GetGasRecordViewModels(records.GasRecords, false, false, vehicle.IsElectric);
+        var counted = fills.Where(f => f.IncludeInAverage).ToList();
+        vehicles.Add(new JsonObject
+        {
+            ["id"] = vehicle.Id,
+            ["total_cost"] = Plain(logic.GetVehicleTotalCost(records)),
+            ["highest_reading"] = logic.GetMaxMileage(records),
+            ["lowest_reading"] = logic.GetMinMileage(records),
+            ["average"] = new JsonObject
+            {
+                ["records"] = counted.Count,
+                ["distance"] = counted.Sum(f => f.DeltaMileage),
+                ["quantity"] = Plain(counted.Sum(f => f.Gallons)),
+                ["distance_per_unit"] = gas.GetAverageGasMileage(fills, true),
+                ["units_per_100"] = gas.GetAverageGasMileage(metric, false),
+            },
+        });
+    }
+    var indented = new JsonSerializerOptions { WriteIndented = true };
+    return new JsonObject { ["vehicles"] = vehicles }.ToJsonString(indented) + "\n";
+}
+
+string Plain(decimal value) => value.ToString("0.############################");
 
 int Table(LiteDatabase db, string table, JsonArray documents) => table switch
 {

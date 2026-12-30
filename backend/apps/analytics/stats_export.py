@@ -272,7 +272,7 @@ class StatsExport:
             sources = by_vehicle.get(vehicle.pk)
             if not sources:
                 continue
-            usage = charging_usage([_entry(r) for r in sources], vehicle.powertrain, distance)
+            usage = charging_usage([energy_entry(r) for r in sources], vehicle.powertrain, distance)
             currency = next((r.currency for r in sources if r.total_amount is not None), "")
             partial = self.say("partial") if usage.partial else None
 
@@ -443,7 +443,7 @@ class StatsExport:
                 summary("by_period", bucket, DateSpan(bucket["start"], bucket["end"]))
 
 
-def _entry(record: Record) -> EnergyEntry:
+def energy_entry(record: Record) -> EnergyEntry:
     quantity = record.charging.energy_kwh if hasattr(record, "charging") else record.fuel.volume
     if hasattr(record, "fuel") and quantity is not None and record.fuel.unit == "gallon":
         quantity *= LITRES_PER_GALLON

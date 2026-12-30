@@ -4,10 +4,11 @@ The client computes the same in frontend/lib/features/history/domain/vehicle_dis
 have to agree with fixtures/calculations/vehicle_distance.json.
 """
 
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
+from uuid import UUID
 
 from django.db import models
 
@@ -138,10 +139,13 @@ def measure(observations: Iterable[Observation]) -> VehicleDistance:
     return VehicleDistance(measured)
 
 
-def vehicle_distance(vehicle: Vehicle) -> VehicleDistance:
+def vehicle_distance(vehicle: Vehicle, only: Collection[UUID] | None = None) -> VehicleDistance:
+    """With client IDs, as if the vehicle had no other records."""
     details = ReadingDetail.objects.filter(
         record__vehicle=vehicle, record__deleted_at=None
     ).select_related("record")
+    if only is not None:
+        details = details.filter(record__client_id__in=only)
     return measure(
         Observation.entered(
             # The device that saved it knows this id too, so both sides break ties alike.

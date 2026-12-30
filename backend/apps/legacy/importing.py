@@ -6,6 +6,7 @@ docs/adr/.
 """
 
 import hashlib
+from collections.abc import Iterable
 from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from datetime import datetime, time, timedelta, tzinfo
@@ -143,24 +144,11 @@ class _Shelf:
                     default_storage.delete(path)
 
     def _add(self, file: FileReference, garage: Garage) -> None:
-        try:
-            data = self._media.read(file.location)
-        except OSError:
-            return self._media.reject(file.location, FileState.UNREADABLE)
-        upload = SimpleUploadedFile(_file_name(file), data)
-        kind, name = AttachmentKind.IMAGE, ""
-        try:
-            if file.table == "vehicles":
-                folder, content = "vehicles", clean_photo(upload)
-            else:
-                prepared = prepare(upload)
-                prepared.content.seek(0)
-                folder, content = "attachments", prepared.content.read()
-                kind, name = prepared.kind, prepared.name
-        except (FileTooLarge, PhotoTooLarge):
-            return self._media.reject(file.location, FileState.TOO_LARGE)
-        except APIException:  # A photo that breaks off, or a PDF in place of a vehicle's photo.
-            return self._media.reject(file.location, FileState.UNSUPPORTED)
+        converted = convert_file(self._media, file)
+        if converted is None:
+            return
+        kind, content = converted.kind, converted.content
+        folder = "vehicles" if file.table == "vehicles" else "attachments"
         path = f"garages/{garage.pk}/{folder}/{uuid4()}.{kind.extension}"
         self._paths.append(path)
         try:
@@ -171,8 +159,41 @@ class _Shelf:
             raise ImportFailed(f"A file could not be stored: {error.strerror}.") from error
         if not intact:
             raise ImportFailed("A file reads back differently from what was stored.")
-        digest = hashlib.sha256(data).hexdigest()
-        self._stored[file] = _Stored(path, len(content), digest, kind, name)
+        self._stored[file] = _Stored(
+            path, len(content), converted.source_sha256, kind, converted.name
+        )
+
+
+@dataclass(frozen=True)
+class Converted:
+    """A file as an import stores it."""
+
+    content: bytes
+    source_sha256: str
+    kind: AttachmentKind = AttachmentKind.IMAGE
+    name: str = ""
+
+
+def convert_file(media: Media, file: FileReference) -> Converted | None:
+    """None if a closer look shows that it cannot be attached. The media remember that."""
+    try:
+        data = media.read(file.location)
+    except OSError:
+        media.reject(file.location, FileState.UNREADABLE)
+        return None
+    upload = SimpleUploadedFile(_file_name(file), data)
+    digest = hashlib.sha256(data).hexdigest()
+    try:
+        if file.table == "vehicles":
+            return Converted(clean_photo(upload), digest)
+        prepared = prepare(upload)
+        prepared.content.seek(0)
+        return Converted(prepared.content.read(), digest, prepared.kind, prepared.name)
+    except (FileTooLarge, PhotoTooLarge):
+        media.reject(file.location, FileState.TOO_LARGE)
+    except APIException:  # A photo that breaks off, or a PDF in place of a vehicle's photo.
+        media.reject(file.location, FileState.UNSUPPORTED)
+    return None
 
 
 def _file_name(file: FileReference) -> str:
@@ -192,10 +213,10 @@ def _bring(result: Import, source: Source, shelf: _Shelf, choices: Choices) -> N
     for plan in result.preview.vehicles:
         vehicle = plan.imported.vehicle if plan.imported else result.added[plan.id]
         origin = ImportedVehicle.objects.get(pk=vehicle.pk)
-        rows = _rows(plan, vehicle, origin, choices, now)
+        rows = record_rows(plan.pending, vehicle, origin, choices, now)
         _save_records(vehicle, rows)
         _save_files(plan, vehicle, origin, shelf)
-        reminders = _reminders(plan, vehicle, origin, choices, now)
+        reminders = reminder_rows(plan.new_works, vehicle, origin, choices, now)
         _save_reminders(origin, reminders)
         if plan.id in result.added:
             _verify(plan, vehicle, choices.installation)
@@ -221,7 +242,7 @@ def _add(plan: VehiclePlan, document: dict[str, Any], installation: str) -> Vehi
 
 
 @dataclass(frozen=True)
-class _Row:
+class Row:
     """The rows of one record. They are compared with the database once they are there."""
 
     entry: Entry
@@ -230,11 +251,16 @@ class _Row:
     items: tuple[WorkItem, ...]
 
 
-def _rows(
-    plan: VehiclePlan, vehicle: Vehicle, origin: ImportedVehicle, choices: Choices, now: datetime
-) -> list[_Row]:
+def record_rows(
+    entries: Iterable[Entry],
+    vehicle: Vehicle,
+    origin: ImportedVehicle,
+    choices: Choices,
+    now: datetime,
+) -> list[Row]:
+    """What an import stores for each entry. Nothing is written here."""
     rows = []
-    for entry in plan.pending:
+    for entry in entries:
         amounts = [entry.total, *(amount for _, amount in entry.items)]
         priced = any(amount is not None for amount in amounts)
         at = _moment(entry, choices.zone) or now + timedelta(milliseconds=entry.second)
@@ -277,7 +303,7 @@ def _rows(
             )
         elif entry.target in _DETAILS:
             details.append(_DETAILS[entry.target](record=record, **entry.detail))
-        rows.append(_Row(entry, record, tuple(details), items))
+        rows.append(Row(entry, record, tuple(details), items))
     return rows
 
 
@@ -292,30 +318,34 @@ _DETAILS: dict[Destination, type[ChargingDetail | ExpenseDetail | NoteDetail]] =
     Destination.EXPENSE: ExpenseDetail,
     Destination.NOTE: NoteDetail,
 }
-_KINDS = (
+DETAIL_KINDS = (
     ReadingDetail, FuelDetail, ChargingDetail, MaintenanceDetail, ExpenseDetail, NoteDetail,
 )  # fmt: skip
 
 
-def _save_records(vehicle: Vehicle, rows: list[_Row]) -> None:
+def _save_records(vehicle: Vehicle, rows: list[Row]) -> None:
     """Straight into the tables. The services refuse an archived vehicle and an unknown author."""
     if any(row.record.currency for row in rows):
         # Locked, and its currency was compared.
         Garage.objects.filter(pk=vehicle.garage_id).update(currency_locked=True)
     Record.objects.bulk_create([row.record for row in rows])
-    for kind in _KINDS:
+    for kind in DETAIL_KINDS:
         details: list[Any] = [d for row in rows for d in row.details if type(d) is kind]
         kind._default_manager.bulk_create(details)
     WorkItem.objects.bulk_create([item for row in rows for item in row.items])
 
 
-def _reminders(
-    plan: VehiclePlan, vehicle: Vehicle, origin: ImportedVehicle, choices: Choices, now: datetime
+def reminder_rows(
+    works: Iterable[Work],
+    vehicle: Vehicle,
+    origin: ImportedVehicle,
+    choices: Choices,
+    now: datetime,
 ) -> list[tuple[Work, Reminder]]:
     """Open work, each with its own schedule if it repeats. None of it is done or paid."""
     unit = ReadingUnit(choices.distance_unit) if choices.distance_unit else None
     rows = []
-    for work in plan.new_works:
+    for work in works:
         reminder = Reminder(
             garage_id=vehicle.garage_id,
             vehicle=vehicle,
@@ -417,12 +447,12 @@ def _verify(plan: VehiclePlan, vehicle: Vehicle, installation: str) -> None:
         )
 
 
-def _verify_records(plan: VehiclePlan, vehicle: Vehicle, rows: list[_Row]) -> None:
+def _verify_records(plan: VehiclePlan, vehicle: Vehicle, rows: list[Row]) -> None:
     ids = [row.record.pk for row in rows]
     records = {r.pk: _values(r) for r in Record.objects.filter(pk__in=ids, vehicle=vehicle)}
     details = {
         (kind, detail.pk): _values(detail)
-        for kind in _KINDS
+        for kind in DETAIL_KINDS
         for detail in kind._default_manager.filter(record__in=ids)
     }
     items: dict[UUID, list[tuple[Any, ...]]] = {}

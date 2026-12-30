@@ -5,8 +5,8 @@ The output depends on nothing but this file: no clock, no randomness and no real
     generate.py              rewrite the PostgreSQL scripts, media and facts
     generate.py --check      change nothing and fail if any of them is stale
     generate.py --documents  print every record as JSON, the input for the LiteDB files
-    generate.py --record-litedb  note which records the LiteDB files now hold
-tools/legacy-fixtures.sh also rebuilds the LiteDB files.
+    generate.py --record-litedb  note which records the LiteDB files and LubeLogger's figures are of
+tools/legacy-fixtures.sh also rebuilds the LiteDB files and asks LubeLogger for its figures.
 """
 
 import hashlib
@@ -956,6 +956,7 @@ def outputs(source: Source) -> dict[Path, bytes]:
 
 SOURCES = (primary, sparse)
 LITEDB = "data/cartracker.db"
+FIGURES = "lubelogger.json"  # What the frozen application calculates. Only .NET can say.
 
 
 def main(arguments: list[str]) -> int:
@@ -968,6 +969,9 @@ def main(arguments: list[str]) -> int:
                 "documents_sha256": facts(source)["documents_sha256"],
                 "file_sha256": hashlib.sha256(
                     (HERE / source.name / LITEDB).read_bytes()
+                ).hexdigest(),
+                "figures_sha256": hashlib.sha256(
+                    (HERE / source.name / FIGURES).read_bytes()
                 ).hexdigest(),
             }
             for source in (make() for make in SOURCES)

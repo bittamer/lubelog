@@ -1,6 +1,7 @@
 """Look for the files that legacy records name, and tell which of them could be attached."""
 
 import os
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
@@ -49,21 +50,55 @@ class Media:
 
     def unreferenced(self) -> int:
         """How many files nothing asked about. Call it after state() for every location."""
-        root = self.root.resolve()
         named = {
             self._path(location).resolve()
             for location in self._known
             if self._known[location]
             in {FileState.READY, FileState.UNSUPPORTED, FileState.TOO_LARGE}
         }
-        return sum(
-            os.path.isfile(path)
-            and path.resolve().is_relative_to(root)
-            and path.resolve() not in named  # False without permission.
-            for folder in FOLDERS
-            if not (self.root / folder).is_symlink()
-            for path in (self.root / folder).rglob("*")
-        )
+        return sum(path.resolve() not in named for path in self.present())
+
+    def present(self) -> Iterator[Path]:
+        """Every file in the two folders, whether or not a record names it."""
+        root = self.root.resolve()
+        for folder in FOLDERS:
+            if not (self.root / folder).is_symlink():
+                for path in sorted((self.root / folder).rglob("*")):
+                    # False without permission to look.
+                    if os.path.isfile(path) and path.resolve().is_relative_to(root):
+                        yield path
+
+    def skipped(self) -> Iterator[tuple[str, str]]:
+        """What present() passes over in the two folders, and why."""
+        root = self.root.resolve()
+
+        def told(path: str | Path, reason: str) -> tuple[str, str]:
+            return f"/{Path(path).relative_to(self.root)}", reason
+
+        for folder in FOLDERS:
+            top = self.root / folder
+            if top.is_symlink():
+                yield told(top, "is a link to a directory, which is not followed")
+                continue
+            closed: list[OSError] = []
+            for parent, directories, names in os.walk(top, onerror=closed.append):
+                for name in sorted(directories):
+                    if os.path.islink(os.path.join(parent, name)):
+                        path = os.path.join(parent, name)
+                        yield told(path, "is a link to a directory, which is not followed")
+                for name in sorted(names):
+                    file = Path(parent, name)
+                    if not os.path.isfile(file):
+                        yield told(file, "leads nowhere or cannot be read")
+                    elif not file.resolve().is_relative_to(root):
+                        yield told(file, "leads outside the media directory")
+            for error in closed:
+                if not isinstance(error, FileNotFoundError):  # An installation can lack a folder.
+                    yield told(error.filename, "is a directory that cannot be read")
+
+    def locate(self, location: str) -> Path:
+        """Where a file really is. Only for one that state() found."""
+        return self._path(location).resolve()
 
     def _path(self, location: str) -> Path:
         return self.root / location.replace("\\", "/").lstrip("/")
