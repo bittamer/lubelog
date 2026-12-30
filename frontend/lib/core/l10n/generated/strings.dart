@@ -4174,6 +4174,66 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Service frequency, maintenance costs and intervals will appear here.'**
   String get statsMaintenancePlaceholder;
+
+  /// No description provided for @statsFuelEconomy.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel economy'**
+  String get statsFuelEconomy;
+
+  /// No description provided for @statsFuelPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Intervals ending with a full tank in this period'**
+  String get statsFuelPeriod;
+
+  /// No description provided for @statsFuelSparse.
+  ///
+  /// In en, this message translates to:
+  /// **'Economy needs two full tanks with odometer readings and a volume for every fill after the first.'**
+  String get statsFuelSparse;
+
+  /// No description provided for @statsFuelPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Average unit price'**
+  String get statsFuelPrice;
+
+  /// No description provided for @statsFuelMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed grades'**
+  String get statsFuelMixed;
+
+  /// No description provided for @statsFuelUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unspecified grade'**
+  String get statsFuelUnnamed;
+
+  /// No description provided for @statsFuelOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening tank · volume excluded'**
+  String get statsFuelOpening;
+
+  /// No description provided for @statsFuelClosing.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing tank'**
+  String get statsFuelClosing;
+
+  /// No description provided for @statsFuelAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All grades'**
+  String get statsFuelAll;
+
+  /// No description provided for @statsFuelHybrid.
+  ///
+  /// In en, this message translates to:
+  /// **'A plug-in hybrid can also run on electricity, so distance per fuel unit is unavailable.'**
+  String get statsFuelHybrid;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

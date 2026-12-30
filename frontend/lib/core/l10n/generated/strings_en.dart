@@ -2300,4 +2300,36 @@ class StringsEn extends Strings {
 
   @override
   String get statsMaintenancePlaceholder => 'Service frequency, maintenance costs and intervals will appear here.';
+
+  @override
+  String get statsFuelEconomy => 'Fuel economy';
+
+  @override
+  String get statsFuelPeriod => 'Intervals ending with a full tank in this period';
+
+  @override
+  String get statsFuelSparse =>
+      'Economy needs two full tanks with odometer readings and a volume for every fill after the first.';
+
+  @override
+  String get statsFuelPrice => 'Average unit price';
+
+  @override
+  String get statsFuelMixed => 'Mixed grades';
+
+  @override
+  String get statsFuelUnnamed => 'Unspecified grade';
+
+  @override
+  String get statsFuelOpening => 'Opening tank · volume excluded';
+
+  @override
+  String get statsFuelClosing => 'Closing tank';
+
+  @override
+  String get statsFuelAll => 'All grades';
+
+  @override
+  String get statsFuelHybrid =>
+      'A plug-in hybrid can also run on electricity, so distance per fuel unit is unavailable.';
 }

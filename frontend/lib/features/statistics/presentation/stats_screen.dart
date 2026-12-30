@@ -10,6 +10,7 @@ import '../../vehicles/domain/vehicle_choice.dart';
 import '../domain/stats_providers.dart';
 import 'charging_section.dart';
 import 'distance_tab.dart';
+import 'fuel_stats.dart';
 import 'period_picker_sheet.dart';
 import 'spend_tab.dart';
 import 'stats_placeholder_tab.dart';
@@ -65,6 +66,7 @@ class StatsScreen extends ConsumerWidget {
           StatsTab.maintenance => StatsPlaceholderTab(tab: tab),
           StatsTab.energy => const ChargingSection(),
         },
+        if (tab == StatsTab.energy) const FuelStats(),
       ],
     );
   }

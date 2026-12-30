@@ -1273,5 +1273,15 @@
   "statsChargingUnmatched": "No matching distance",
   "statsChargingMissing": "Some inputs or prices are missing.",
   "statsEnergyPlaceholder": "Fuel economy, charging efficiency and unit price trends will appear here.",
-  "statsMaintenancePlaceholder": "Service frequency, maintenance costs and intervals will appear here."
+  "statsMaintenancePlaceholder": "Service frequency, maintenance costs and intervals will appear here.",
+  "statsFuelEconomy": "Fuel economy",
+  "statsFuelPeriod": "Intervals ending with a full tank in this period",
+  "statsFuelSparse": "Economy needs two full tanks with odometer readings and a volume for every fill after the first.",
+  "statsFuelPrice": "Average unit price",
+  "statsFuelMixed": "Mixed grades",
+  "statsFuelUnnamed": "Unspecified grade",
+  "statsFuelOpening": "Opening tank · volume excluded",
+  "statsFuelClosing": "Closing tank",
+  "statsFuelAll": "All grades",
+  "statsFuelHybrid": "A plug-in hybrid can also run on electricity, so distance per fuel unit is unavailable."
 }

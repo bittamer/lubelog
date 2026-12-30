@@ -1,0 +1,46 @@
+[
+  {
+    "name": "unequal intervals include partial and unknown tank, exclude opening",
+    "fills": [
+      {"km":"100","volume":"80","grade":"A"},
+      {"fill":"partial","volume":"3","grade":"B","price":"10"},
+      {"fill":"unknown","volume":"2","grade":"B"},
+      {"km":"200","volume":"5","grade":" b ","price":"14"},
+      {"km":"350","volume":"30","grade":"A"}
+    ],
+    "km":"250","litres":"40","grades":["B","A"],"sources":[["0","1","2","3"],["3","4"]],
+    "prices":[["B","100","8"]]
+  },
+  {
+    "name":"cost only and missed purchases break the chain, full restarts",
+    "fills":[{"km":"0","volume":"1"},{"fill":"partial"},{"km":"100","volume":"8"},{"km":"200","volume":"5","missed":true},{"km":"260","volume":"4"}],
+    "km":"60","litres":"4","grades":[""],"sources":[["3","4"]]
+  },
+  {
+    "name":"absent full readings and zero trips yield no rate",
+    "fills":[{"km":"10","volume":"4"},{"volume":"5"},{"km":"80","volume":"6"},{"km":"80","volume":"1"}],
+    "km":null,"litres":null,"grades":[],"sources":[]
+  },
+  {
+    "name":"exact gallons and mixed grades, closing day in range",
+    "start":3,
+    "fills":[{"km":"1","volume":"1","price":"9"},{"fill":"partial","volume":"1","grade":"A"},{"km":"42","volume":"2","unit":"gallon","grade":"B","price":"7"}],
+    "km":"41","litres":"8.570823568","grades":[null],"sources":[["0","1","2"]],
+    "prices":[["B","14","7.570823568"]]
+  },
+  {
+    "name":"unknown volume full can only open the next interval",
+    "fills":[{"km":"0","volume":"2"},{"km":"30"},{"km":"60","volume":"3"}],
+    "km":"30","litres":"3","grades":[""],"sources":[["1","2"]]
+  },
+  {
+    "name":"missed partial requires new boundary",
+    "fills":[{"km":"0","volume":"2"},{"fill":"partial","volume":"3","missed":true},{"km":"60","volume":"3"}],
+    "km":null,"litres":null,"grades":[],"sources":[]
+  },
+  {
+    "name":"unknown meter end interrupts the interval",
+    "fills":[{"km":"100","volume":"5"},{"km":"0","change":"replacement","fill":"partial","volume":"1"},{"km":"50","volume":"4"}],
+    "km":null,"litres":null,"grades":[],"sources":[]
+  }
+]

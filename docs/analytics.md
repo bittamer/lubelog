@@ -38,6 +38,10 @@ The Energy tab groups fuel and charging records by vehicle for the selected peri
 
 The [shared examples](../fixtures/calculations/charging_usage.json) check litres, kWh, fuel cost, charging cost, combined cost, cost per kilometre, kilometres per kWh and partial coverage in that order. Times are milliseconds with a synthetic covered interval from 0 through 100. Django and Flutter calculate exact ratios. Flutter converts to preferred units for display. This local view uses existing timeline data and adds no API fields.
 
+### Fuel in Energy
+
+Select a vehicle or use All vehicles to see separate fuel results for the selected period. Expand an economy result to inspect its full-tank intervals, or an average unit price to see priced purchases. Select a fill to open the original record. Economy uses intervals ending in the period. Unit prices use purchases made in the period, even when no odometer reading is available. See [fuel intervals](adr/0035-fuel-intervals.md) for mixed grades, missing data and unit conversions.
+
 ## Export
 
 Provide CSV for underlying records and filtered datasets plus a simple printable vehicle history. Defer customizable reports and elaborate PDF dashboards.
