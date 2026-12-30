@@ -156,9 +156,25 @@ class StringsEn extends Strings {
   String get noteHint => 'Anything worth remembering';
 
   @override
-  String captureLater(String kind) {
-    return '$kind can’t be logged yet. That arrives in a later version.';
-  }
+  String get observationText => 'Observation';
+
+  @override
+  String get saveNote => 'Save note';
+
+  @override
+  String get noteMissing => 'Write an observation.';
+
+  @override
+  String get noteLength => 'Limit the observation to 5000 characters and each tag to 100.';
+
+  @override
+  String get relatedOptional => 'Related record (optional)';
+
+  @override
+  String get noLink => 'No link';
+
+  @override
+  String get relatedRecord => 'Related record';
 
   @override
   String get chooseVehicle => 'Choose a vehicle';

@@ -107,6 +107,7 @@ def test_a_reading_is_one_record_with_its_details(
         "fuel": None,
         "charging": None,
         "expense": None,
+        "note": None,
         "occurred_at": "2026-12-29T07:05:00.125000Z",
         "description": "",
         "notes": "Before the Bandung trip",

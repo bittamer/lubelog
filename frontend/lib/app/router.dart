@@ -51,6 +51,7 @@ abstract final class Routes {
   /// Forms for a new record, over the page at [location].
   static String fuel(String location) => _over(location, 'fuel');
   static String charging(String location) => _over(location, 'charging');
+  static String note(String location) => _over(location, 'note');
   static String expense(String location) => _over(location, 'expense');
   static String reading(String location) => _over(location, 'odometer');
   static String maintenance(String location) => _over(location, 'maintenance');
@@ -145,7 +146,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: routes,
     parentNavigatorKey: navigator,
     pageBuilder: (context, state) => SheetPage(
-      key: state.pageKey,
+      // A related record opens the same sheet path with a different query. The modal
+      // builds its child once, so each record needs its own page identity.
+      key: sheet == Sheet.record ? ValueKey(state.uri.toString()) : state.pageKey,
       child: switch (sheet) {
         Sheet.add => AddSheet(state: state),
         Sheet.vehicles => VehicleSheet(state: state),
@@ -174,6 +177,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (sheet.everywhere) sheetRoute(sheet),
     form('fuel', (state) => ReadingFormScreen(state: state, fuel: true), routes: [file()]),
     form('charging', (state) => ReadingFormScreen(state: state, charging: true), routes: [file()]),
+    form('note', (state) => ReadingFormScreen(state: state, note: true), routes: [file()]),
     form('expense', (state) => ExpenseFormScreen(state: state), routes: [file()]),
     form('odometer', (state) => ReadingFormScreen(state: state), routes: [file()]),
     form('maintenance', (state) => ReadingFormScreen(state: state, maintenance: true), routes: [file()]),

@@ -4,6 +4,7 @@ import 'charging.dart';
 import 'expense.dart';
 import 'fuel.dart';
 import 'maintenance.dart';
+import 'note.dart';
 import 'reading.dart';
 import 'record_type.dart';
 
@@ -21,6 +22,7 @@ class TimelineRecord {
     /// * `fuel` - Fuel
     /// * `charging` - Charging
     /// * `expense` - Expense
+    /// * `note` - Note
     required this.recordType,
     required this.occurredAt,
     required this.description,
@@ -40,6 +42,7 @@ class TimelineRecord {
     required this.fuel,
     required this.charging,
     required this.expense,
+    required this.note,
     this.additionalProperties = const {},
   });
 
@@ -61,6 +64,9 @@ class TimelineRecord {
     }
     if (!json.containsKey("expense")) {
       throw ArgumentError("Missing required property: expense");
+    }
+    if (!json.containsKey("note")) {
+      throw ArgumentError("Missing required property: note");
     }
     return TimelineRecord(
       id: json["id"] as String,
@@ -84,6 +90,7 @@ class TimelineRecord {
       fuel: json["fuel"] == null ? null : Fuel.fromJson(json["fuel"] as Map<String, Object?>),
       charging: json["charging"] == null ? null : Charging.fromJson(json["charging"] as Map<String, Object?>),
       expense: json["expense"] == null ? null : Expense.fromJson(json["expense"] as Map<String, Object?>),
+      note: json["note"] == null ? null : Note.fromJson(json["note"] as Map<String, Object?>),
       additionalProperties: {
         for (final entry in json.entries)
           if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -105,6 +112,7 @@ class TimelineRecord {
   /// * `fuel` - Fuel
   /// * `charging` - Charging
   /// * `expense` - Expense
+  /// * `note` - Note
   final RecordType recordType;
 
   final DateTime occurredAt;
@@ -137,6 +145,8 @@ class TimelineRecord {
 
   final Expense? expense;
 
+  final Note? note;
+
   static const _knownKeys = <String>{
     "id",
     "garage_id",
@@ -157,6 +167,7 @@ class TimelineRecord {
     "fuel",
     "charging",
     "expense",
+    "note",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -183,5 +194,6 @@ class TimelineRecord {
     "fuel": this.fuel?.toJson(),
     "charging": this.charging?.toJson(),
     "expense": this.expense?.toJson(),
+    "note": this.note?.toJson(),
   };
 }

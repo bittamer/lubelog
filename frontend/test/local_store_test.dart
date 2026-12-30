@@ -66,6 +66,36 @@ void main() {
 
   Future<List<LocalRecord>> records() => store.watchRecords(garage).first;
 
+  test('a note stays pending if the server drops its link', () async {
+    final entry = NewRecord(
+      clientId: 'one',
+      garageId: garage,
+      vehicleId: 'x',
+      occurredAt: DateTime.utc(2026, 12, 14, 1, 20),
+      notes: 'Rain',
+      note: const Note(relatedId: 'work'),
+    );
+    await store.addRecord(entry);
+    final answer = <String, Object?>{
+      ...readingRecord('one', notes: 'Rain'),
+      'record_type': 'note',
+      'reading': null,
+      'note': {'tags': <String>[]},
+    };
+    server.refusals['POST notes'] = (200, answer);
+    await expectLater(engine.push(), throwsA(isA<ApiFailure>()));
+    expect((await store.waiting(refused: false)).single.note?.relatedId, 'work');
+    server.refusals['POST notes'] = (
+      200,
+      {
+        ...answer,
+        'note': {'tags': <String>[], 'related_id': 'work'},
+      },
+    );
+    await engine.push();
+    expect((await records()).single.syncStatus, SyncStatus.synced);
+  });
+
   group('saving', () {
     test('a reading waits in storage with everything it needs, and survives a restart', () async {
       expect(await store.addReading(reading('one', notes: 'Bandung')), 'one');

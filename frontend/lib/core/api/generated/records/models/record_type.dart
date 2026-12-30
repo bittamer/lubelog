@@ -5,12 +5,14 @@
 /// * `fuel` - Fuel
 /// * `charging` - Charging
 /// * `expense` - Expense
+/// * `note` - Note
 enum RecordType {
   reading("reading"),
   maintenance("maintenance"),
   fuel("fuel"),
   charging("charging"),
-  expense("expense");
+  expense("expense"),
+  note("note");
 
   const RecordType(this.value);
 

@@ -10,6 +10,7 @@ import 'models/new_charging_request.dart' as models show NewChargingRequest;
 import 'models/new_expense_request.dart' as models show NewExpenseRequest;
 import 'models/new_fuel_request.dart' as models show NewFuelRequest;
 import 'models/new_maintenance_request.dart' as models show NewMaintenanceRequest;
+import 'models/new_note_request.dart' as models show NewNoteRequest;
 import 'models/new_reading_request.dart' as models show NewReadingRequest;
 import 'models/timeline.dart' as models show Timeline;
 import 'models/timeline_record.dart' as models show TimelineRecord;
@@ -278,6 +279,50 @@ class RecordsClient {
     );
     final response = await _transport.request<dynamic>(
       "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/records/maintenance/",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.TimelineRecord.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Save an observation with optional mileage, tags and a related record on the same vehicle. Exact retries return 200.
+  Future<models.TimelineRecord> createNote({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String garageId,
+    required models.NewNoteRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(garageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/records/notes/",
       options: _options,
       data: convert.jsonEncode(body),
       cancelToken: cancelToken,

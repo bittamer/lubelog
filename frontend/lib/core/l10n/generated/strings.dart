@@ -377,11 +377,47 @@ abstract class Strings {
   /// **'Anything worth remembering'**
   String get noteHint;
 
-  /// No description provided for @captureLater.
+  /// No description provided for @observationText.
   ///
   /// In en, this message translates to:
-  /// **'{kind} can’t be logged yet. That arrives in a later version.'**
-  String captureLater(String kind);
+  /// **'Observation'**
+  String get observationText;
+
+  /// No description provided for @saveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Save note'**
+  String get saveNote;
+
+  /// No description provided for @noteMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Write an observation.'**
+  String get noteMissing;
+
+  /// No description provided for @noteLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit the observation to 5000 characters and each tag to 100.'**
+  String get noteLength;
+
+  /// No description provided for @relatedOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Related record (optional)'**
+  String get relatedOptional;
+
+  /// No description provided for @noLink.
+  ///
+  /// In en, this message translates to:
+  /// **'No link'**
+  String get noLink;
+
+  /// No description provided for @relatedRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Related record'**
+  String get relatedRecord;
 
   /// No description provided for @chooseVehicle.
   ///

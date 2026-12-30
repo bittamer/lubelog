@@ -7,6 +7,7 @@ from .views import (
     FuelListView,
     HistorySummaryView,
     MaintenanceListView,
+    NoteListView,
     ReadingListView,
     RecordListView,
 )
@@ -16,6 +17,7 @@ _LIST = "garages/<uuid:garage_id>/records/"
 urlpatterns = [
     path(f"{_LIST}fuel/", FuelListView.as_view()),
     path(f"{_LIST}charging/", ChargingListView.as_view()),
+    path(f"{_LIST}notes/", NoteListView.as_view()),
     path(_LIST, RecordListView.as_view()),
     path(f"{_LIST}summary/", HistorySummaryView.as_view()),
     path(f"{_LIST}readings/", ReadingListView.as_view()),

@@ -117,6 +117,15 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _noteJsonMeta = const VerificationMeta('noteJson');
+  @override
+  late final GeneratedColumn<String> noteJson = GeneratedColumn<String>(
+    'note_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _currencyMeta = const VerificationMeta('currency');
   @override
   late final GeneratedColumn<String> currency = GeneratedColumn<String>(
@@ -247,6 +256,7 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     fuelJson,
     chargingJson,
     expenseJson,
+    noteJson,
     currency,
     maintenanceJson,
     authorId,
@@ -311,6 +321,9 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
     if (data.containsKey('expense_json')) {
       context.handle(_expenseJsonMeta, expenseJson.isAcceptableOrUnknown(data['expense_json']!, _expenseJsonMeta));
     }
+    if (data.containsKey('note_json')) {
+      context.handle(_noteJsonMeta, noteJson.isAcceptableOrUnknown(data['note_json']!, _noteJsonMeta));
+    }
     if (data.containsKey('currency')) {
       context.handle(_currencyMeta, currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta));
     }
@@ -364,6 +377,7 @@ class $LocalRecordsTable extends LocalRecords with TableInfo<$LocalRecordsTable,
       fuelJson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}fuel_json']),
       chargingJson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}charging_json']),
       expenseJson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}expense_json']),
+      noteJson: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}note_json']),
       currency: attachedDatabase.typeMapping.read(DriftSqlType.string, data['${effectivePrefix}currency'])!,
       maintenanceJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -427,6 +441,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
   final String? fuelJson;
   final String? chargingJson;
   final String? expenseJson;
+  final String? noteJson;
   final String currency;
   final String? maintenanceJson;
   final String? authorId;
@@ -457,6 +472,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     this.fuelJson,
     this.chargingJson,
     this.expenseJson,
+    this.noteJson,
     required this.currency,
     this.maintenanceJson,
     this.authorId,
@@ -497,6 +513,9 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     }
     if (!nullToAbsent || expenseJson != null) {
       map['expense_json'] = Variable<String>(expenseJson);
+    }
+    if (!nullToAbsent || noteJson != null) {
+      map['note_json'] = Variable<String>(noteJson);
     }
     map['currency'] = Variable<String>(currency);
     if (!nullToAbsent || maintenanceJson != null) {
@@ -550,6 +569,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       fuelJson: fuelJson == null && nullToAbsent ? const Value.absent() : Value(fuelJson),
       chargingJson: chargingJson == null && nullToAbsent ? const Value.absent() : Value(chargingJson),
       expenseJson: expenseJson == null && nullToAbsent ? const Value.absent() : Value(expenseJson),
+      noteJson: noteJson == null && nullToAbsent ? const Value.absent() : Value(noteJson),
       currency: Value(currency),
       maintenanceJson: maintenanceJson == null && nullToAbsent ? const Value.absent() : Value(maintenanceJson),
       authorId: authorId == null && nullToAbsent ? const Value.absent() : Value(authorId),
@@ -581,6 +601,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       fuelJson: serializer.fromJson<String?>(json['fuelJson']),
       chargingJson: serializer.fromJson<String?>(json['chargingJson']),
       expenseJson: serializer.fromJson<String?>(json['expenseJson']),
+      noteJson: serializer.fromJson<String?>(json['noteJson']),
       currency: serializer.fromJson<String>(json['currency']),
       maintenanceJson: serializer.fromJson<String?>(json['maintenanceJson']),
       authorId: serializer.fromJson<String?>(json['authorId']),
@@ -614,6 +635,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       'fuelJson': serializer.toJson<String?>(fuelJson),
       'chargingJson': serializer.toJson<String?>(chargingJson),
       'expenseJson': serializer.toJson<String?>(expenseJson),
+      'noteJson': serializer.toJson<String?>(noteJson),
       'currency': serializer.toJson<String>(currency),
       'maintenanceJson': serializer.toJson<String?>(maintenanceJson),
       'authorId': serializer.toJson<String?>(authorId),
@@ -643,6 +665,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     Value<String?> fuelJson = const Value.absent(),
     Value<String?> chargingJson = const Value.absent(),
     Value<String?> expenseJson = const Value.absent(),
+    Value<String?> noteJson = const Value.absent(),
     String? currency,
     Value<String?> maintenanceJson = const Value.absent(),
     Value<String?> authorId = const Value.absent(),
@@ -669,6 +692,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     fuelJson: fuelJson.present ? fuelJson.value : this.fuelJson,
     chargingJson: chargingJson.present ? chargingJson.value : this.chargingJson,
     expenseJson: expenseJson.present ? expenseJson.value : this.expenseJson,
+    noteJson: noteJson.present ? noteJson.value : this.noteJson,
     currency: currency ?? this.currency,
     maintenanceJson: maintenanceJson.present ? maintenanceJson.value : this.maintenanceJson,
     authorId: authorId.present ? authorId.value : this.authorId,
@@ -697,6 +721,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
       fuelJson: data.fuelJson.present ? data.fuelJson.value : this.fuelJson,
       chargingJson: data.chargingJson.present ? data.chargingJson.value : this.chargingJson,
       expenseJson: data.expenseJson.present ? data.expenseJson.value : this.expenseJson,
+      noteJson: data.noteJson.present ? data.noteJson.value : this.noteJson,
       currency: data.currency.present ? data.currency.value : this.currency,
       maintenanceJson: data.maintenanceJson.present ? data.maintenanceJson.value : this.maintenanceJson,
       authorId: data.authorId.present ? data.authorId.value : this.authorId,
@@ -728,6 +753,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
           ..write('fuelJson: $fuelJson, ')
           ..write('chargingJson: $chargingJson, ')
           ..write('expenseJson: $expenseJson, ')
+          ..write('noteJson: $noteJson, ')
           ..write('currency: $currency, ')
           ..write('maintenanceJson: $maintenanceJson, ')
           ..write('authorId: $authorId, ')
@@ -759,6 +785,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
     fuelJson,
     chargingJson,
     expenseJson,
+    noteJson,
     currency,
     maintenanceJson,
     authorId,
@@ -789,6 +816,7 @@ class LocalRecord extends DataClass implements Insertable<LocalRecord> {
           other.fuelJson == this.fuelJson &&
           other.chargingJson == this.chargingJson &&
           other.expenseJson == this.expenseJson &&
+          other.noteJson == this.noteJson &&
           other.currency == this.currency &&
           other.maintenanceJson == this.maintenanceJson &&
           other.authorId == this.authorId &&
@@ -817,6 +845,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
   final Value<String?> fuelJson;
   final Value<String?> chargingJson;
   final Value<String?> expenseJson;
+  final Value<String?> noteJson;
   final Value<String> currency;
   final Value<String?> maintenanceJson;
   final Value<String?> authorId;
@@ -844,6 +873,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     this.fuelJson = const Value.absent(),
     this.chargingJson = const Value.absent(),
     this.expenseJson = const Value.absent(),
+    this.noteJson = const Value.absent(),
     this.currency = const Value.absent(),
     this.maintenanceJson = const Value.absent(),
     this.authorId = const Value.absent(),
@@ -872,6 +902,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     this.fuelJson = const Value.absent(),
     this.chargingJson = const Value.absent(),
     this.expenseJson = const Value.absent(),
+    this.noteJson = const Value.absent(),
     this.currency = const Value.absent(),
     this.maintenanceJson = const Value.absent(),
     this.authorId = const Value.absent(),
@@ -906,6 +937,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     Expression<String>? fuelJson,
     Expression<String>? chargingJson,
     Expression<String>? expenseJson,
+    Expression<String>? noteJson,
     Expression<String>? currency,
     Expression<String>? maintenanceJson,
     Expression<String>? authorId,
@@ -934,6 +966,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
       if (fuelJson != null) 'fuel_json': fuelJson,
       if (chargingJson != null) 'charging_json': chargingJson,
       if (expenseJson != null) 'expense_json': expenseJson,
+      if (noteJson != null) 'note_json': noteJson,
       if (currency != null) 'currency': currency,
       if (maintenanceJson != null) 'maintenance_json': maintenanceJson,
       if (authorId != null) 'author_id': authorId,
@@ -964,6 +997,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     Value<String?>? fuelJson,
     Value<String?>? chargingJson,
     Value<String?>? expenseJson,
+    Value<String?>? noteJson,
     Value<String>? currency,
     Value<String?>? maintenanceJson,
     Value<String?>? authorId,
@@ -992,6 +1026,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
       fuelJson: fuelJson ?? this.fuelJson,
       chargingJson: chargingJson ?? this.chargingJson,
       expenseJson: expenseJson ?? this.expenseJson,
+      noteJson: noteJson ?? this.noteJson,
       currency: currency ?? this.currency,
       maintenanceJson: maintenanceJson ?? this.maintenanceJson,
       authorId: authorId ?? this.authorId,
@@ -1047,6 +1082,9 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
     }
     if (expenseJson.present) {
       map['expense_json'] = Variable<String>(expenseJson.value);
+    }
+    if (noteJson.present) {
+      map['note_json'] = Variable<String>(noteJson.value);
     }
     if (currency.present) {
       map['currency'] = Variable<String>(currency.value);
@@ -1108,6 +1146,7 @@ class LocalRecordsCompanion extends UpdateCompanion<LocalRecord> {
           ..write('fuelJson: $fuelJson, ')
           ..write('chargingJson: $chargingJson, ')
           ..write('expenseJson: $expenseJson, ')
+          ..write('noteJson: $noteJson, ')
           ..write('currency: $currency, ')
           ..write('maintenanceJson: $maintenanceJson, ')
           ..write('authorId: $authorId, ')
@@ -2250,6 +2289,7 @@ typedef $$LocalRecordsTableCreateCompanionBuilder = LocalRecordsCompanion Functi
   Value<String?> fuelJson,
   Value<String?> chargingJson,
   Value<String?> expenseJson,
+  Value<String?> noteJson,
   Value<String> currency,
   Value<String?> maintenanceJson,
   Value<String?> authorId,
@@ -2278,6 +2318,7 @@ typedef $$LocalRecordsTableUpdateCompanionBuilder = LocalRecordsCompanion Functi
   Value<String?> fuelJson,
   Value<String?> chargingJson,
   Value<String?> expenseJson,
+  Value<String?> noteJson,
   Value<String> currency,
   Value<String?> maintenanceJson,
   Value<String?> authorId,
@@ -2337,6 +2378,9 @@ class $$LocalRecordsTableFilterComposer extends Composer<_$LocalDatabase, $Local
 
   ColumnFilters<String> get expenseJson =>
       $composableBuilder(column: $table.expenseJson, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get noteJson =>
+      $composableBuilder(column: $table.noteJson, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get currency =>
       $composableBuilder(column: $table.currency, builder: (column) => ColumnFilters(column));
@@ -2422,6 +2466,9 @@ class $$LocalRecordsTableOrderingComposer extends Composer<_$LocalDatabase, $Loc
   ColumnOrderings<String> get expenseJson =>
       $composableBuilder(column: $table.expenseJson, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get noteJson =>
+      $composableBuilder(column: $table.noteJson, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get currency =>
       $composableBuilder(column: $table.currency, builder: (column) => ColumnOrderings(column));
 
@@ -2499,6 +2546,8 @@ class $$LocalRecordsTableAnnotationComposer extends Composer<_$LocalDatabase, $L
   GeneratedColumn<String> get expenseJson =>
       $composableBuilder(column: $table.expenseJson, builder: (column) => column);
 
+  GeneratedColumn<String> get noteJson => $composableBuilder(column: $table.noteJson, builder: (column) => column);
+
   GeneratedColumn<String> get currency => $composableBuilder(column: $table.currency, builder: (column) => column);
 
   GeneratedColumn<String> get maintenanceJson =>
@@ -2569,6 +2618,7 @@ class $$LocalRecordsTableTableManager
                 Value<String?> fuelJson = const Value.absent(),
                 Value<String?> chargingJson = const Value.absent(),
                 Value<String?> expenseJson = const Value.absent(),
+                Value<String?> noteJson = const Value.absent(),
                 Value<String> currency = const Value.absent(),
                 Value<String?> maintenanceJson = const Value.absent(),
                 Value<String?> authorId = const Value.absent(),
@@ -2596,6 +2646,7 @@ class $$LocalRecordsTableTableManager
                 fuelJson: fuelJson,
                 chargingJson: chargingJson,
                 expenseJson: expenseJson,
+                noteJson: noteJson,
                 currency: currency,
                 maintenanceJson: maintenanceJson,
                 authorId: authorId,
@@ -2625,6 +2676,7 @@ class $$LocalRecordsTableTableManager
                 Value<String?> fuelJson = const Value.absent(),
                 Value<String?> chargingJson = const Value.absent(),
                 Value<String?> expenseJson = const Value.absent(),
+                Value<String?> noteJson = const Value.absent(),
                 Value<String> currency = const Value.absent(),
                 Value<String?> maintenanceJson = const Value.absent(),
                 Value<String?> authorId = const Value.absent(),
@@ -2652,6 +2704,7 @@ class $$LocalRecordsTableTableManager
                 fuelJson: fuelJson,
                 chargingJson: chargingJson,
                 expenseJson: expenseJson,
+                noteJson: noteJson,
                 currency: currency,
                 maintenanceJson: maintenanceJson,
                 authorId: authorId,

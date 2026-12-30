@@ -117,6 +117,9 @@ The chronological history of one vehicle across all record types.
 **Record**:
 An entry describing something that happened or was observed. Its type is energy, maintenance, expense, reading or note.
 
+**Note**:
+A timestamped observation about a vehicle. It can carry tags, an odometer reading, files and a reference to another record on that vehicle.
+
 **Pending record**:
 A record that is safe on the device that made it but not yet confirmed by the server.
 _Avoid_: Draft, unsaved record

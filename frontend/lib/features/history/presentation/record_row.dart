@@ -97,7 +97,9 @@ class RecordRow extends ConsumerWidget {
               width: 34,
               child: Center(
                 child: SignalIcon(
-                  record.chargingJson != null
+                  record.noteJson != null
+                      ? SignalIcons.note
+                      : record.chargingJson != null
                       ? SignalIcons.charging
                       : record.fuelJson != null
                       ? SignalIcons.fuel
@@ -125,7 +127,11 @@ class RecordRow extends ConsumerWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: 9,
                     children: [
-                      if (record.chargingJson != null) ...[
+                      if (record.noteJson != null) ...[
+                        Text(strings.note, style: reading(22, height: 1.15, color: signal.ink)),
+                        if (odometer != null)
+                          Text(formats.odometerText(odometer), style: sans(14, color: signal.muted)),
+                      ] else if (record.chargingJson != null) ...[
                         Text(
                           '${strings.charging} · ${record.sessionSummary(strings, formats)}',
                           style: reading(22, height: 1.15, color: signal.ink),

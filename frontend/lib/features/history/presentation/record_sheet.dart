@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -16,6 +17,7 @@ import '../../vehicles/domain/vehicles.dart';
 import '../../capture/domain/maintenance.dart';
 import '../../capture/domain/charging.dart';
 import 'fuel_summary.dart';
+import '../domain/related_record.dart';
 import '../domain/timeline.dart';
 
 /// One record and the files kept with it.
@@ -38,7 +40,9 @@ class RecordSheet extends ConsumerWidget {
     final visit = record?.visit;
     return SheetFrame(
       state: state,
-      title: (strings) => record?.chargingJson != null
+      title: (strings) => record?.noteJson != null
+          ? strings.note
+          : record?.chargingJson != null
           ? strings.charging
           : record?.fuelJson != null
           ? strings.fuel
@@ -54,6 +58,17 @@ class RecordSheet extends ConsumerWidget {
           ];
         }
         final odometer = record.odometer(formats);
+        final note = record.note;
+        final related = note?.relatedId == null
+            ? null
+            : timeline.value
+                  ?.where(
+                    (row) =>
+                        row.garageId == record.garageId &&
+                        row.vehicleId == record.vehicleId &&
+                        row.serverId == note!.relatedId,
+                  )
+                  .firstOrNull;
         return [
           if (record.chargingJson != null)
             Text(record.sessionSummary(strings, formats, detailed: true), style: sans(16, color: signal.ink)),
@@ -81,6 +96,18 @@ class RecordSheet extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(record.notes, style: sans(15, color: signal.ink)),
             ),
+          if (note?.tags?.isNotEmpty ?? false) Text(note!.tags!.join(', '), style: sans(14, color: signal.muted)),
+          if (note?.relatedId != null) ...[
+            const SizedBox(height: Space.sm),
+            Text(strings.relatedRecord, style: sans(15, color: signal.ink)),
+            if (related == null)
+              Text(strings.recordGone, style: sans(14, color: signal.muted))
+            else
+              TextButton(
+                onPressed: () => openRecord(context, related.clientId),
+                child: Text(relatedLabel(related, strings, formats)),
+              ),
+          ],
           const SizedBox(height: 18),
           Semantics(
             header: true,

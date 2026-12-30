@@ -8,7 +8,7 @@ from .charging import ChargingSerializer
 from .distance import DistanceProblem
 from .expenses import ExpenseSerializer
 from .fuel import Exact, FuelSerializer, complete_purchase
-from .maintenance import MaintenanceSerializer
+from .maintenance import MaintenanceSerializer, VisitReadingSerializer
 from .models import MeterChange, ReadingDetail, ReadingUnit, Record, tenths
 
 # Seven digits hold any real odometer, and their conversion always fits the columns.
@@ -48,6 +48,20 @@ class ReadingSerializer(serializers.ModelSerializer[ReadingDetail]):
         read_only_fields = fields
 
 
+class NoteSerializer(serializers.Serializer[Any]):
+    tags = serializers.ListField(child=serializers.CharField(max_length=100), default=list)
+    related_id = serializers.UUIDField(allow_null=True, default=None)
+
+
+class NewNoteSerializer(serializers.Serializer[Any]):
+    client_id = serializers.UUIDField()
+    vehicle_id = serializers.UUIDField()
+    occurred_at = serializers.DateTimeField()
+    notes = serializers.CharField(max_length=5000)
+    note = NoteSerializer(required=False)
+    reading = VisitReadingSerializer(required=False, allow_null=True)
+
+
 # Record is a type in Dart itself, so the client needs another name.
 @extend_schema_serializer(component_name="TimelineRecord")
 class RecordSerializer(serializers.ModelSerializer[Record]):
@@ -63,6 +77,7 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
     maintenance = MaintenanceSerializer(read_only=True, allow_null=True)
     fuel = FuelSerializer(read_only=True, allow_null=True)
     charging = ChargingSerializer(read_only=True, allow_null=True)
+    note = NoteSerializer(read_only=True, allow_null=True)
     expense = ExpenseSerializer(read_only=True, allow_null=True)
     reading = ReadingSerializer(
         read_only=True,
@@ -92,6 +107,7 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
             "fuel",
             "charging",
             "expense",
+            "note",
         )
         read_only_fields = fields
 

@@ -48,14 +48,13 @@
   "odometerHint": "A reading on its own",
   "note": "Note",
   "noteHint": "Anything worth remembering",
-  "captureLater": "{kind} can’t be logged yet. That arrives in a later version.",
-  "@captureLater": {
-    "placeholders": {
-      "kind": {
-        "type": "String"
-      }
-    }
-  },
+  "observationText": "Observation",
+  "saveNote": "Save note",
+  "noteMissing": "Write an observation.",
+  "noteLength": "Limit the observation to 5000 characters and each tag to 100.",
+  "relatedOptional": "Related record (optional)",
+  "noLink": "No link",
+  "relatedRecord": "Related record",
   "chooseVehicle": "Choose a vehicle",
   "signedInAs": "Signed in as",
   "username": "Username",

@@ -27,6 +27,7 @@ import '../../attachments/presentation/add_files.dart';
 import '../../attachments/presentation/file_row.dart';
 import '../../garage/data/garage_repository.dart';
 import '../../history/domain/timeline.dart';
+import '../../history/domain/related_record.dart';
 import '../../history/domain/vehicle_distance.dart';
 import '../../sync/domain/sync_controller.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
@@ -49,11 +50,13 @@ class ReadingFormScreen extends ConsumerWidget {
     this.charging = false,
     this.fuel = false,
     this.maintenance = false,
+    this.note = false,
   });
   final GoRouterState state;
   final bool charging;
   final bool fuel;
   final bool maintenance;
+  final bool note;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,9 +67,13 @@ class ReadingFormScreen extends ConsumerWidget {
         .watch(vehiclesProvider)
         .where((v) => (!fuel || v.powertrain.takesFuel) && (!charging || v.powertrain.plugsIn))
         .toList();
-    if (active.isNotEmpty) return _ReadingForm(state: state, charging: charging, fuel: fuel, maintenance: maintenance);
+    if (active.isNotEmpty) {
+      return _ReadingForm(state: state, charging: charging, fuel: fuel, maintenance: maintenance, note: note);
+    }
     return FormFrame(
-      title: charging
+      title: note
+          ? strings.note
+          : charging
           ? strings.logCharging
           : fuel
           ? strings.logFuel
@@ -100,11 +107,18 @@ class ReadingFormScreen extends ConsumerWidget {
 typedef _Problem = String Function(Strings strings, Formats formats);
 
 class _ReadingForm extends ConsumerStatefulWidget {
-  const _ReadingForm({required this.state, required this.charging, required this.fuel, required this.maintenance});
+  const _ReadingForm({
+    required this.state,
+    required this.charging,
+    required this.fuel,
+    required this.maintenance,
+    required this.note,
+  });
   final GoRouterState state;
   final bool charging;
   final bool fuel;
   final bool maintenance;
+  final bool note;
 
   @override
   ConsumerState<_ReadingForm> createState() => _ReadingFormState();
@@ -119,6 +133,8 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       : null;
   final _value = TextEditingController(), _note = TextEditingController();
   final _oldEnd = TextEditingController(), _rollsOverAt = TextEditingController();
+  String? _related;
+  final _tags = TextEditingController();
   final _warning = GlobalKey();
 
   /// Kept across failed saves, so trying again can never add a second reading.
@@ -174,6 +190,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     _rollsOverAt.dispose();
     _value.dispose();
     _note.dispose();
+    _tags.dispose();
     for (final file in _files) {
       _shown.remove(file.clientId);
     }
@@ -196,6 +213,13 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     if (_busy || (_settling?.isActive ?? false)) return;
     final formats = ref.read(formatsProvider);
     final visit = _visit;
+    final labels = _tags.text.split(',').map((tag) => tag.trim()).where((tag) => tag.isNotEmpty).toSet().toList();
+    if (widget.note) {
+      if (_note.text.trim().isEmpty) return setState(() => _message = (strings, _) => strings.noteMissing);
+      if (_note.text.trim().runes.length > 5000 || labels.any((tag) => tag.runes.length > 100)) {
+        return setState(() => _message = (strings, _) => strings.noteLength);
+      }
+    }
     final problem =
         _fuel?.problem(Strings.of(context), formats) ?? visit?.problem(Strings.of(context), formats, _note.text);
     if (problem != null) {
@@ -222,7 +246,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       _message = null;
       _picking = vehicle == null;
       _valueProblem = _value.text.trim().isEmpty
-          ? visit != null || widget.fuel || widget.charging
+          ? widget.note || visit != null || widget.fuel || widget.charging
                 ? null
                 : (strings, _) => strings.readingMissing
           : _check(value, Formats.largestReading);
@@ -233,6 +257,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     if (_valueProblem != null || _endProblem != null || _timeProblem != null) return;
     final amounts = _fuel?.amounts(formats);
     final entry = NewRecord(
+      note: widget.note ? Note(tags: labels, relatedId: _related) : null,
       charging: session?.detail,
       fuel: _fuel?.detail(formats, amounts!),
       maintenance: visit?.detail(formats),
@@ -271,7 +296,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
         _busy = false;
         _message = error is StorageUnavailable
             ? (strings, _) => strings.storageUnavailable
-            : (strings, _) => visit != null
+            : (strings, _) => visit != null || widget.note
                   ? strings.visitFailed
                   : widget.charging
                   ? strings.chargeNotSaved
@@ -378,7 +403,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   String _explain(Contradiction found, Strings strings, Formats formats) {
     final shown = formats.travelled(found.neighbour.km), moment = formats.moment(found.neighbour.at);
     if (!found.below) return strings.readingAbove(shown, moment);
-    if (_visit != null) return strings.visitBelow(shown, moment);
+    if (widget.note || _visit != null) return strings.visitBelow(shown, moment);
     return _change == MeterChange.none ? strings.readingBelow(shown, moment) : strings.changeBelow(shown, moment);
   }
 
@@ -415,7 +440,18 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     final message = _message?.call(strings, formats) ?? (unavailable ? strings.storageUnavailable : null);
     const gap = SizedBox(height: Space.lg);
     final visit = _visit;
-    final saveLabel = widget.charging
+    final choices = <String, LocalRecord>{
+      if (widget.note && vehicle != null)
+        for (final row in ref.watch(timelineProvider).value ?? const <LocalRecord>[])
+          if (row.vehicleId == vehicle.id &&
+              row.garageId == vehicle.garageId &&
+              row.serverId != null &&
+              row.syncStatus == SyncStatus.synced)
+            row.serverId!: row,
+    };
+    final saveLabel = widget.note
+        ? strings.saveNote
+        : widget.charging
         ? strings.saveCharging
         : widget.fuel
         ? strings.saveFuel
@@ -423,13 +459,15 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
         ? strings.saveReading
         : strings.visitSave;
     final notes = LabelledField(
-      label: strings.noteOptional,
+      label: widget.note ? strings.observationText : strings.noteOptional,
       controller: _note,
       lines: 3,
       capitalization: TextCapitalization.sentences,
     );
     return FormFrame(
-      title: widget.charging
+      title: widget.note
+          ? strings.note
+          : widget.charging
           ? strings.logCharging
           : widget.fuel
           ? strings.logFuel
@@ -468,6 +506,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
               selected: other.id == _vehicleId,
               trailing: other.id == _vehicleId ? SignalIcons.check : null,
               onPressed: () => setState(() {
+                if (_vehicleId != other.id) _related = null;
                 _vehicleId = other.id;
                 _picking = false;
                 _contradiction = null;
@@ -475,7 +514,17 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
             ),
         ],
         gap,
-        if (widget.charging) ...[
+        if (widget.note) ...[
+          notes,
+          gap,
+          LabelledField(
+            label: strings.inUnit(strings.visitReading, formats.distanceUnit),
+            controller: _value,
+            keyboard: const TextInputType.numberWithOptions(decimal: true),
+            problem: _valueProblem?.call(strings, formats),
+            onChanged: _edited,
+          ),
+        ] else if (widget.charging) ...[
           ChargingFields(
             key: _charging,
             formats: formats,
@@ -534,7 +583,36 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
           onPressed: _pickTime,
         ),
         gap,
-        if (visit == null) ...[
+        if (widget.note) ...[
+          LabelledField(label: strings.visitTags, controller: _tags),
+          gap,
+          if (choices.isNotEmpty || _related != null) ...[
+            Text(strings.relatedOptional, style: sans(15, color: Signal.of(context).ink)),
+            DropdownButton<String>(
+              isExpanded: true,
+              itemHeight: null,
+              value: _related ?? '',
+              dropdownColor: Signal.of(context).panel,
+              style: sans(16, color: Signal.of(context).ink),
+              items: [
+                DropdownMenuItem(value: '', child: Text(strings.noLink)),
+                if (_related != null && !choices.containsKey(_related))
+                  DropdownMenuItem(value: _related, enabled: false, child: Text(strings.recordGone)),
+                for (final entry in choices.entries)
+                  DropdownMenuItem(
+                    value: entry.key,
+                    child: Text(
+                      relatedLabel(entry.value, strings, formats),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (id) => setState(() => _related = id == '' ? null : id),
+            ),
+            gap,
+          ],
+        ] else if (visit == null) ...[
           if (!widget.charging) ...[
             if (fuel != null)
               FuelOptions(fuel, recent)

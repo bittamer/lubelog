@@ -34,7 +34,9 @@ Every supplied odometer reading contributes to chronological history. Validate a
 
 A reading below an earlier one or above a later one gets a warning that names the neighbour. Saving again keeps it anyway. The device warns, because the server must accept what was confirmed offline. A backdated reading never replaces the latest one. The same form records a replacement, with the old odometer's last reading if known, or a rollover, with the number at which it starts again.
 
-Notes contain timestamped text and optional readings, tags and files. Allow turning a note into a reminder or linking it to subsequent work.
+The [note form](design/note.html) needs only an observation. It starts with the current date and time. Mileage, comma-separated tags, a [related record](adr/0027-note-references.md) and files are optional. Open the note and follow its link from History. Linking to subsequent work uses the same reference when editing. Turning a note into a reminder belongs to Care.
+
+`POST /api/v1/garages/{garage}/records/notes/` takes `client_id`, `vehicle_id`, `occurred_at` and nonblank `notes` up to 5000 characters. Optional `note.tags` holds strings up to 100 characters each. Use the server UUID in `note.related_id` for a live record on the same vehicle. Optional `reading` takes `entered_value` and `entered_unit`. Exact retries return 200, changed submissions with the same client ID return 409 and unavailable references return 400.
 
 ## Reuse, attachments and saving
 
