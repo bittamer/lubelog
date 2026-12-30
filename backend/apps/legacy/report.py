@@ -28,7 +28,7 @@ _IMPORTED = {
 _JOINERS = "\u200c\u200d"  # Some scripts and emoji need them.
 _SHOWN = 20  # Files listed for people. The JSON has them all.
 
-_TABLES = {
+TABLES = {
     "vehicles": "Vehicles",
     "gasrecords": "Fuel and charging",
     "servicerecords": "Services",
@@ -68,7 +68,7 @@ _STATES = {
     FileState.OUTSIDE: "points outside the media directory",
     FileState.LINK: "is a web address. Nothing is downloaded",
 }
-_FIELDS = {
+FIELDS = {
     "Make": "Make",
     "Model": "Model",
     "LicensePlate": "License plate",
@@ -143,7 +143,7 @@ def as_json(preview: Preview) -> dict[str, Any]:
                     "files": len(plan.files),
                     "photo": plan.photo is not None,
                 },
-                "reminders": [_work(work, preview.distance_unit) for work in plan.works],
+                "reminders": [work_as_json(work, preview.distance_unit) for work in plan.works],
                 "spending": f"{plan.spending.normalize():f}",
                 "first_date": _iso(plan.first),
                 "last_date": _iso(plan.last),
@@ -215,14 +215,14 @@ def import_as_json(result: Import) -> dict[str, Any]:
 
 
 def as_text(preview: Preview) -> str:
-    return _joined(_lines(preview))
+    return joined(_lines(preview))
 
 
 def import_as_text(result: Import) -> str:
-    return _joined(_import_lines(result))
+    return joined(_import_lines(result))
 
 
-def _joined(lines: Iterator[str]) -> str:
+def joined(lines: Iterator[str]) -> str:
     return "\n".join(printable(line) for line in lines) + "\n"
 
 
@@ -232,7 +232,7 @@ def _here(result: Import, plan: VehiclePlan) -> UUID:
     return result.added[plan.id].pk
 
 
-def _work(work: Work, unit: str | None) -> dict[str, Any]:
+def work_as_json(work: Work, unit: str | None) -> dict[str, Any]:
     """When it is due and how it repeats, to compare with the source. Its title stays private."""
 
     def distance(value: Decimal | None) -> dict[str, Any] | None:
@@ -289,9 +289,9 @@ def _waiting(preview: Preview) -> Iterator[tuple[str, int]]:
 
 def _import_lines(result: Import) -> Iterator[str]:
     preview = result.preview
-    yield f"Import from a LubeLogger installation on {_kind(preview)}. The source is unchanged."
+    yield f"Import from a LubeLogger installation on {kind_of(preview)}. The source is unchanged."
 
-    yield from _heading("Vehicles")
+    yield from heading("Vehicles")
     for plan in preview.vehicles:
         done = "added to" if plan.id in result.added else "already in, left as it is in"
         archived = ", archived" if plan.archived else ""
@@ -309,39 +309,40 @@ def _import_lines(result: Import) -> Iterator[str]:
             yield f"     Distance by its readings: {least}{km} km"
         yield from _works(preview, plan)
 
-    yield from _heading("Fields without a counterpart")
+    yield from heading("Fields without a counterpart")
     yield from _unsupported([found for found in preview.unsupported if found.table in _IMPORTED])
 
-    yield from _heading("Files")
+    yield from heading("Files")
     yield from _files(preview)
 
-    yield from _heading("Check in the app")
+    yield from heading("Check in the app")
     for finding in preview.findings:
         if finding.table in _IMPORTED or not finding.table:
             yield _finding(finding)
 
-    yield from _heading("Not imported")
+    yield from heading("Not imported")
     waiting = dict(_waiting(preview))
     files = waiting.pop("files")
     kept = {Destination(kind): count for kind, count in waiting.items()}
     yield f"  Records: {_amounts(kept) or 'none'}. Files: {files}."
     yield "  They are still only in the source. Keep it."
+    yield "  Before you switch, compare both and put them into an archive with reconcile_legacy."
 
 
 def _lines(preview: Preview) -> Iterator[str]:
     yield (
-        f"Preview of a LubeLogger installation on {_kind(preview)}. "
+        f"Preview of a LubeLogger installation on {kind_of(preview)}. "
         "Nothing was imported or changed."
     )
 
-    yield from _heading("People")
+    yield from heading("People")
     for person in preview.people:
         owner = f"“{person.account.username}”" if person.account else "nobody yet"
         yield f"  “{person.person.username}” is {owner}"
     if not preview.people:
         yield "  The source has no accounts."
 
-    yield from _heading("Garages")
+    yield from heading("Garages")
     for garage, now in preview.garages.items():
         added = _added(preview, garage)
         owner = next(
@@ -354,35 +355,35 @@ def _lines(preview: Preview) -> Iterator[str]:
     if not preview.garages:
         yield "  None chosen yet."
 
-    yield from _heading("Vehicles")
+    yield from heading("Vehicles")
     for plan in preview.vehicles:
         yield from _vehicle(preview, plan)
     if preview.unassigned:
         yield f"  Without a vehicle: {_amounts(preview.unassigned)}"
 
-    yield from _heading("Records in the source")
+    yield from heading("Records in the source")
     for table, count in _counts(preview):
-        if count and table in _TABLES:
-            yield f"  {_TABLES[table]:<26}{count:>7}"
+        if count and table in TABLES:
+            yield f"  {TABLES[table]:<26}{count:>7}"
 
-    yield from _heading("Fields without a counterpart")
+    yield from heading("Fields without a counterpart")
     yield from _unsupported(preview.unsupported)
 
-    yield from _heading("Files")
+    yield from heading("Files")
     yield from _files(preview)
 
-    yield from _heading("Check before an import")
+    yield from heading("Check before an import")
     yield "  The source names no currency and no unit of distance or fuel."
     yield "  The source does not tell cars from motorcycles."
     for finding in preview.findings:
         yield _finding(finding)
 
-    yield from _heading("Left behind")
+    yield from heading("Left behind")
     for name, count in preview.excluded.items():
         yield f"  {_EXCLUDED[name]}: {count}"
 
     if preview.problems:
-        yield from _heading("Decide first")
+        yield from heading("Decide first")
         for undecided in preview.problems:
             yield f"  {undecided.message}"
 
@@ -393,7 +394,7 @@ def _files(preview: Preview) -> Iterator[str]:
     for problem in preview.file_problems[:_SHOWN]:
         place = f" at {problem.location}" if problem.location else ""
         yield (
-            f"  {_TABLES[problem.table]} {problem.record}: “{problem.name}”{place} "
+            f"  {TABLES[problem.table]} {problem.record}: “{problem.name}”{place} "
             f"{_STATES[problem.state]}."
         )
     if (more := len(preview.file_problems) - _SHOWN) > 0:
@@ -403,8 +404,8 @@ def _files(preview: Preview) -> Iterator[str]:
 
 
 def _finding(finding: Finding) -> str:
-    where = f"{_TABLES.get(finding.table, finding.table)}: " if finding.table else ""
-    return f"  {where}{finding.message}{_records(finding.records)}"
+    where = f"{TABLES.get(finding.table, finding.table)}: " if finding.table else ""
+    return f"  {where}{finding.message}{record_numbers(finding.records)}"
 
 
 def _adding(plan: VehiclePlan) -> str:
@@ -477,12 +478,12 @@ def _details(plan: VehiclePlan) -> Iterator[str]:
     for change in plan.conversions:
         before = f" “{change.before}”" if change.before else ""
         after = f"becomes {change.after}" if change.after else "stays empty"
-        yield f"     {_FIELDS[change.field]}{before} {after}. {change.reason}"
+        yield f"     {FIELDS[change.field]}{before} {after}. {change.reason}"
 
 
 def _unsupported(fields: list[UnsupportedField]) -> Iterator[str]:
     for found in fields:
-        where = f"{_TABLES[found.table]}, {found.name}"
+        where = f"{TABLES[found.table]}, {found.name}"
         yield (
             f"  {where} ({len(found.records)}, {_OUTCOMES[found.rule.outcome]}): "
             f"{found.rule.reason}"
@@ -491,7 +492,7 @@ def _unsupported(fields: list[UnsupportedField]) -> Iterator[str]:
         yield "  None."
 
 
-def _kind(preview: Preview) -> str:
+def kind_of(preview: Preview) -> str:
     return "LiteDB" if preview.source.kind == "litedb" else "PostgreSQL"
 
 
@@ -503,7 +504,7 @@ def _iso(day: date | None) -> str | None:
     return day.isoformat() if day else None
 
 
-def _heading(title: str) -> Sequence[str]:
+def heading(title: str) -> Sequence[str]:
     return "", title
 
 
@@ -511,7 +512,7 @@ def _amounts(records: "dict[Destination, int]") -> str:
     return ", ".join(f"{_DESTINATIONS[d]} {records[d]}" for d in Destination if records.get(d))
 
 
-def _records(numbers: list[int]) -> str:
+def record_numbers(numbers: list[int]) -> str:
     if not numbers:
         return ""
     first = ", ".join(map(str, numbers[:5]))
@@ -520,7 +521,7 @@ def _records(numbers: list[int]) -> str:
 
 
 def _counts(preview: Preview) -> list[tuple[str, int]]:
-    order = list(_TABLES)
+    order = list(TABLES)
     return sorted(
         preview.source.counts.items(),
         key=lambda item: order.index(item[0]) if item[0] in order else len(order),

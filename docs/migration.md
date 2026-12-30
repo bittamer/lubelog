@@ -11,7 +11,7 @@ Provide a Django management command for a read-only LiteDB or PostgreSQL source 
 | Readings, notes and attachments | Corresponding records and original files |
 | Reminders | One-offs and recurring schedules |
 | Planner, unless finished | Planned work |
-| Inventory, equipment and unsupported custom data | Portable legacy archive |
+| Inventory, equipment and unsupported custom data | [Portable legacy archive](#the-archive) |
 
 Map legacy users explicitly to existing identities and preserve authorship where possible. Require resolution of ambiguous ownership before import. Exclude passwords, tokens and administrator grants.
 
@@ -111,8 +111,60 @@ None of this adds a visit, a completion or an expense.
 
 The report lists every value that changed. It never repeats an amount or the title of a reminder. Before the import counts as done, it reads each vehicle, record, reminder and file back and compares them with the plan. For each vehicle it then shows how many records and reminders of each kind the source has, how many were added, were here already or were removed here since, and the distance its readings add up to. Missing and unusable files are listed with their records.
 
-Repeating an import with the same choices adds only what is missing, also from the other database format. It never touches a vehicle, record, reminder or file that is already here, and brings back nothing that its owner removed. If an earlier version imported records alone, run it again with the units and `--meter-replaced` you chose then, and the reminders follow. It refuses others. If a missing receipt turns up, put it in place and run the import again. What was changed or moved in LubeLogger after the first import is not followed, so stop logging there before you import. Name a second legacy installation with `--installation`, because both count their vehicles from 1.
+Repeating an import with the same choices adds only what is missing, also from the other database format. It never touches a vehicle, record, reminder or file that is already here, and brings back nothing that its owner removed. If an earlier version imported records alone, run it again with the units and `--meter-replaced` you chose then, and the reminders follow. It refuses others. If a missing receipt turns up, put it in place and run the import again. What was changed or moved in LubeLogger after the first import is not followed, so stop logging there before you import, and [compare both](#reconcile) before you switch. Name a second legacy installation with `--installation`, because both count their vehicles from 1.
 
 ## Reconcile
 
-Compare per-vehicle record counts by category, costs, fuel volume and spending, latest readings, reminder dates and thresholds, archived history and file counts and integrity. Reconcile vehicle counts across the import. Separate intentional calculation changes from missing data. Flag unresolved discrepancies before declaring success.
+`reconcile_legacy` answers whether you can switch. It takes the options of the import and `--archive`, compares everything here with the source, and writes the [archive](#the-archive). It changes neither installation. [ADR 50](adr/0050-reconcile-and-keep-a-legacy-archive.md) explains the rules, and [local setup](local-setup.md#compare-both-and-archive-lubelogger) has the commands.
+
+Every record, reminder and file is compared with what the import should have stored. For each vehicle the report then shows LubeLogger's figures beside those of Odometrix:
+
+| Figure | LubeLogger | Odometrix |
+| --- | --- | --- |
+| Spending | Every cost except stock | The recorded totals. A second line follows if Stats leaves out payments from before the purchase or after the sale. |
+| Fuel, energy charged | The sum of all fill-ups or sessions | The same |
+| Cumulative distance | The highest reading | [Vehicle distance](adr/0019-vehicle-distance.md), across replaced odometers |
+| Distance while logged | The highest reading less the lowest | The trips between the first and the last reading that count |
+| Odometer now | The highest reading | The latest reading |
+| Fuel economy | From fill-up to fill-up, also across missing readings | [Between full tanks](adr/0035-fuel-intervals.md) with a reading |
+| Efficiency | Distance by an estimate from the battery levels | Distance by the energy that was charged |
+
+It also lists the period of ownership, the first and last day, where the records of each kind are, how many due dates, distances and intervals are the same, and what became of each file.
+
+A figure that differs needs a reason that names its records. The report keeps these apart:
+
+| Section | What it lists |
+| --- | --- |
+| Different on purpose | Other rules and conversions |
+| Missing in LubeLogger already | What nobody ever entered, such as a reading of 0 |
+| Only in the archive | Records and fields without a counterpart |
+| Changed here since the import | What an owner corrected, completed or deleted |
+| Settle first | Whatever is lost, unexplained or not in the archive |
+
+While anything is left to settle, the command fails and says “Do not switch yet”. These need an action:
+
+| It says | What to do |
+| --- | --- |
+| A vehicle, record or file is not here | Run `import_legacy` again |
+| Records are not what the import stored | Check that every option is the one the import had. Otherwise restore a backup, or correct them in the app. |
+| A file here is gone or damaged | Restore it from a backup. Its original is in the archive. |
+| Files are not in the archive | Put back what you can find and import again. Then accept the rest with `--accept-lost-files` and their number. |
+| An unknown table | Look at it in the database, then accept it with `--without-table` |
+| The archive is of another source or moment | Choose a new name |
+
+### The archive
+
+The archive is a ZIP file that opens without Odometrix and LubeLogger. It holds the whole installation without its secrets, and not only what has no counterpart here:
+
+| In it | Contents |
+| --- | --- |
+| `README.txt` | What this is, for whoever finds it in ten years |
+| `records/` | One JSON file for each table with every field, such as `supplyrecords.json`, `equipmentrecords.json`, `inspectionrecords.json` and `extrafields.json` |
+| `files/` | Everything in `images/` and `documents/` as it was uploaded, including photos with their metadata and files that no record names |
+| `manifest.json` | Size and SHA-256 of each part, which file belongs to which record, units and currency, the meaning of the codes, who could open each vehicle and what was left out |
+
+In `records/`, days are written as `2022-08-17`, with a time only if there was one. An empty text is `null`. A number that JSON readers would round is written as text.
+
+It never holds passwords, tokens, API keys, email addresses, administrator or household grants or preferences. Copies of the database among the files, fields that sound like secrets, and the name, password and query of web addresses stay out too. The report lists each. Notes are kept as their owners wrote them, so treat the archive as private.
+
+The archive gets its name only after it was read back and compared with the source. If you run the command again with the same file, it is compared again and left as it is. `read_legacy_archive` checks every byte, prints the records of a table or unpacks everything.

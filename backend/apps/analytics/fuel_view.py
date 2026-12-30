@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from datetime import datetime, time, tzinfo
 from typing import Any
 from uuid import UUID
@@ -56,9 +56,13 @@ class FuelReportSerializer(serializers.Serializer[Any]):
 
 
 def garage_fuel(
-    garage: Garage, vehicles: Iterable[Vehicle], span: DateSpan | None, zone: tzinfo
+    garage: Garage,
+    vehicles: Iterable[Vehicle],
+    span: DateSpan | None,
+    zone: tzinfo,
+    only: Collection[UUID] | None = None,
 ) -> list[tuple[Vehicle, FuelReport]]:
-    """The fuel report of every given vehicle that burns fuel."""
+    """The fuel report of every given vehicle that burns fuel. With client IDs, of those alone."""
     vehicles = list(vehicles)
     start = datetime.combine(span.start, time.min, zone) if span else None
     end = datetime.combine(span.end, time.max, zone) if span else None
@@ -69,6 +73,8 @@ def garage_fuel(
         vehicle__in=vehicles,
         deleted_at=None,
     ).select_related("fuel", "reading")
+    if only is not None:
+        records = records.filter(client_id__in=only)
     for record in records:
         grouped[record.vehicle_id].append(record)
     results: list[tuple[Vehicle, FuelReport]] = []

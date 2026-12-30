@@ -8,7 +8,7 @@ PostgreSQL is read in one `REPEATABLE READ, READ ONLY` transaction, so the serve
 
 ## Secrets
 
-Only named columns and fields are read. Of an account that is its number, its name and whether it administers. Tokens, API keys and preferences are only counted. A PostgreSQL role without access to the secret columns is enough, and the tests use one. The address of a PostgreSQL source comes from an environment variable, because arguments are visible to other processes, and an invalid address is never repeated in an error.
+Tables with secrets are read by named columns and fields alone. Of an account that is its number, its name and whether it administers. Tokens, API keys and preferences are only counted. A PostgreSQL role without access to the secret columns is enough, and the tests use one. The address of a PostgreSQL source comes from an environment variable, because arguments are visible to other processes, and an invalid address is never repeated in an error.
 
 ## Owners
 

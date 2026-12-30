@@ -64,6 +64,8 @@ def test_the_litedb_file_was_built_from_the_current_records(source: str) -> None
     message = "Run tools/legacy-fixtures.sh."
     assert built["documents_sha256"] == facts(source)["documents_sha256"], message
     assert built["file_sha256"] == hashlib.sha256(content).hexdigest(), message
+    figures = (LEGACY / source / "lubelogger.json").read_bytes()
+    assert built["figures_sha256"] == hashlib.sha256(figures).hexdigest(), message
 
 
 def test_postgresql_agrees_with_the_facts(loaded: str) -> None:

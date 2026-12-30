@@ -49,6 +49,11 @@ def address(database: str, user: str | None = None) -> str:
     )  # fmt: skip
 
 
+def lubelogger(source: str) -> Any:
+    """What the frozen application itself calculates for each vehicle."""
+    return json.loads((LEGACY / source / "lubelogger.json").read_text())["vehicles"]
+
+
 def files_of(root: Path) -> dict[str, Any]:
     return {
         str(path.relative_to(root)): (

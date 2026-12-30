@@ -1,0 +1,69 @@
+{
+  "vehicles": [
+    {
+      "id": 1,
+      "total_cost": "129875002",
+      "highest_reading": 76131,
+      "lowest_reading": 733,
+      "average": {
+        "records": 108,
+        "distance": 67696,
+        "quantity": "5467.064",
+        "distance_per_unit": "12.38",
+        "units_per_100": "8.08"
+      }
+    },
+    {
+      "id": 2,
+      "total_cost": "15203188.5",
+      "highest_reading": 30786,
+      "lowest_reading": 437,
+      "average": {
+        "records": 72,
+        "distance": 27425,
+        "quantity": "669.999",
+        "distance_per_unit": "40.93",
+        "units_per_100": "2.44"
+      }
+    },
+    {
+      "id": 3,
+      "total_cost": "7400559",
+      "highest_reading": 20988,
+      "lowest_reading": 404,
+      "average": {
+        "records": 52,
+        "distance": 18858,
+        "quantity": "404.186",
+        "distance_per_unit": "46.66",
+        "units_per_100": "2.14"
+      }
+    },
+    {
+      "id": 4,
+      "total_cost": "2980070",
+      "highest_reading": 8246,
+      "lowest_reading": 132,
+      "average": {
+        "records": 87,
+        "distance": 8114,
+        "quantity": "1095.4883403714259114488361305",
+        "distance_per_unit": "7.41",
+        "units_per_100": "13.50"
+      }
+    },
+    {
+      "id": 5,
+      "total_cost": "54969952",
+      "highest_reading": 77480,
+      "lowest_reading": 28,
+      "average": {
+        "records": 58,
+        "distance": 37745,
+        "quantity": "3242.22",
+        "distance_per_unit": "11.64",
+        "units_per_100": "8.59"
+      }
+    }
+  ]
+}
