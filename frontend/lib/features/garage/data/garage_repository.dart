@@ -39,6 +39,30 @@ class PersonalGarage extends AsyncNotifier<Garage> {
     }
     return garage;
   }
+
+  /// Persist garage name and/or currency on the server and refresh the local copy.
+  Future<Garage> updateSettings({String? name, String? currency}) async {
+    final current = state.value ?? await _fetch();
+    try {
+      final updated = await ref.read(garageRepositoryProvider).updateGarage(current.id, name: name, currency: currency);
+      if (ref.mounted) {
+        if (ref.read(keepsCopiesProvider)) {
+          await ref.read(localStoreProvider(_accountId)).keepGarage(updated);
+        }
+        state = AsyncData(updated);
+      }
+      return updated;
+    } on ApiFailure catch (failure) {
+      if (failure.code == ApiFailure.currencyLocked && ref.mounted) {
+        try {
+          await refresh();
+        } on Object {
+          // Keep the original refusal so the screen reports why it failed.
+        }
+      }
+      rethrow;
+    }
+  }
 }
 
 /// Garage calls. Every failure is an [ApiFailure].
@@ -47,4 +71,11 @@ class GarageRepository {
   final OdometrixApi _api;
 
   Future<GarageList> garages() => ApiFailure.guard(_api.garages.listGarages);
+
+  Future<Garage> updateGarage(String garageId, {String? name, String? currency}) => ApiFailure.guard(
+    () => _api.garages.updateGarage(
+      garageId: garageId,
+      body: PatchedGarageSettingsRequest(name: name, currency: currency),
+    ),
+  );
 }

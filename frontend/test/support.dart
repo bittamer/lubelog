@@ -532,6 +532,45 @@ class FakeServer implements HttpClientAdapter {
           'garages': [garage],
         });
     }
+    if (options.uri.pathSegments
+        case ['api', 'v1', 'garages', final garageId, ''] || ['api', 'v1', 'garages', final garageId]
+        when garageId == garage['id']) {
+      if (!garageReachable) throw DioException.connectionError(requestOptions: options, reason: 'offline');
+      if (!signedIn) return _error(401, 'not_authenticated');
+      if (options.method == 'GET') return _json(200, garage);
+      if (options.method == 'PATCH') {
+        if (refusals.remove('PATCH garage') case (final status, final body)?) return _json(status, body);
+        if (garage['role'] != 'owner') return _error(403, 'permission_denied');
+        final body = jsonDecode(sent) as Map<String, Object?>;
+        final nextName = body.containsKey('name') ? (body['name'] as String? ?? '').trim() : garage['name']! as String;
+        final nextCurrency = body.containsKey('currency')
+            ? body['currency'] as String? ?? ''
+            : garage['currency']! as String;
+        if (nextName.isEmpty || nextName.runes.length > 80) {
+          return _json(400, {
+            'code': 'invalid',
+            'detail': 'Some fields need attention.',
+            'field_errors': {
+              'name': ['Invalid name.'],
+            },
+          });
+        }
+        if (!RegExp(r'^[A-Z]{3}$').hasMatch(nextCurrency) || nextCurrency == 'ZZZ') {
+          return _json(400, {
+            'code': 'invalid',
+            'detail': 'Some fields need attention.',
+            'field_errors': {
+              'currency': ['Invalid currency.'],
+            },
+          });
+        }
+        if (nextCurrency != garage['currency'] && garage['currency_locked'] == true) {
+          return _error(409, 'currency_locked');
+        }
+        garage = {...garage, 'name': nextName, 'currency': nextCurrency};
+        return _json(200, garage);
+      }
+    }
     if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'vehicles', ...final rest]
         when garageId == garage['id']) {
       if (!signedIn) return _error(401, 'not_authenticated');
@@ -752,6 +791,9 @@ class FakeServer implements HttpClientAdapter {
             ? null
             : {...reading, 'odometer_km': reading['entered_value'], 'meter_change': 'none', 'meter_end_value': null},
       };
+      if (body['total_amount'] != null || (body['currency'] is String && (body['currency']! as String).isNotEmpty)) {
+        garage = {...garage, 'currency_locked': true};
+      }
       records = [visit, ...records];
       return _json(201, visit);
     }

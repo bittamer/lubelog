@@ -1096,5 +1096,33 @@
   },
   "staleEditChanged": "The server record changed on another device. Review your edit against the latest version, export or discard it.",
   "staleEditGone": "The original record was deleted. Review, export or discard your saved edit.",
-  "unknownVehicle": "Unavailable vehicle"
+  "unknownVehicle": "Unavailable vehicle",
+  "garageName": "Garage name",
+  "garageNameMissing": "Enter a garage name.",
+  "garageNameTooLong": "Use up to 80 characters.",
+  "currencyInvalid": "Enter a three-letter ISO 4217 code such as IDR or USD.",
+  "currencyHint": "Three-letter ISO 4217 code. Locks once you save the first record with an amount.",
+  "currencyLocked": "Locked",
+  "currencyLockedHelp": "Currency is locked to {code} because this garage has recorded amounts. Recorded amounts keep their original currency and are never converted or relabeled.",
+  "@currencyLockedHelp": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "garageOwnerOnly": "Only the garage owner can change the name or currency.",
+  "garageSaved": "Garage settings saved.",
+  "garageSaveOffline": "Can’t reach Odometrix, so garage settings weren’t changed. Check your connection and try again.",
+  "garageSettingsHint": "Name and currency",
+  "documentsSettingsHint": "Vehicle profiles, registration and insurance",
+  "syncStorageHint": "Offline copies and safe clearing",
+  "cachedFilesSummary": "Cached files: {size}",
+  "@cachedFilesSummary": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

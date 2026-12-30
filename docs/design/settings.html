@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odometrix · Settings and personal garage</title>
+<style>
+@font-face{font-family:Barlow;src:url(../../frontend/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:Condensed;src:url(../../frontend/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:#3a3c3e;display:flex;flex-wrap:wrap;justify-content:center;gap:20px;font:15px/1.4 Barlow,sans-serif}
+article{
+  --ac:#ff7433;--on:#1c0a02;--bg:#161616;--pan:#212121;--well:#090909;--line:#343434;
+  --ink:#f5f4f2;--mut:#aaa8a5;--bad:#ff7d8e;--warn:#ffd25a;--badge:#2c2a29;
+  background:var(--bg);color:var(--ink);width:min(100%,390px);border-radius:18px;overflow:hidden;
+  border:1px solid var(--line);display:flex;flex-direction:column
+}
+article.light{
+  --ac:#c04405;--on:#fff;--bg:#eef0f1;--pan:#fff;--well:#fff;--line:#d0d4d7;
+  --ink:#141618;--mut:#565c61;--bad:#b3152f;--warn:#7d5200;--badge:#e6e9eb
+}
+article.narrow{width:min(100%,280px)}
+header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--pan)}
+header h1{margin:0;font:600 20px/1.2 Barlow,sans-serif}
+main{padding:16px;display:grid;gap:14px}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:14px}
+.big{font:600 28px/1.1 Condensed,sans-serif;margin:2px 0 8px}
+.mut{font-size:13px;color:var(--mut)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:none;padding-top:0}
+.action-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.action-row b{display:block;font-size:16px;font-weight:600}
+.action-row span{font-size:13px;color:var(--mut)}
+.chev{color:var(--ac);font-weight:600}
+label{display:block;font-weight:500;margin-bottom:6px}
+.field{background:var(--pan);border:1px solid var(--mut);border-radius:10px;padding:13px 14px;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{padding:7px 11px;border-radius:8px;border:1px solid var(--line);background:var(--well);font-size:14px;font-weight:600}
+.chip.on{border-color:var(--ac);color:var(--ac);background:var(--pan)}
+.notice{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14px;color:var(--ink)}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:20px;font-size:13px;font-weight:500;background:var(--badge)}
+footer{padding:12px 16px;border-top:1px solid var(--line);background:var(--pan)}
+.btn{width:100%;min-height:48px;border-radius:10px;border:none;background:var(--ac);color:var(--on);font:600 17px/1.2 Barlow,sans-serif}
+</style>
+
+<template id="settings">
+  <header><h1>Settings</h1><span>×</span></header>
+  <main>
+    <section class="panel">
+      <div class="mut">Signed in as</div>
+      <div class="big">Sari Wulandari</div>
+      <div class="row"><span class="mut">Username</span><b>sari</b></div>
+    </section>
+    <div>
+      <div class="action-row"><div><b>Your garage</b><span>My garage · IDR · Locked</span></div><span class="chev">›</span></div>
+      <div class="action-row"><div><b>Documents</b><span>Avanza · registration and insurance</span></div><span class="chev">›</span></div>
+      <div class="action-row"><div><b>Sync and storage</b><span>Cached files: 24 KB</span></div><span class="chev">›</span></div>
+      <div class="action-row"><div><b>Sessions and security</b><span>Signed-in devices and your password</span></div><span class="chev">›</span></div>
+      <div class="action-row"><div><b>About Odometrix</b><span>Version, origins and license</span></div><span class="chev">›</span></div>
+    </div>
+  </main>
+</template>
+
+<template id="garage">
+  <header><h1>Your garage</h1><span>×</span></header>
+  <main>
+    <section class="panel">
+      <div class="row"><span class="mut">Your role</span><b>Owner</b></div>
+    </section>
+    <div>
+      <label>Garage name</label>
+      <div class="field">Rumah Wulandari</div>
+    </div>
+    <div>
+      <label>Currency</label>
+      <div class="field">IDR</div>
+      <div class="chips">
+        <span class="chip on">IDR</span><span class="chip">USD</span><span class="chip">EUR</span>
+        <span class="chip">GBP</span><span class="chip">SGD</span><span class="chip">MYR</span>
+        <span class="chip">JPY</span><span class="chip">AUD</span>
+      </div>
+      <div class="mut" style="margin-top:8px">Three-letter ISO 4217 code. Locks once you save the first record with an amount.</div>
+    </div>
+    <section class="panel">
+      <div class="row"><span class="mut">Locked state preview</span><span class="tag">Locked · IDR</span></div>
+    </section>
+    <div class="notice">Currency is locked to IDR because this garage has recorded amounts. Recorded amounts keep their original currency and are never converted or relabeled.</div>
+  </main>
+  <footer><button class="btn">Save changes</button></footer>
+</template>
+
+<article data-tpl="settings"></article>
+<article data-tpl="settings" class="light"></article>
+<article data-tpl="garage"></article>
+<article data-tpl="garage" class="light"></article>
+<article data-tpl="garage" class="narrow"></article>
+<script>
+for (const phone of document.querySelectorAll('article')) {
+  phone.append(document.getElementById(phone.dataset.tpl).content.cloneNode(true));
+}
+</script>
+</html>

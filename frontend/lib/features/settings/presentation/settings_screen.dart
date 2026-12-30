@@ -21,7 +21,10 @@ import '../../../core/storage/attachment_store.dart';
 import '../../../core/storage/local_store.dart';
 import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../garage/data/garage_repository.dart';
 import '../../sync/domain/sync_controller.dart';
+import '../../sync/presentation/sync_indicator.dart';
+import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -32,6 +35,13 @@ class SettingsScreen extends ConsumerWidget {
     final strings = Strings.of(context);
     final auth = ref.watch(authControllerProvider);
     final units = ref.watch(unitsProvider);
+    final account = auth is SignedIn ? auth.user.id : null;
+    final garage = account == null ? null : ref.watch(personalGarageProvider(account)).value;
+    final activeVehicles = ref.watch(vehiclesProvider);
+    final chosenVehicle = ref.watch(chosenVehicleProvider);
+    final documentTarget = chosenVehicle ?? (activeVehicles.length == 1 ? activeVehicles.single : null);
+    final cached = (ref.watch(syncCountsProvider).value ?? noCounts).cached;
+    final formats = ref.watch(formatsProvider);
     const gap = SizedBox(height: Space.lg);
     return PageBody(
       children: [
@@ -71,12 +81,30 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
         gap,
-        const _Examples(),
+        _Examples(currency: garage?.currency ?? 'IDR'),
         const SizedBox(height: Space.sm),
         Text(strings.exampleNote, style: sans(13, color: Signal.of(context).muted)),
         const SizedBox(height: 26),
+        if (account != null)
+          ActionRow(
+            title: strings.yourGarage,
+            subtitle: garage == null
+                ? strings.garageSettingsHint
+                : [garage.name, garage.currency, if (garage.currencyLocked) strings.currencyLocked].join(' · '),
+            trailing: SignalIcons.right,
+            onPressed: () => openForm(context, Routes.garageSettings, Routes.settings),
+          ),
+        ActionRow(
+          title: strings.documents,
+          subtitle: documentTarget != null
+              ? '${documentTarget.name} · ${strings.documentsHint}'
+              : strings.documentsSettingsHint,
+          trailing: SignalIcons.right,
+          onPressed: () => context.go(documentTarget != null ? Routes.vehicle(documentTarget.id) : Routes.vehicles),
+        ),
         ActionRow(
           title: strings.syncStorageTitle,
+          subtitle: cached > 0 ? strings.cachedFilesSummary(formats.fileSize(cached)) : strings.syncStorageHint,
           trailing: SignalIcons.right,
           onPressed: () => openSheet(context, Sheet.sync, Routes.settings),
         ),
@@ -114,7 +142,8 @@ class SettingsScreen extends ConsumerWidget {
 
 /// Made-up figures in the chosen language and units, so a change shows its effect at once.
 class _Examples extends ConsumerWidget {
-  const _Examples();
+  const _Examples({required this.currency});
+  final String currency;
 
   static final _odometer = Decimal.fromInt(18742);
   static final _trip = Decimal.fromInt(454), _fuel = Decimal.fromInt(10);
@@ -130,7 +159,7 @@ class _Examples extends ConsumerWidget {
       (strings.odometer, formats.distance(_odometer)),
       (strings.fuelEfficiency, formats.fuelEfficiency(_trip, _fuel)!),
       (strings.chargingEfficiency, formats.chargingEfficiency(_drive, _charge)!),
-      (strings.spending, formats.money(_spending, 'IDR')),
+      (strings.spending, formats.money(_spending, currency)),
     ];
     Widget cell((String, String) entry) => Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 11),

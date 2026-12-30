@@ -472,11 +472,30 @@ void main() {
         tester,
         FakeServer(signedIn: true),
         at: '/settings',
-        size: const Size(280, 1200),
+        size: const Size(280, 1400),
         saved: {'language': 'id', 'theme': theme.name},
       );
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/settings-id-280-${theme.name}.png'));
     });
+
+    // Compare these with docs/design/settings.html.
+    for (final (name, locked, size, language) in const [
+      ('garage-settings', false, Size(412, 844), 'en'),
+      ('garage-settings-locked', true, Size(412, 844), 'en'),
+      ('garage-settings-id-280', true, Size(280, 844), 'id'),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        final server = FakeServer(signedIn: true)..garage['currency_locked'] = locked;
+        await launch(
+          tester,
+          server,
+          at: '/settings/garage',
+          size: size,
+          saved: {'language': language, 'theme': theme.name},
+        );
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
 
     // Compare these with docs/design/conflicts.html.
     for (final (name, size, language) in const [

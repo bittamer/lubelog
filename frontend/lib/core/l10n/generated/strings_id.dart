@@ -1939,4 +1939,51 @@ class StringsId extends Strings {
 
   @override
   String get unknownVehicle => 'Kendaraan tidak tersedia';
+
+  @override
+  String get garageName => 'Nama garasi';
+
+  @override
+  String get garageNameMissing => 'Masukkan nama garasi.';
+
+  @override
+  String get garageNameTooLong => 'Gunakan maksimal 80 karakter.';
+
+  @override
+  String get currencyInvalid => 'Masukkan kode ISO 4217 tiga huruf seperti IDR atau USD.';
+
+  @override
+  String get currencyHint => 'Kode ISO 4217 tiga huruf. Terkunci setelah catatan pertama dengan jumlah uang disimpan.';
+
+  @override
+  String get currencyLocked => 'Terkunci';
+
+  @override
+  String currencyLockedHelp(String code) {
+    return 'Mata uang terkunci ke $code karena garasi ini sudah memiliki catatan dengan jumlah uang. Jumlah yang tercatat tetap menggunakan mata uang aslinya dan tidak pernah dikonversi atau diubah labelnya.';
+  }
+
+  @override
+  String get garageOwnerOnly => 'Hanya pemilik garasi yang dapat mengubah nama atau mata uang.';
+
+  @override
+  String get garageSaved => 'Pengaturan garasi tersimpan.';
+
+  @override
+  String get garageSaveOffline =>
+      'Odometrix tidak dapat dihubungi, sehingga pengaturan garasi tidak berubah. Periksa koneksi Anda dan coba lagi.';
+
+  @override
+  String get garageSettingsHint => 'Nama dan mata uang';
+
+  @override
+  String get documentsSettingsHint => 'Profil kendaraan, STNK, dan asuransi';
+
+  @override
+  String get syncStorageHint => 'Salinan luring dan pembersihan aman';
+
+  @override
+  String cachedFilesSummary(String size) {
+    return 'Berkas tembolok: $size';
+  }
 }

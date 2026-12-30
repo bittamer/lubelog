@@ -58,6 +58,7 @@ class ApiFailure implements Exception {
 
   static const photoTooLarge = 'photo_too_large';
   static const invalidPhoto = 'invalid_photo';
+  static const currencyLocked = 'currency_locked';
 
   final String code;
 

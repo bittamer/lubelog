@@ -1941,4 +1941,51 @@ class StringsEn extends Strings {
 
   @override
   String get unknownVehicle => 'Unavailable vehicle';
+
+  @override
+  String get garageName => 'Garage name';
+
+  @override
+  String get garageNameMissing => 'Enter a garage name.';
+
+  @override
+  String get garageNameTooLong => 'Use up to 80 characters.';
+
+  @override
+  String get currencyInvalid => 'Enter a three-letter ISO 4217 code such as IDR or USD.';
+
+  @override
+  String get currencyHint => 'Three-letter ISO 4217 code. Locks once you save the first record with an amount.';
+
+  @override
+  String get currencyLocked => 'Locked';
+
+  @override
+  String currencyLockedHelp(String code) {
+    return 'Currency is locked to $code because this garage has recorded amounts. Recorded amounts keep their original currency and are never converted or relabeled.';
+  }
+
+  @override
+  String get garageOwnerOnly => 'Only the garage owner can change the name or currency.';
+
+  @override
+  String get garageSaved => 'Garage settings saved.';
+
+  @override
+  String get garageSaveOffline =>
+      'Can’t reach Odometrix, so garage settings weren’t changed. Check your connection and try again.';
+
+  @override
+  String get garageSettingsHint => 'Name and currency';
+
+  @override
+  String get documentsSettingsHint => 'Vehicle profiles, registration and insurance';
+
+  @override
+  String get syncStorageHint => 'Offline copies and safe clearing';
+
+  @override
+  String cachedFilesSummary(String size) {
+    return 'Cached files: $size';
+  }
 }

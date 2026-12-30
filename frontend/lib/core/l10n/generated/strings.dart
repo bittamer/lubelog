@@ -3526,6 +3526,90 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Unavailable vehicle'**
   String get unknownVehicle;
+
+  /// No description provided for @garageName.
+  ///
+  /// In en, this message translates to:
+  /// **'Garage name'**
+  String get garageName;
+
+  /// No description provided for @garageNameMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a garage name.'**
+  String get garageNameMissing;
+
+  /// No description provided for @garageNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Use up to 80 characters.'**
+  String get garageNameTooLong;
+
+  /// No description provided for @currencyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a three-letter ISO 4217 code such as IDR or USD.'**
+  String get currencyInvalid;
+
+  /// No description provided for @currencyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Three-letter ISO 4217 code. Locks once you save the first record with an amount.'**
+  String get currencyHint;
+
+  /// No description provided for @currencyLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get currencyLocked;
+
+  /// No description provided for @currencyLockedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency is locked to {code} because this garage has recorded amounts. Recorded amounts keep their original currency and are never converted or relabeled.'**
+  String currencyLockedHelp(String code);
+
+  /// No description provided for @garageOwnerOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the garage owner can change the name or currency.'**
+  String get garageOwnerOnly;
+
+  /// No description provided for @garageSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Garage settings saved.'**
+  String get garageSaved;
+
+  /// No description provided for @garageSaveOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach Odometrix, so garage settings weren’t changed. Check your connection and try again.'**
+  String get garageSaveOffline;
+
+  /// No description provided for @garageSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name and currency'**
+  String get garageSettingsHint;
+
+  /// No description provided for @documentsSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle profiles, registration and insurance'**
+  String get documentsSettingsHint;
+
+  /// No description provided for @syncStorageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline copies and safe clearing'**
+  String get syncStorageHint;
+
+  /// No description provided for @cachedFilesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Cached files: {size}'**
+  String cachedFilesSummary(String size);
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

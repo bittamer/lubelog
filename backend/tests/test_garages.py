@@ -309,3 +309,84 @@ def test_a_change_without_the_csrf_token_is_refused(
     browser.token = ""
     response = browser.patch(path(garage), {"name": "Forged"})
     assert (response.status_code, response.json()["code"]) == (403, "csrf_failed")
+
+
+def test_currency_locks_only_after_the_first_monetary_record(
+    garage: Garage, sari: User, sign_in: SignIn
+) -> None:
+    browser = sign_in(sari)
+
+    # Before any monetary record, owner can rename and change currency freely.
+    first = browser.patch(path(garage), {"name": "Rumah Wulandari", "currency": "SGD"})
+    assert first.status_code == 200
+    assert (first.json()["currency"], first.json()["currency_locked"]) == ("SGD", False)
+
+    # A vehicle purchase price and a standalone odometer reading do not lock the currency.
+    vehicle = browser.post(
+        f"{path(garage)}vehicles/",
+        {
+            "submission_id": str(uuid4()),
+            "name": "Avanza",
+            "vehicle_class": "car",
+            "powertrain": "combustion",
+            "purchase_price": "25000.000",
+        },
+    )
+    assert vehicle.status_code == 201
+    vehicle_id = vehicle.json()["id"]
+    assert vehicle.json()["purchase_currency"] == "SGD"
+
+    reading = browser.post(
+        f"{path(garage)}records/readings/",
+        {
+            "client_id": str(uuid4()),
+            "vehicle_id": vehicle_id,
+            "occurred_at": "2026-12-29T07:00:00Z",
+            "entered_value": "18742.0",
+            "entered_unit": "km",
+        },
+    )
+    assert reading.status_code == 201
+    assert browser.get(path(garage)).json()["currency_locked"] is False
+
+    # Changing currency again still works and preserves the vehicle's original purchase_currency.
+    switched = browser.patch(path(garage), {"currency": "USD"})
+    assert switched.status_code == 200
+    assert (switched.json()["currency"], switched.json()["currency_locked"]) == ("USD", False)
+    assert browser.get(f"{path(garage)}vehicles/{vehicle_id}/").json()["purchase_currency"] == "SGD"
+
+    # First monetary record locks the garage currency in the same transaction.
+    expense = browser.post(
+        f"{path(garage)}records/expenses/",
+        {
+            "client_id": str(uuid4()),
+            "vehicle_id": vehicle_id,
+            "occurred_at": "2026-12-29T08:00:00Z",
+            "total_amount": "12.500",
+            "currency": "USD",
+            "expense": {"category": "parking", "label": "Mall"},
+        },
+    )
+    assert expense.status_code == 201
+    after = browser.get(path(garage)).json()
+    assert (after["currency"], after["currency_locked"]) == ("USD", True)
+
+    # Further currency changes are refused with 409 currency_locked; renaming still works.
+    refused = browser.patch(path(garage), {"currency": "EUR"})
+    assert (refused.status_code, refused.json()["code"]) == (409, "currency_locked")
+    renamed = browser.patch(path(garage), {"name": "Garasi Utama"})
+    assert renamed.status_code == 200
+    assert (
+        renamed.json()["name"],
+        renamed.json()["currency"],
+        renamed.json()["currency_locked"],
+    ) == (
+        "Garasi Utama",
+        "USD",
+        True,
+    )
+    # Recorded amounts keep their original currency untouched.
+    saved = browser.get(f"{path(garage)}records/").json()["records"]
+    expenses = [r for r in saved if r["record_type"] == "expense"]
+    assert len(expenses) == 1
+    assert (expenses[0]["total_amount"], expenses[0]["currency"]) == ("12.500", "USD")

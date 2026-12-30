@@ -572,5 +572,19 @@
   "reassignedNotice": "Dipindahkan ke {vehicle} dan masuk antrean sinkronisasi.",
   "staleEditChanged": "Catatan di server berubah di perangkat lain. Tinjau suntingan Anda terhadap versi terbaru, ekspor, atau buang.",
   "staleEditGone": "Catatan asli telah dihapus. Tinjau, ekspor, atau buang suntingan tersimpan Anda.",
-  "unknownVehicle": "Kendaraan tidak tersedia"
+  "unknownVehicle": "Kendaraan tidak tersedia",
+  "garageName": "Nama garasi",
+  "garageNameMissing": "Masukkan nama garasi.",
+  "garageNameTooLong": "Gunakan maksimal 80 karakter.",
+  "currencyInvalid": "Masukkan kode ISO 4217 tiga huruf seperti IDR atau USD.",
+  "currencyHint": "Kode ISO 4217 tiga huruf. Terkunci setelah catatan pertama dengan jumlah uang disimpan.",
+  "currencyLocked": "Terkunci",
+  "currencyLockedHelp": "Mata uang terkunci ke {code} karena garasi ini sudah memiliki catatan dengan jumlah uang. Jumlah yang tercatat tetap menggunakan mata uang aslinya dan tidak pernah dikonversi atau diubah labelnya.",
+  "garageOwnerOnly": "Hanya pemilik garasi yang dapat mengubah nama atau mata uang.",
+  "garageSaved": "Pengaturan garasi tersimpan.",
+  "garageSaveOffline": "Odometrix tidak dapat dihubungi, sehingga pengaturan garasi tidak berubah. Periksa koneksi Anda dan coba lagi.",
+  "garageSettingsHint": "Nama dan mata uang",
+  "documentsSettingsHint": "Profil kendaraan, STNK, dan asuransi",
+  "syncStorageHint": "Salinan luring dan pembersihan aman",
+  "cachedFilesSummary": "Berkas tembolok: {size}"
 }

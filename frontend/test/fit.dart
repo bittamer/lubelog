@@ -18,6 +18,7 @@ const everyPage = [
   '/care',
   '/stats',
   '/settings',
+  '/settings/garage',
   '/settings/about',
   '/settings/sessions',
   '/settings/sessions/confirm',
