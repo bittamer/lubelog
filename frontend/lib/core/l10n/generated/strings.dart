@@ -2585,6 +2585,90 @@ abstract class Strings {
   /// **'This record isn’t on this device.'**
   String get recordGone;
 
+  /// No description provided for @maintenanceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All tasks'**
+  String get maintenanceAll;
+
+  /// No description provided for @maintenanceEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Service frequency'**
+  String get maintenanceEmpty;
+
+  /// No description provided for @maintenanceNoVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching visits on this device for this period.'**
+  String get maintenanceNoVisits;
+
+  /// No description provided for @maintenanceInvoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded invoice totals'**
+  String get maintenanceInvoices;
+
+  /// No description provided for @maintenanceWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes the entire invoice for each matching visit.'**
+  String get maintenanceWhole;
+
+  /// No description provided for @maintenanceVisits.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 visit} other{{count} visits}}'**
+  String maintenanceVisits(int count);
+
+  /// No description provided for @maintenanceUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing totals · {count}'**
+  String maintenanceUnknown(int count);
+
+  /// No description provided for @maintenanceSince.
+  ///
+  /// In en, this message translates to:
+  /// **'Last visit on {date}'**
+  String maintenanceSince(Object date);
+
+  /// No description provided for @maintenanceElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String maintenanceElapsed(int count);
+
+  /// No description provided for @maintenanceThrough.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} through {date}'**
+  String maintenanceThrough(Object date, Object value);
+
+  /// No description provided for @maintenancePrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Since previous visit · {interval}'**
+  String maintenancePrevious(Object interval);
+
+  /// No description provided for @maintenanceFrequency.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits'**
+  String get maintenanceFrequency;
+
+  /// No description provided for @maintenanceTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Visits and spending'**
+  String get maintenanceTrend;
+
+  /// No description provided for @maintenanceHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Matching visits'**
+  String get maintenanceHistory;
+
   /// No description provided for @visitService.
   ///
   /// In en, this message translates to:
@@ -4162,18 +4246,6 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Some inputs or prices are missing.'**
   String get statsChargingMissing;
-
-  /// No description provided for @statsEnergyPlaceholder.
-  ///
-  /// In en, this message translates to:
-  /// **'Fuel economy, charging efficiency and unit price trends will appear here.'**
-  String get statsEnergyPlaceholder;
-
-  /// No description provided for @statsMaintenancePlaceholder.
-  ///
-  /// In en, this message translates to:
-  /// **'Service frequency, maintenance costs and intervals will appear here.'**
-  String get statsMaintenancePlaceholder;
 
   /// No description provided for @statsFuelEconomy.
   ///

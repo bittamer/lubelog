@@ -1408,6 +1408,60 @@ class StringsId extends Strings {
   String get recordGone => 'Catatan ini tidak ada di perangkat ini.';
 
   @override
+  String get maintenanceAll => 'Semua tugas';
+
+  @override
+  String get maintenanceEmpty => 'Frekuensi servis';
+
+  @override
+  String get maintenanceNoVisits => 'Tidak ada kunjungan yang cocok di perangkat ini untuk periode ini.';
+
+  @override
+  String get maintenanceInvoices => 'Total faktur tercatat';
+
+  @override
+  String get maintenanceWhole => 'Termasuk seluruh nilai faktur setiap kunjungan yang cocok.';
+
+  @override
+  String maintenanceVisits(int count) {
+    return '$count kunjungan';
+  }
+
+  @override
+  String maintenanceUnknown(int count) {
+    return 'Total tidak diketahui · $count';
+  }
+
+  @override
+  String maintenanceSince(Object date) {
+    return 'Kunjungan terakhir pada $date';
+  }
+
+  @override
+  String maintenanceElapsed(int count) {
+    return '$count hari';
+  }
+
+  @override
+  String maintenanceThrough(Object date, Object value) {
+    return '$value hingga $date';
+  }
+
+  @override
+  String maintenancePrevious(Object interval) {
+    return 'Sejak kunjungan sebelumnya · $interval';
+  }
+
+  @override
+  String get maintenanceFrequency => 'Kunjungan';
+
+  @override
+  String get maintenanceTrend => 'Kunjungan dan pengeluaran';
+
+  @override
+  String get maintenanceHistory => 'Kunjungan yang cocok';
+
+  @override
   String get visitService => 'Servis';
 
   @override
@@ -2282,13 +2336,6 @@ class StringsId extends Strings {
 
   @override
   String get statsChargingMissing => 'Sebagian biaya atau jumlah belum tercatat.';
-
-  @override
-  String get statsEnergyPlaceholder =>
-      'Konsumsi bahan bakar, efisiensi pengisian daya, dan tren harga satuan akan tampil di sini.';
-
-  @override
-  String get statsMaintenancePlaceholder => 'Frekuensi servis, biaya perawatan, dan interval akan tampil di sini.';
 
   @override
   String get statsFuelEconomy => 'Konsumsi bahan bakar';

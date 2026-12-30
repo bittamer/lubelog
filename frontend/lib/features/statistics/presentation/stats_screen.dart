@@ -11,9 +11,9 @@ import '../domain/stats_providers.dart';
 import 'charging_section.dart';
 import 'distance_tab.dart';
 import 'fuel_stats.dart';
+import 'maintenance_tab.dart';
 import 'period_picker_sheet.dart';
 import 'spend_tab.dart';
-import 'stats_placeholder_tab.dart';
 
 /// Stats shell with Costs, Energy, Distance and Maintenance tabs, persisted period selector,
 /// and All-vehicles active-only toggle.
@@ -63,8 +63,8 @@ class StatsScreen extends ConsumerWidget {
         switch (tab) {
           StatsTab.distance => const DistanceTab(),
           StatsTab.costs => const SpendTab(),
-          StatsTab.maintenance => StatsPlaceholderTab(tab: tab),
           StatsTab.energy => const ChargingSection(),
+          StatsTab.maintenance => const MaintenanceTab(),
         },
         if (tab == StatsTab.energy) const FuelStats(),
       ],

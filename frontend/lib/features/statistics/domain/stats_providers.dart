@@ -14,8 +14,7 @@ import 'stats_period.dart';
 /// The four top-level tabs inside Stats.
 enum StatsTab { costs, energy, distance, maintenance }
 
-/// Selected tab inside Stats. Defaults to Distance for issue #29 while Costs/Energy/Maintenance
-/// slots are ready for issues #30-#33.
+/// Open Distance first and remember the selected tab for this session.
 final statsTabProvider = NotifierProvider<StatsTabController, StatsTab>(StatsTabController.new);
 
 class StatsTabController extends Notifier<StatsTab> {

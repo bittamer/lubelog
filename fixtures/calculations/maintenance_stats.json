@@ -1,0 +1,20 @@
+{
+  "task": "Oil",
+  "start": "2024-01-01",
+  "end": "2024-06-30",
+  "visits": [
+    {"date":"2023-12-30","description":"Oil","km":"100","total":"99"},
+    {"date":"2024-01-04","description":"Winter service","tags":["oil"],"items":["Oil","Brakes"],"km":"180","total":"50.125"},
+    {"date":"2024-01-05","description":"Brakes","km":"200","total":"20"},
+    {"date":"2024-03-10","description":"OIL"},
+    {"date":"2024-05-02","description":"Service","items":["Oil"],"km":"480","total":"0"},
+    {"date":"2024-06-12","description":"Oil","km":"510","total":"10"}
+  ],
+  "latest": {"date":"2024-06-20","km":"550"},
+  "expected": {
+    "visits":4, "unknown":1, "total":"60.125",
+    "days":[5,66,53,41], "km":["80.0",null,null,"30.0"],
+    "since_days":18, "since_km":"40.0",
+    "counts":[1,0,1,0,1,1]
+  }
+}

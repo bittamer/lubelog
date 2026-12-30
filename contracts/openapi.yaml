@@ -700,6 +700,117 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/analytics/maintenance/:
+    get:
+      operationId: get_maintenance_analytics
+      description: Whole invoices, intervals and usage since the last matching visit.
+      parameters:
+      - in: query
+        name: active_only
+        schema:
+          type: boolean
+          default: false
+        description: Exclude archived vehicles when inspecting all vehicles.
+      - in: query
+        name: end
+        schema:
+          type:
+          - string
+          - 'null'
+          format: date
+        description: Inclusive end date (YYYY-MM-DD). Required when period is custom.
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: period
+        schema:
+          enum:
+          - this_month
+          - last_month
+          - last_3_months
+          - last_6_months
+          - last_12_months
+          - this_year
+          - all_time
+          - custom
+          type: string
+          default: last_6_months
+          minLength: 1
+        description: |-
+          Preset period, or custom with start and end.
+
+          * `this_month` - This Month
+          * `last_month` - Last Month
+          * `last_3_months` - Last 3 Months
+          * `last_6_months` - Last 6 Months
+          * `last_12_months` - Last 12 Months
+          * `this_year` - This Year
+          * `all_time` - All Time
+          * `custom` - Custom
+      - in: query
+        name: start
+        schema:
+          type:
+          - string
+          - 'null'
+          format: date
+        description: Inclusive start date (YYYY-MM-DD). Required when period is custom.
+      - in: query
+        name: task
+        schema:
+          type: string
+          default: ''
+          maxLength: 200
+        description: Exact task, description or tag, ignoring case.
+      - in: query
+        name: time_zone
+        schema:
+          type: string
+          minLength: 1
+          default: UTC
+          maxLength: 64
+        description: IANA time zone for calendar dates and buckets, such as Asia/Jakarta.
+      - in: query
+        name: vehicle_id
+        schema:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        description: Limit to one vehicle in this garage.
+      tags:
+      - analytics
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceAnalytics'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/garages/{garage_id}/attachments/:
     get:
       operationId: list_attachments
@@ -3212,6 +3323,106 @@ components:
             $ref: '#/components/schemas/WorkItem'
       required:
       - category
+    MaintenanceAnalytics:
+      type: object
+      properties:
+        visits:
+          type: integer
+        unknown:
+          type: integer
+          description: Visits with no recorded total.
+        total:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,25}(?:\.\d{0,3})?$
+        tasks:
+          type: array
+          items:
+            type: string
+        currency:
+          type: string
+        granularity:
+          oneOf:
+          - $ref: '#/components/schemas/AnalyticsGranularity'
+          - $ref: '#/components/schemas/NullEnum'
+        buckets:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceBucket'
+        vehicles:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceVehicle'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/MaintenanceInterval'
+      required:
+      - buckets
+      - currency
+      - granularity
+      - history
+      - tasks
+      - total
+      - unknown
+      - vehicles
+      - visits
+    MaintenanceBucket:
+      type: object
+      properties:
+        visits:
+          type: integer
+        unknown:
+          type: integer
+          description: Visits with no recorded total.
+        total:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,25}(?:\.\d{0,3})?$
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+      required:
+      - end
+      - start
+      - total
+      - unknown
+      - visits
+    MaintenanceInterval:
+      type: object
+      properties:
+        vehicle_id:
+          type: string
+          format: uuid
+        client_id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        days:
+          type:
+          - integer
+          - 'null'
+        distance_km:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+      required:
+      - client_id
+      - days
+      - distance_km
+      - occurred_at
+      - vehicle_id
     MaintenanceRequest:
       type: object
       properties:
@@ -3233,6 +3444,53 @@ components:
             $ref: '#/components/schemas/WorkItemRequest'
       required:
       - category
+    MaintenanceVehicle:
+      type: object
+      properties:
+        visits:
+          type: integer
+        unknown:
+          type: integer
+          description: Visits with no recorded total.
+        total:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,25}(?:\.\d{0,3})?$
+        vehicle_id:
+          type: string
+          format: uuid
+        latest:
+          type: string
+          format: uuid
+          description: Client ID of the latest matching visit.
+        as_of:
+          type: string
+          format: date
+        since_days:
+          type: integer
+        since_km:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        through:
+          type:
+          - string
+          - 'null'
+          format: date
+      required:
+      - as_of
+      - latest
+      - since_days
+      - since_km
+      - through
+      - total
+      - unknown
+      - vehicle_id
+      - visits
     MeasuredReading:
       type: object
       properties:

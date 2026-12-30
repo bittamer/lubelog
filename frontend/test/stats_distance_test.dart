@@ -60,7 +60,7 @@ void main() {
     expect(tester.widget<Text>(headline).data, '4,200\u00a0km');
     expect(find.text('Vario 125'), findsNothing);
 
-    // Switching to placeholder tabs works cleanly and returns to Distance.
+    // Switching between tabs works cleanly and returns to Distance.
     await tapVisible(tester, find.byKey(const ValueKey('stats-tab-costs')));
     expect(find.text('No recorded amounts in this period.'), findsOneWidget);
     await tapVisible(tester, find.byKey(const ValueKey('stats-tab-energy')));

@@ -836,6 +836,41 @@
   "previousPage": "Previous page",
   "nextPage": "Next page",
   "recordGone": "This record isn’t on this device.",
+  "maintenanceAll": "All tasks",
+  "maintenanceEmpty": "Service frequency",
+  "maintenanceNoVisits": "No matching visits on this device for this period.",
+  "maintenanceInvoices": "Recorded invoice totals",
+  "maintenanceWhole": "Includes the entire invoice for each matching visit.",
+  "maintenanceVisits": "{count, plural, =1{1 visit} other{{count} visits}}",
+  "@maintenanceVisits": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "maintenanceUnknown": "Missing totals · {count}",
+  "@maintenanceUnknown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "maintenanceSince": "Last visit on {date}",
+  "maintenanceElapsed": "{count, plural, =1{1 day} other{{count} days}}",
+  "@maintenanceElapsed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "maintenanceThrough": "{value} through {date}",
+  "maintenancePrevious": "Since previous visit · {interval}",
+  "maintenanceFrequency": "Visits",
+  "maintenanceTrend": "Visits and spending",
+  "maintenanceHistory": "Matching visits",
   "visitService": "Service",
   "visitRepair": "Repair",
   "visitUpgrade": "Upgrade",
@@ -1272,8 +1307,6 @@
   "statsChargingHide": "Hide energy records",
   "statsChargingUnmatched": "No matching distance",
   "statsChargingMissing": "Some inputs or prices are missing.",
-  "statsEnergyPlaceholder": "Fuel economy, charging efficiency and unit price trends will appear here.",
-  "statsMaintenancePlaceholder": "Service frequency, maintenance costs and intervals will appear here.",
   "statsFuelEconomy": "Fuel economy",
   "statsFuelPeriod": "Intervals ending with a full tank in this period",
   "statsFuelSparse": "Economy needs two full tanks with odometer readings and a volume for every fill after the first.",
