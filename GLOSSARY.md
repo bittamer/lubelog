@@ -193,6 +193,14 @@ An attachment that is safe on the device that added it but not yet confirmed by 
 **Pending export**:
 A private download of one account’s unconfirmed records, files, drafts and proposed edits on this device. Downloading it leaves the work in place.
 
+**Export**:
+A spreadsheet the server makes from its own records for the selected vehicle, dates and filters. It holds either the records or the results Stats draws from them.
+_Avoid_: Report, backup, pending export
+
+**Printable history**:
+A plain page with the records History shows, for paper or a PDF.
+_Avoid_: Report
+
 **Cached copy**:
 A file on a device that the server has too. It can be deleted whenever room is needed.
 

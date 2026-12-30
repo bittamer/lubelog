@@ -25,13 +25,13 @@ class MaintenanceTab extends ConsumerStatefulWidget {
 }
 
 class _MaintenanceTabState extends ConsumerState<MaintenanceTab> {
-  String task = '';
   bool spending = false;
   DateSpan? selected;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final task = ref.watch(maintenanceTaskProvider);
     final f = ref.watch(formatsProvider);
     final signal = Signal.of(context);
     final incomplete = ref.watch(statsHistoryIncompleteProvider);
@@ -67,10 +67,10 @@ class _MaintenanceTabState extends ConsumerState<MaintenanceTab> {
                   child: Text(stats.tasks[key]!, maxLines: 2, overflow: TextOverflow.ellipsis),
                 ),
             ],
-            onChanged: (value) => setState(() {
-              task = value ?? '';
-              selected = null;
-            }),
+            onChanged: (value) {
+              ref.read(maintenanceTaskProvider.notifier).choose(value ?? '');
+              setState(() => selected = null);
+            },
           ),
           const SizedBox(height: Space.sm),
         ],

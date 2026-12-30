@@ -2192,7 +2192,7 @@ abstract class Strings {
   /// No description provided for @exportFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t export all your work. Nothing was discarded.'**
+  /// **'The server couldn’t make this file. Nothing was saved. Try again later.'**
   String get exportFailed;
 
   /// No description provided for @discardSignOut.
@@ -5398,6 +5398,120 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Last reading {date}'**
   String odometerLast(String date);
+
+  /// No description provided for @exportHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Export or print'**
+  String get exportHistory;
+
+  /// No description provided for @exportStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get exportStats;
+
+  /// No description provided for @exportDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Dates'**
+  String get exportDates;
+
+  /// No description provided for @exportNoFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get exportNoFilters;
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as CSV'**
+  String get exportCsv;
+
+  /// No description provided for @exportCsvHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every matching record, for a spreadsheet'**
+  String get exportCsvHint;
+
+  /// No description provided for @exportPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get exportPrint;
+
+  /// No description provided for @exportPrintHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A simple page in a new tab'**
+  String get exportPrintHint;
+
+  /// No description provided for @exportRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the records'**
+  String get exportRecords;
+
+  /// No description provided for @exportRecordsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every entry behind these results'**
+  String get exportRecordsHint;
+
+  /// No description provided for @exportResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the results'**
+  String get exportResults;
+
+  /// No description provided for @exportResultsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Totals, rates and chart values'**
+  String get exportResultsHint;
+
+  /// No description provided for @exportAsEntered.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts, readings and units stay as you entered them. Files are listed by name and are not included.'**
+  String get exportAsEntered;
+
+  /// No description provided for @exportWorkedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'The server works the results out again from every synced record.'**
+  String get exportWorkedOut;
+
+  /// No description provided for @exportWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing…'**
+  String get exportWorking;
+
+  /// No description provided for @exportWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change is still on this device. It is left out until it syncs.} other{{count} changes are still on this device. They are left out until they sync.}}'**
+  String exportWaiting(int count);
+
+  /// No description provided for @exportSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {name}'**
+  String exportSaved(String name);
+
+  /// No description provided for @exportEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No records match. Nothing was saved.'**
+  String get exportEmpty;
+
+  /// No description provided for @exportOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t reach Odometrix. Connect, then try again. Nothing was saved.'**
+  String get exportOffline;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

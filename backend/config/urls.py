@@ -1,6 +1,7 @@
 from django.urls import URLPattern, URLResolver, include, path, re_path
 
 from apps.accounts.urls import browser_urlpatterns
+from apps.analytics.print_view import print_history
 from apps.operations.administration import site
 from apps.sync.views import ChangesView
 
@@ -24,10 +25,11 @@ api_v1: list[URLPattern | URLResolver] = [
 urlpatterns = [
     path("api/v1/", include(api_v1)),
     path("admin/", site.urls),
+    path("print/garages/<uuid:garage_id>/history/", print_history),
     *browser_urlpatterns,
-    # Every other path belongs to the client's router, except unknown API, sign-in and
-    # administration paths.
-    re_path(r"^(?!api/|auth/|admin(?:/|$))(?P<path>.*)$", app),
+    # Every other path belongs to the client's router, except unknown API, sign-in,
+    # administration and print paths.
+    re_path(r"^(?!api/|auth/|(?:admin|print)(?:/|$))(?P<path>.*)$", app),
 ]
 
 handler404 = "config.errors.not_found"

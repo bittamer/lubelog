@@ -15,6 +15,7 @@ import '../features/care/presentation/care_screen.dart';
 import '../features/care/presentation/reminder_form_screen.dart';
 import '../features/care/presentation/reminder_sheet.dart';
 import '../features/dashboard/presentation/home_screen.dart';
+import '../features/export/presentation/export_sheet.dart';
 import '../features/history/presentation/history_screen.dart';
 import '../features/history/presentation/edit_record.dart';
 import '../features/history/presentation/record_sheet.dart';
@@ -84,6 +85,7 @@ enum Sheet {
   confirm('confirm', everywhere: false),
   record('record', everywhere: false),
   reminder('reminder', everywhere: false),
+  export('export', everywhere: false),
   deleteVehicle('delete', everywhere: false);
 
   const Sheet(this.segment, {this.everywhere = true});
@@ -179,6 +181,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         Sheet.confirm => ConfirmSheet(state: state),
         Sheet.record => RecordSheet(state: state),
         Sheet.reminder => ReminderSheet(state: state),
+        Sheet.export => ExportSheet(state: state),
         Sheet.deleteVehicle => DeleteVehicleSheet(state: state, vehicleId: state.pathParameters['id']!),
       },
     ),
@@ -250,6 +253,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             const HistoryScreen(),
             routes: [
               sheetRoute(Sheet.record, routes: [file()]),
+              sheetRoute(Sheet.export),
               form('edit', (state) => EditRecord(key: ValueKey(state.uri), state: state)),
             ],
           ),
@@ -261,7 +265,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               form('edit', (state) => ReminderFormScreen(key: ValueKey(state.uri), state: state)),
             ],
           ),
-          branch(Routes.stats, const StatsScreen()),
+          branch(Routes.stats, const StatsScreen(), routes: [sheetRoute(Sheet.export)]),
           branch(
             Routes.settings,
             const SettingsScreen(),
@@ -302,7 +306,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'history',
                     pageBuilder: (context, state) =>
                         NoTransitionPage(child: VehicleHistoryScreen(vehicleId: state.pathParameters['id']!)),
-                    routes: covers(),
+                    routes: [...covers(), sheetRoute(Sheet.export)],
                   ),
                   form('edit', (state) => VehicleFormScreen(state: state, vehicleId: state.pathParameters['id'])),
                 ],

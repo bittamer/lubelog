@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odometrix · Export and print</title>
+<!-- Design mockup for issue #46. Tokens, rows and sheets come from odometrix-signal.html, history.html and
+     notifications.html. Add #history, #stats, #pending, #offline, #empty, #saved, #print, #wide, #paper or
+     #narrow to see one part. The app draws the sheets. Django draws the printable page, which uses the device's own
+     typeface like the administration. -->
+<style>
+@font-face{font-family:Barlow;font-weight:400;src:url(../../frontend/assets/fonts/Barlow-Regular.ttf)}
+@font-face{font-family:Barlow;font-weight:500;src:url(../../frontend/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:Barlow;font-weight:600;src:url(../../frontend/assets/fonts/Barlow-SemiBold.ttf)}
+@font-face{font-family:Condensed;font-weight:600;src:url(../../frontend/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+*{box-sizing:border-box;margin:0}
+body{padding:16px;background:#cdd0d2;font:400 15px/1.4 Barlow,sans-serif}
+h1{font-size:17px;font-weight:600;margin-bottom:12px}
+#board{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+figcaption{font-size:14px;padding:0 4px 6px}figure{max-width:100%}
+.ph{width:412px;max-width:100%;position:relative;overflow:hidden;border-radius:26px;background:var(--bg);color:var(--ink)}
+.ph.narrow{width:280px}.ph.wide{width:900px}
+.dark{--act:#ff7433;--on:#1c0a02;--bg:#161616;--pan:#212121;--line:#343434;--ink:#f5f4f2;--mut:#aaa8a5;--well:#090909;--edge:#2d2d2d;--bad:#ff7d8e}
+.light{--act:#c04405;--on:#fff;--bg:#eef0f1;--pan:#fff;--line:#d0d4d7;--ink:#141618;--mut:#565c61;--well:#fff;--edge:#c6cbce;--bad:#b3152f}
+.paper{--act:#000;--on:#fff;--bg:#fff;--pan:#fff;--line:#999;--ink:#000;--mut:#333;border-radius:0!important}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+b,h2,h3,h4{font-weight:600}small{display:block;font-size:13px;color:var(--mut)}
+.hd{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 16px;font-weight:600}
+.hd i{font-style:normal;letter-spacing:3px}.narrow .hd i{letter-spacing:1px;font-size:13px}
+.hd span{display:flex;gap:6px;align-items:center}.hd .ic{width:17px}
+.scr{padding:0 16px 20px;min-height:640px}
+.title{display:flex;align-items:center;justify-content:space-between;margin-right:-13px}.title h2{font-size:24px;line-height:1.2}
+.round{width:48px;height:48px;display:grid;place-items:center;color:var(--mut)}.title .round{color:var(--act)}
+.find{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 12px;border-radius:10px;background:var(--pan);box-shadow:inset 0 0 0 1px var(--mut);color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;min-height:48px;padding:0 12px;border-radius:10px;background:var(--pan);box-shadow:inset 0 0 0 1.5px var(--act);font-size:14px;font-weight:600}
+.scrim{position:absolute;inset:0;background:#0008}
+.sheet{position:absolute;inset:auto 0 0;background:var(--pan);border-radius:16px 16px 0 0;padding:8px 16px 20px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-right:-13px;font-size:18px;font-weight:600}
+.facts{margin:4px 0 10px;padding:2px 16px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+.facts div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;padding:10px 0;border-top:1px solid var(--line)}
+.facts div:first-child{border:0}.facts span{color:var(--mut)}.facts b{overflow-wrap:anywhere}
+.notice{display:grid;grid-template-columns:22px 1fr;gap:10px;margin-bottom:10px;padding:11px 12px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);font-size:14px;line-height:1.35}
+.notice .ic{color:var(--act)}.notice.bad .ic{color:var(--bad)}
+.row{display:grid;grid-template-columns:34px 1fr 22px;gap:12px;align-items:center;min-height:60px;padding:7px 0;border-top:1px solid var(--line)}
+.row .ic{color:var(--act)}.row>.ic:first-child{width:26px;height:26px;margin:auto}
+.dim{opacity:.45}
+.hint{font-size:13px;color:var(--mut);margin-top:10px}
+/* The printable page. On a screen it follows the theme. On paper it is black on white. */
+.doc{padding:0 16px 28px}.wide .doc,.paper .doc{padding:0 28px 28px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0 14px;border-bottom:1px solid var(--line)}
+.tools a{display:flex;align-items:center;gap:4px;min-height:48px;color:var(--act);font-weight:600}.tools a .ic{width:18px}
+.btn{display:grid;place-items:center;min-height:48px;padding:0 22px;border-radius:10px;background:var(--act);color:var(--on);font-weight:600;font-size:16px}
+.mark{font-size:12px;letter-spacing:2.5px;font-weight:600;color:var(--mut);margin-top:18px}
+.doc h2{font-size:28px;line-height:1.15;margin-top:2px}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 20px;margin:14px 0 18px}
+.meta span{display:block;font-size:12px;color:var(--mut)}.meta b{font-size:15px}
+.meta .big{font:600 22px/1.15 Condensed;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.35}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--mut);padding:7px 10px 7px 0;border-bottom:1.5px solid var(--ink)}
+td{vertical-align:top;padding:9px 10px 9px 0;border-bottom:1px solid var(--line)}
+th:last-child,td:last-child{padding-right:0;text-align:right}th.n,td.n{text-align:right;white-space:nowrap}
+td b{display:block}td small{line-height:1.35}td.n,td .q{font:600 17px/1.2 Condensed;font-variant-numeric:tabular-nums}
+.foot{font-size:12px;color:var(--mut);margin-top:14px}
+/* A phone has no room for four columns, so each entry stacks. */
+.cards thead{display:none}.cards tr{display:grid;grid-template-columns:1fr auto;gap:1px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cards td{border:0;padding:0;text-align:left}.cards td:nth-child(1){order:1;grid-column:1/-1;font-size:13px;color:var(--mut)}
+.cards td:nth-child(2){order:2}.cards td:nth-child(4){order:3;text-align:right}.cards td:nth-child(3){order:4;grid-column:1/-1;text-align:left;font-size:15px;color:var(--mut)}
+</style>
+<h1>Odometrix · Export and print</h1>
+<div id="board"></div>
+<script>
+const P={down:'M6 9.5l6 6 6-6',left:'M15 5l-7 7 7 7',close:'M6 6l12 12M18 6L6 18',save:'M12 4v11M7.5 11l4.5 4.5 4.5-4.5M4.5 19.5h15',print:'M7 8V3.5h10V8M7 17H4V8.5h16V17h-3M7 14h10v6.5H7zM16.5 11.3v.1',outside:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',search:'M11 4.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.8 15.8l4.2 4.2',clock:'M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0M12 7v5l3.5 2',offline:'M4 4l16 16M9 6.5a5.5 5.5 0 0 1 8 4a4 4 0 0 1 2.8 6.3M6.5 9.7a4.2 4.2 0 0 0 .5 8.3h9.5',check:'M5 12.5l4.5 4.5L19 7.5',stats:'M4 4v16h16M8.5 16v-4M13 16V8M17.5 16v-6',alert:'M12 4l9 16H3zM12 10v4.5M12 17v.1',history:'M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4.5v4h4M12 7.5V12l3 2'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const T={
+en:{all:'All vehicles',history:'History',stats:'Stats',find:'Search history',chips:['Maintenance','Last 6 months'],title:'Export or print',
+ facts:[['Vehicle','Avanza'],['Dates','Jul 1 – Dec 30, 2026'],['Filters','Maintenance · #brakes']],
+ sfacts:[['Vehicle','All vehicles'],['Dates','Jul 1 – Dec 30, 2026'],['Stats','Costs']],
+ csv:['Save as CSV','Every matching record, for a spreadsheet'],print:['Print','A simple page in a new tab'],
+ rec:['Save the records','Every entry behind these results'],fig:['Save the results','Totals, rates and chart values'],
+ hint:'Amounts, readings and units stay as you entered them. Files are listed by name and are not included.',
+ shint:'The server works the results out again from every synced record.',
+ pend:'2 changes are still on this device. They are left out until they sync.',
+ off:'Can’t reach Odometrix. Connect, then export again. Nothing was saved.',
+ none:'No records match. Nothing was saved.',done:'Saved odometrix-history-avanza-2026-07-01-2026-12-30.csv',
+ back:'Back to History',go:'Print',mark:'VEHICLE HISTORY',car:'Toyota Avanza 1.5 G, 2022 · D 1482 AFK',
+ meta:[['Dates','Jul 1 – Dec 30, 2026'],['Filters','None'],['Records','4'],['Recorded spending','IDR 1,145,500',1]],
+ cols:['Date','Entry','Odometer','Amount'],
+ rows:[['Dec 28, 2026 09:30','Fuel · Pertamax','19.23 L at IDR 13,000/L · Full · SPBU Senayan','48,612 km','IDR 250,000'],
+ ['Dec 18, 2026 10:15','Service · Oil change','Oil filter IDR 85,000 · Bengkel Utama · #routine<br>Files: invoice-4471.pdf','48,402.5 km','IDR 325,500'],
+ ['Nov 12, 2026 16:40','Tolls · Trans-Java','','','IDR 570,000'],
+ ['Oct 15, 2026 08:00','Odometer','Monthly check','47,900 km','']],
+ foot:'Prepared Dec 30, 2026 14:05 (Asia/Jakarta). A blank amount or reading was not recorded and is not zero.'},
+id:{all:'Semua kendaraan',history:'Riwayat',stats:'Statistik',find:'Cari riwayat',chips:['Perawatan','6 bulan terakhir'],title:'Ekspor atau cetak',
+ facts:[['Kendaraan','Mitsubishi Xpander Cross'],['Tanggal','1 Jul – 30 Des 2026'],['Filter','Perawatan · #rem']],
+ sfacts:[['Kendaraan','Semua kendaraan'],['Tanggal','1 Jul – 30 Des 2026'],['Statistik','Biaya']],
+ csv:['Simpan sebagai CSV','Semua catatan yang cocok, untuk spreadsheet'],print:['Cetak','Halaman sederhana di tab baru'],
+ rec:['Simpan catatan','Semua entri di balik hasil ini'],fig:['Simpan hasil','Total, biaya per jarak, dan nilai grafik'],
+ hint:'Nominal, odometer, dan satuan tetap seperti yang Anda masukkan. Berkas hanya disebut namanya.',
+ shint:'Server menghitung ulang hasilnya dari semua catatan yang tersinkron.',
+ pend:'2 perubahan masih di perangkat ini dan belum disertakan sampai tersinkron.',
+ off:'Odometrix tidak dapat dihubungi. Sambungkan, lalu ekspor lagi. Tidak ada yang disimpan.',
+ none:'Tidak ada catatan yang cocok. Tidak ada yang disimpan.',done:'Tersimpan: odometrix-history-avanza-2026-07-01-2026-12-30.csv',
+ back:'Kembali ke Riwayat',go:'Cetak',mark:'RIWAYAT KENDARAAN',car:'Toyota Avanza 1.5 G, 2022 · D 1482 AFK',
+ meta:[['Tanggal','1 Jul – 30 Des 2026'],['Filter','Tidak ada'],['Catatan','4'],['Belanja tercatat','IDR 1.145.500',1]],
+ cols:['Tanggal','Entri','Odometer','Jumlah'],
+ rows:[['28 Des 2026 09.30','Bahan bakar · Pertamax','19,23 L @ IDR 13.000/L · Penuh · SPBU Senayan','48.612 km','IDR 250.000'],
+ ['18 Des 2026 10.15','Servis · Ganti oli','Filter oli IDR 85.000 · Bengkel Utama · #rutin<br>Berkas: faktur-4471.pdf','48.402,5 km','IDR 325.500'],
+ ['12 Nov 2026 16.40','Tol · Trans-Jawa','','','IDR 570.000'],
+ ['15 Okt 2026 08.00','Odometer','Cek bulanan','47.900 km','']],
+ foot:'Disiapkan 30 Des 2026 14.05 (Asia/Jakarta). Jumlah atau odometer yang kosong berarti tidak dicatat, bukan nol.'}};
+const head=t=>`<div class="hd"><i>ODOMETRIX</i><span>${t.all}${ic('down')}</span></div>`;
+const page=(t,name,body)=>`${head(t)}<div class="scr"><div class="title"><h2>${name}</h2><span class="round">${ic('save')}</span></div>${body}</div>`;
+const history=t=>page(t,t.history,`<div class="find">${ic('search')}${t.find}</div><div class="chips">${t.chips.map(c=>`<span class="chip">${c}</span>`).join('')}</div>`);
+const facts=f=>`<div class="facts">${f.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`;
+const note=(i,x,c='')=>`<div class="notice ${c}">${ic(i)}<span>${x}</span></div>`;
+const row=(i,[a,b],j,c='')=>`<div class="row ${c}">${ic(i)}<span><b>${a}</b><small>${b}</small></span>${j?ic(j):''}</div>`;
+const sheet=(t,under,body)=>`${under}<div class="scrim"></div><div class="sheet"><div class="top">${t.title}<span class="round">${ic('close')}</span></div>${body}</div>`;
+const hist=(t,extra='')=>sheet(t,history(t),facts(t.facts)+extra+row('save',t.csv)+row('print',t.print,'outside')+`<div class="hint">${t.hint}</div>`);
+const doc=(t,cards)=>`<div class="doc"><div class="tools"><a>${ic('left')}${t.back}</a><span class="btn">${t.go}</span></div>${body(t,cards)}</div>`;
+const body=(t,cards)=>`<div class="mark">ODOMETRIX · ${t.mark}</div><h2>Avanza</h2><small style="font-size:15px">${t.car}</small>
+ <div class="meta">${t.meta.map(([a,b,c])=>`<div><span>${a}</span><b class="${c?'big':''}">${b}</b></div>`).join('')}</div>
+ <table class="${cards?'cards':''}"><thead><tr>${t.cols.map((c,i)=>`<th class="${i>1?'n':''}">${c}</th>`).join('')}</tr></thead><tbody>
+ ${t.rows.map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b>${r[2]?`<small>${r[2]}</small>`:''}</td><td class="n">${r[3]}</td><td class="n">${r[4]}</td></tr>`).join('')}</tbody></table><div class="foot">${t.foot}</div>`;
+const V={
+ history:['History: what is selected, then two ways to take it',t=>hist(t)],
+ pending:['Unsynced changes are named, not silently missing',t=>hist(t,note('clock',t.pend))],
+ offline:['The server makes the file, so it needs a connection',t=>hist(t,note('offline',t.off,'bad'))],
+ empty:['No match: no empty file',t=>hist(t,note('search',t.none))],
+ saved:['The file name says what is inside',t=>hist(t,note('check',t.done))],
+ stats:['Stats: the records, or the results drawn from them',t=>sheet(t,page(t,t.stats,''),facts(t.sfacts)+row('history',t.rec,'save')+row('stats',t.fig,'save')+`<div class="hint">${t.hint} ${t.shint}</div>`)],
+ print:['The printable page on a phone',t=>doc(t,1)],
+ wide:['The printable page on a computer',t=>doc(t),'wide']};
+const only=location.hash.slice(1),keys=Object.keys(V).filter(k=>!only||k==only);
+const show=(k,th,t,n)=>`<figure><figcaption>${V[k][0]}</figcaption><section class="ph ${th} ${n?'narrow':V[k][2]||''}">${V[k][1](t)}</section></figure>`;
+document.getElementById('board').innerHTML=[...keys.flatMap(k=>['dark','light'].map(th=>show(k,th,T.en))),
+ ...(!only||only=='narrow'?['history','stats','print']:[]).flatMap(k=>['dark','light'].map(th=>show(k,th,T.id,1))),
+ ...(!only||only=='paper'?[`<figure><figcaption>On paper, without the buttons</figcaption><section class="ph paper wide"><div class="doc">${body(T.en)}</div></section></figure>`]:[])].join('');
+</script>
+</html>

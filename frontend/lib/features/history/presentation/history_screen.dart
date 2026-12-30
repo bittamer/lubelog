@@ -19,6 +19,7 @@ import '../../../core/storage/local_store.dart';
 import '../../capture/domain/charging.dart';
 import '../../capture/domain/expense.dart';
 import '../../capture/domain/maintenance.dart';
+import '../../export/domain/export_selection.dart';
 import '../../garage/data/garage_repository.dart';
 import '../../sync/domain/sync_controller.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
@@ -55,7 +56,6 @@ class HistoryScreen extends ConsumerWidget {
       gaps: gaps,
       names: effectiveVehicleId == null ? names : const {},
       top: [
-        PageTitle(strings.history),
         for (final draft in ref.watch(correctionsProvider).value?.values ?? const <LocalRecord>[])
           if (effectiveVehicleId == null || draft.vehicleId == effectiveVehicleId)
             Padding(
@@ -139,9 +139,8 @@ class _VehicleHistoryState extends ConsumerState<_VehicleHistory> {
       explained: loading.failed && lacking,
       gaps: gaps,
       names: const {},
+      back: BackLink(widget.vehicle.name, onPressed: () => context.go(Routes.vehicle(_id))),
       top: [
-        BackLink(widget.vehicle.name, onPressed: () => context.go(Routes.vehicle(_id))),
-        PageTitle(strings.history),
         if (missing > 0)
           _Aside('${strings.recordsAway(missing)}. ${strings.counted(ref.watch(formatsProvider).moment(counted!))}'),
         if (loading.failed && lacking) ...[
@@ -166,6 +165,7 @@ class _Timeline extends ConsumerStatefulWidget {
     required this.gaps,
     required this.names,
     required this.top,
+    this.back,
     this.vehicleOverrideName,
     this.explained = false,
   });
@@ -182,6 +182,9 @@ class _Timeline extends ConsumerStatefulWidget {
   /// Vehicle names for the rows. Empty when they all belong to one.
   final Map<String, String> names;
   final List<Widget> top;
+
+  /// The way up, above the title.
+  final Widget? back;
 
   /// Whether [top] already says why nothing is here.
   final bool explained;
@@ -371,6 +374,12 @@ class _TimelineState extends ConsumerState<_Timeline> {
     }
   }
 
+  void _export(HistoryFilter filter) {
+    if (!widget.useSharedFilter) ref.read(pageFilterProvider.notifier).hold(filter);
+    final page = widget.useSharedFilter ? Routes.history : Routes.vehicleHistory(widget.vehicleId!);
+    openSheet(context, Sheet.export, page);
+  }
+
   Iterable<String> _extraSearchTerms(LocalRecord record, Strings strings) sync* {
     if (widget.names[record.vehicleId] case final name?) yield name;
     if (record.visit case final visit?) yield visitKind(visit.category, strings);
@@ -424,6 +433,19 @@ class _TimelineState extends ConsumerState<_Timeline> {
     final header = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ?widget.back,
+        PageTitle(
+          strings.history,
+          // Nothing here may still mean that the server has something.
+          action: showControls || gaps.isNotEmpty
+              ? RoundButton(
+                  icon: SignalIcons.save,
+                  label: strings.exportHistory,
+                  strong: true,
+                  onPressed: () => _export(filter),
+                )
+              : null,
+        ),
         ...widget.top,
         if (showControls) ...[
           const SizedBox(height: Space.md),
@@ -713,7 +735,7 @@ class _HistoryControls extends StatelessWidget {
       for (final type in RecordType.values)
         if (filter.types.contains(type))
           _SignalChip(
-            label: _recordTypeLabel(type, strings),
+            label: recordTypeLabel(type, strings),
             selected: true,
             removable: true,
             onPressed: () => onToggleType(type),
@@ -892,7 +914,7 @@ class _FilterPanel extends StatelessWidget {
                     RecordType.note,
                   ])
                     _SignalChip(
-                      label: _recordTypeLabel(type, strings),
+                      label: recordTypeLabel(type, strings),
                       selected: filter.types.contains(type),
                       onPressed: () => onToggleType(type),
                     ),
@@ -1184,7 +1206,7 @@ class _EmptyFilterState extends StatelessWidget {
   }
 }
 
-String _recordTypeLabel(RecordType type, Strings strings) => switch (type) {
+String recordTypeLabel(RecordType type, Strings strings) => switch (type) {
   RecordType.reading => strings.odometer,
   RecordType.fuel => strings.fuel,
   RecordType.charging => strings.charging,

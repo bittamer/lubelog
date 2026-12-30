@@ -49,6 +49,15 @@ class MaintenanceStats {
   late final totals = InvoiceTotals(history);
 }
 
+/// The task chosen in Stats, in lower case. Empty for all. It lasts as long as the tab is open.
+final maintenanceTaskProvider = NotifierProvider.autoDispose<MaintenanceTask, String>(MaintenanceTask.new);
+
+class MaintenanceTask extends Notifier<String> {
+  @override
+  String build() => '';
+  void choose(String task) => state = task;
+}
+
 final maintenanceStatsProvider = Provider.autoDispose.family<MaintenanceStats, String>((ref, task) {
   final today = CalendarDate.fromDateTime(ref.watch(clockProvider)().toLocal());
   final span = ref.watch(statsPeriodProvider).resolve(today);

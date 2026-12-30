@@ -170,7 +170,13 @@ def test_a_server_that_hangs_does_not_hold_up_the_app(browser: Browser, site: Si
 
 def test_server_pages_and_api_answers_pass_through(browser: Browser, site: Site) -> None:
     page = browser.new_context().new_page()
-    pages = ["admin/", "auth/callback?code=c&state=s", "auth/provider-logout", "signed-out?state=s"]
+    pages = [
+        "admin/",
+        "auth/callback?code=c&state=s",
+        "auth/provider-logout",
+        "signed-out?state=s",
+        "print/garages/x/history/",
+    ]
     site.files = release(1) | {name: f"<title>{name}</title>" for name in pages}
     site.files["api/v1/me.json"] = "{}"
     page.goto(site.origin)

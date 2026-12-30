@@ -51,7 +51,7 @@ def about_work(reminder: "Reminder", vehicle: str, status: DueStatus, language: 
     if reminder.due_value is not None:
         targets.append(f"{_number(reminder.due_value, spoken)} {reminder.due_unit}")
     if reminder.due_date is not None:
-        targets.append(_day(reminder.due_date, spoken))
+        targets.append(calendar_day(reminder.due_date, spoken))
     return Message(
         f"{reminder.title} · {vehicle}",
         f"{_STATUS[spoken][status]} · {f' {_OR[spoken]} '.join(targets)}",
@@ -69,7 +69,7 @@ def _reminder_page(reminder_id: UUID) -> str:
     return f"{settings.PUBLIC_ORIGIN}/care/reminder?reminder={reminder_id}"
 
 
-def _day(day: date, language: MessageLanguage) -> str:
+def calendar_day(day: date, language: MessageLanguage) -> str:
     month = _MONTHS[language][day.month * 3 - 3 : day.month * 3]
     if language is _ENGLISH:
         return f"{month} {day.day}, {day.year}"
