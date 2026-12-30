@@ -87,6 +87,8 @@ export 'operations/models/backup_config.dart';
 export 'operations/models/backup_scope.dart';
 export 'operations/models/configuration.dart';
 export 'operations/models/database_config.dart';
+export 'operations/models/replication.dart';
+export 'operations/models/replication_status.dart';
 export 'operations/models/secret_config.dart';
 export 'operations/models/worker_config.dart';
 export 'operations/models/worker_status.dart';

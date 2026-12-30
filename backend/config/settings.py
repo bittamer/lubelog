@@ -176,6 +176,8 @@ WHITENOISE_ADD_HEADERS_FUNCTION = web.add_static_headers
 MEDIA_ROOT = Path(os.environ.get("ODX_MEDIA_ROOT") or BASE_DIR / "media")
 # Where the worker puts scheduled backups. Compose mounts a volume there.
 BACKUP_ROOT = Path(os.environ.get("ODX_BACKUP_ROOT") or BASE_DIR / "backups")
+# Whether the worker copies them elsewhere. Only the worker knows where, from its own environment.
+REPLICATE_BACKUPS = env.choice("ODX_REPLICATE_BACKUPS", "false", ("true", "false")) == "true"
 FILE_UPLOAD_PERMISSIONS = 0o600
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
 
@@ -209,6 +211,7 @@ SPECTACULAR_SETTINGS = {
         "AuthMode": "apps.accounts.modes.AuthMode",
         "BackupScope": "apps.operations.configuration.BackupScope",
         "GarageRole": "apps.garages.models.Role",
+        "ReplicationStatus": "apps.operations.replication.ReplicationStatus",
         "SessionMethod": "apps.accounts.models.SessionMethod",
         "RepeatPeriod": "apps.care.recurrence.Period",
         "CompletionOutcome": "apps.care.models.Outcome",

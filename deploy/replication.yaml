@@ -1,0 +1,20 @@
+# Lets the worker copy every scheduled backup to an S3-compatible destination such as IDrive e2.
+# Use it by setting this in .env, with any other files you use in between:
+#   COMPOSE_FILE=compose.yaml:deploy/replication.yaml
+# The first file below names the destination, the second holds the credentials. Only the worker
+# reads them, when it starts. See docs/local-setup.md#copy-backups-elsewhere.
+services:
+  web: # It shows whether copies are made, but never learns where they go.
+    environment:
+      ODX_REPLICATE_BACKUPS: "true"
+
+  worker:
+    environment:
+      ODX_REPLICATE_BACKUPS: "true"
+    env_file:
+      - ${ODX_BACKUP_ENV:-deploy/backup.env}
+      - ${ODX_S3_SECRETS:-.s3_secrets}
+    networks: [private, outbound]
+
+networks:
+  outbound: # Nothing is published on it, so nothing comes in.

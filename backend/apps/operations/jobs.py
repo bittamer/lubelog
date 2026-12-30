@@ -11,7 +11,7 @@ from django.utils import timezone
 from apps.accounts import sessions
 from apps.notifications import delivery
 
-from . import schedule
+from . import replication, schedule
 from .models import BackgroundJob, JobStatus
 
 logger = logging.getLogger(__name__)
@@ -41,6 +41,8 @@ JOBS: dict[str, Job] = {
     "clear_jobs": Job(forget_finished, every=timedelta(days=1)),
     "notify": Job(delivery.run, every=delivery.EVERY),
     "back_up": Job(schedule.run, every=schedule.every),
+    # It decides itself when to try again, so every failure shows at once.
+    replication.JOB: Job(replication.run, every=replication.every, max_attempts=1),
 }
 
 

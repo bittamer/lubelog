@@ -33,6 +33,7 @@ PUBLIC: dict[str, Callable[[], object]] = {
     "ODX_SHARED_SESSION_IDLE_MINUTES": lambda: settings.SHARED_SESSION_IDLE_SECONDS // 60,
     "ODX_SHARED_SESSION_ABSOLUTE_HOURS": lambda: settings.SHARED_SESSION_ABSOLUTE_SECONDS // 3600,
     "ODX_REAUTH_MINUTES": lambda: settings.REAUTH_SECONDS // 60,
+    "ODX_REPLICATE_BACKUPS": lambda: str(settings.REPLICATE_BACKUPS).lower(),
 }
 
 
@@ -53,10 +54,11 @@ def configured_secrets() -> list[str]:
 
 
 def current() -> dict[str, Any]:
-    from . import worker  # The worker runs backups, which need this module.
+    from . import replication, worker  # Both run backups, which need this module.
 
     database: dict[str, Any] = settings.DATABASES["default"]
     seen_at = worker.last_seen()
+    copies = replication.status()
     return {
         "version": settings.VERSION,
         "auth_mode": modes.current(),
@@ -75,7 +77,8 @@ def current() -> dict[str, Any]:
         "backup": {
             "scope": BackupScope.COMPLETE,
             "includes_media": True,
-            "replicated": False,
+            "replicated": copies["status"] == replication.ReplicationStatus.OK,
+            "replication": copies,
         },
         # The same mask whatever the value, so neither its length nor any part of it shows.
         "secrets": [

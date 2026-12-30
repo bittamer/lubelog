@@ -1,0 +1,13 @@
+# Joins the worker to the disposable S3 service of tools/rehearse-replication.sh and trusts its
+# certificate. Never part of a deployment.
+services:
+  worker:
+    environment:
+      AWS_CA_BUNDLE: /rig/ca.crt
+    volumes:
+      - ${ODX_RIG:?}/ca.crt:/rig/ca.crt:ro
+
+networks:
+  outbound:
+    name: ${ODX_RIG_NETWORK:?}
+    external: true

@@ -310,7 +310,8 @@ class SettingsAdmin(ProofRequired, SettingsModelAdmin):
             {
                 "fields": ["backup_schedule", "backup_keep"],
                 "description": "The worker writes complete backups, with photos and attachments, "
-                "to its backups directory. They stay on this server until somebody copies them. "
+                "to its backups directory. If the server is set up for it, it also copies each one "
+                "elsewhere, and those copies are never deleted. "
                 "Backups made by hand are never deleted.",
             },
         ),

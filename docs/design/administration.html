@@ -40,7 +40,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 14px
 <div class="box"><h3>Health</h3><dl><dt>Web</dt><dd>Version 0.1.0</dd><dt>Database</dt><dd class="ok">Answers</dd><dt>Worker</dt><dd class="ok">Running, seen 12 seconds ago</dd><dt>clear_sessions</dt><dd>Succeeded today, 02:00 UTC</dd></dl></div>
 <div class="box"><h3>Installation settings <a href="#">Change</a></h3><dl><dt>New accounts</dt><dd>Whoever Pocket ID lets in</dd><dt>Offline access</dt><dd>30 days</dd><dt>Default language</dt><dd>Each person’s device</dd><dt>Largest upload</dt><dd>15 MB</dd><dt>ntfy</dt><dd>Off</dd></dl></div>
 <div class="box"><h3>User accounts <a href="#">Open</a></h3><dl><dt>Accounts</dt><dd>4, of which 1 is turned off</dd><dt>Administrators</dt><dd>1</dd></dl></div>
-<div class="box"><h3>Backups <a href="#">Change</a></h3><dl><dt>What a backup holds</dt><dd>Database and files</dd><dt>Schedule</dt><dd>Daily, keeping 7</dd></dl></div>
+<div class="box"><h3>Backups <a href="#">Change</a></h3><dl><dt>What a backup holds</dt><dd>Database and files</dd><dt>Copied off this server</dt><dd>Yes. Last copy Dec 30, 02:04 UTC<br><span class="bad">Failing</span>. The worker’s log says why. 2 waiting.</dd><dt>Schedule</dt><dd>Daily, keeping 7</dd></dl></div>
 <div class="box"><h3>Deployment <span class="m">read-only</span></h3><dl><dt>Sign-in mode</dt><dd>hybrid</dd><dt>ODX_SECRET_KEY</dt><dd>********</dd><dt>ODX_NTFY_TOKEN</dt><dd>Not set</dd></dl></div>
 </main></section>
 <section><header><b>Odometrix administration</b><span>owner · <a href="#">Back to Odometrix</a></span></header><nav>Home › Installation settings</nav><main>
@@ -48,7 +48,7 @@ table{border-collapse:collapse;width:100%}td,th{text-align:left;padding:8px 14px
 <div class="box"><h3>Accounts</h3><label>New accounts<br><select><option>Whoever the identity provider lets in</option></select><i>There is no sign-up page. Closed means only an administrator creates accounts.</i></label></div>
 <div class="box"><h3>For everybody</h3><label>Offline access <input size="4" value="30"> days</label><label>Default language<br><select><option>Each person’s device</option></select><i>Until somebody chooses their own.</i></label><label>Largest upload <input size="4" value="15"> MB</label></div>
 <div class="box"><h3>Notifications</h3><label><input type="checkbox"> Offer ntfy</label><label>ntfy server<br><input value="https://ntfy.example.com"><i>ODX_NTFY_TOKEN is not set. It belongs in the environment.</i></label></div>
-<div class="box"><h3>Backups</h3><label>Schedule<br><select><option>Daily</option></select><i>The worker writes them to its backups directory. They stay on this server until somebody copies them.</i></label><label>Keep <input size="4" value="7"> backups</label></div>
+<div class="box"><h3>Backups</h3><label>Schedule<br><select><option>Daily</option></select><i>The worker writes them to its backups directory. If the server is set up for it, it also copies each one elsewhere, and those copies are never deleted.</i></label><label>Keep <input size="4" value="7"> backups</label></div>
 <div><button class="go">Save</button></div>
 </main></section>
 <section><header><b>Odometrix administration</b><span>owner · <a href="#">Back to Odometrix</a></span></header><nav>Home › Users</nav><main>

@@ -140,6 +140,32 @@ class BackgroundJob(models.Model):
         return f"{self.name} #{self.pk} {self.status}"
 
 
+class CopyState(models.TextChoices):
+    WAITING = "waiting"
+    SENDING = "sending"  # In parts. An upload that is not finished has an upload_id.
+    CHECKING = "checking"  # Everything arrived and is being read back.
+    DAMAGED = "damaged"  # It differs from the archive and will be sent again.
+    COPIED = "copied"
+
+
+class BackupCopy(models.Model):
+    """How far one archive is on its way to the destination, and that it arrived.
+
+    Backups contain this table, so it never says where the destination is.
+    """
+
+    name = models.CharField(max_length=255, primary_key=True)
+    state = models.CharField(max_length=8, choices=CopyState.choices, default=CopyState.WAITING)
+    bytes = models.PositiveBigIntegerField(default=0)
+    sha256 = models.CharField(max_length=64, blank=True, help_text="Empty until it was verified.")
+    upload_id = models.TextField(blank=True)
+    checked_bytes = models.PositiveBigIntegerField(default=0)
+    copied_at = models.DateTimeField(null=True)
+
+    def __str__(self) -> str:
+        return f"{self.name} {self.state}"
+
+
 class WorkerHeartbeat(models.Model):
     """When each worker container last completed a turn of its loop."""
 

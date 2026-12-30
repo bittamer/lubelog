@@ -233,8 +233,9 @@ def test_simultaneous_workers_plan_a_recurring_job_once() -> None:
         thread.start()
     for thread in threads:
         thread.join()
-    # Backups are off until an administrator chooses a schedule.
-    planned = set(jobs.JOBS) - {"back_up"}
+    # Backups are off until an administrator chooses a schedule, and copies until the deployment
+    # names a destination.
+    planned = set(jobs.JOBS) - {"back_up", "replicate"}
     assert sorted(BackgroundJob.objects.values_list("name", flat=True)) == sorted(planned)
 
 

@@ -17,7 +17,7 @@ Before the first start, open `.env` and check two settings:
 
 Vehicle photos and attachments are kept in the `media` volume and scheduled backups in the `backups` volume. `ODX_MEDIA_ROOT` and `ODX_BACKUP_ROOT` move them when Django runs outside Docker, where the defaults are `backend/media/` and `backend/backups/`. Only signed-in members of a garage can load its photos and files.
 
-The web process migrates the database, then serves the app and its API at `ODX_PUBLIC_ORIGIN`, by default <http://localhost:8080>. The worker then starts from the same image and runs scheduled jobs. Neither it nor PostgreSQL has a published port or a route to the internet, unless you [send messages with ntfy](#send-messages-with-ntfy).
+The web process migrates the database, then serves the app and its API at `ODX_PUBLIC_ORIGIN`, by default <http://localhost:8080>. The worker then starts from the same image and runs scheduled jobs. Neither it nor PostgreSQL has a published port or a route to the internet, unless you [send messages with ntfy](#send-messages-with-ntfy) or [copy backups elsewhere](#copy-backups-elsewhere).
 
 ## Install on a phone
 
@@ -136,7 +136,7 @@ If an administrator has no password but the mode now needs one, set it with `doc
 | `installation/` | What administrators decided for every client: default language, days of offline access and upload limit. |
 | `operations/config/` | Deployment settings, for signed-in administrators only. Secrets appear as the same fixed mask. |
 
-`docker compose ps` shows the health of each container. `docker compose logs worker` shows each job. A failed job is tried three times, and its last error stays in the `operations_backgroundjob` table. `clear_sessions` removes expired sessions and recovery links once a day, `clear_jobs` removes finished runs after two weeks, `notify` sends messages every five minutes, and `back_up` makes [scheduled backups](#on-a-schedule). A message that doesn't go out isn't a failed job. It is tried again by itself.
+`docker compose ps` shows the health of each container. `docker compose logs worker` shows each job. A failed job is tried three times, except `replicate`, which has its own pauses, and its last error stays in the `operations_backgroundjob` table. `clear_sessions` removes expired sessions and recovery links once a day, `clear_jobs` removes finished runs after two weeks, `notify` sends messages every five minutes, `back_up` makes [scheduled backups](#on-a-schedule), and `replicate` [copies them elsewhere](#copy-backups-elsewhere). A message that doesn't go out isn't a failed job. It is tried again by itself.
 
 ## Back up the installation
 
@@ -148,11 +148,11 @@ mkdir -p deploy/backups
 (umask 077; docker compose exec -T worker cat /backups/2026-12-30.tar.gz > deploy/backups/2026-12-30.tar.gz)
 ```
 
-The first command writes to the `backups` volume, which `docker compose down --volumes` deletes. The last one makes a copy outside Docker. Git and the image build ignore `deploy/backups/`. Keep another copy on a different machine, because nothing copies archives off this computer until [issue #48](https://github.com/bittamer/lubelog/issues/48).
+The first command writes to the `backups` volume, which `docker compose down --volumes` deletes. The last one makes a copy outside Docker. Git and the image build ignore `deploy/backups/`. Keep another copy on a different machine, or let the worker [copy backups elsewhere](#copy-backups-elsewhere).
 
 The archive appears under its name only after it was read back in full. If a file is unreadable or the disk would fill up, the command fails and leaves nothing behind. If photos or attachments were lost earlier, it says how many, and the manifest lists them.
 
-**Keep a copy of `.env` separately.** The archive holds no deployment secrets, only the names of those you need. It does hold password hashes, sessions with their ID tokens and personal data, so treat it as private.
+**Keep a copy of `.env` separately**, and of `deploy/backup.env` and `.s3_secrets` if you use them. The archive holds no deployment secrets, only the names of those you need. It does hold password hashes, sessions with their ID tokens and personal data, so treat it as private.
 
 ### On a schedule
 
@@ -165,6 +165,37 @@ docker compose exec worker ls -l /backups
 After each new backup the worker deletes the oldest scheduled ones over the limit. It never deletes archives with other names, so remove those you made by hand yourself. If files were lost, it also keeps the latest scheduled backup that still has them all. It verifies that copy before pruning older ones. If verification fails, it preserves the uncertain copy and checks the next one. Check disk space and the worker logs for `backup.unverified_copy`.
 
 The overview at `/admin/` shows whether `back_up` succeeded. A failed backup is tried three times, then again the next day, and deletes nothing. `docker compose logs worker` says why it failed.
+
+### Copy backups elsewhere
+
+The worker can copy every scheduled backup to IDrive e2 or another S3-compatible service.
+
+1. Create a private bucket and an access key limited to it. The key needs to list the bucket, read and write objects, and list and abort multipart uploads. It needs no permission to delete objects.
+2. Copy `deploy/backup.env.example` to `deploy/backup.env` and fill it in. The endpoint begins with `https://`. Give each installation a prefix of its own.
+3. Put `AWS_ACCESS_KEY_ID=` and `AWS_SECRET_ACCESS_KEY=` with their values into `.s3_secrets` beside `compose.yaml`, and run `chmod 600 .s3_secrets deploy/backup.env`. Git and the image build ignore both files.
+4. Set `COMPOSE_FILE=compose.yaml:deploy/replication.yaml` in `.env`, with any other files you use in between, and run `docker compose up --detach --wait`.
+
+The worker starts with the newest backup, then copies the older scheduled ones it still has. It reads each copy back and compares every byte, so expect about as much download as upload. An interrupted copy goes on where it stopped. While the destination can't be reached, the worker tries again after a minute, then ever later, at least once an hour. Everything else goes on meanwhile, including new backups. If retention deletes a backup before its copy is complete, that backup is not copied, and the log has `backup.deleted_before_copy`.
+
+The overview at `/admin/` shows under **Copied off this server** whether that works, how many backups are waiting and when the last copy was complete. `docker compose logs worker` says what is wrong, without naming the destination:
+
+| In the log | Meaning |
+| --- | --- |
+| `Not set: …` | A setting is missing in one of the two files. |
+| `EndpointConnectionError`, `ConnectTimeoutError` | Nobody answers at the endpoint. Check it, and the network. |
+| `AccessDenied`, `SignatureDoesNotMatch`, `InvalidAccessKeyId`, `403` | The key is wrong or may not do this. |
+| `NoSuchBucket` | The bucket does not exist in that region. |
+| `backup.not_copied` | This one archive is damaged, or another archive has its name there. The others are copied. |
+
+Backups made by hand stay here unless you say otherwise. The archive has to be in `/backups`. The command waits until the copy was read back, and if it fails you can run it again:
+
+```sh
+docker compose exec worker python manage.py replicate_backup --input /backups/2026-12-30.tar.gz
+```
+
+Repeating the command checks the remote copy again and replaces a missing copy. Use a new name if the local archive has changed.
+
+Odometrix never deletes a copy, so remove old ones at the destination yourself. Don't use a rule there that deletes archives by age, because it would also delete the last ones after backups stopped. A rule that removes incomplete multipart uploads after a week is useful.
 
 ### Check an archive
 
@@ -199,6 +230,22 @@ An older backup is migrated to the current version. One from a newer version is 
 
 Sessions from the backup work again, including any that were signed out since. Run `revoke_sessions --all` to end them. A new `ODX_SECRET_KEY` ends them all. The backup schedule comes back as well.
 
+### Recover from a copy
+
+This needs nothing from the lost server except your copies of `.env`, `deploy/backup.env` and `.s3_secrets`. A new `.env` works too, but then everybody has to sign in again. Set up the new host as in [the steps above](#copy-backups-elsewhere), without starting it, then:
+
+```sh
+docker compose up --detach --wait db
+docker compose run --rm --no-deps worker python manage.py fetch_backup --list
+docker compose run --rm --no-deps worker python manage.py fetch_backup --latest --output /backups/fetched.tar.gz
+docker compose run --rm --no-deps worker python manage.py restore_installation --input /backups/fetched.tar.gz
+docker compose up --detach --wait
+```
+
+`--latest` takes the newest scheduled backup. Use `--name` for another one from the list. The download appears under its name only after every byte was checked. It never changes anything at the destination.
+
+To try this while the first installation is still running, follow the next section and start only `web`. A second worker would make backups of its own and send them to the same prefix.
+
 ### Rehearse in isolation
 
 Restore into a second installation with its own volumes and secrets. The live one is not involved.
@@ -219,6 +266,16 @@ Sign in at <http://localhost:8090> in a private window and open a receipt. For a
 rehearse down --volumes
 rm .env.rehearsal
 ```
+
+### Rehearse with the real destination
+
+`tools/rehearse-replication.sh` makes a synthetic installation, copies its backups, kills a copy halfway, cuts the connection, deletes the installation and recovers a second one from the destination alone. By default the destination is a disposable service on this computer. With your two files it is the real one:
+
+```sh
+tools/rehearse-replication.sh --destination deploy/backup.env .s3_secrets
+```
+
+It leaves the prefix in your file alone and uses a new one that begins with `odometrix-rehearsal-`, which it empties at the end. Only this needs a key that may delete objects. With one that may not, it reports an error at the end and you remove that prefix yourself. If the bucket keeps old versions, remove those too. It sends about 130 MB and fetches about 170 MB, never touches a running installation and prints neither the destination nor the key.
 
 ## Preview a move from LubeLogger
 
@@ -285,6 +342,7 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 | `tools/e2e.sh` | Builds the image, starts a disposable installation, bootstraps it and drives it with a phone-sized Chromium. Then backs it up by hand and on a schedule, deletes it, restores it, compares every file and signs in again |
 | `tools/check.sh` | All of the above |
 | `tools/rehearse-proxy.sh` | Builds the image and rehearses the [reverse proxy](reverse-proxy.md) over HTTPS, including ways around it, a misconfigured proxy, outages and recovery |
+| `tools/rehearse-replication.sh` | Builds the image and rehearses [copies of backups](#rehearse-with-the-real-destination) against a disposable S3 service over HTTPS, with an outage, a killed copy and recovery without the first installation |
 | `tools/pocket-id.sh` | Builds the web app and signs in through a disposable Pocket ID, including refusals, confirming with a passkey, recovery during an outage and sign-out from its side |
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
