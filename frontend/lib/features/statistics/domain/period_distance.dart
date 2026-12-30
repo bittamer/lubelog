@@ -297,6 +297,8 @@ class VehiclePeriodDistance {
     required this.hasDiscontinuity,
     required this.coveredStart,
     required this.coveredEnd,
+    this.coveredStartMs,
+    this.coveredEndMs,
   });
 
   final String vehicleId;
@@ -308,6 +310,7 @@ class VehiclePeriodDistance {
   final bool hasDiscontinuity;
   final CalendarDate? coveredStart;
   final CalendarDate? coveredEnd;
+  final int? coveredStartMs, coveredEndMs;
 }
 
 /// One reading contributing to or flanking the inspected period.
@@ -490,6 +493,8 @@ PeriodDistance computePeriodDistance(
         hasDiscontinuity: ev.hasDiscontinuity,
         coveredStart: vCovStart,
         coveredEnd: vCovEnd,
+        coveredStartMs: ev.coveredStartMs,
+        coveredEndMs: ev.coveredEndMs,
       ),
     );
 

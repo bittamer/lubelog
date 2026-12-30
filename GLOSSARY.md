@@ -243,7 +243,10 @@ _Avoid_: Invalid reading, deleted reading
 ## Costs and efficiency
 
 **Energy cost**:
-Recorded spending on fuel and charging.
+Recorded spending on fuel and charging. For a plug-in hybrid the two costs share one distance denominator.
+
+**Charging efficiency**:
+Distance per recorded kWh for a battery electric vehicle over matching coverage. A plug-in hybrid’s odometer cannot distinguish electric travel from fuel use.
 
 **Running cost**:
 Energy cost plus the cost of maintenance, including repairs and upgrades.

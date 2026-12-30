@@ -4055,6 +4055,54 @@ abstract class Strings {
   /// **'Spending trends, cost per distance and category breakdowns will appear here.'**
   String get statsCostsPlaceholder;
 
+  /// No description provided for @statsChargingCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded energy costs'**
+  String get statsChargingCosts;
+
+  /// No description provided for @statsChargingEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No fuel or charging records in this period'**
+  String get statsChargingEmpty;
+
+  /// No description provided for @statsChargingMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance can’t be split by energy source.'**
+  String get statsChargingMixed;
+
+  /// No description provided for @statsChargingPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial coverage'**
+  String get statsChargingPartial;
+
+  /// No description provided for @statsChargingShow.
+  ///
+  /// In en, this message translates to:
+  /// **'View energy records'**
+  String get statsChargingShow;
+
+  /// No description provided for @statsChargingHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide energy records'**
+  String get statsChargingHide;
+
+  /// No description provided for @statsChargingUnmatched.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching distance'**
+  String get statsChargingUnmatched;
+
+  /// No description provided for @statsChargingMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Some inputs or prices are missing.'**
+  String get statsChargingMissing;
+
   /// No description provided for @statsEnergyPlaceholder.
   ///
   /// In en, this message translates to:

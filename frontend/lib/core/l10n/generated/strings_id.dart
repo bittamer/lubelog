@@ -2229,6 +2229,30 @@ class StringsId extends Strings {
   String get statsCostsPlaceholder => 'Tren pengeluaran, biaya per jarak, dan rincian kategori akan tampil di sini.';
 
   @override
+  String get statsChargingCosts => 'Biaya energi tercatat';
+
+  @override
+  String get statsChargingEmpty => 'Tidak ada catatan bahan bakar atau pengisian daya pada periode ini';
+
+  @override
+  String get statsChargingMixed => 'Jarak tidak dapat dipisah per sumber energi.';
+
+  @override
+  String get statsChargingPartial => 'Cakupan sebagian';
+
+  @override
+  String get statsChargingShow => 'Lihat catatan energi';
+
+  @override
+  String get statsChargingHide => 'Sembunyikan catatan energi';
+
+  @override
+  String get statsChargingUnmatched => 'Tidak ada jarak yang sesuai';
+
+  @override
+  String get statsChargingMissing => 'Sebagian biaya atau jumlah belum tercatat.';
+
+  @override
   String get statsEnergyPlaceholder =>
       'Konsumsi bahan bakar, efisiensi pengisian daya, dan tren harga satuan akan tampil di sini.';
 

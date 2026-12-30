@@ -661,6 +661,14 @@
   "statsDiscontinuityOnlyTitle": "Jarak tidak diketahui pada periode ini",
   "statsDiscontinuityOnly": "Penurunan atau penggantian odometer yang belum selesai mencakup rentang ini, sehingga jarak tidak ditebak.",
   "statsCostsPlaceholder": "Tren pengeluaran, biaya per jarak, dan rincian kategori akan tampil di sini.",
+  "statsChargingCosts": "Biaya energi tercatat",
+  "statsChargingEmpty": "Tidak ada catatan bahan bakar atau pengisian daya pada periode ini",
+  "statsChargingMixed": "Jarak tidak dapat dipisah per sumber energi.",
+  "statsChargingPartial": "Cakupan sebagian",
+  "statsChargingShow": "Lihat catatan energi",
+  "statsChargingHide": "Sembunyikan catatan energi",
+  "statsChargingUnmatched": "Tidak ada jarak yang sesuai",
+  "statsChargingMissing": "Sebagian biaya atau jumlah belum tercatat.",
   "statsEnergyPlaceholder": "Konsumsi bahan bakar, efisiensi pengisian daya, dan tren harga satuan akan tampil di sini.",
   "statsMaintenancePlaceholder": "Frekuensi servis, biaya perawatan, dan interval akan tampil di sini."
 }

@@ -1254,6 +1254,14 @@
   "statsDiscontinuityOnlyTitle": "Distance unknown in this period",
   "statsDiscontinuityOnly": "An unresolved odometer drop or replacement covers this range, so no distance is guessed.",
   "statsCostsPlaceholder": "Spending trends, cost per distance and category breakdowns will appear here.",
+  "statsChargingCosts": "Recorded energy costs",
+  "statsChargingEmpty": "No fuel or charging records in this period",
+  "statsChargingMixed": "Distance can’t be split by energy source.",
+  "statsChargingPartial": "Partial coverage",
+  "statsChargingShow": "View energy records",
+  "statsChargingHide": "Hide energy records",
+  "statsChargingUnmatched": "No matching distance",
+  "statsChargingMissing": "Some inputs or prices are missing.",
   "statsEnergyPlaceholder": "Fuel economy, charging efficiency and unit price trends will appear here.",
   "statsMaintenancePlaceholder": "Service frequency, maintenance costs and intervals will appear here."
 }

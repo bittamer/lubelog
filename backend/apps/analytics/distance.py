@@ -288,6 +288,8 @@ class VehiclePeriodDistance:
     has_discontinuity: bool
     covered_start: date | None
     covered_end: date | None
+    covered_start_ms: int | None = None
+    covered_end_ms: int | None = None
 
 
 @dataclass(frozen=True)
@@ -457,6 +459,8 @@ def compute_period_distance(
                 has_discontinuity=ev.has_discontinuity,
                 covered_start=v_cov_start,
                 covered_end=v_cov_end,
+                covered_start_ms=ev.covered_start_ms,
+                covered_end_ms=ev.covered_end_ms,
             )
         )
 
