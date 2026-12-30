@@ -130,11 +130,12 @@ class VehicleRow extends StatelessWidget {
 
 /// A vehicle's picture, name, class, powertrain and year, on one instrument face.
 class VehicleIdentity extends StatelessWidget {
-  const VehicleIdentity(this.vehicle, {super.key, this.below});
+  const VehicleIdentity(this.vehicle, {super.key, this.below, this.face});
   final Vehicle vehicle;
 
   /// Another strip under the name.
   final Widget? below;
+  final Widget? face;
 
   @override
   Widget build(BuildContext context) {
@@ -150,19 +151,20 @@ class VehicleIdentity extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LayoutBuilder(
-            builder: (context, constraints) => SizedBox(
-              height: (constraints.maxWidth * .54).clamp(140, 260),
-              child: ClipRRect(
-                borderRadius: BorderRadius.vertical(top: Radii.well.topLeft),
-                child: VehiclePicture(
-                  vehicle,
-                  large: true,
-                  silhouetteWidth: (constraints.maxWidth * .72).clamp(0, 290),
+          face ??
+              LayoutBuilder(
+                builder: (context, constraints) => SizedBox(
+                  height: (constraints.maxWidth * .54).clamp(140, 260),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.vertical(top: Radii.well.topLeft),
+                    child: VehiclePicture(
+                      vehicle,
+                      large: true,
+                      silhouetteWidth: (constraints.maxWidth * .72).clamp(0, 290),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
           strip(
             const EdgeInsets.fromLTRB(Space.lg, 14, Space.lg, Space.lg),
             Column(

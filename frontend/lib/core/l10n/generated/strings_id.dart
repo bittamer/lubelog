@@ -447,6 +447,26 @@ class StringsId extends Strings {
   String get noOdometer => 'Belum ada angka odometer';
 
   @override
+  String get recentActivity => 'Aktivitas terbaru';
+
+  @override
+  String get homeMetrics => 'Metrik beranda';
+
+  @override
+  String recordedRate(String unit) {
+    return 'Biaya tercatat/$unit';
+  }
+
+  @override
+  String get homeReading => 'Tambahkan angka odometer terbaru untuk mengukur jarak bulan ini.';
+
+  @override
+  String get homePending => 'Termasuk perubahan yang menunggu sinkronisasi.';
+
+  @override
+  String get monthlySpend => 'Pengeluaran bulanan';
+
+  @override
   String get vehicleEmptyTitle => 'Belum ada catatan';
 
   @override

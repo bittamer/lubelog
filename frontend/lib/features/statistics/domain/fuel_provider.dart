@@ -11,9 +11,11 @@ import 'fuel_economy.dart';
 import 'stats_period.dart';
 import 'stats_providers.dart';
 
-final statsFuelProvider = Provider.autoDispose<Map<Vehicle, FuelSummary>>((ref) {
+final statsFuelProvider = Provider.autoDispose((ref) => ref.watch(fuelForProvider(ref.watch(statsPeriodProvider))));
+
+final fuelForProvider = Provider.autoDispose.family<Map<Vehicle, FuelSummary>, PeriodSelection>((ref, selection) {
   final today = CalendarDate.fromDateTime(ref.watch(clockProvider)().toLocal());
-  final span = ref.watch(statsPeriodProvider).resolve(today);
+  final span = selection.resolve(today);
   final start = span?.start.asLocal, end = span?.end.addDays(1).asLocal;
   final byVehicle = <String, List<FuelPurchase>>{};
   for (final r in ref.watch(timelineProvider).value ?? const <LocalRecord>[]) {

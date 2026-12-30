@@ -89,8 +89,38 @@ class StatsPeriodController extends Notifier<PeriodSelection> {
     return PeriodSelection.decode(readPreference(own(account, 'stats_period'))) ?? PeriodSelection.defaultSelection;
   }
 
+  /// Open a dashboard period without overwriting the saved Stats preference.
+  void inspect(PeriodSelection selection) => state = selection;
+
   void choose(PeriodSelection selection) {
     savePreference(own(ref.read(accountIdProvider), 'stats_period'), selection.encode());
     state = selection;
+  }
+}
+
+enum HomeMetric { spending, rate, efficiency, trend }
+
+final hiddenMetricsProvider = NotifierProvider<HiddenMetrics, Set<HomeMetric>>(HiddenMetrics.new);
+
+class HiddenMetrics extends Notifier<Set<HomeMetric>> {
+  @override
+  Set<HomeMetric> build() {
+    final key = own(ref.watch(accountIdProvider), 'dashboard_metrics');
+    final names = readPreference(key)?.split(',') ?? const [];
+    return {
+      for (final metric in HomeMetric.values)
+        if (names.contains(metric.name)) metric,
+    };
+  }
+
+  void show(HomeMetric metric, bool visible) {
+    final next = {...state};
+    if (visible) {
+      next.remove(metric);
+    } else {
+      next.add(metric);
+    }
+    savePreference(own(ref.read(accountIdProvider), 'dashboard_metrics'), next.map((m) => m.name).join(','));
+    state = next;
   }
 }

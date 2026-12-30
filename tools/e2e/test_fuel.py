@@ -21,7 +21,7 @@ def test_fuel(new_owner: NewOwner, theme: str, capfd: pytest.CaptureFixture[str]
     phone.context.set_offline(True)
     started = time.monotonic()
     phone.button("Add").click()
-    page.get_by_role("button", name="Fuel").click()
+    page.get_by_role("button", name="Fuel A full or partial fill-up").click()
     phone.enter("Total (IDR)", "250000")
     if theme == "dark":
         phone.enter("Volume (L)", "25")
@@ -53,7 +53,7 @@ def test_fuel(new_owner: NewOwner, theme: str, capfd: pytest.CaptureFixture[str]
         assert saved["fuel"]["volume"] is saved["reading"] is None
     phone.shot(f"fuel-history-{theme}")
     phone.button("Add").click()
-    page.get_by_role("button", name="Fuel").click()
+    page.get_by_role("button", name="Fuel A full or partial fill-up").click()
     expect(phone.button("Save fuel")).to_be_visible()
     phone.shot(f"fuel-form-{theme}")
     if theme == "light":

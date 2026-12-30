@@ -18,6 +18,15 @@ import '../domain/spend.dart';
 import '../domain/spend_providers.dart';
 import '../domain/stats_period.dart';
 
+String spendCategoryLabel(SpendCategory c, Strings s) =>
+    c.expense?.nameIn(s) ??
+    switch (c.kind) {
+      'fuel' => s.fuel,
+      'charging' => s.charging,
+      'maintenance' => s.maintenance,
+      _ => s.expense,
+    };
+
 class SpendTab extends ConsumerWidget {
   const SpendTab({super.key});
 
@@ -42,15 +51,7 @@ class SpendTab extends ConsumerWidget {
       _ when span.start == span.end => f.date(span.start.iso),
       _ => '${f.date(span.start.iso)} – ${f.date(span.end.iso)}',
     };
-    String category(SpendCategory c) =>
-        c.expense?.nameIn(s) ??
-        switch (c.kind) {
-          'fuel' => s.fuel,
-          'charging' => s.charging,
-          'maintenance' => s.maintenance,
-          _ => s.expense,
-        };
-    Widget group(Object id, String title, SpendGroup group) => _Breakdown(
+    Widget group(Object id, String title, SpendGroup group) => SpendBreakdown(
       key: ValueKey(id),
       title: title,
       group: group,
@@ -144,7 +145,8 @@ class SpendTab extends ConsumerWidget {
               ),
           ],
           SectionTitle(s.costCategories),
-          for (final entry in report.categories.entries) group(entry.key, category(entry.key), entry.value),
+          for (final entry in report.categories.entries)
+            group(entry.key, spendCategoryLabel(entry.key, s), entry.value),
           SectionTitle(s.costTrend),
           for (final entry in report.periods.entries) group(entry.key, period(entry.key), entry.value),
         ],
@@ -153,8 +155,8 @@ class SpendTab extends ConsumerWidget {
   }
 }
 
-class _Breakdown extends StatefulWidget {
-  const _Breakdown({
+class SpendBreakdown extends StatefulWidget {
+  const SpendBreakdown({
     super.key,
     required this.title,
     required this.amount,
@@ -168,10 +170,10 @@ class _Breakdown extends StatefulWidget {
   final String? Function(String) vehicleName;
 
   @override
-  State<_Breakdown> createState() => _BreakdownState();
+  State<SpendBreakdown> createState() => _SpendBreakdownState();
 }
 
-class _BreakdownState extends State<_Breakdown> {
+class _SpendBreakdownState extends State<SpendBreakdown> {
   bool open = false;
 
   @override

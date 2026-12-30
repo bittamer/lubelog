@@ -8,23 +8,23 @@ import '../../../app/design/icons.dart';
 import '../../../app/design/page_body.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/design/well.dart';
-import '../../../app/router.dart';
-import '../../../core/api/generated/odometrix_api.dart';
 import '../../../app/preferences.dart';
+import '../../../app/router.dart';
+import '../../../core/api/generated/odometrix_api.dart' show Vehicle;
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/local_database.dart';
 import '../../garage/presentation/personal_garage_panel.dart';
 import '../../history/domain/timeline.dart';
 import '../../history/presentation/record_row.dart';
+import '../../statistics/domain/stats_providers.dart';
 import '../../sync/domain/sync_controller.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicle_art.dart';
 import '../../vehicles/presentation/vehicle_sheet.dart';
 import '../../vehicles/presentation/vehicles_state.dart';
+import 'dashboard.dart';
 
-/// One vehicle, all of them, or the way to add the first. Spending, distance and upcoming work join
-/// once there are records to read them from.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -159,6 +159,8 @@ class _VehicleDashboard extends ConsumerWidget {
     final signal = Signal.of(context);
     final strings = Strings.of(context);
     final latest = ref.watch(latestReadingProvider(vehicle.id));
+    final records =
+        ref.watch(timelineProvider).value?.where((r) => r.vehicleId == vehicle.id).toList() ?? const <LocalRecord>[];
     final complete = ref.watch(historyCompleteProvider(vehicle.id));
     final account = ref.watch(accountIdProvider);
     final away =
@@ -172,6 +174,9 @@ class _VehicleDashboard extends ConsumerWidget {
         const SizedBox(height: 2),
         VehicleIdentity(
           vehicle,
+          face: latest != null && ref.watch(distanceForProvider(homePeriod)).distanceKm != null
+              ? DistanceFace(vehicle)
+              : null,
           below: latest == null
               ? Wrap(
                   spacing: 14,
@@ -190,7 +195,7 @@ class _VehicleDashboard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (latest == null && complete) ...[
+              if (records.isEmpty && complete) ...[
                 SectionTitle(strings.vehicleEmptyTitle),
                 const SizedBox(height: 3),
                 Text(strings.vehicleEmpty, style: sans(15, color: signal.muted)),
@@ -198,12 +203,14 @@ class _VehicleDashboard extends ConsumerWidget {
               ] else
                 const SizedBox(height: 18),
               if (away) ...[Notice(strings.historyUnreachable, tone: NoticeTone.problem), const SizedBox(height: 18)],
+              if (records.isNotEmpty) ...[MonthSummary(records), const SizedBox(height: Space.md)],
               ActionButton(
                 label: strings.addTitle,
                 style: ActionStyle.outlined,
                 onPressed: () => openSheet(context, Sheet.add, Routes.home),
               ),
               const SizedBox(height: 18),
+              if (records.isNotEmpty) ...[RecentActivity(records), const MetricSettings()],
               ActionRow(
                 title: strings.vehicleProfile,
                 subtitle: strings.vehicleProfileHint,

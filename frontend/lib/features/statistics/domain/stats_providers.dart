@@ -71,10 +71,13 @@ final statsHistoryIncompleteProvider = Provider.autoDispose<bool>((ref) {
 });
 
 /// Period distance analytics computed locally from Drift records for the current Stats scope.
-final periodDistanceProvider = Provider.autoDispose<PeriodDistance>((ref) {
+final periodDistanceProvider = Provider.autoDispose(
+  (ref) => ref.watch(distanceForProvider(ref.watch(statsPeriodProvider))),
+);
+
+final distanceForProvider = Provider.autoDispose.family<PeriodDistance, PeriodSelection>((ref, selection) {
   final vehicles = ref.watch(statsVehiclesProvider);
   final records = ref.watch(timelineProvider).value ?? const <LocalRecord>[];
-  final selection = ref.watch(statsPeriodProvider);
   final now = ref.watch(clockProvider)().toLocal();
   final today = CalendarDate.fromDateTime(now);
   final span = selection.resolve(today);
