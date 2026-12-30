@@ -112,6 +112,8 @@ def create_charging(
         garage.records.select_related("reading", "charging").filter(client_id=client_id).first()
     )
     if existing:
+        if existing.deleted_at is not None:
+            raise SubmissionConflict
         if any(getattr(existing, k) != v for k, v in common.items()):
             raise SubmissionConflict
         if any(

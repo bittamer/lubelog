@@ -12,6 +12,7 @@ from apps.records.models import Record
 from apps.vehicles.models import Vehicle
 
 from .conftest import Browser
+from .test_corrections import replace
 
 pytestmark = pytest.mark.django_db
 
@@ -76,6 +77,18 @@ def test_observation(browser: Browser, sari: User, owner: User) -> None:
     Record.objects.filter(pk=sparse.json()["id"]).update(deleted_at=timezone.now())
     assert browser.post(url, full).json() == saved.json()
     assert browser.post(url, full | {"client_id": str(uuid4())}).status_code == 400
+    path = history + saved.json()["id"] + "/?version=1"
+    for target in [saved.json()["id"], str(work.pk)]:
+        bad = full | {"note": {"related_id": target}}
+        assert replace(browser, path, {"note": bad}).status_code == 400
+    # An unchanged link may outlive the target. Correcting the text must retain it.
+    corrected = full | {"notes": "Squeal in rain"}
+    response = replace(browser, path, {"note": corrected})
+    assert response.status_code == 200
+    assert response.json()["note"] == full["note"]
+    assert response.json()["reading"] == saved.json()["reading"]
+    assert response.json()["version"] == 2
+    assert replace(browser, path, {"note": full}).status_code == 409
     garage.memberships.filter(user=sari).update(role=Role.VIEWER)
     assert browser.post(url, data).status_code == 403
     unsigned = Browser()

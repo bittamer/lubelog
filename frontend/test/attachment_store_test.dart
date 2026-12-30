@@ -68,6 +68,21 @@ void main() {
   (int, Map<String, Object?>) refusal(int status, String code) =>
       (status, {'code': code, 'detail': '', 'field_errors': <String, Object?>{}});
 
+  test('editing keeps unsent receipts and only a confirmed local discard removes them', () async {
+    final file = pdf('one.pdf');
+    await files.addReading(reading('one'), [file]);
+    final original = (await store.waiting(refused: false)).single;
+    final edited = reading('one', value: '10').correct(original);
+    expect(await store.correctUnsent(original, edited), isTrue);
+    expect(await files.dropRecord(original), isFalse);
+    await restart();
+    expect(await files.read((await all()).single), file.bytes);
+    expect(await files.dropRecord(edited), isTrue);
+    expect(await all(), isEmpty);
+    expect(storage.allFiles, isEmpty);
+    expect(storage.rows(), isEmpty);
+  });
+
   group('saving', () {
     test('a reading and its files are stored together and survive a restart', () async {
       final nota = pdf('nota.pdf'), faktur = pdf('faktur.pdf', size: 300);

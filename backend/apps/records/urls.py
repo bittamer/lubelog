@@ -10,11 +10,13 @@ from .views import (
     NoteListView,
     ReadingListView,
     RecordListView,
+    RecordView,
 )
 
 _LIST = "garages/<uuid:garage_id>/records/"
 
 urlpatterns = [
+    path(f"{_LIST}<uuid:record_id>/", RecordView.as_view()),
     path(f"{_LIST}fuel/", FuelListView.as_view()),
     path(f"{_LIST}charging/", ChargingListView.as_view()),
     path(f"{_LIST}notes/", NoteListView.as_view()),

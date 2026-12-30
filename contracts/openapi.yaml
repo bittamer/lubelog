@@ -802,6 +802,135 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/records/{record_id}/:
+    put:
+      operationId: replace_record
+      description: Supply one complete creation payload under its original type. A
+        stale version returns 409.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: version
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      tags:
+      - records
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorrectionRequest'
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineRecord'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+    delete:
+      operationId: delete_record
+      description: Remove this version and its files. A stale version returns 409.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: record_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: version
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      tags:
+      - records
+      security:
+      - sessionCookie: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/garages/{garage_id}/records/charging/:
     post:
       operationId: create_charging
@@ -2268,6 +2397,22 @@ components:
       - shared_session_idle_minutes
       - version
       - worker
+    CorrectionRequest:
+      type: object
+      description: Exactly one complete submission matching the original record type.
+      properties:
+        reading:
+          $ref: '#/components/schemas/NewReadingRequest'
+        note:
+          $ref: '#/components/schemas/NewNoteRequest'
+        fuel:
+          $ref: '#/components/schemas/NewFuelRequest'
+        maintenance:
+          $ref: '#/components/schemas/NewMaintenanceRequest'
+        charging:
+          $ref: '#/components/schemas/NewChargingRequest'
+        expense:
+          $ref: '#/components/schemas/NewExpenseRequest'
     CurrentEnum:
       enum:
       - ac

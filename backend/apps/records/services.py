@@ -243,6 +243,8 @@ def _saved_before(
     )
     if record is None:
         return None
+    if record.deleted_at is not None:
+        raise SubmissionConflict
     for saved, submitted in (
         (record, common),
         (getattr(record, "reading", None), details),

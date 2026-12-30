@@ -362,6 +362,7 @@ class FakeServer implements HttpClientAdapter {
 
   /// Every record, and how often a reading arrived.
   List<Map<String, Object?>> records;
+  final removedRecords = <String>[];
   final cursors = <String?>[];
   final changePages = <String?, Map<String, Object?>>{};
   final readings = <Map<String, Object?>>[];
@@ -585,7 +586,7 @@ class FakeServer implements HttpClientAdapter {
           for (final record in records)
             if (!archived.contains(record['vehicle_id'])) record,
         ],
-        'removed_records': <String>[],
+        'removed_records': removedRecords,
         'files': {'attachments': attachments, 'removed': removedAttachments},
         ...?changePages[cursor],
       });
@@ -609,6 +610,34 @@ class FakeServer implements HttpClientAdapter {
                 record,
           ],
         });
+      }
+      if (options.method == 'PUT' || options.method == 'DELETE') {
+        final current = records.where((r) => r['id'] == rest.first).firstOrNull;
+        if (current == null) return _error(404, 'not_found');
+        if (options.uri.queryParameters['version'] != '${current['version']}') return _error(409, 'stale_record');
+        records.remove(current);
+        if (options.method == 'DELETE') return _json(204, null);
+        final data = jsonDecode(sent) as Map<String, Object?>;
+        final input = data[current['record_type']]! as Map<String, Object?>;
+        if (current['record_type'] == 'reading') {
+          _reading(input);
+        } else {
+          final observation = input['reading'] as Map<String, Object?>?;
+          records.insert(0, {
+            ...current,
+            ...input,
+            'reading': observation == null
+                ? null
+                : {
+                    ...observation,
+                    'odometer_km': observation['entered_value'],
+                    'meter_change': 'none',
+                    'meter_end_value': null,
+                  },
+          });
+        }
+        records.first['version'] = (current['version']! as int) + 1;
+        return _json(200, records.first);
       }
       final short = 'POST ${rest.first}';
       final body = jsonDecode(sent) as Map<String, Object?>;

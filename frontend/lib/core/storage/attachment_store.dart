@@ -505,6 +505,38 @@ class AttachmentStore {
     await _forget([?file]);
   }
 
+  /// A local deletion must win the race with beginAttempt. A server deletion
+  /// can reclaim confirmed copies, never a file another tab has just queued.
+  Future<bool> dropRecord(LocalRecord original) async {
+    final gone = await _store.write((database) async {
+      final record = database.delete(database.localRecords)
+        ..where((r) => r.garageId.equals(original.garageId) & r.clientId.equals(original.clientId));
+      final current = await (database.select(
+        database.localRecords,
+      )..where((r) => r.garageId.equals(original.garageId) & r.clientId.equals(original.clientId))).getSingleOrNull();
+      final unsent = original.syncStatus != SyncStatus.synced;
+      if (unsent && (current != original || original.attempts != 0)) return null;
+      if (!unsent && current != null && current.serverId != original.serverId) return null;
+      final rows =
+          await (database.select(database.localAttachments)..where(
+                (file) => file.garageId.equals(original.garageId) & file.recordClientId.equals(original.clientId),
+              ))
+              .get();
+      for (final row in rows) {
+        if (!unsent && row.syncStatus != SyncStatus.synced) continue;
+        await _delete(database, row);
+      }
+      await record.go();
+      return [
+        for (final row in rows)
+          if (unsent || row.syncStatus == SyncStatus.synced) ?row.file,
+      ];
+    });
+    if (gone == null) return false;
+    await _forget(gone);
+    return true;
+  }
+
   /// Drop everything of a vehicle its owner deleted for good.
   Future<void> dropVehicle(String vehicleId) async {
     final files = await _store.write((database) async {

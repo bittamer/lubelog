@@ -14,6 +14,7 @@ import '../features/capture/presentation/reading_form_screen.dart';
 import '../features/care/presentation/care_screen.dart';
 import '../features/dashboard/presentation/home_screen.dart';
 import '../features/history/presentation/history_screen.dart';
+import '../features/history/presentation/edit_record.dart';
 import '../features/history/presentation/record_sheet.dart';
 import '../features/settings/presentation/about_screen.dart';
 import '../features/settings/presentation/sessions_screen.dart';
@@ -225,6 +226,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             const HistoryScreen(),
             routes: [
               sheetRoute(Sheet.record, routes: [file()]),
+              form('edit', (state) => EditRecord(key: ValueKey(state.uri), state: state)),
             ],
           ),
           branch(Routes.care, const CareScreen()),

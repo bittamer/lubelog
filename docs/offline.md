@@ -21,7 +21,13 @@ Allow new records, receipts, edits to unsent entries and maintenance completion 
 
 History marks a month as partial when the counts name records the device lacks. If nothing was ever counted, it says that months may be partial. A garage or history that never arrived is reported as not on this device, never as empty.
 
-Signing out removes every copy and keeps only records the server has not confirmed. The warnings, export and discard choices around that, and clearing copies on request, come with [#26](https://github.com/bittamer/lubelog/issues/26).
+Signing out currently clears replaceable copies and retains unconfirmed records, drafts and proposed corrections for the same account. The warnings, export and discard choices around that, and clearing copies on request, come with [#26](https://github.com/bittamer/lubelog/issues/26).
+
+## Correct or delete a record
+
+Open a record in History. An unsent entry can be edited or deleted offline. Once an upload has started, wait for confirmation before changing it. Editing leaves attachments in place. Deleting requires confirmation and removes the record and its files. Sync or remove pending files before deleting a synced record.
+
+Changes to synced records require an answer from the server. If someone else saved first, close the form to see their version. **Review my edit** reopens your proposed values against that version. Saving replaces the whole record. **Discard my edit** keeps the other version. A separate link in History also lets you review a proposal after a restart or if the original was deleted. These proposals are local to the account on this device. Clearing cached history preserves them.
 
 ## Save and retry
 

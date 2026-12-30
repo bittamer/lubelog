@@ -403,6 +403,21 @@ def test_offline_note_keeps_its_reading_and_tags(rider: NewOwner) -> None:
     assert saved["notes"] == "Front brake squeaks"
     assert saved["note"]["tags"] == ["rain", "brakes"]
     assert saved["reading"]["entered_value"] == "1250.5"
+    said(page, "Front brake squeaks").first.click()
+    phone.button("Edit record").click()
+    phone.enter("Observation", "Only after rain")
+    phone.button("Save changes").click()
+    expect(said(page, "Only after rain").first).to_be_visible()
+    [edited] = records(phone)
+    assert edited["id"] == saved["id"]
+    assert edited["version"] == 2
+    assert edited["notes"] == "Only after rain"
+    assert edited["note"] == saved["note"]
+    assert edited["reading"] == saved["reading"]
+    phone.button("Delete record").click()
+    phone.button("Delete permanently").click()
+    eventually(lambda: not records(phone))
+    expect(said(page, "Only after rain")).to_have_count(0)
     phone.console[:] = [
         message
         for message in phone.console

@@ -73,6 +73,48 @@ class NewRecord {
   };
   String? get expenseJson => expense == null ? null : jsonEncode(expense!.toJson());
 
+  LocalRecord _local(String id) => LocalRecord(
+    garageId: garageId,
+    clientId: id,
+    vehicleId: vehicleId,
+    recordType: type.value,
+    occurredAt: occurredAt,
+    notes: notes,
+    totalAmount: totalAmount?.toString(),
+    currency: currency,
+    fuelJson: fuelJson,
+    chargingJson: chargingJson,
+    expenseJson: expenseJson,
+    description: description,
+    noteJson: noteJson,
+    maintenanceJson: maintenanceJson,
+    enteredValue: value?.toString(),
+    enteredUnit: unit,
+    odometerKm: km?.toString(),
+    meterChange: change,
+    meterEnd: end?.toString(),
+    syncStatus: SyncStatus.pending,
+    attempts: 0,
+    createdLocalAt: DateTime.now(),
+  );
+
+  LocalRecord correct(LocalRecord original) {
+    if (clientId != original.clientId ||
+        garageId != original.garageId ||
+        vehicleId != original.vehicleId ||
+        type.value != original.recordType) {
+      throw ArgumentError('An edit cannot change record identity.');
+    }
+    return _local(clientId).copyWith(
+      serverId: Value(original.serverId),
+      version: Value(original.version),
+      authorId: Value(original.authorId),
+      createdLocalAt: original.createdLocalAt,
+      attempts: original.attempts,
+      syncStatus: original.syncStatus,
+    );
+  }
+
   bool matches(LocalRecord record) =>
       record.recordType == type.value &&
       record.vehicleId == vehicleId &&
@@ -383,7 +425,9 @@ class LocalStore {
         database.localRecords,
       )..where((row) => row.syncStatus.equalsValue(SyncStatus.synced))).go();
       await database.delete(database.localPhotos).go();
-      await (database.delete(database.localMeta)..where((row) => row.name.like('draft:%').not())).go();
+      await (database.delete(
+        database.localMeta,
+      )..where((row) => (row.name.like('draft:%') | row.name.like('correction:%')).not())).go();
     }),
   );
 
@@ -452,41 +496,52 @@ class LocalStore {
   Future<String> _add(LocalDatabase database, NewRecord entry) async {
     var clientId = entry.clientId;
     final before = await _find(database, entry.garageId, clientId);
-    if (before != null && before.attempts > 0) {
+    if (before != null && (before.attempts > 0 || before.syncStatus == SyncStatus.synced)) {
       if (entry.matches(before)) return clientId;
       // An earlier try got further than it seemed, and the server may have that version by now.
       clientId = const Uuid().v4();
     }
-    await database
-        .into(database.localRecords)
-        .insertOnConflictUpdate(
-          LocalRecordsCompanion.insert(
-            garageId: entry.garageId,
-            clientId: clientId,
-            vehicleId: entry.vehicleId,
-            recordType: entry.type.value,
-            occurredAt: entry.occurredAt,
-            notes: Value(entry.notes),
-            totalAmount: Value(entry.totalAmount?.toString()),
-            currency: Value(entry.currency),
-            fuelJson: Value(entry.fuelJson),
-            chargingJson: Value(entry.chargingJson),
-            noteJson: Value(entry.noteJson),
-            expenseJson: Value(entry.expenseJson),
-            description: Value(entry.description),
-            maintenanceJson: Value(entry.maintenanceJson),
-            enteredValue: Value(entry.value?.toString()),
-            enteredUnit: Value(entry.unit),
-            odometerKm: Value(entry.km?.toString()),
-            meterChange: Value(entry.change),
-            meterEnd: Value(entry.end?.toString()),
-            syncStatus: SyncStatus.pending,
-            createdLocalAt: DateTime.now(),
-          ),
-        );
+    await database.into(database.localRecords).insertOnConflictUpdate(_whole(entry._local(clientId)));
     await _setMeta(database, _lastVehicle, entry.vehicleId);
     return clientId;
   }
+
+  /// Compare the entire snapshot inside the same transaction as beginAttempt.
+  Future<bool> correctUnsent(LocalRecord original, LocalRecord edit) => write((database) async {
+    if (original.syncStatus != SyncStatus.pending ||
+        original.attempts != 0 ||
+        original.clientId != edit.clientId ||
+        original.garageId != edit.garageId ||
+        await _find(database, original.garageId, original.clientId) != original) {
+      return false;
+    }
+    await database.update(database.localRecords).replace(edit);
+    return true;
+  });
+
+  static String _draftKey(LocalRecord row) => 'correction:${row.garageId}:${row.clientId}';
+
+  Future<void> preserveCorrection(LocalRecord edit) =>
+      write((database) => _setMeta(database, _draftKey(edit), jsonEncode(edit.toJson())));
+
+  static LocalRecord _readCorrection(Map<String, Object?> json) {
+    // Drift's JSON decoder returns local time. Match the UTC values read from SQLite.
+    final row = LocalRecord.fromJson(json);
+    return row.copyWith(occurredAt: row.occurredAt.toUtc(), createdLocalAt: row.createdLocalAt.toUtc());
+  }
+
+  Stream<Map<String, LocalRecord>> watchCorrections(String garageId) => watch(
+    (database) =>
+        (database.select(database.localMeta)..where((row) => row.name.like('correction:$garageId:%'))).watch().map(
+          (rows) => {
+            for (final draft in rows.map((row) => _parse(row.value, _readCorrection)).nonNulls) draft.clientId: draft,
+          },
+        ),
+  );
+
+  Future<void> forgetCorrection(LocalRecord record) => write((database) async {
+    await (database.delete(database.localMeta)..where((row) => row.name.equals(_draftKey(record)))).go();
+  });
 
   /// Records the server has not confirmed, oldest first. With [refused], those it turned down too.
   Future<List<LocalRecord>> waiting({required bool refused}) async {
@@ -526,8 +581,11 @@ class LocalStore {
       )..where((row) => row.garageId.equals(record.garageId) & row.clientId.equals(record.clientId))).write(changes);
 
   /// Keep the server's own answer to a record that was sent.
-  Future<void> accept(TimelineRecord answer) => write((database) async {
+  Future<void> accept(TimelineRecord answer, {bool correction = false}) => write((database) async {
     final before = await _find(database, answer.garageId, answer.clientId);
+    // A later feed page or another tab may already have removed this row.
+    if (before == null || (correction && before.serverId != answer.id)) return;
+    if ((before.version ?? 0) > answer.version) return;
     await database.into(database.localRecords).insertOnConflictUpdate(_whole(_copyOf(answer, before)));
   });
 
@@ -576,7 +634,7 @@ class LocalStore {
       });
     }
     for (final page in pages) {
-      await _merge(database, garageId, page.records);
+      await _merge(database, garageId, page.records, replacement: obsolete != null);
       if (page.removedRecords.isNotEmpty) {
         await (database.delete(database.localRecords)..where(
               (row) =>
@@ -599,6 +657,7 @@ class LocalStore {
     String garageId,
     List<TimelineRecord> records, {
     String? vehicleId,
+    bool replacement = false,
   }) async {
     if (records.isEmpty) return;
     // An on-demand history can be too large for SQLite's parameter limit. Only a feed page
@@ -613,7 +672,9 @@ class LocalStore {
     final known = {for (final record in here) record.clientId: record};
     final changed = [
       for (final record in records)
-        if (known[record.clientId] case final before when before == null || before.syncStatus == SyncStatus.synced)
+        if (known[record.clientId] case final before
+            when before == null ||
+                before.syncStatus == SyncStatus.synced && (replacement || (before.version ?? 0) <= record.version))
           if (_copyOf(record, before) case final copy when copy != before) _whole(copy),
     ];
     await database.batch((batch) => batch.insertAllOnConflictUpdate(database.localRecords, changed));
