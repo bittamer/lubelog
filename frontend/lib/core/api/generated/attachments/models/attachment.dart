@@ -20,6 +20,8 @@ class Attachment {
 
     /// Bytes in the stored file.
     required this.size,
+
+    /// Null for an imported file if nobody knows who added it.
     required this.authorId,
     required this.createdAt,
     this.additionalProperties = const {},
@@ -29,6 +31,9 @@ class Attachment {
     if (!json.containsKey("record_client_id")) {
       throw ArgumentError("Missing required property: record_client_id");
     }
+    if (!json.containsKey("author_id")) {
+      throw ArgumentError("Missing required property: author_id");
+    }
     return Attachment(
       clientId: json["client_id"] as String,
       vehicleId: json["vehicle_id"] as String,
@@ -36,7 +41,7 @@ class Attachment {
       kind: AttachmentKind.fromJson(json["kind"]),
       name: json["name"] as String,
       size: json["size"] as int,
-      authorId: json["author_id"] as String,
+      authorId: json["author_id"] as String?,
       createdAt: DateTime.parse(json["created_at"] as String).toUtc(),
       additionalProperties: {
         for (final entry in json.entries)
@@ -63,7 +68,8 @@ class Attachment {
   /// Bytes in the stored file.
   final int size;
 
-  final String authorId;
+  /// Null for an imported file if nobody knows who added it.
+  final String? authorId;
 
   final DateTime createdAt;
 

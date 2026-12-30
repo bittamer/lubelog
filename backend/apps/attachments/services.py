@@ -84,7 +84,7 @@ def add_attachment(
                 return existing
             raise
         # Last, so that only storage itself can fail between here and the commit.
-        _store(attachment.file.storage, path, prepared.content)
+        store(attachment.file.storage, path, prepared.content)
     return attachment
 
 
@@ -137,7 +137,7 @@ def _saved_before(
     return attachment
 
 
-def _store(storage: Storage, path: str, content: "File[Any]") -> None:
+def store(storage: Storage, path: str, content: "File[Any]") -> None:
     """Write the file and wait for the disk. The device that sent it may delete its own copy."""
     try:
         storage.save(path, content)

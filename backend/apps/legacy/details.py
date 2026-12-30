@@ -69,7 +69,7 @@ def convert(vehicle: Document, days: Mapping[str, date | None]) -> Details:
     electric = bool(vehicle.get("IsElectric"))
     result.fields = {
         # Make and model name it, and a name that is too long is their conversion already.
-        "name": _shorten(result.name, _NAME_LIMIT),
+        "name": shorten(result.name, _NAME_LIMIT),
         "powertrain": Powertrain.BATTERY_ELECTRIC if electric else Powertrain.COMBUSTION,
         "make": _text(vehicle, "Make", result),
         "model": _text(vehicle, "Model", result),
@@ -93,13 +93,13 @@ def _plain(vehicle: Document, name: str) -> str:
     return str(vehicle.get(name) or "").replace("\0", "").strip()
 
 
-def _shorten(text: str, most: int) -> str:
+def shorten(text: str, most: int) -> str:
     return text if len(text) <= most else f"{text[: most - 1].rstrip()}…"
 
 
 def _text(vehicle: Document, name: str, result: Details) -> str:
     text = _plain(vehicle, name)
-    short = _shorten(text, VEHICLE_LIMITS[name])
+    short = shorten(text, VEHICLE_LIMITS[name])
     if short != text:
         reason = f"The app stores at most {VEHICLE_LIMITS[name]} characters."
         result.conversions.append(Conversion(name, text, short, reason))

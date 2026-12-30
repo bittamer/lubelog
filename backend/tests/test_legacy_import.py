@@ -6,6 +6,7 @@ import threading
 from collections.abc import Callable
 from datetime import UTC, date
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -13,6 +14,8 @@ from django.core.management import CommandError, call_command
 from django.db import DatabaseError, connection, connections
 
 from apps.accounts.models import User
+from apps.attachments.models import Attachment
+from apps.attachments.services import remove_attachments_of
 from apps.garages.models import Garage
 from apps.garages.services import ensure_personal_garage, update_garage
 from apps.legacy import importing
@@ -21,6 +24,7 @@ from apps.legacy.media import Media
 from apps.legacy.models import ImportedVehicle
 from apps.legacy.preview import ChoiceError, Choices, build
 from apps.legacy.sources import Person, Source, read_litedb
+from apps.records.models import Record
 from apps.vehicles.models import Vehicle, VehicleClass
 from apps.vehicles.services import create_vehicle, update_vehicle
 
@@ -106,8 +110,18 @@ def bring(source: Source, **changes: Any) -> importing.Import:
         "classes": dict.fromkeys(range(1, 6), VehicleClass.CAR),
         "purchased": {3: date(2022, 8, 17)},
         "currency": "IDR",
+        "distance_unit": "km",
+        "fuel_unit": "litre",
+        "replaced": {2: date(2024, 5, 18)},
     }
     return importing.run(source, Media(data("primary"), 2**20), Choices(**(choices | changes)))
+
+
+def delete(vehicle: Vehicle) -> None:
+    """As its owner does it in the app, which leaves the IDs of its files behind."""
+    remove_attachments_of(vehicle)
+    vehicle.records.all().delete()
+    vehicle.delete()
 
 
 # What arrives
@@ -124,9 +138,6 @@ def test_vehicles_arrive_with_identity_and_ownership(
     ids = {str(pk): n for pk, n in ImportedVehicle.objects.values_list("vehicle_id", "legacy_id")}
     assert [ids[v["vehicle_id"]] for v in report["imported"]] == [1, 2, 3, 4, 5]
     assert all(v["added"] for v in report["imported"])
-    assert report["not_imported"] == {
-        "records": sum(sum(v["records"].values()) for v in report["vehicles"]), "files": 8,
-    }  # fmt: skip
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -173,7 +184,8 @@ def test_authors_stay_apart_from_owners(import_: Import, people: tuple[User, Use
     """The XSR was Sari's there, whoever gets it here. Two names of one person name an author."""
     import_("litedb", *MAPPED, "--vehicle", "2=budi")
     assert stored()[2][:2] == ("budi", "sari")
-    Vehicle.objects.all().delete()
+    for vehicle in Vehicle.objects.all():
+        delete(vehicle)
     import_("litedb", "--user", "sari=budi", "budi=budi", *DETAILS)
     assert {row[:2] for row in stored().values()} == {("budi", "budi")}
 
@@ -195,7 +207,6 @@ def test_the_source_stays_as_it_was(
     import_(kind, *MAPPED)
     assert Vehicle.objects.count() == 5
     assert (rows_of("legacy_primary"), files_of(data("primary"))) == before
-    assert not media.exists()
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -214,8 +225,8 @@ def test_the_report_names_what_changed(
     assert "Car, combustion, bought 2019-02-01 with a price, sold 2022-11-20 with a price" in text
     assert "The source does not tell hybrids apart. Records 1, 2, 3, 5." in text
     assert "Vehicles, ExtraFields: Tyre size (1, archive)" in text
-    assert "files, including photos of vehicles, are still only in the source." in text
-    assert "5 vehicles were imported." in text
+    assert "They are still only in the source. Keep it." in text
+    assert "Imported: vehicles 5, records 5" in text
     for private in ("238000000", "synthetic-", "@example.com"):
         assert private not in text
 
@@ -349,7 +360,7 @@ def test_a_later_import_adds_only_what_is_new(people: tuple[User, User]) -> None
     source = litedb()
     beat = litedb("sparse").documents["vehicles"][0] | {"Id": 6}
     assert len(bring(source).added) == 5
-    Vehicle.objects.get(legacy_origin__legacy_id=2).delete()  # Its owner thought better of it.
+    delete(Vehicle.objects.get(legacy_origin__legacy_id=2))  # Its owner thought better of it.
     source.documents["vehicles"].append(beat)
     classes = dict.fromkeys(range(1, 7), VehicleClass.CAR)
     again = bring(source, vehicles={1: "sari", 6: "budi"}, classes=classes)
@@ -358,7 +369,7 @@ def test_a_later_import_adds_only_what_is_new(people: tuple[User, User]) -> None
 
 
 @pytest.mark.django_db(transaction=True)
-def test_two_imports_at_once_add_everything_once(people: tuple[User, User]) -> None:
+def test_two_imports_at_once_add_everything_once(people: tuple[User, User], media: Path) -> None:
     added, errors = [], []
     ready = threading.Barrier(2)
 
@@ -380,6 +391,9 @@ def test_two_imports_at_once_add_everything_once(people: tuple[User, User]) -> N
     assert not errors
     assert sorted(added) == [0, 5]
     assert Vehicle.objects.count() == 5
+    assert Record.objects.count() == 548
+    # Both wrote their files ahead. Those of the second one are gone again.
+    assert sum(path.is_file() for path in media.rglob("*")) == Attachment.objects.count() == 6
 
 
 def test_another_vehicle_under_the_same_number_is_refused(

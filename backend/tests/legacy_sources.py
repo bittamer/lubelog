@@ -14,7 +14,8 @@ KINDS = ("litedb", "postgresql")
 READER = "legacy_reader"
 OWNERS = ("--user", "sari=sari", "budi=budi", "--vehicle", "1=sari")
 CLASSES = ("--class", "1=car", "2=motorcycle", "3=motorcycle", "4=car", "5=car")
-DETAILS = (*CLASSES, "--purchased", "3=2022-08-17", "--currency", "IDR")
+UNITS = ("--distance-unit", "km", "--fuel-unit", "litre", "--meter-replaced", "2=2024-05-18")
+DETAILS = (*CLASSES, *UNITS, "--purchased", "3=2022-08-17", "--currency", "IDR")
 MAPPED = (*OWNERS, *DETAILS)
 MAPPED_SPARSE = ("--user", "rina=sari", "--class", "1=motorcycle")
 

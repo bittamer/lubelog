@@ -19,7 +19,8 @@ def fingerprint(vehicle: dict[str, Any]) -> str:
 class ImportedVehicle(models.Model):
     """Where an imported vehicle came from. It goes with the vehicle.
 
-    Repeating an import finds the vehicle here. Records and reminders find theirs here too.
+    Repeating an import finds the vehicle here. Records and files get their client_id from the
+    vehicle's id, which tells them apart without a table of their own.
     """
 
     vehicle = models.OneToOneField(
@@ -36,6 +37,9 @@ class ImportedVehicle(models.Model):
         on_delete=models.PROTECT,
         related_name="legacy_vehicles",
     )
+    # Of the photo in the source once it was carried over, so that no later import brings back one
+    # that its owner removed.
+    photo_sha256 = models.CharField(max_length=64, blank=True)
     imported_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

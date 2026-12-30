@@ -32,6 +32,8 @@ class TimelineRecord {
 
     /// Empty without any amount, including work items.
     required this.currency,
+
+    /// Null for an imported record if nobody knows who wrote it.
     required this.authorId,
     required this.version,
     required this.createdAt,
@@ -53,6 +55,9 @@ class TimelineRecord {
   factory TimelineRecord.fromJson(Map<String, Object?> json) {
     if (!json.containsKey("total_amount")) {
       throw ArgumentError("Missing required property: total_amount");
+    }
+    if (!json.containsKey("author_id")) {
+      throw ArgumentError("Missing required property: author_id");
     }
     if (!json.containsKey("reading")) {
       throw ArgumentError("Missing required property: reading");
@@ -86,7 +91,7 @@ class TimelineRecord {
       notes: json["notes"] as String,
       totalAmount: json["total_amount"] as String?,
       currency: json["currency"] as String,
-      authorId: json["author_id"] as String,
+      authorId: json["author_id"] as String?,
       version: json["version"] as int,
       createdAt: DateTime.parse(json["created_at"] as String).toUtc(),
       updatedAt: DateTime.parse(json["updated_at"] as String).toUtc(),
@@ -134,7 +139,8 @@ class TimelineRecord {
   /// Empty without any amount, including work items.
   final String currency;
 
-  final String authorId;
+  /// Null for an imported record if nobody knows who wrote it.
+  final String? authorId;
 
   final int version;
 

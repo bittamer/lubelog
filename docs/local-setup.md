@@ -288,7 +288,7 @@ docker compose run --rm --no-deps --volume "$PWD/lubelogger/data:/legacy:ro" wor
   python manage.py preview_legacy --litedb /legacy/cartracker.db --media /legacy
 ```
 
-LiteDB stores days as moments in UTC. If the old server ran in another time zone, add `--time-zone Asia/Jakarta` or whichever it was. The report warns if dates are not at midnight.
+LiteDB stores days as moments in UTC. If the old server ran in another time zone, add `--time-zone Asia/Jakarta` or whichever it was. The report warns if dates are not at midnight. PostgreSQL holds plain days, but name the zone there too. Records are placed at noon in it.
 
 With PostgreSQL, make a dump with `pg_dump --no-owner --no-privileges` and load it into a database beside Odometrix. The worker has no route to other servers. The dump holds password hashes and tokens, so drop the database afterwards.
 
@@ -308,18 +308,21 @@ Then decide what it asks, and run it again until nothing is left. Each account m
   --vehicle 1=sari.w             # for a vehicle that several people or nobody can open
   --class 1=car 2=motorcycle     # the source does not say
   --purchased 3=2022-08-17       # a day in the old server's format, or 3=unknown. --sold works alike
-  --currency IDR                 # of all prices, and of the garages
+  --meter-replaced 2=2024-05-18  # first day of a new odometer, if LubeLogger adjusted the readings
+  --distance-unit km             # or mi
+  --fuel-unit litre              # or gallon, for US gallons
+  --currency IDR                 # of all prices and costs, and of the garages
 ```
 
 `--json` prints the whole report for scripts. It names people, vehicles and files, so treat it as private. The command exits with an error while something is undecided.
 
-### Import the vehicles
+### Import
 
-Make a [backup](#back-up-the-installation) first. Then run the same command with the same options and `import_legacy` in place of `preview_legacy`. For PostgreSQL, do so before dropping the `legacy` database. It adds all vehicles or none, and never changes the source. [Migration](migration.md#import-vehicles) says what becomes of each value.
+Make a [backup](#back-up-the-installation) first. Then run the same command with the same options and `import_legacy` in place of `preview_legacy`. For PostgreSQL, do so before dropping the `legacy` database. It adds all vehicles with their records, files and photos, or nothing, and never changes the source. The volume `media` needs room for a copy of every file. [Migration](migration.md#import) says what becomes of each value.
 
-If it was interrupted or you are not sure that it finished, run it again. Vehicles that are already here stay as they are. For a second LubeLogger installation add `--installation` with a name, and keep that name when you repeat it.
+If it was interrupted or you are not sure that it finished, run it again. What is already here stays as it is, and only what is missing is added. For a second LubeLogger installation add `--installation` with a name, and keep that name when you repeat it.
 
-Keep the source. Records, files and reminders are not imported yet.
+Keep the source. Reminders and planned work are not imported yet, and what has no counterpart here is only there.
 
 ## Stop or start over
 

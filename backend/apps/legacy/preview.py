@@ -7,19 +7,31 @@ them. It names what an operator still has to decide. An import must refuse while
 from collections import Counter
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, tzinfo
 from decimal import Decimal
+from functools import partial
 from typing import Any
 
 from django.db import connection, transaction
 
 from apps.accounts.models import User
 from apps.garages.models import Garage
-from apps.vehicles.models import VehicleClass
+from apps.vehicles.models import Powertrain, Vehicle, VehicleClass
 
 from .details import Conversion, Details, convert, day_of
 from .media import FOLDERS, FileState, Media
 from .models import ImportedVehicle, fingerprint
+from .records import (
+    TYPES,
+    Entry,
+    FileReference,
+    adjustment_of,
+    arrange,
+    convert_record,
+    drops,
+    files_of,
+    restore_meter,
+)
 from .rules import (
     DESCRIPTION_LIMIT,
     VEHICLE_LIMITS,
@@ -50,7 +62,11 @@ class Choices:
     classes: Mapping[int, VehicleClass] = field(default_factory=dict)
     purchased: Mapping[int, date | None] = field(default_factory=dict)  # None means unknown.
     sold: Mapping[int, date | None] = field(default_factory=dict)
+    replaced: Mapping[int, date | None] = field(default_factory=dict)  # Meters. None is unknown.
     currency: str | None = None  # Of every price in the source.
+    distance_unit: str | None = None  # Of every reading.
+    fuel_unit: str | None = None
+    zone: tzinfo = UTC  # Of the old server, where the days of the records began.
     installation: str = INSTALLATION
 
 
@@ -116,6 +132,16 @@ class VehiclePlan:
     spending: Decimal = Decimal(0)
     first: date | None = None
     last: date | None = None
+    entries: list[Entry] = field(default_factory=list)  # The timeline, oldest first.
+    # What an import adds. The rest is here already, or was here and its owner removed it.
+    pending: list[Entry] = field(default_factory=list)
+    removed: Counter[Destination] = field(default_factory=Counter)
+    files: list[FileReference] = field(default_factory=list)
+    photo: FileReference | None = None
+
+    @property
+    def adding(self) -> Counter[Destination]:
+        return Counter(entry.target for entry in self.pending)
 
 
 @dataclass
@@ -130,6 +156,7 @@ class Preview:
     files: Counter[FileState]
     file_problems: list[FileProblem]
     unreferenced_files: int
+    files_left: int  # Could be attached, but nothing that an import covers names them.
     problems: list[Problem]
 
     @property
@@ -173,23 +200,29 @@ class _Builder:
         self.lock = lock
         self.vehicles = {int(v["Id"]): v for v in source.documents["vehicles"]}
         self.fields: dict[tuple[str, str], UnsupportedField] = {}
-        self.findings: dict[tuple[str, str], Finding] = {}
+        self.findings: dict[tuple[str, str, str], Finding] = {}
         self.problems: list[Problem] = []
         self.accounts: dict[str, tuple[User, Garage]] = {}
-        self.imported = {
-            origin.legacy_id: origin
-            for origin in ImportedVehicle.objects.filter(
-                installation=choices.installation, legacy_id__in=self.vehicles
-            ).select_related("vehicle__garage")
-        }
+        self.imported: dict[int, ImportedVehicle] = {}
 
     def run(self) -> Preview:
         people = self._people()
+        for username in self.choices.vehicles.values():
+            self._account(username)
+        self.imported = self._imported_before()
         vehicles = {number: self._vehicle(number, people) for number in self.vehicles}
         unassigned: Counter[Destination] = Counter()
         for table, record in self._records():
             plan = vehicles.get(record["VehicleId"])
-            target = destination(table, record, self.vehicles.get(record["VehicleId"]))
+            vehicle = self.vehicles.get(record["VehicleId"])
+            target = destination(table, record, vehicle)
+            entry = None
+            if vehicle and target in TYPES:
+                note = partial(self._note_on, table, record["Id"])
+                hours = bool(vehicle.get("UseHours"))
+                entry = convert_record(table, record, target, hours=hours, note=note)
+                if entry is None:
+                    target = Destination.ARCHIVE
             self._check_record(table, record, target)
             if plan is None:
                 unassigned[target] += 1
@@ -197,6 +230,8 @@ class _Builder:
                     message = "Their vehicle no longer exists. They are archived."
                     self._note("no_vehicle", table, record, message)
                 continue
+            if entry:
+                plan.entries.append(entry)
             plan.source[table] += 1
             plan.records[target] += 1
             if table in COSTED:
@@ -204,8 +239,18 @@ class _Builder:
             if table != "reminderrecords" and (day := record.get("Date")):  # Those lie ahead.
                 plan.first = min(plan.first or day, day)
                 plan.last = max(plan.last or day, day)
-        self._check_currency(list(vehicles.values()))
         files, file_problems = self._files()
+        for plan in vehicles.values():
+            self._timeline(plan)
+        # Files of planned work and of whatever else goes to the archive, and maps.
+        covered = {(e.table, e.id) for plan in vehicles.values() for e in plan.entries}
+        files_left = sum(
+            title == "Map" if table == "vehicles" else (table, record["Id"]) not in covered
+            for table, record, title, location in self._references()
+            if self.media.state(location) is FileState.READY
+        )
+        self._check_currency(list(vehicles.values()))
+        self._check_units(list(vehicles.values()))
         self._check_source()
         order = ("vehicles", *BY_VEHICLE)
         chosen = {plan.garage for plan in vehicles.values() if plan.garage}
@@ -221,6 +266,7 @@ class _Builder:
             files=files,
             file_problems=file_problems,
             unreferenced_files=self.media.unreferenced(),
+            files_left=files_left,
             problems=self.problems,
         )
 
@@ -240,7 +286,9 @@ class _Builder:
             if name not in by_name:
                 raise ChoiceError(f"The source has no user “{name}”.")
         chosen = self.choices
-        for number in [*chosen.vehicles, *chosen.classes, *chosen.purchased, *chosen.sold]:
+        for number in [
+            *chosen.vehicles, *chosen.classes, *chosen.purchased, *chosen.sold, *chosen.replaced,
+        ]:  # fmt: skip
             if number not in self.vehicles:
                 raise ChoiceError(f"The source has no vehicle {number}.")
         return {
@@ -257,7 +305,9 @@ class _Builder:
                 raise ChoiceError(f"No Odometrix account is named “{username}”.")
             if user.expires_at or not user.can_sign_in:
                 raise ChoiceError(f"“{user.username}” is temporary or turned off.")
-            garages = Garage.objects.select_for_update() if self.lock else Garage.objects.all()
+            garages = (
+                Garage.objects.select_for_update(no_key=True) if self.lock else Garage.objects.all()
+            )
             garage = garages.filter(personal_owner=user).first()
             if garage is None:
                 raise ChoiceError(
@@ -265,6 +315,16 @@ class _Builder:
                 )
             self.accounts[key] = user, garage
         return self.accounts[key]
+
+    def _imported_before(self) -> dict[int, ImportedVehicle]:
+        origins = ImportedVehicle.objects.filter(
+            installation=self.choices.installation, legacy_id__in=self.vehicles
+        ).select_related("vehicle__garage")
+        if self.lock:
+            # In the order in which saving a record takes them, the garage first.
+            rows = Vehicle.objects.select_for_update(of=("self",)).order_by("pk")
+            list(rows.filter(pk__in=origins.values("pk")))
+        return {origin.legacy_id: origin for origin in origins}
 
     def _vehicle(self, number: int, people: dict[int, User]) -> VehiclePlan:
         vehicle = self.vehicles[number]
@@ -392,8 +452,11 @@ class _Builder:
         priced = [
             plan
             for plan in plans
-            if not plan.imported
-            and any(plan.fields[name] is not None for name in ("purchase_price", "sale_price"))
+            if any(entry.total is not None for entry in plan.pending)
+            or (
+                not plan.imported
+                and any(plan.fields[name] is not None for name in ("purchase_price", "sale_price"))
+            )
         ]
         currency = self.choices.currency
         if priced and currency is None:
@@ -408,6 +471,124 @@ class _Builder:
                     f"“{garage.personal_owner}” uses {garage.currency}. Its owner has to change "
                     "the currency first. Amounts are never converted.",
                 )
+
+    # The timeline
+
+    def _timeline(self, plan: VehiclePlan) -> None:
+        plan.entries = arrange(plan.entries)
+        here: dict[Any, Any] = {}
+        attached: set[Any] = set()
+        if plan.imported:
+            garage, pk = plan.imported.vehicle.garage, plan.imported.pk
+            ids = [entry.client_id(pk) for entry in plan.entries]
+            found = garage.records.filter(client_id__in=ids)
+            here = dict(found.values_list("client_id", "deleted_at"))
+            names = [file.client_id(pk) for entry in plan.entries for file in entry.files]
+            # A file that its owner removed left its ID behind, so it does not come back.
+            attached = set(
+                garage.attachments.filter(client_id__in=names).values_list("client_id", flat=True)
+            )
+        for entry in plan.entries:
+            key = entry.client_id(plan.imported.pk) if plan.imported else None
+            if key not in here:
+                plan.pending.append(entry)
+            elif here[key] is not None:
+                plan.removed[entry.target] += 1
+                continue
+            plan.files += [
+                file
+                for file in entry.files
+                if self.media.state(file.location) is FileState.READY
+                and not (plan.imported and file.client_id(plan.imported.pk) in attached)
+            ]
+        location = self.vehicles[plan.id].get("ImageLocation") or ""
+        photo = FileReference("vehicles", plan.id, "Photo", location)
+        origin = plan.imported
+        if (
+            _is_photo(location)
+            and self.media.state(location) is FileState.READY
+            and not (origin and (origin.photo_sha256 or origin.vehicle.photo))
+        ):
+            plan.photo = photo
+        self._check_powertrain(plan)
+        self._check_meter(plan)
+
+    def _check_powertrain(self, plan: VehiclePlan) -> None:
+        """Its owner may have corrected what an earlier import assumed."""
+        if plan.imported is None:
+            return
+        now = plan.imported.vehicle.powertrain
+        plugs_in = now in (Powertrain.PLUG_IN_HYBRID, Powertrain.BATTERY_ELECTRIC)
+        for target, fits in (
+            (Destination.FUEL, now != Powertrain.BATTERY_ELECTRIC),
+            (Destination.CHARGING, plugs_in),
+        ):
+            if not fits and any(entry.target is target for entry in plan.pending):
+                what = "fill-ups" if target is Destination.FUEL else "charging sessions"
+                self._ask(
+                    "other_powertrain",
+                    f"The source has {what} for “{plan.name}” (vehicle {plan.id}), but its owner "
+                    "changed its powertrain here to one without them. Change it back first.",
+                    plan.id,
+                )
+
+    def _check_meter(self, plan: VehiclePlan) -> None:
+        label = f"“{plan.name}” (vehicle {plan.id})"
+        adjustment = adjustment_of(self.vehicles[plan.id])
+        replaced = self.choices.replaced.get(plan.id)
+        read = [entry for entry in plan.pending if entry.mileage is not None]
+        if adjustment and adjustment.multiplied:
+            if replaced:
+                raise ChoiceError(
+                    f"LubeLogger multiplied the readings of vehicle {plan.id}, so what its meter "
+                    f"showed is lost. Use --meter-replaced {plan.id}=unknown."
+                )
+            for entry in read:
+                message = "LubeLogger multiplied readings like these. They stay as it stored them."
+                self._note_entry(entry, "adjusted_reading", message)
+        elif replaced:
+            # All of them, because an earlier import may have stored the first one since.
+            wrong = restore_meter(plan.entries, adjustment, replaced, self._note_entry)
+            if wrong and adjustment:
+                numbers = ", ".join(f"{entry.day}" for entry in wrong[:3])
+                self._ask(
+                    "meter_date",
+                    f"The meter of {label} cannot have been replaced on {replaced}. Readings from "
+                    f"{numbers} are below the {adjustment.difference} that LubeLogger added to "
+                    "each one since. Choose a later day, or unknown.",
+                    plan.id,
+                )
+        elif adjustment and read:
+            if plan.id not in self.choices.replaced:
+                self._ask(
+                    "meter_date",
+                    f"LubeLogger adds {adjustment.difference} to the readings of {label}, which "
+                    "usually means that its meter was replaced. Say when with --meter-replaced "
+                    f"{plan.id}=YYYY-MM-DD, or {plan.id}=unknown to keep the readings as stored.",
+                    plan.id,
+                )
+            for entry in read:
+                message = "Readings may include what LubeLogger added. They stay as it stored them."
+                self._note_entry(entry, "adjusted_reading", message)
+        for entry in drops(plan.entries):
+            self._note_entry(
+                entry,
+                "reading_falls",
+                "A reading is below the one before. The app marks it. If the meter was replaced, "
+                "name the day with --meter-replaced.",
+            )
+
+    def _check_units(self, plans: list[VehiclePlan]) -> None:
+        pending = [entry for plan in plans for entry in plan.pending]
+        if self.choices.distance_unit is None and any(e.shown is not None for e in pending):
+            message = "The source names no unit of distance. Say --distance-unit km or mi."
+            self._ask("no_distance_unit", message)
+        if self.choices.fuel_unit is None and any(
+            entry.target is Destination.FUEL and entry.detail["volume"] is not None
+            for entry in pending
+        ):
+            message = "The source names no unit of fuel. Say --fuel-unit litre or gallon, for US "
+            self._ask("no_fuel_unit", f"{message}gallons.")
 
     # Contents
 
@@ -436,21 +617,10 @@ class _Builder:
 
     def _check_record(self, table: str, record: Document, target: Destination) -> None:
         self._fields(table, record, target)
-        if target is Destination.ARCHIVE:
-            return
+        if target not in (Destination.REMINDER, Destination.PLANNED_WORK):
+            return  # The conversion noted what there is to say.
         if "Date" in record and not record["Date"]:
             self._note("no_date", table, record, "They have no date.")
-        if target is Destination.NOTE:
-            self._note("no_date", table, record, "The source keeps no date for notes.")
-        if target not in (Destination.REMINDER, Destination.PLANNED_WORK):
-            if record.get("Mileage") == 0:
-                message = "A reading of 0 usually means that nobody noted one."
-                self._note("no_reading", table, record, message)
-            if record.get("Cost") == 0:
-                message = "A cost of 0 can mean free or unknown."
-                self._note("no_cost", table, record, message)
-            if record.get("Gallons") == 0:
-                self._note("no_quantity", table, record, "They have no quantity.")
         if any((record.get(name) or 0) < 0 for name in ("Mileage", "Cost", "Gallons")):
             message = "A value below zero cannot be stored."
             self._note("below_zero", table, record, message)
@@ -477,9 +647,15 @@ class _Builder:
             found.records.append(record["Id"])
 
     def _note(self, code: str, table: str, record: Document, message: str) -> None:
-        found = self.findings.setdefault((code, table), Finding(code, table, message))
+        found = self.findings.setdefault((code, table, message), Finding(code, table, message))
         if "Id" in record and found.records[-1:] != [record["Id"]]:  # Once for each record.
             found.records.append(record["Id"])
+
+    def _note_on(self, table: str, number: int, code: str, message: str) -> None:
+        self._note(code, table, {"Id": number}, message)
+
+    def _note_entry(self, entry: Entry, code: str, message: str) -> None:
+        self._note_on(entry.table, entry.id, code, message)
 
     # Files
 
@@ -507,8 +683,12 @@ class _Builder:
         for vehicle in self.vehicles.values():
             for name, title in (("ImageLocation", "Photo"), ("MapLocation", "Map")):
                 location = vehicle.get(name) or ""
-                if location and not location.startswith(_NO_PHOTO):
+                if _is_photo(location):
                     yield "vehicles", vehicle, title, location
         for table, record in self._records():
-            for file in record.get("Files") or []:
-                yield table, record, file.get("Name") or "", file.get("Location") or ""
+            for file in files_of(table, record):
+                yield table, record, file.name, file.location
+
+
+def _is_photo(location: str) -> bool:
+    return bool(location) and not location.startswith(_NO_PHOTO)

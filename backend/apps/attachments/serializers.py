@@ -20,7 +20,11 @@ class AttachmentSerializer(serializers.ModelSerializer[Attachment]):
     kind = serializers.ChoiceField(choices=AttachmentKind.choices, read_only=True)
     name = serializers.CharField(read_only=True, help_text="For people. It may not be unique.")
     size = serializers.IntegerField(read_only=True, help_text="Bytes in the stored file.")
-    author_id = serializers.UUIDField(read_only=True)
+    author_id = serializers.UUIDField(
+        read_only=True,
+        allow_null=True,
+        help_text="Null for an imported file if nobody knows who added it.",
+    )
 
     class Meta:
         model = Attachment

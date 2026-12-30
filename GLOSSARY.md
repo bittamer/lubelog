@@ -156,6 +156,10 @@ A vehicle several legacy users can open. LubeLogger does not say who owns it, so
 Adding what a legacy installation holds to the garages chosen for it. It adds everything it covers or nothing, and repeating it adds nothing twice.
 _Avoid_: Sync, restore
 
+**Adjusted reading**:
+A legacy reading that LubeLogger stored with something added, so that a replaced odometer seems to go on. An import turns it back into what the meter showed.
+_Avoid_: Corrected reading
+
 **Conversion**:
 A legacy value that an import changes or leaves empty, such as a price of 0 that becomes unknown. The report names each one.
 

@@ -36,6 +36,17 @@ class Media:
             self._known[location] = self._look(location)
         return self._known[location]
 
+    def read(self, location: str) -> bytes:
+        """The whole file. Only for one that is ready, and it can still have changed since."""
+        path = self._path(location).resolve()
+        if not path.is_relative_to(self.root.resolve()):
+            raise PermissionError(f"{location} leaves the media directory.")
+        return path.read_bytes()
+
+    def reject(self, location: str, state: FileState) -> None:
+        """Remember what only a closer look could tell, such as a photo that breaks off."""
+        self._known[location] = state
+
     def unreferenced(self) -> int:
         """How many files nothing asked about. Call it after state() for every location."""
         root = self.root.resolve()

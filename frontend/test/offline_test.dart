@@ -101,6 +101,14 @@ void main() {
     expect(find.byType(RecordRow), findsOneWidget);
   });
 
+  testWidgets('an imported record and receipt of an unknown author open like any other', (tester) async {
+    final server = _garage(vehicles: [xsr], records: [readingRecord('imported')..['author_id'] = null])
+      ..attachments = [attachment('receipt', 'Invoice.pdf', record: 'imported')..['author_id'] = null];
+    await launch(tester, server, at: '/history', now: _now);
+    await tapVisible(tester, find.byType(RecordRow));
+    expect(find.text('Invoice.pdf'), findsOneWidget);
+  });
+
   testWidgets('the whole garage opens without the server, and vehicles can be switched', (tester) async {
     final (server, storage) = await visited(tester);
     await reopen(tester, server, storage);

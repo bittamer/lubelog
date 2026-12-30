@@ -12,6 +12,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from apps.garages.currencies import validate_currency
 from apps.operations import installation
+from apps.records.models import ReadingUnit
 from apps.vehicles.models import VehicleClass
 
 from .details import day_of
@@ -125,10 +126,30 @@ class LegacyCommand(BaseCommand):
                 "or unknown.",
             )
         parser.add_argument(
+            "--meter-replaced",
+            type=_date,
+            nargs="+",
+            action="extend",
+            default=[],
+            metavar="NUMBER=DATE",
+            help="The first day with a new odometer, as YYYY-MM-DD. Readings since then become "
+            "what it showed. With unknown they stay as LubeLogger stored them.",
+        )
+        parser.add_argument(
+            "--distance-unit",
+            choices=ReadingUnit.values,
+            help="What the readings are in. Nothing is converted.",
+        )
+        parser.add_argument(
+            "--fuel-unit",
+            choices=("litre", "gallon"),
+            help="What fuel is measured in. A gallon is a US gallon. Nothing is converted.",
+        )
+        parser.add_argument(
             "--currency",
             type=_currency,
             metavar="CODE",
-            help="What the prices are in, such as IDR. It must be the currency of the garages.",
+            help="What prices and costs are in, such as IDR. The garages have to use it too.",
         )
         parser.add_argument(
             "--installation",
@@ -141,7 +162,7 @@ class LegacyCommand(BaseCommand):
         parser.add_argument(
             "--time-zone",
             metavar="ZONE",
-            help="The old server's, such as Asia/Jakarta. Only for LiteDB. UTC unless given.",
+            help="The old server's, such as Asia/Jakarta. Its days begin there. UTC unless given.",
         )
         parser.add_argument("--json", action="store_true", help="Print everything as JSON.")
 
@@ -155,8 +176,10 @@ class LegacyCommand(BaseCommand):
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
-        if options["postgres"] and options["time_zone"]:
-            raise CommandError("--time-zone is only for LiteDB. PostgreSQL holds plain days.")
+        try:
+            zone = ZoneInfo(options["time_zone"] or "UTC")
+        except (ZoneInfoNotFoundError, ValueError, OSError) as error:
+            raise CommandError(f"No time zone is named “{options['time_zone']}”.") from error
         choices = Choices(
             people=_once(options["user"], "user"),
             vehicles=_once(options["vehicle"], "vehicle"),
@@ -165,11 +188,11 @@ class LegacyCommand(BaseCommand):
             sold=_once(options["sold"], "vehicle", " with --sold"),
             currency=options["currency"],
             installation=options["installation"],
+            replaced=_once(options["meter_replaced"], "vehicle", " with --meter-replaced"),
+            distance_unit=options["distance_unit"],
+            fuel_unit=options["fuel_unit"],
+            zone=zone,
         )
-        try:
-            zone = ZoneInfo(options["time_zone"] or "UTC")
-        except (ZoneInfoNotFoundError, ValueError, OSError) as error:
-            raise CommandError(f"No time zone is named “{options['time_zone']}”.") from error
         if not options["media"].is_dir():
             raise CommandError(f"{options['media']} is not a directory.")
         try:
