@@ -1189,6 +1189,27 @@ class StringsId extends Strings {
   String get syncStorage => 'Penyimpanan perangkat ini gagal';
 
   @override
+  String get syncVersion => 'Versi lain sedang terbuka';
+
+  @override
+  String get syncLabelVersion => 'Sinkronisasi: versi lain sedang terbuka';
+
+  @override
+  String get otherVersion =>
+      'Versi lain Odometrix sedang membuka atau terakhir mengubah catatan di perangkat ini. Tutup jendela lainnya, lalu buka kembali saat daring. Tidak ada yang dihapus.';
+
+  @override
+  String get notSavedVersion =>
+      'Belum disimpan. Versi lain Odometrix sedang membuka atau terakhir mengubah catatan di perangkat ini. Tutup jendela lainnya, lalu buka kembali saat daring.';
+
+  @override
+  String get unreadableEntry => 'Catatan dari versi lain';
+
+  @override
+  String get unreadableHelp =>
+      'Versi Odometrix ini tidak dapat membacanya, jadi catatan ini belum dikirim. Catatan tetap di perangkat ini dan terkirim sendiri setelah versi yang mengenalinya dibuka. Ekspor menyimpan salinan beserta berkasnya.';
+
+  @override
   String get syncDone => 'Semua sudah sinkron';
 
   @override

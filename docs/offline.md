@@ -67,6 +67,18 @@ Tap the indicator or open **Settings → Sync and storage** for the last success
 - Keep rejected submissions and attachments available to the originating account. Explain the reason, affected fields and which calculations remain provisional. Offer correction, reauthentication, retry, selection of another authorized vehicle, export or explicit discard as applicable. Enforce current permissions on the server.
 - Preserve pending work and drafts across session expiry. Require the same account to sign in again before recovery and upload. On logout warn about unsynced work and offer sync, export, explicit discard or cancel. Clear personal device data on completed logout.
 
+## After an update
+
+A new version appears at the next launch with a connection. It takes over what the old one left on the device: unsent records and files, drafts and proposed edits. An upload whose answer was lost before the update goes out again under its own ID and adds nothing twice. If the session ended meanwhile, sign in with the same account.
+
+| What you see | What to do |
+| --- | --- |
+| A refused entry in **Needs attention** | The new server wants something the older app did not ask for. Correct it, or export it. |
+| **Entry from another version** in **Needs attention** | This version cannot read it, so it was not sent. Export it with its files. It goes out by itself once a version that knows it opens. |
+| **Another version is open** in the sync sheet | An older or newer Odometrix has the device's records open or changed them last. Close its other windows, then open it again while online. Nothing is removed meanwhile. |
+
+[ADR 49](adr/0049-app-upgrades-keep-pending-work.md) has the reasons.
+
 ## Storage
 
 Retain pending files and automatically cache recent attachments within a budget. The budget is 100 MB, and pending files do not count against it. Attaching works offline. Removing a file the server may already have needs the server. Show basic usage and allow clearing replaceable copies without losing drafts or pending uploads. Defer manual pinning and detailed storage controls.

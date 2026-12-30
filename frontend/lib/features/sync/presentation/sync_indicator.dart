@@ -10,7 +10,15 @@ import '../domain/conflicts.dart';
 import '../domain/sync_controller.dart';
 
 /// What the header has to say about sync.
-typedef SyncSignal = ({int waiting, int refused, int attention, bool unreachable, bool storage, bool syncing});
+typedef SyncSignal = ({
+  int waiting,
+  int refused,
+  int attention,
+  bool unreachable,
+  bool storage,
+  bool version,
+  bool syncing,
+});
 
 /// Records and files the server has not confirmed.
 final syncCountsProvider = StreamProvider.autoDispose<SyncCounts>((ref) {
@@ -38,6 +46,7 @@ final syncSignalProvider = Provider.autoDispose<SyncSignal?>((ref) {
     attention: attention,
     unreachable: state.problem == SyncProblem.unreachable,
     storage: state.problem == SyncProblem.storage,
+    version: state.problem == SyncProblem.version,
     syncing: state.syncing,
   );
 });
@@ -74,6 +83,8 @@ class SyncIndicator extends StatelessWidget {
           ? strings.syncLabelOffline
           : signal.storage
           ? strings.syncLabelStorage
+          : signal.version
+          ? strings.syncLabelVersion
           : strings.syncing,
       child: TextButton(
         onPressed: onPressed,
@@ -95,7 +106,7 @@ class SyncIndicator extends StatelessWidget {
             spacing: Space.xs,
             children: [
               SignalIcon(
-                attention || signal.storage
+                attention || signal.storage || signal.version
                     ? SignalIcons.alert
                     : signal.unreachable && !signal.syncing
                     ? SignalIcons.offline

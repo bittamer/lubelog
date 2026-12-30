@@ -173,7 +173,7 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
     _vehicle = capture.vehicle;
     _draft = _Draft(capture.at, capture.currency, capture.formats, id: capture.clientId)..files.addAll(capture.files);
     if (capture.values['category'] case final String category) {
-      _draft.category = ExpenseCategory.values.byName(category);
+      _draft.category = ExpenseCategory.values.asNameMap()[category] ?? _draft.category;
     }
     capture.bind({'amount': _draft.amount, 'label': _draft.label, 'reading': _draft.reading, 'notes': _draft.note});
     for (final file in _draft.files) {
@@ -306,6 +306,8 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
               ? changeProblem(error, strings)
               : error is StorageUnavailable
               ? strings.storageUnavailable
+              : error is OtherAppVersion
+              ? strings.notSavedVersion
               : strings.expenseFailed,
         );
       }

@@ -20,7 +20,13 @@ import '../../notifications/domain/notification_preferences.dart';
 import '../../vehicles/domain/vehicles.dart';
 
 /// Why the last pass stopped early.
-enum SyncProblem { unreachable, storage }
+enum SyncProblem {
+  unreachable,
+  storage,
+
+  /// Another version of the app holds this device's storage or changed it last.
+  version,
+}
 
 class SyncState {
   const SyncState({this.syncing = false, this.slow = false, this.problem});
@@ -185,7 +191,7 @@ class SyncController extends Notifier<SyncState> {
       }
       if (unsent != null) {
         _pull |= pull;
-        return SyncProblem.storage;
+        return unsent is OtherAppVersion ? SyncProblem.version : SyncProblem.storage;
       }
       if (_left) return null;
       await _store.markSynced(ref.read(clockProvider)());
@@ -198,10 +204,10 @@ class SyncController extends Notifier<SyncState> {
     } on ApiFailure {
       _pull |= pull;
       return SyncProblem.unreachable;
-    } on Object {
+    } on Object catch (error) {
       // Whatever the server confirmed meanwhile is confirmed again by the next pass.
       _pull |= pull;
-      return SyncProblem.storage;
+      return error is OtherAppVersion ? SyncProblem.version : SyncProblem.storage;
     }
   }
 }

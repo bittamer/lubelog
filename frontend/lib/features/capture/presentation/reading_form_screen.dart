@@ -399,6 +399,8 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
             ? (strings, _) => changeProblem(error, strings)
             : error is StorageUnavailable
             ? (strings, _) => strings.storageUnavailable
+            : error is OtherAppVersion
+            ? (strings, _) => strings.notSavedVersion
             : (strings, _) => visit != null || widget.note
                   ? strings.visitFailed
                   : widget.charging

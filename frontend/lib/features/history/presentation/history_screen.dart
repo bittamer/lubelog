@@ -1294,10 +1294,12 @@ class _WhyEmpty extends ConsumerWidget {
     final problem = account == null ? null : ref.watch(syncProvider(account)).problem;
     final message = switch (error) {
       StorageUnavailable() => strings.storageUnavailable,
+      OtherAppVersion() => strings.otherVersion,
       _? => strings.historyUnreadable,
       null => switch (problem) {
         SyncProblem.unreachable => strings.historyUnreachable,
         SyncProblem.storage => strings.historyUnreadable,
+        SyncProblem.version => strings.otherVersion,
         null when ref.watch(vehicleListProvider).hasError => strings.historyUnreachable,
         null => null,
       },

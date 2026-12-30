@@ -227,6 +227,10 @@ _Avoid_: Empty month, incomplete history
 A pending record the server turned down. It stays on its device with the reason.
 _Avoid_: Lost record, failed save
 
+**Entry from another version**:
+A pending record that this version of the app cannot read. It is not sent, and waits in Needs attention for export, discard or a version that knows it.
+_Avoid_: Corrupt record, refused record
+
 **Likely duplicate**:
 Two independently entered records with different submission IDs that match on vehicle, type, time, cost or reading. Both remain intact until the owner chooses to keep both or remove one.
 _Avoid_: Replay, retry

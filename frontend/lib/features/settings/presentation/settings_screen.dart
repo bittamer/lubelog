@@ -260,6 +260,8 @@ class _SignOutState extends ConsumerState<_SignOut> {
       await action();
     } on ApiFailure {
       _problem = strings.signOutFailed;
+    } on OtherAppVersion {
+      _problem = strings.otherVersion;
     } on Object {
       _problem = exporting ? strings.exportFailed : strings.syncStorage;
     } finally {
@@ -276,6 +278,7 @@ class _SignOutState extends ConsumerState<_SignOut> {
       _problem = switch (ref.read(syncProvider(widget.account)).problem) {
         SyncProblem.unreachable => Strings.of(context).syncOffline,
         SyncProblem.storage => Strings.of(context).syncStorage,
+        SyncProblem.version => Strings.of(context).otherVersion,
         null => null,
       };
     }

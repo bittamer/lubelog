@@ -353,6 +353,7 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 | `tools/rehearse-proxy.sh` | Builds the image and rehearses the [reverse proxy](reverse-proxy.md) over HTTPS, including ways around it, a misconfigured proxy, outages and recovery |
 | `tools/rehearse-replication.sh` | Builds the image and rehearses [copies of backups](#rehearse-with-the-real-destination) against a disposable S3 service over HTTPS, with an outage, a killed copy and recovery without the first installation |
 | `tools/rehearse-upgrade.sh` | Builds the image and rehearses an [upgrade](upgrade.md#rehearse), refused checks, an outage, a broken migration and going back with the previous image and its backup |
+| `tools/rehearse-pwa-upgrade.sh` | Builds an older release and this one, and rehearses an [upgrade under installed apps](upgrade.md#rehearse-installed-apps) that hold unsent records and photos |
 | `tools/pocket-id.sh` | Builds the web app and signs in through a disposable Pocket ID, including refusals, confirming with a passkey, recovery during an outage and sign-out from its side |
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.

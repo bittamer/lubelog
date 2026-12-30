@@ -2237,6 +2237,42 @@ abstract class Strings {
   /// **'This device’s storage failed'**
   String get syncStorage;
 
+  /// No description provided for @syncVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Another version is open'**
+  String get syncVersion;
+
+  /// No description provided for @syncLabelVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync: another version is open'**
+  String get syncLabelVersion;
+
+  /// No description provided for @otherVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Another version of Odometrix has this device’s records open or changed them last. Close its other windows, then reopen it while online. Nothing was removed.'**
+  String get otherVersion;
+
+  /// No description provided for @notSavedVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved. Another version of Odometrix has this device’s records open or changed them last. Close its other windows, then reopen it while online.'**
+  String get notSavedVersion;
+
+  /// No description provided for @unreadableEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry from another version'**
+  String get unreadableEntry;
+
+  /// No description provided for @unreadableHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Odometrix can’t read it, so it was not sent. It stays on this device and goes out by itself once a version that knows it opens. Export keeps a copy with its files.'**
+  String get unreadableHelp;
+
   /// No description provided for @syncDone.
   ///
   /// In en, this message translates to:

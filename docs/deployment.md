@@ -26,7 +26,7 @@ Verify destination access, scheduled replication and [restoration in isolation](
 
 ## Upgrades
 
-Follow the [upgrade guide](upgrade.md). `tools/upgrade.py` checks storage, health, the local image and the copies of backups, makes a recovery point at the destination, coordinates migrations and restarts, and verifies readiness. It also goes back with the previous image and its backup. `tools/rehearse-upgrade.sh` rehearses both with synthetic data. Accommodate stale PWA versions and preserve pending submissions. Keep Docker control outside the application.
+Follow the [upgrade guide](upgrade.md). `tools/upgrade.py` checks storage, health, the local image and the copies of backups, makes a recovery point at the destination, coordinates migrations and restarts, and verifies readiness. It also goes back with the previous image and its backup. `tools/rehearse-upgrade.sh` rehearses both with synthetic data. `tools/rehearse-pwa-upgrade.sh` rehearses what [installed apps of the older release](upgrade.md#rehearse-installed-apps) do with unsent work. Keep Docker control outside the application.
 
 ## Local image release workflow
 

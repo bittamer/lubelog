@@ -62,6 +62,7 @@ class _SyncSheetState extends ConsumerState<SyncSheet> {
       SyncState(syncing: true) => strings.syncing,
       SyncState(problem: SyncProblem.unreachable) => strings.syncOffline,
       SyncState(problem: SyncProblem.storage) => strings.syncStorage,
+      SyncState(problem: SyncProblem.version) => strings.syncVersion,
       _ => waiting + refused > 0 || last == null ? strings.syncWaiting : strings.syncDone,
     };
     return SheetFrame(
@@ -91,6 +92,7 @@ class _SyncSheetState extends ConsumerState<SyncSheet> {
         const SizedBox(height: 14),
         for (final help in [
           if (sync.problem == SyncProblem.unreachable && last != null) strings.syncCopy,
+          if (sync.problem == SyncProblem.version) strings.otherVersion,
           if (waiting > 0) strings.syncSafe,
           if (refused > 0) strings.syncRefusedHelp,
         ])
