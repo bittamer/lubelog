@@ -1,0 +1,30 @@
+[
+  {
+    "name": "1,000 km with an itemized visit and two standalone payments",
+    "records": [
+      {"type":"fuel","amount":"300000"},
+      {"type":"maintenance","amount":"150000","work":"100000","supplies":"50000"},
+      {"type":"expense","category":"registration_tax","amount":"500000"},
+      {"type":"expense","category":"parking","amount":"50000"},
+      {"type":"purchase","amount":"90000000"},
+      {"type":"sale","amount":"70000000"}
+    ],
+    "km":"1000","covered":true,
+    "totals":["300000","450000","1000000"],"rates":["300","450","1000"]
+  },
+  {
+    "name":"mixed energy and missing cost with partial mileage",
+    "records":[{"type":"fuel","amount":"20.25"},{"type":"charging","amount":"12.75"},{"type":"maintenance","amount":null}],
+    "km":"11","covered":false,"totals":["33","33","33"],"rates":[null,null,null]
+  },
+  {
+    "name":"free charge with no movement",
+    "records":[{"type":"charging","amount":"0"}],
+    "km":"0","covered":true,"totals":["0","0","0"],"rates":[null,null,null]
+  },
+  {
+    "name":"parking only",
+    "records":[{"type":"expense","amount":"60"}],
+    "km":"5","covered":true,"totals":[null,null,"60"],"rates":[null,null,"12"]
+  }
+]

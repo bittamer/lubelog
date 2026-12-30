@@ -2238,7 +2238,38 @@ class StringsEn extends Strings {
       'An unresolved odometer drop or replacement covers this range, so no distance is guessed.';
 
   @override
-  String get statsCostsPlaceholder => 'Spending trends, cost per distance and category breakdowns will appear here.';
+  String get costEnergy => 'Energy';
+
+  @override
+  String get costRunning => 'Running';
+
+  @override
+  String get costTotal => 'Total';
+
+  @override
+  String get costIncludes =>
+      'Energy includes fuel and charging. Running adds maintenance. Total adds standalone expenses.';
+
+  @override
+  String get costEmpty => 'No recorded amounts in this period.';
+
+  @override
+  String get costCoverage => 'Rates need continuous distance coverage for the same period.';
+
+  @override
+  String get costArchived => 'Archived history unverified';
+
+  @override
+  String get costCurrency => 'Amounts in other currencies are excluded.';
+
+  @override
+  String get costCategories => 'By category';
+
+  @override
+  String get costTrend => 'Spending trend';
+
+  @override
+  String get costPending => 'Includes pending payments';
 
   @override
   String get statsEnergyPlaceholder => 'Fuel economy, charging efficiency and unit price trends will appear here.';

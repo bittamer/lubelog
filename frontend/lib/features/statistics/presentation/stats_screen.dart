@@ -10,6 +10,7 @@ import '../../vehicles/domain/vehicle_choice.dart';
 import '../domain/stats_providers.dart';
 import 'distance_tab.dart';
 import 'period_picker_sheet.dart';
+import 'spend_tab.dart';
 import 'stats_placeholder_tab.dart';
 
 /// Stats shell with Costs, Energy, Distance and Maintenance tabs, persisted period selector,
@@ -59,7 +60,8 @@ class StatsScreen extends ConsumerWidget {
         ),
         switch (tab) {
           StatsTab.distance => const DistanceTab(),
-          StatsTab.costs || StatsTab.energy || StatsTab.maintenance => StatsPlaceholderTab(tab: tab),
+          StatsTab.costs => const SpendTab(),
+          StatsTab.energy || StatsTab.maintenance => StatsPlaceholderTab(tab: tab),
         },
       ],
     );

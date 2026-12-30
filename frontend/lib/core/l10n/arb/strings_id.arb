@@ -660,7 +660,17 @@
   "statsNeedMoreReadings": "Satu angka menunjukkan odometer, bukan jarak tempuh. Tambahkan satu angka lagi untuk melihat jarak dan tren di sini.",
   "statsDiscontinuityOnlyTitle": "Jarak tidak diketahui pada periode ini",
   "statsDiscontinuityOnly": "Penurunan atau penggantian odometer yang belum selesai mencakup rentang ini, sehingga jarak tidak ditebak.",
-  "statsCostsPlaceholder": "Tren pengeluaran, biaya per jarak, dan rincian kategori akan tampil di sini.",
+  "costEnergy": "Energi",
+  "costRunning": "Operasional",
+  "costTotal": "Total",
+  "costIncludes": "Energi mencakup BBM dan pengisian daya. Operasional juga mencakup perawatan. Total juga mencakup pengeluaran terpisah.",
+  "costEmpty": "Belum ada nominal tercatat dalam periode ini.",
+  "costCoverage": "Biaya per jarak perlu data jarak berkesinambungan untuk periode yang sama.",
+  "costArchived": "Riwayat arsip belum terverifikasi",
+  "costCurrency": "Nominal dalam mata uang lain tidak disertakan.",
+  "costCategories": "Per kategori",
+  "costTrend": "Tren pengeluaran",
+  "costPending": "Termasuk pembayaran yang belum tersinkron",
   "statsEnergyPlaceholder": "Konsumsi bahan bakar, efisiensi pengisian daya, dan tren harga satuan akan tampil di sini.",
   "statsMaintenancePlaceholder": "Frekuensi servis, biaya perawatan, dan interval akan tampil di sini."
 }

@@ -14,6 +14,14 @@ Default to the last six months and remember the preferred range per account unde
 
 Include archived vehicles for their ownership periods (`purchased_at` through `sold_at`, or `archived_at` when `sold_at` is unset) in historical spending and distance. Offer an active-only filter in All vehicles mode. Exclude archived vehicles from active lists and reminders. Offline, use complete timestamped historical aggregates when available. Otherwise label partial results explicitly. Period distance parity between Python and Dart is verified by `fixtures/calculations/period_distance.json` ([ADR 33](adr/0033-period-distance-analytics.md)).
 
+### Costs
+
+Costs uses the Stats period, vehicle selector and Active only switch. Expand a vehicle, category or time bucket to inspect its payments and open the original record. Expense categories stay separate. A maintenance visit contributes its saved total, even if it lists individually priced work and supplies. Only buckets with recorded amounts appear. A free charge counts as a known zero. Pending payments are flagged, and refused records and amounts in other currencies are excluded.
+
+Opening Costs requests the included archived histories and refreshes them after sync. The tab recomputes totals from the same local records that open in History. It shows the selected dates and last successful sync, identifies unverified archives and marks incomplete results partial. All time spans the first through last included payment.
+
+Rates require positive distance and continuous coverage of every included vehicle's ownership within the period, down to the exact boundaries in [ADR 33](adr/0033-period-distance-analytics.md). Missing hours, discontinuities, incomplete history and mismatched periods suppress rates. Interpolated boundaries are labelled. Both runtimes check [the same spending examples](../fixtures/calculations/spend.json).
+
 ## Calculation rules
 
 - Count each saved total once. Energy covers fuel and charging. Running costs add service, repairs and upgrades. Total costs add standalone expenses including taxes. Exclude vehicle purchases and sales throughout.

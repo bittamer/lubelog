@@ -291,6 +291,7 @@ class VehiclePeriodDistance {
     required this.vehicleId,
     required this.name,
     required this.archived,
+    this.coversWindow = false,
     required this.distanceKm,
     required this.estimated,
     required this.minimum,
@@ -302,6 +303,10 @@ class VehiclePeriodDistance {
   final String vehicleId;
   final String name;
   final bool archived;
+
+  /// Exact ownership-clipped boundaries. Calendar dates alone hide missing hours.
+  /// A vehicle outside ownership contributes neither distance nor spending.
+  final bool coversWindow;
   final Decimal? distanceKm;
   final bool estimated;
   final bool minimum;
@@ -479,11 +484,14 @@ PeriodDistance computePeriodDistance(
     }
     if (ev.hasDiscontinuity) anyDiscontinuity = true;
 
+    final bounds = _clipBounds(prepared, windowStartMs, windowEndMs);
     vehicleSummaries.add(
       VehiclePeriodDistance(
         vehicleId: prepared.vehicle.id,
         name: prepared.vehicle.name,
         archived: prepared.vehicle.isArchived,
+        coversWindow:
+            bounds == null || (!ev.hasDiscontinuity && ev.coveredStartMs == bounds.$1 && ev.coveredEndAtBound),
         distanceKm: ev.distance == null ? null : _rationalToDecimal(ev.distance!),
         estimated: ev.estimated,
         minimum: ev.minimum,
@@ -493,7 +501,6 @@ PeriodDistance computePeriodDistance(
       ),
     );
 
-    final bounds = _clipBounds(prepared, windowStartMs, windowEndMs);
     final inWindowIds = <String>{};
     if (bounds case (final effStart, final effEnd, final endInclusive)) {
       for (final row in prepared.measured) {

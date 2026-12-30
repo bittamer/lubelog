@@ -4049,11 +4049,71 @@ abstract class Strings {
   /// **'An unresolved odometer drop or replacement covers this range, so no distance is guessed.'**
   String get statsDiscontinuityOnly;
 
-  /// No description provided for @statsCostsPlaceholder.
+  /// No description provided for @costEnergy.
   ///
   /// In en, this message translates to:
-  /// **'Spending trends, cost per distance and category breakdowns will appear here.'**
-  String get statsCostsPlaceholder;
+  /// **'Energy'**
+  String get costEnergy;
+
+  /// No description provided for @costRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get costRunning;
+
+  /// No description provided for @costTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get costTotal;
+
+  /// No description provided for @costIncludes.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy includes fuel and charging. Running adds maintenance. Total adds standalone expenses.'**
+  String get costIncludes;
+
+  /// No description provided for @costEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No recorded amounts in this period.'**
+  String get costEmpty;
+
+  /// No description provided for @costCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Rates need continuous distance coverage for the same period.'**
+  String get costCoverage;
+
+  /// No description provided for @costArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived history unverified'**
+  String get costArchived;
+
+  /// No description provided for @costCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Amounts in other currencies are excluded.'**
+  String get costCurrency;
+
+  /// No description provided for @costCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'By category'**
+  String get costCategories;
+
+  /// No description provided for @costTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending trend'**
+  String get costTrend;
+
+  /// No description provided for @costPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes pending payments'**
+  String get costPending;
 
   /// No description provided for @statsEnergyPlaceholder.
   ///
