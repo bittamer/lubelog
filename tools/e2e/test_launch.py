@@ -39,8 +39,11 @@ def test_an_owner_signs_in_reloads_and_signs_out(new_phone: NewPhone, theme: str
     assert garage["garages"] == [garage["personal_garage"]]
     phone.shot(f"home-{theme}")
 
-    page.reload()
-    phone.ready()
+    # Finish the reload's authenticated sync before invalidating its session.
+    with page.expect_response(re.compile(r"/changes/(?:\?.*)?$")) as refresh:
+        page.reload()
+        phone.ready()
+    assert refresh.value.status == 200
     expect(page).to_have_url(HOME)
     expect(page.get_by_text("My garage")).to_be_visible()
     assert garages(phone) == garage
