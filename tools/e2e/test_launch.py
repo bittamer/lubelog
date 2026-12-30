@@ -214,7 +214,7 @@ def test_the_installation_is_ready_and_its_configuration_is_masked(new_phone: Ne
     body = answer.json()
     assert body["database"] == {"host": "db", "port": 5432, "name": "odometrix"}
     assert body["worker"]["status"] == "ok"
-    assert body["backup"]["scope"] == "database-only"
+    assert body["backup"]["scope"] == "complete"
     # This installation uses local mode and no ntfy, so it has neither credential.
     secrets = {secret["name"]: secret["value"] for secret in body["secrets"]}
     assert secrets.pop("ODX_OIDC_CLIENT_SECRET") == secrets.pop("ODX_NTFY_TOKEN") == ""

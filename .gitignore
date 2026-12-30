@@ -11,6 +11,7 @@ __pycache__/
 build/
 deploy/media/
 backend/media/
+backend/backups/
 deploy/postgres/
 deploy/backups/
 

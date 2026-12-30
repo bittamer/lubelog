@@ -15,7 +15,7 @@ Before the first start, open `.env` and check two settings:
 - `ODX_PUBLIC_ORIGIN` is the exact address people open. It must use HTTPS unless the host is `localhost`. Every other host name is refused.
 - `ODX_AUTH_MODE` is `local`, `hybrid` or `oidc`. The last two need a provider, as the [Pocket ID guide](pocket-id.md) explains.
 
-Vehicle photos and attachments are kept in the `media` volume. `ODX_MEDIA_ROOT` moves them when Django runs outside Docker, where the default is `backend/media/`. Only signed-in members of a garage can load its photos and files.
+Vehicle photos and attachments are kept in the `media` volume and scheduled backups in the `backups` volume. `ODX_MEDIA_ROOT` and `ODX_BACKUP_ROOT` move them when Django runs outside Docker, where the defaults are `backend/media/` and `backend/backups/`. Only signed-in members of a garage can load its photos and files.
 
 The web process migrates the database, then serves the app and its API at `ODX_PUBLIC_ORIGIN`, by default <http://localhost:8080>. The worker then starts from the same image and runs scheduled jobs. Neither it nor PostgreSQL has a published port or a route to the internet, unless you [send messages with ntfy](#send-messages-with-ntfy).
 
@@ -58,7 +58,7 @@ Open **Settings > Administration** in the app, or `/admin/` at your `ODX_PUBLIC_
 | Default language | Each person's device | At the next start of the app, in browsers where nobody chose a language |
 | Largest upload | 15 MB | At once. The reverse proxy has to accept slightly more. |
 | ntfy | Off | At once for whoever turns messages on. See [below](#send-messages-with-ntfy). |
-| Backup schedule and retention | Off, 7 | With [#47](https://github.com/bittamer/lubelog/issues/47). Until then, [make backups yourself](#back-up-the-database). |
+| Backup schedule and retention | Off, 7 | Within seconds. The first backup starts as soon as a schedule is chosen. See [below](#on-a-schedule). |
 
 Under **Users** you add accounts, turn them off and choose administrators. For somebody at the identity provider, enter their user ID there. For anybody else choose a starting password, and ask them to change it at once under **Settings > Sessions and security**, because you know it until then.
 
@@ -136,44 +136,88 @@ If an administrator has no password but the mode now needs one, set it with `doc
 | `installation/` | What administrators decided for every client: default language, days of offline access and upload limit. |
 | `operations/config/` | Deployment settings, for signed-in administrators only. Secrets appear as the same fixed mask. |
 
-`docker compose ps` shows the health of each container. `docker compose logs worker` shows each job. A failed job is tried three times, and its last error stays in the `operations_backgroundjob` table. `clear_sessions` removes expired sessions and recovery links once a day, `clear_jobs` removes finished runs after two weeks, and `notify` sends messages every five minutes. A message that doesn't go out isn't a failed job. It is tried again by itself.
+`docker compose ps` shows the health of each container. `docker compose logs worker` shows each job. A failed job is tried three times, and its last error stays in the `operations_backgroundjob` table. `clear_sessions` removes expired sessions and recovery links once a day, `clear_jobs` removes finished runs after two weeks, `notify` sends messages every five minutes, and `back_up` makes [scheduled backups](#on-a-schedule). A message that doesn't go out isn't a failed job. It is tried again by itself.
 
-## Back up the database
+## Back up the installation
 
-**This backup covers the database only:** accounts, sessions, jobs and, once they exist, vehicle records. It does not include photos or attachments, and nothing copies it off this computer. After a restore without the `media` volume, vehicles show a silhouette in place of a lost photo. Add the photo again to replace it. Receipts and documents are still listed but cannot be opened, except on a device that kept a copy. Complete archives come with [issue #47](https://github.com/bittamer/lubelog/issues/47) and replication to IDrive e2 with [issue #48](https://github.com/bittamer/lubelog/issues/48).
+A complete backup is one archive with the database, every photo and attachment, and the deployment settings that are not secret. People can keep working while it is made.
 
 ```sh
-docker compose exec worker python manage.py backup_database --output /backups/2026-12-29.tar.gz
+docker compose exec worker python manage.py backup_installation --output /backups/2026-12-30.tar.gz
 mkdir -p deploy/backups
-(umask 077; docker compose exec -T worker cat /backups/2026-12-29.tar.gz > deploy/backups/2026-12-29.tar.gz)
+(umask 077; docker compose exec -T worker cat /backups/2026-12-30.tar.gz > deploy/backups/2026-12-30.tar.gz)
 ```
 
-The first command writes to the `backups` volume, which `docker compose down --volumes` deletes. The last one makes a copy outside Docker. Git and the image build ignore `deploy/backups/`. Keep another copy on a different machine.
+The first command writes to the `backups` volume, which `docker compose down --volumes` deletes. The last one makes a copy outside Docker. Git and the image build ignore `deploy/backups/`. Keep another copy on a different machine, because nothing copies archives off this computer until [issue #48](https://github.com/bittamer/lubelog/issues/48).
 
-The archive holds password hashes, sessions with their ID tokens and personal data, so treat it as private. It holds no deployment secrets. Keep a copy of `.env` separately.
+The archive appears under its name only after it was read back in full. If a file is unreadable or the disk would fill up, the command fails and leaves nothing behind. If photos or attachments were lost earlier, it says how many, and the manifest lists them.
+
+**Keep a copy of `.env` separately.** The archive holds no deployment secrets, only the names of those you need. It does hold password hashes, sessions with their ID tokens and personal data, so treat it as private.
+
+### On a schedule
+
+Choose **Daily** or **Weekly** and how many to keep under **Backups** at `/admin/`. The worker makes the first backup at once and the next a day or a week after that one finished. They are named `odometrix-scheduled-<UTC time>.tar.gz` in the `backups` volume:
+
+```sh
+docker compose exec worker ls -l /backups
+```
+
+After each new backup the worker deletes the oldest scheduled ones over the limit. It never deletes archives with other names, so remove those you made by hand yourself. If files were lost, it also keeps the latest scheduled backup that still has them all. It verifies that copy before pruning older ones. If verification fails, it preserves the uncertain copy and checks the next one. Check disk space and the worker logs for `backup.unverified_copy`.
+
+The overview at `/admin/` shows whether `back_up` succeeded. A failed backup is tried three times, then again the next day, and deletes nothing. `docker compose logs worker` says why it failed.
+
+### Check an archive
+
+```sh
+docker compose exec worker python manage.py verify_backup --input /backups/2026-12-30.tar.gz
+```
+
+This compares every byte with the manifest and changes nothing. It also shows the version, the deployment settings of that time and the secrets you have to supply. It needs free space for the database part of the archive.
+
+### The database alone
+
+`backup_database --output <file>` still writes a smaller archive without photos, attachments and settings. After restoring one without the `media` volume, vehicles show a silhouette in place of a lost photo, and receipts are listed but cannot be opened, except on a device that kept a copy.
 
 ## Restore a backup
 
-A restore replaces the whole database. It checks the archive first. If the archive is damaged or does not restore cleanly, the current database stays as it was. An archive contains SQL, so restore only files you made yourself. The checksum finds damage, not forgery.
+If a restore was interrupted while replacing originals, move the reported staging directory to safety before retrying. It can hold the only remaining copies.
+
+A restore replaces the whole database and puts every photo and attachment of the backup back. It checks the archive first. If the archive is damaged, incomplete or does not restore cleanly, the current database and files stay as they were. An archive contains SQL, so restore only files you made yourself. The checksums find damage, not forgery.
 
 ```sh
 docker compose stop web worker
-docker compose run --rm --no-deps -T worker sh -c 'cat > /backups/restore.tar.gz' < deploy/backups/2026-12-29.tar.gz
-docker compose run --rm --no-deps worker python manage.py restore_database --input /backups/restore.tar.gz
+docker compose run --rm --no-deps -T worker sh -c 'cat > /backups/restore.tar.gz' < deploy/backups/2026-12-30.tar.gz
+docker compose run --rm --no-deps worker python manage.py restore_installation --input /backups/restore.tar.gz
 docker compose up --detach --wait
 ```
 
-If the database already has tables, the command stops and asks for `--yes`. After losing the database, run `docker compose up --detach --wait db` first instead of stopping web and worker.
+If the database already has tables or the media volume has files, the command stops and asks for `--yes`. After losing the database, run `docker compose up --detach --wait db` first instead of stopping web and worker. Unpacking needs free space for all files once more.
 
-An older backup is migrated to the current version. One from a newer version is refused. Sessions from the backup work again, including any that were signed out since. Run `revoke_sessions --all` to end them. A new `ODX_SECRET_KEY` ends them all.
+Files that were added after the backup stay in the media volume, but nothing shows them any more. The command says how many there are. It also names deployment settings that differ from the backup. People may be unable to sign in under another mode or provider.
 
-To rehearse without touching the live database, restore into another one:
+An older backup is migrated to the current version. One from a newer version is refused. `restore_installation` also takes archives made by `backup_database` and then leaves files alone. `restore_database` takes only those.
+
+Sessions from the backup work again, including any that were signed out since. Run `revoke_sessions --all` to end them. A new `ODX_SECRET_KEY` ends them all. The backup schedule comes back as well.
+
+### Rehearse in isolation
+
+Restore into a second installation with its own volumes and secrets. The live one is not involved.
 
 ```sh
-docker compose exec db createdb --username odometrix rehearsal
-docker compose run --rm --no-deps --env ODX_DB_NAME=rehearsal worker \
-  python manage.py restore_database --input /backups/2026-12-29.tar.gz
-docker compose exec db dropdb --username odometrix rehearsal
+tools/init-env.sh .env.rehearsal
+sed -i 's|^ODX_PORT=.*|ODX_PORT=8090|; s|^ODX_PUBLIC_ORIGIN=.*|ODX_PUBLIC_ORIGIN=http://localhost:8090|' .env.rehearsal
+rehearse() { docker compose --env-file .env.rehearsal --project-name odometrix-rehearsal "$@"; }
+rehearse up --detach --wait db
+rehearse run --rm --no-deps -T worker sh -c 'cat > /backups/restore.tar.gz' < deploy/backups/2026-12-30.tar.gz
+rehearse run --rm --no-deps worker python manage.py restore_installation --input /backups/restore.tar.gz
+rehearse up --detach --wait web
+```
+
+Sign in at <http://localhost:8090> in a private window and open a receipt. For accounts that sign in only through a provider, use [`recover_admin`](#recover-access). This starts no worker, so the copy sends no messages and makes no backups. Then remove it:
+
+```sh
+rehearse down --volumes
+rm .env.rehearsal
 ```
 
 ## Preview a move from LubeLogger
@@ -227,7 +271,7 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 | `tools/check-backend.sh` | Ruff, mypy, and pytest against a disposable PostgreSQL |
 | `tools/api.sh --check` | The OpenAPI schema is valid, and the committed schema and Dart client match Django |
 | `tools/check-frontend.sh` | Dart formatting, translations, analysis, widget tests and goldens |
-| `tools/e2e.sh` | Builds the image, starts a disposable installation, bootstraps it and drives it with a phone-sized Chromium. Then backs it up, deletes it, restores it and signs in again |
+| `tools/e2e.sh` | Builds the image, starts a disposable installation, bootstraps it and drives it with a phone-sized Chromium. Then backs it up by hand and on a schedule, deletes it, restores it, compares every file and signs in again |
 | `tools/check.sh` | All of the above |
 | `tools/rehearse-proxy.sh` | Builds the image and rehearses the [reverse proxy](reverse-proxy.md) over HTTPS, including ways around it, a misconfigured proxy, outages and recovery |
 | `tools/pocket-id.sh` | Builds the web app and signs in through a disposable Pocket ID, including refusals, confirming with a passkey, recovery during an outage and sign-out from its side |

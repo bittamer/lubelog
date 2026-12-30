@@ -98,8 +98,9 @@ class Browser:
 
 @pytest.fixture(autouse=True)
 def media(tmp_path: Path, settings: Any) -> Path:
-    """Every test has its own media directory, so none writes into a real one."""
+    """Every test has its own media and backup directories, so none writes into a real one."""
     settings.MEDIA_ROOT = tmp_path / "media"
+    settings.BACKUP_ROOT = tmp_path / "scheduled"
     return tmp_path / "media"
 
 

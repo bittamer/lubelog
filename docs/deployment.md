@@ -16,13 +16,13 @@ Configure the database, signing secret, hostname, proxy trust, OIDC, authenticat
 
 ## Backup and recovery
 
-**Built so far:** manual, database-only backups with `backup_database` and `restore_database`. They cover accounts, sessions, installation settings and records, including the list of attachments, but not media files, and stay on the application host. After restoring one without the `media` volume, attachments are listed but cannot be opened. Administrators can already choose a schedule and how many backups to keep, but nothing acts on it yet. The rest of this section is the target for issues [#47](https://github.com/bittamer/lubelog/issues/47) and [#48](https://github.com/bittamer/lubelog/issues/48). Each archive names its scope in its manifest. See the [local setup guide](local-setup.md#back-up-the-database) for the commands.
+**Built so far:** complete archives, made by hand or on a schedule, with retention, a check that needs no database, and restoration into the same or an isolated installation. The [local setup guide](local-setup.md#back-up-the-installation) has the commands and [ADR 42](adr/0042-complete-archives.md) the reasons. Archives stay in the `backups` volume on the application host until somebody copies them. The next paragraph is the target for issue [#48](https://github.com/bittamer/lubelog/issues/48).
 
-Support manual and scheduled archives with configurable retention. Include a PostgreSQL export, original vehicle images and attachments, non-secret restoration configuration, app and schema versions and an integrity manifest. Maintain required secrets separately. Restore via management commands and test restoration automatically.
+An archive holds a PostgreSQL export, the original vehicle photos and attachments, the deployment settings that are not secret, app and schema versions and an integrity manifest. It never holds `ODX_SECRET_KEY`, `ODX_DB_PASSWORD`, `ODX_OIDC_CLIENT_SECRET`, `ODX_NTFY_TOKEN` or the credentials for IDrive e2. Keep `.env` separately. Its settings for Compose itself, such as `ODX_PORT` and `COMPOSE_FILE`, never reach the app and are not in the archive either.
 
 Replicate complete archives to IDrive e2. Copy the [destination template](../deploy/backup.env.example) to the ignored local `deploy/backup.env` and fill in the endpoint, region, bucket and prefix. Load these settings and the untracked root `.s3_secrets` into the backup worker at runtime. The credential file supplies AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. Keep it out of Git and Docker builds. Use the same settings for authorized restoration.
 
-Verify destination access, scheduled replication and restoration in isolation before relying on backups.
+Verify destination access, scheduled replication and [restoration in isolation](local-setup.md#rehearse-in-isolation) before relying on backups.
 
 ## Upgrades
 

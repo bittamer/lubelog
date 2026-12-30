@@ -33,6 +33,11 @@ class Command(BaseCommand):
                     f"The archive is intact: {manifest['scope']}, {manifest['created_at']}, "
                     f"Odometrix {manifest['app_version']}."
                 )
+                if backup.is_complete:
+                    raise CommandError(
+                        "This backup holds private files too. Nothing was changed. Restore it "
+                        "with restore_installation."
+                    )
                 if not options["yes"] and not backups.target_is_empty():
                     raise CommandError(
                         f"Database {target} already has tables. Nothing was changed. "
