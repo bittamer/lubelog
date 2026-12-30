@@ -135,7 +135,7 @@ The LubeLogger installation somebody moves from: its database and its media dire
 _Avoid_: Old app, backup
 
 **Migration preview**:
-What an import would do, shown before anything is imported: owners, counts, unsupported fields and missing files.
+What an import would do, shown before anything is imported: owners, counts, unsupported fields, missing files and open decisions.
 _Avoid_: Dry run, test import
 
 **Legacy user**:
@@ -143,6 +143,13 @@ An account in the legacy installation. An operator says which account here is th
 
 **Shared vehicle**:
 A vehicle several legacy users can open. LubeLogger does not say who owns it, so an operator decides.
+
+**Legacy import**:
+Adding what a legacy installation holds to the garages chosen for it. It adds everything it covers or nothing, and repeating it adds nothing twice.
+_Avoid_: Sync, restore
+
+**Conversion**:
+A legacy value that an import changes or leaves empty, such as a price of 0 that becomes unknown. The report names each one.
 
 **Legacy archive**:
 A portable file with everything from the legacy installation that has no counterpart here, except secrets.

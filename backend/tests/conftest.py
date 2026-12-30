@@ -3,14 +3,19 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+import psycopg
 import pytest
+from django.db import connection
 from django.test import Client
 from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
 from django.utils import timezone
+from psycopg import sql
 
 from apps.accounts.models import User, UserSession
+from apps.garages.services import ensure_personal_garage
 
 from .fake_provider import FakeProvider
+from .legacy_sources import LEGACY, READER, address
 
 PASSWORD = "synthetic-Passphrase-42"
 
@@ -132,3 +137,39 @@ def owner(db: None) -> User:
 @pytest.fixture
 def sari(db: None) -> User:
     return User.objects.create_user("sari", PASSWORD, display_name="Sari Wulandari")
+
+
+@pytest.fixture(scope="session")
+def legacy_databases(django_db_setup: None) -> Iterator[None]:
+    """The PostgreSQL sources as databases of their own, and somebody who may read no secret."""
+    with psycopg.connect(address("postgres"), autocommit=True) as admin:
+        password = sql.Literal(connection.settings_dict["PASSWORD"])
+        admin.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
+            sql.Identifier(READER), password))  # fmt: skip
+        for source in ("primary", "sparse"):
+            admin.execute(f"CREATE DATABASE legacy_{source}")
+            with psycopg.connect(address(f"legacy_{source}")) as legacy:
+                legacy.execute((LEGACY / source / "postgres.sql").read_text())
+                legacy.execute(f"""
+                    GRANT USAGE ON SCHEMA app TO {READER};
+                    GRANT SELECT ON ALL TABLES IN SCHEMA app TO {READER};
+                    REVOKE SELECT ON app.userrecords, app.tokenrecords, app.apikeyrecords,
+                        app.userconfigrecords, app.userhouseholdrecords FROM {READER};
+                    GRANT SELECT (id, username, isadmin) ON app.userrecords TO {READER};
+                    GRANT SELECT (id) ON app.tokenrecords, app.apikeyrecords,
+                        app.userconfigrecords TO {READER};
+                    GRANT SELECT (parentUserId, childUserId) ON app.userhouseholdrecords
+                        TO {READER};
+                """)
+        yield
+        for source in ("primary", "sparse"):
+            admin.execute(f"DROP DATABASE legacy_{source} WITH (FORCE)")
+        admin.execute(f"DROP ROLE {READER}")
+
+
+@pytest.fixture
+def people(db: None) -> tuple[User, User]:
+    found = User.objects.create_user("sari"), User.objects.create_user("budi")
+    for user in found:
+        ensure_personal_garage(user)
+    return found

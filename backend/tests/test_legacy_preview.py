@@ -1,10 +1,9 @@
 """A migration preview tells what is in the source, asks what it cannot know and changes nothing."""
 
-import hashlib
 import io
 import json
 import os
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import UTC, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -17,74 +16,32 @@ from django.core.management import CommandError, call_command
 from django.db import DatabaseError, connection
 from django.utils import timezone
 from PIL import Image
-from psycopg import sql
 
 from apps.accounts.models import User
-from apps.garages.services import ensure_personal_garage
 from apps.legacy import preview, sources
 from apps.legacy.media import FileState, Media
 from apps.legacy.preview import Choices, build
 from apps.legacy.report import as_json, as_text
 from apps.legacy.sources import Source, SourceError, read_litedb, read_postgres
+from apps.vehicles.models import VehicleClass
 
-LEGACY = Path(__file__).resolve().parents[2] / "fixtures" / "legacy"
-KINDS = ("litedb", "postgresql")
+from .legacy_sources import (
+    DETAILS,
+    KINDS,
+    LEGACY,
+    MAPPED,
+    MAPPED_SPARSE,
+    READER,
+    address,
+    arguments,
+    data,
+    facts,
+    files_of,
+    rows_of,
+)  # fmt: skip
+
 SECRETS = ("synthetic-password-hash", "synthetic-token", "synthetic-api-key", "@example.com")
-READER = "legacy_reader"
-MAPPED = ("--user", "sari=sari", "budi=budi", "--vehicle", "1=sari")
 Preview = Callable[..., Any]
-
-
-def data(source: str) -> Path:
-    return LEGACY / source / "data"
-
-
-def facts(source: str) -> Any:
-    return json.loads((LEGACY / source / "facts.json").read_text())
-
-
-def address(database: str, user: str | None = None) -> str:
-    own = connection.settings_dict
-    return psycopg.conninfo.make_conninfo(
-        host=own["HOST"], port=own["PORT"], dbname=database,
-        user=user or own["USER"], password=own["PASSWORD"],
-    )  # fmt: skip
-
-
-@pytest.fixture(scope="session")
-def legacy_databases(django_db_setup: None) -> Iterator[None]:
-    """The PostgreSQL sources as databases of their own, and somebody who may read no secret."""
-    with psycopg.connect(address("postgres"), autocommit=True) as admin:
-        password = sql.Literal(connection.settings_dict["PASSWORD"])
-        admin.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {}").format(
-            sql.Identifier(READER), password))  # fmt: skip
-        for source in ("primary", "sparse"):
-            admin.execute(f"CREATE DATABASE legacy_{source}")
-            with psycopg.connect(address(f"legacy_{source}")) as legacy:
-                legacy.execute((LEGACY / source / "postgres.sql").read_text())
-                legacy.execute(f"""
-                    GRANT USAGE ON SCHEMA app TO {READER};
-                    GRANT SELECT ON ALL TABLES IN SCHEMA app TO {READER};
-                    REVOKE SELECT ON app.userrecords, app.tokenrecords, app.apikeyrecords,
-                        app.userconfigrecords, app.userhouseholdrecords FROM {READER};
-                    GRANT SELECT (id, username, isadmin) ON app.userrecords TO {READER};
-                    GRANT SELECT (id) ON app.tokenrecords, app.apikeyrecords,
-                        app.userconfigrecords TO {READER};
-                    GRANT SELECT (parentUserId, childUserId) ON app.userhouseholdrecords
-                        TO {READER};
-                """)
-        yield
-        for source in ("primary", "sparse"):
-            admin.execute(f"DROP DATABASE legacy_{source} WITH (FORCE)")
-        admin.execute(f"DROP ROLE {READER}")
-
-
-@pytest.fixture
-def people(db: None) -> tuple[User, User]:
-    found = User.objects.create_user("sari"), User.objects.create_user("budi")
-    for user in found:
-        ensure_personal_garage(user)
-    return found
 
 
 @pytest.fixture
@@ -92,17 +49,13 @@ def run(legacy_databases: None, monkeypatch: pytest.MonkeyPatch) -> Preview:
     """Run the command as an operator does. Returns its report, whether or not it is ready."""
 
     def command(kind: str, source: str, *options: str, text: bool = False) -> Any:
-        database = ["--postgres"]
-        if kind == "litedb":
-            database = ["--litedb", str(data(source) / "cartracker.db")]
         monkeypatch.setenv("ODX_LEGACY_DATABASE", address(f"legacy_{source}", READER))
         out = io.StringIO()
         form = [] if text else ["--json"]
-        arguments = [*database, "--media", str(data(source)), *form, *options]
         try:
-            call_command("preview_legacy", *arguments, stdout=out)
+            call_command("preview_legacy", *arguments(kind, source), *form, *options, stdout=out)
         except CommandError as error:
-            assert "no owner yet. Nothing was changed." in str(error)
+            assert "left. Nothing was changed." in str(error)
             undecided = True
         else:
             undecided = False
@@ -125,7 +78,12 @@ def plan(source: Source, root: Path | None = None, **choices: Any) -> preview.Pr
 
 
 def codes(report: Any) -> dict[int, str]:
-    return {problem["vehicle"]: problem["code"] for problem in report["problems"]}
+    """What is open about owners. The import tests cover the other decisions."""
+    return {
+        problem["vehicle"]: problem["code"]
+        for problem in report["problems"]
+        if problem["code"] in ("no_owner", "unmapped_person", "ambiguous_owner")
+    }
 
 
 # What it shows
@@ -170,7 +128,7 @@ def test_each_record_has_the_destination_the_plan_promises(run: Preview, db: Non
 def test_both_databases_give_the_same_preview(
     run: Preview, people: tuple[User, User], source: str
 ) -> None:
-    options = MAPPED if source == "primary" else ("--user", "rina=sari")
+    options = MAPPED if source == "primary" else MAPPED_SPARSE
     first, second = (run(kind, source, *options) for kind in KINDS)
     assert (first["source"].pop("kind"), second["source"].pop("kind")) == KINDS
     assert first == second
@@ -289,7 +247,7 @@ def test_a_decision_settles_it(run: Preview, people: tuple[User, User]) -> None:
 
 
 def test_two_legacy_users_can_be_one_person(run: Preview, people: tuple[User, User]) -> None:
-    report = run("litedb", "primary", "--user", "sari=sari", "budi=SARI")
+    report = run("litedb", "primary", "--user", "sari=sari", "budi=SARI", *DETAILS)
     assert report["ready"]
     assert {v["owner"] for v in report["vehicles"]} == {"sari"}
     assert not any(v["without_access_afterwards"] for v in report["vehicles"])
@@ -301,9 +259,9 @@ def test_vehicles_of_nobody_need_an_owner(people: tuple[User, User]) -> None:
     source.people.clear()
     source.access.clear()
     result = plan(source)
-    assert [problem.code for problem in result.problems] == ["no_owner"]
+    assert [problem.code for problem in result.problems] == ["no_owner", "no_class"]
     assert "--vehicle 1=ACCOUNT" in result.problems[0].message
-    assert plan(source, vehicles={1: "sari"}).ready
+    assert plan(source, vehicles={1: "sari"}, classes={1: VehicleClass.MOTORCYCLE}).ready
 
 
 @pytest.mark.parametrize(
@@ -318,6 +276,13 @@ def test_vehicles_of_nobody_need_an_owner(people: tuple[User, User]) -> None:
         (("--time-zone", "Mars/Olympus"), "No time zone is named"),
         (("--user", "sari"), "does not look like NAME=ACCOUNT"),
         (("--vehicle", "x=sari"), "is not the number of a vehicle"),
+        (("--class", "9=car"), "The source has no vehicle 9"),
+        (("--class", "1=truck"), "“truck” is neither car nor motorcycle"),
+        (("--class", "1=car", "1=car"), "Name each vehicle only once with --class"),
+        (("--purchased", "3=17/08/2022"), "is neither a date such as 2022-08-17 nor unknown"),
+        (("--sold", "1=2025-01-01"), "does not say that vehicle 1 was sold"),
+        (("--currency", "RUPIAH"), "three-letter ISO 4217 code"),
+        (("--installation", " "), "Use a name of 1 to 40 characters"),
     ],
 )
 def test_choices_must_name_what_exists(
@@ -414,36 +379,6 @@ def test_names_cannot_control_the_terminal(db: None) -> None:
 
 
 # Nothing changes
-
-
-def files_of(root: Path) -> dict[str, Any]:
-    return {
-        str(path.relative_to(root)): (
-            path.stat().st_mtime_ns,
-            path.stat().st_mode,
-            hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "",
-        )
-        for path in [root, *root.rglob("*")]
-    }
-
-
-def rows_of(database: str) -> dict[str, Any]:
-    """Every row of every table with the transaction that wrote it, and every sequence."""
-    with psycopg.connect(address(database)) as own:
-        tables = own.execute(
-            "SELECT schemaname, tablename FROM pg_tables "
-            "WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1, 2"
-        ).fetchall()
-        found: dict[str, Any] = {
-            f"{schema}.{table}": own.execute(
-                sql.SQL("SELECT xmin::text, ctid::text, t::text FROM {} t ORDER BY ctid").format(
-                    sql.Identifier(schema, table)
-                )
-            ).fetchall()
-            for schema, table in tables
-        }
-        found["sequences"] = own.execute("SELECT * FROM pg_sequences ORDER BY 1, 2").fetchall()
-    return found
 
 
 @pytest.mark.django_db(transaction=True)
