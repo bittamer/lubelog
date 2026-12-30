@@ -2226,7 +2226,38 @@ class StringsId extends Strings {
       'Penurunan atau penggantian odometer yang belum selesai mencakup rentang ini, sehingga jarak tidak ditebak.';
 
   @override
-  String get statsCostsPlaceholder => 'Tren pengeluaran, biaya per jarak, dan rincian kategori akan tampil di sini.';
+  String get costEnergy => 'Energi';
+
+  @override
+  String get costRunning => 'Operasional';
+
+  @override
+  String get costTotal => 'Total';
+
+  @override
+  String get costIncludes =>
+      'Energi mencakup BBM dan pengisian daya. Operasional juga mencakup perawatan. Total juga mencakup pengeluaran terpisah.';
+
+  @override
+  String get costEmpty => 'Belum ada nominal tercatat dalam periode ini.';
+
+  @override
+  String get costCoverage => 'Biaya per jarak perlu data jarak berkesinambungan untuk periode yang sama.';
+
+  @override
+  String get costArchived => 'Riwayat arsip belum terverifikasi';
+
+  @override
+  String get costCurrency => 'Nominal dalam mata uang lain tidak disertakan.';
+
+  @override
+  String get costCategories => 'Per kategori';
+
+  @override
+  String get costTrend => 'Tren pengeluaran';
+
+  @override
+  String get costPending => 'Termasuk pembayaran yang belum tersinkron';
 
   @override
   String get statsEnergyPlaceholder =>

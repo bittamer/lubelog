@@ -223,7 +223,7 @@ en:{home:'Home',history:'History',add:'Add',care:'Care',stats:'Stats',all:'All v
  monthly:'Monthly usage',daily:'Daily usage',tapHint:'Tap a bar to inspect',
  rep:'Odometer replaced. Old ended at 48,700 km.',out:'Doesn’t fit surrounding readings; not counted.',
  sparseH:'Need another reading',sparseB:'One reading shows the odometer, not how far you travelled. Add another reading to see distance and trends here.',
- costsH:'Costs arrive next',costsB:'Spending trends and category breakdowns plug into this tab in issue #30.',
+ costsH:'Recorded spending',costsB:'By category',
  months:['Jul','Aug','Sep','Oct','Nov','Dec']},
 id:{home:'Beranda',history:'Riwayat',add:'Tambah',care:'Perawatan',stats:'Statistik',all:'Semua kendaraan',
  tabs:['Biaya','Energi','Jarak','Perawatan'],p6:'6 bulan terakhir',pm:'Bulan ini',activeOnly:'Aktif saja',
@@ -236,7 +236,7 @@ id:{home:'Beranda',history:'Riwayat',add:'Tambah',care:'Perawatan',stats:'Statis
  monthly:'Pemakaian bulanan',daily:'Pemakaian harian',tapHint:'Ketuk batang untuk detail',
  rep:'Odometer diganti. Yang lama berakhir di 48.700 km.',out:'Tidak cocok dengan angka sekitar; tidak dihitung.',
  sparseH:'Perlu satu angka lagi',sparseB:'Satu angka menunjukkan odometer, bukan jarak tempuh. Tambahkan satu angka lagi untuk melihat jarak dan tren di sini.',
- costsH:'Biaya hadir berikutnya',costsB:'Tren pengeluaran dan rincian kategori akan hadir di tab ini pada tiket #30.',
+ costsH:'Pengeluaran tercatat',costsB:'Per kategori',
  months:['Jul','Agu','Sep','Okt','Nov','Des']}};
 const nf=n=>new Intl.NumberFormat(v('l')=='id'?'id-ID':'en-US').format(n),km=n=>nf(n)+' km';
 const wm=`<svg class="wm" viewBox="0 0 224 28" role="img" aria-label="Odometrix"><use href="#wm"/></svg>`;
@@ -266,7 +266,16 @@ function content(t,s){
  const single=s=='vehicle';
  const tabs=`<div class="tabs" role="tablist">${t.tabs.map((lb,i)=>`<button role="tab" aria-selected="${i==activeTab}" class="${i==activeTab?'on':''}" data-s="${i==0?'costs':'all'}">${lb}</button>`).join('')}</div>`;
  const controls=`<div class="ctrl"><button class="pill" data-s="period">${ic('date')}<span>${s=='daily'?t.pm:t.p6}</span>${ic('down')}</button>${single?'':`<button class="pill${s=='incomplete'?'':' mut'}">${ic('check')}<span>${t.activeOnly}</span></button>`}</div>`;
- if(s=='costs') return`<div class="pad"><h2>${t.stats}</h2>${tabs}${controls}<div class="nil">${ic('stats')}<div><h3>${t.costsH}</h3><p class="mut">${t.costsB}</p></div></div></div>`;
+ if(s=='costs'){
+  const id=v('l')=='id', rp=n=>'Rp '+n.toLocaleString(id?'id-ID':'en-US');
+  const rows=(names,values)=>'<div class="card">'+names.map((n,i)=>`<button class="vrow" style="width:100%;text-align:left"><div class="vrow-top"><b>${n}</b><span class="vrow-val">${rp(values[i])}</span></div><div class="vtrack"><div class="vfill" style="width:${values[i]/10000}%"></div></div></button>`).join('')+'</div>';
+  return`<div class="pad"><h2>${t.stats}</h2>${tabs}${controls}
+   <div class="well hero"><div class="hero-lbl">${t.costsH}</div><div class="hero-num">${rp(1000000)}</div><div class="hero-cov">1 Jul – 31 Dec 2026 · 1,000 km</div>
+   ${(id?['Energi','Operasional','Total']:['Energy','Running','Total']).map((n,i)=>`<div class="vrow-top"><b>${n}</b><span class="vrow-val">${rp([300,450,1000][i])}/km</span></div>`).join('')}</div>
+   <h3>${t.byVeh}</h3>${rows(['Avanza','XSR 155'],[700000,300000])}
+   <h3>${t.costsB}</h3>${rows(id?['BBM','Perawatan','Pajak','Parkir']:['Fuel','Maintenance','Registration','Parking'],[300000,150000,500000,50000])}
+   <h3>${id?'Per bulan':'By month'}</h3>${rows(t.months,[50000,100000,150000,100000,100000,500000])}</div>`;
+ }
  if(s=='sparse') return`<div class="pad"><h2>${t.stats}</h2>${tabs}${controls}<div class="nil">${ic('odo')}<div><h3>${t.sparseH}</h3><p class="mut">${t.sparseB}</p></div></div></div>`;
  const isInc=s=='incomplete';
  const total=single?km(3420):s=='daily'?km(430):isInc?(v('l')=='id'?'Minimal '+km(4870):'At least '+km(4870)):km(5480);

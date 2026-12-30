@@ -62,7 +62,7 @@ void main() {
 
     // Switching to placeholder tabs works cleanly and returns to Distance.
     await tapVisible(tester, find.byKey(const ValueKey('stats-tab-costs')));
-    expect(find.textContaining('Spending trends'), findsOneWidget);
+    expect(find.text('No recorded amounts in this period.'), findsOneWidget);
     await tapVisible(tester, find.byKey(const ValueKey('stats-tab-energy')));
     expect(find.textContaining('Fuel economy'), findsOneWidget);
     await tapVisible(tester, find.byKey(const ValueKey('stats-tab-maintenance')));

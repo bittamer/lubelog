@@ -1253,7 +1253,17 @@
   "statsNeedMoreReadings": "One reading shows the odometer, not how far you travelled. Add another reading to see distance and trends here.",
   "statsDiscontinuityOnlyTitle": "Distance unknown in this period",
   "statsDiscontinuityOnly": "An unresolved odometer drop or replacement covers this range, so no distance is guessed.",
-  "statsCostsPlaceholder": "Spending trends, cost per distance and category breakdowns will appear here.",
+  "costEnergy": "Energy",
+  "costRunning": "Running",
+  "costTotal": "Total",
+  "costIncludes": "Energy includes fuel and charging. Running adds maintenance. Total adds standalone expenses.",
+  "costEmpty": "No recorded amounts in this period.",
+  "costCoverage": "Rates need continuous distance coverage for the same period.",
+  "costArchived": "Archived history unverified",
+  "costCurrency": "Amounts in other currencies are excluded.",
+  "costCategories": "By category",
+  "costTrend": "Spending trend",
+  "costPending": "Includes pending payments",
   "statsEnergyPlaceholder": "Fuel economy, charging efficiency and unit price trends will appear here.",
   "statsMaintenancePlaceholder": "Service frequency, maintenance costs and intervals will appear here."
 }
