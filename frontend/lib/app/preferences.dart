@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/l10n/formats.dart';
 import '../core/l10n/generated/strings.dart';
 import '../core/l10n/units.dart';
+import '../features/statistics/domain/stats_period.dart';
 import '../features/vehicles/domain/vehicles.dart';
 import 'installation.dart';
 import 'platform/page.dart';
@@ -77,3 +78,19 @@ class UnitsController extends Notifier<Units> {
 }
 
 final formatsProvider = Provider((ref) => Formats(ref.watch(languageProvider).languageCode, ref.watch(unitsProvider)));
+
+/// The preferred Stats period for this account, kept under `stats_period` and cleared on sign-out.
+final statsPeriodProvider = NotifierProvider<StatsPeriodController, PeriodSelection>(StatsPeriodController.new);
+
+class StatsPeriodController extends Notifier<PeriodSelection> {
+  @override
+  PeriodSelection build() {
+    final account = ref.watch(accountIdProvider);
+    return PeriodSelection.decode(readPreference(own(account, 'stats_period'))) ?? PeriodSelection.defaultSelection;
+  }
+
+  void choose(PeriodSelection selection) {
+    savePreference(own(ref.read(accountIdProvider), 'stats_period'), selection.encode());
+    state = selection;
+  }
+}

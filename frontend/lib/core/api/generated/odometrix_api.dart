@@ -6,6 +6,7 @@ import 'exports.dart'
     as clients
     show
         AccountsClient,
+        AnalyticsClient,
         AttachmentsClient,
         AuthClient,
         GaragesClient,
@@ -30,6 +31,7 @@ final class OdometrixApi {
   final transport.Dio _client;
 
   late final clients.AccountsClient accounts = clients.AccountsClient(_client);
+  late final clients.AnalyticsClient analytics = clients.AnalyticsClient(_client);
   late final clients.AttachmentsClient attachments = clients.AttachmentsClient(_client);
   late final clients.AuthClient auth = clients.AuthClient(_client);
   late final clients.GaragesClient garages = clients.GaragesClient(_client);

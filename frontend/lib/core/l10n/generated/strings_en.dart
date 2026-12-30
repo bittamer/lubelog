@@ -2115,4 +2115,134 @@ class StringsEn extends Strings {
   String historyUntilDate(String date) {
     return 'Until $date';
   }
+
+  @override
+  String get statsTabCosts => 'Costs';
+
+  @override
+  String get statsTabEnergy => 'Energy';
+
+  @override
+  String get statsTabDistance => 'Distance';
+
+  @override
+  String get statsTabMaintenance => 'Maintenance';
+
+  @override
+  String get statsPeriod => 'Period';
+
+  @override
+  String get statsPeriodThisMonth => 'This month';
+
+  @override
+  String get statsPeriodLastMonth => 'Last month';
+
+  @override
+  String get statsPeriodLast3Months => 'Last 3 months';
+
+  @override
+  String get statsPeriodLast6Months => 'Last 6 months';
+
+  @override
+  String get statsPeriodLast12Months => 'Last 12 months';
+
+  @override
+  String get statsPeriodThisYear => 'This year';
+
+  @override
+  String get statsPeriodAllTime => 'All time';
+
+  @override
+  String get statsPeriodCustom => 'Custom dates';
+
+  @override
+  String get statsStartDate => 'Start date';
+
+  @override
+  String get statsEndDate => 'End date';
+
+  @override
+  String get statsApplyDates => 'Apply dates';
+
+  @override
+  String get statsDateOrderError => 'End date must be on or after the start date.';
+
+  @override
+  String get statsActiveOnly => 'Active only';
+
+  @override
+  String get statsDistanceCovered => 'Distance covered';
+
+  @override
+  String statsCoveredRange(String start, String end) {
+    return 'Covered $start – $end';
+  }
+
+  @override
+  String statsCoveredSingle(String date) {
+    return 'Covered $date';
+  }
+
+  @override
+  String get statsEstimatedBoundary => 'Estimated boundary';
+
+  @override
+  String get statsMinimumGap => 'At least · meter gap in period';
+
+  @override
+  String get statsPartialHistory => 'Partial offline history';
+
+  @override
+  String get statsIncompleteHistory =>
+      'Offline history on this device is incomplete. Totals may omit unloaded records until synced.';
+
+  @override
+  String get statsDailyUsage => 'Daily usage';
+
+  @override
+  String get statsWeeklyUsage => 'Weekly usage';
+
+  @override
+  String get statsMonthlyUsage => 'Monthly usage';
+
+  @override
+  String get statsYearlyUsage => 'Yearly usage';
+
+  @override
+  String get statsTapToInspect => 'Tap a bar to inspect';
+
+  @override
+  String get statsNoCoverage => 'No coverage';
+
+  @override
+  String get statsByVehicle => 'By vehicle';
+
+  @override
+  String get statsMeterHistory => 'Meter history';
+
+  @override
+  String get statsBoundaryReading => 'Boundary reading';
+
+  @override
+  String get statsNeedMoreReadingsTitle => 'Need another reading';
+
+  @override
+  String get statsNeedMoreReadings =>
+      'One reading shows the odometer, not how far you travelled. Add another reading to see distance and trends here.';
+
+  @override
+  String get statsDiscontinuityOnlyTitle => 'Distance unknown in this period';
+
+  @override
+  String get statsDiscontinuityOnly =>
+      'An unresolved odometer drop or replacement covers this range, so no distance is guessed.';
+
+  @override
+  String get statsCostsPlaceholder => 'Spending trends, cost per distance and category breakdowns will appear here.';
+
+  @override
+  String get statsEnergyPlaceholder => 'Fuel economy, charging efficiency and unit price trends will appear here.';
+
+  @override
+  String get statsMaintenancePlaceholder => 'Service frequency, maintenance costs and intervals will appear here.';
 }

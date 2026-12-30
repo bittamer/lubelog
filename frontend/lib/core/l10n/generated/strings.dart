@@ -3820,6 +3820,252 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Until {date}'**
   String historyUntilDate(String date);
+
+  /// No description provided for @statsTabCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs'**
+  String get statsTabCosts;
+
+  /// No description provided for @statsTabEnergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Energy'**
+  String get statsTabEnergy;
+
+  /// No description provided for @statsTabDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance'**
+  String get statsTabDistance;
+
+  /// No description provided for @statsTabMaintenance.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance'**
+  String get statsTabMaintenance;
+
+  /// No description provided for @statsPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get statsPeriod;
+
+  /// No description provided for @statsPeriodThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get statsPeriodThisMonth;
+
+  /// No description provided for @statsPeriodLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get statsPeriodLastMonth;
+
+  /// No description provided for @statsPeriodLast3Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 months'**
+  String get statsPeriodLast3Months;
+
+  /// No description provided for @statsPeriodLast6Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 6 months'**
+  String get statsPeriodLast6Months;
+
+  /// No description provided for @statsPeriodLast12Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 12 months'**
+  String get statsPeriodLast12Months;
+
+  /// No description provided for @statsPeriodThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get statsPeriodThisYear;
+
+  /// No description provided for @statsPeriodAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get statsPeriodAllTime;
+
+  /// No description provided for @statsPeriodCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom dates'**
+  String get statsPeriodCustom;
+
+  /// No description provided for @statsStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date'**
+  String get statsStartDate;
+
+  /// No description provided for @statsEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'End date'**
+  String get statsEndDate;
+
+  /// No description provided for @statsApplyDates.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply dates'**
+  String get statsApplyDates;
+
+  /// No description provided for @statsDateOrderError.
+  ///
+  /// In en, this message translates to:
+  /// **'End date must be on or after the start date.'**
+  String get statsDateOrderError;
+
+  /// No description provided for @statsActiveOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Active only'**
+  String get statsActiveOnly;
+
+  /// No description provided for @statsDistanceCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance covered'**
+  String get statsDistanceCovered;
+
+  /// No description provided for @statsCoveredRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered {start} – {end}'**
+  String statsCoveredRange(String start, String end);
+
+  /// No description provided for @statsCoveredSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered {date}'**
+  String statsCoveredSingle(String date);
+
+  /// No description provided for @statsEstimatedBoundary.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated boundary'**
+  String get statsEstimatedBoundary;
+
+  /// No description provided for @statsMinimumGap.
+  ///
+  /// In en, this message translates to:
+  /// **'At least · meter gap in period'**
+  String get statsMinimumGap;
+
+  /// No description provided for @statsPartialHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial offline history'**
+  String get statsPartialHistory;
+
+  /// No description provided for @statsIncompleteHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline history on this device is incomplete. Totals may omit unloaded records until synced.'**
+  String get statsIncompleteHistory;
+
+  /// No description provided for @statsDailyUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily usage'**
+  String get statsDailyUsage;
+
+  /// No description provided for @statsWeeklyUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly usage'**
+  String get statsWeeklyUsage;
+
+  /// No description provided for @statsMonthlyUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly usage'**
+  String get statsMonthlyUsage;
+
+  /// No description provided for @statsYearlyUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly usage'**
+  String get statsYearlyUsage;
+
+  /// No description provided for @statsTapToInspect.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a bar to inspect'**
+  String get statsTapToInspect;
+
+  /// No description provided for @statsNoCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'No coverage'**
+  String get statsNoCoverage;
+
+  /// No description provided for @statsByVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'By vehicle'**
+  String get statsByVehicle;
+
+  /// No description provided for @statsMeterHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Meter history'**
+  String get statsMeterHistory;
+
+  /// No description provided for @statsBoundaryReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Boundary reading'**
+  String get statsBoundaryReading;
+
+  /// No description provided for @statsNeedMoreReadingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Need another reading'**
+  String get statsNeedMoreReadingsTitle;
+
+  /// No description provided for @statsNeedMoreReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'One reading shows the odometer, not how far you travelled. Add another reading to see distance and trends here.'**
+  String get statsNeedMoreReadings;
+
+  /// No description provided for @statsDiscontinuityOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance unknown in this period'**
+  String get statsDiscontinuityOnlyTitle;
+
+  /// No description provided for @statsDiscontinuityOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'An unresolved odometer drop or replacement covers this range, so no distance is guessed.'**
+  String get statsDiscontinuityOnly;
+
+  /// No description provided for @statsCostsPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending trends, cost per distance and category breakdowns will appear here.'**
+  String get statsCostsPlaceholder;
+
+  /// No description provided for @statsEnergyPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel economy, charging efficiency and unit price trends will appear here.'**
+  String get statsEnergyPlaceholder;
+
+  /// No description provided for @statsMaintenancePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Service frequency, maintenance costs and intervals will appear here.'**
+  String get statsMaintenancePlaceholder;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {
