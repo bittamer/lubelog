@@ -1,0 +1,9 @@
+# Added to compose.yaml and deploy/gate.yaml by tools/rehearse-proxy.sh, never by a deployment.
+services:
+  web:
+    environment:
+      REQUESTS_CA_BUNDLE: /rig/ca.crt # The rehearsal signs its own certificates.
+    extra_hosts: ["id.pocket.test:${ODX_TAILNET_ADDRESS}"]
+    volumes: ["${ODX_RIG:?}/ca.crt:/rig/ca.crt:ro"]
+  gate:
+    volumes: ["${ODX_RIG:?}/gate.conf.template:/etc/odometrix/gate.conf.template:ro"]

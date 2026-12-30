@@ -100,6 +100,7 @@ Signing somebody out everywhere, or disabling them, in Pocket ID ends their Odom
 
 - The web container must reach the issuer's address, and Pocket ID must reach `ODX_PUBLIC_ORIGIN` for back-channel logout. If either name resolves only on your private network, check it from inside the containers.
 - Callback and logout addresses always come from `ODX_PUBLIC_ORIGIN`, never from forwarded headers. It must match the address people open.
+- The [reverse proxy guide](reverse-proxy.md) has the proxy settings and a check of the callback.
 - The proxy must pass `/auth/` and `/signed-out` to Odometrix like every other path.
 - Certificates must be trusted by the web container. A private certificate authority is not supported yet.
 

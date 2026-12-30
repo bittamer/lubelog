@@ -85,6 +85,14 @@ def test_another_host_name_is_refused(web: Client) -> None:
     )
 
 
+def test_forwarded_headers_neither_open_a_host_nor_turn_on_https(web: Client) -> None:
+    forged = {"X-Forwarded-Host": "localhost", "X-Forwarded-Proto": "https"}
+    assert web.get("/", headers={"Host": "elsewhere.example", **forged}).status_code == 400
+    request = web.get("/", headers=forged | {"X-Forwarded-For": "203.0.113.9"}).wsgi_request
+    assert (request.is_secure(), request.get_host()) == (False, "testserver")
+    assert request.META["REMOTE_ADDR"] == "127.0.0.1"
+
+
 @pytest.mark.django_db
 def test_health_reports_the_database(web: Client, monkeypatch: pytest.MonkeyPatch) -> None:
     assert web.get("/api/v1/health/").json() == {"status": "ok"}
