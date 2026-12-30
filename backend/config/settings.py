@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.sync",
     "apps.operations",
+    "apps.legacy",
 ]
 
 MIDDLEWARE = [

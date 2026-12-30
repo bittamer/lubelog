@@ -51,15 +51,22 @@ def digest(upload: "UploadedFile[Any]") -> str:
     return found
 
 
+def looks_like_pdf(start: bytes) -> bool:
+    """Judge by the first 64 bytes.
+
+    Some programs write a byte order mark or a blank line first. Anything else in front could make
+    the same bytes mean something different elsewhere.
+    """
+    return start.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(_PDF_START)
+
+
 def prepare(upload: "UploadedFile[Any]") -> Prepared:
     """A PDF stays exactly as it is. A photo is encoded again without its location."""
     size = upload.size or 0
     if size > installation.max_upload_bytes():
         raise FileTooLarge
     upload.seek(0)
-    # Some programs write a byte order mark or a blank line first. Anything else in front could
-    # make the same bytes mean something different elsewhere.
-    is_pdf = upload.read(64).removeprefix(b"\xef\xbb\xbf").lstrip().startswith(_PDF_START)
+    is_pdf = looks_like_pdf(upload.read(64))
     upload.seek(0)
     if is_pdf:
         return Prepared(AttachmentKind.PDF, _name(upload.name, AttachmentKind.PDF), upload, size)

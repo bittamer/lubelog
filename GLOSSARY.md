@@ -121,6 +121,26 @@ A copy of the database and every original photo and attachment.
 Work the installation does by itself, such as removing expired sessions.
 _Avoid_: Task, planned work
 
+## Moving from LubeLogger
+
+**Legacy installation**:
+The LubeLogger installation somebody moves from: its database and its media directory. Odometrix only ever reads it.
+_Avoid_: Old app, backup
+
+**Migration preview**:
+What an import would do, shown before anything is imported: owners, counts, unsupported fields and missing files.
+_Avoid_: Dry run, test import
+
+**Legacy user**:
+An account in the legacy installation. An operator says which account here is the same person. Equal names prove nothing.
+
+**Shared vehicle**:
+A vehicle several legacy users can open. LubeLogger does not say who owns it, so an operator decides.
+
+**Legacy archive**:
+A portable file with everything from the legacy installation that has no counterpart here, except secrets.
+_Avoid_: Backup, export
+
 ## History
 
 **Vehicle timeline**:

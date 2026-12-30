@@ -1,0 +1,232 @@
+"""Take what a preview may know out of a LubeLogger installation, the same from either database.
+
+Passwords, tokens, API keys, email addresses and preferences are never asked for. The tables that
+hold only those are counted, and of an account only its name is read and whether it administers.
+"""
+
+import json
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, tzinfo
+from decimal import Decimal
+from functools import partial
+from pathlib import Path
+from typing import Any
+
+import psycopg
+from psycopg import IsolationLevel, sql
+from psycopg.conninfo import conninfo_to_dict
+from psycopg.types.json import set_json_loads
+
+from .litedb import LiteDb, LiteDbError
+
+Document = dict[str, Any]
+
+# Tables whose documents belong to a vehicle.
+BY_VEHICLE = (
+    "gasrecords", "servicerecords", "collisionrecords", "upgraderecords", "taxrecords",
+    "odometerrecords", "notes", "reminderrecords", "planrecords", "supplyrecords",
+    "equipmentrecords", "inspectionrecords", "planrecordtemplates", "inspectionrecordtemplates",
+)  # fmt: skip
+# Tables that are only counted. Most of them hold secrets.
+COUNTED = ("userconfigrecords", "extrafields", "tokenrecords", "apikeyrecords")
+KNOWN = {
+    "vehicles", *BY_VEHICLE, *COUNTED, "userrecords", "useraccessrecords", "userhouseholdrecords",
+}  # fmt: skip
+
+_DATES = ("Date", "DateCreated", "DateModified")
+# LiteDB stores these by name and PostgreSQL by number.
+_ENUMS = {
+    "Priority": {"Critical": 0, "Normal": 1, "Low": 2},
+    "Progress": {"Backlog": 0, "InProgress": 1, "Testing": 2, "Done": 3},
+    "ImportMode": {"ServiceRecord": 0, "RepairRecord": 1, "UpgradeRecord": 4},
+    "DashboardMetrics": {"Default": 0, "TotalCost": 1, "CostPerMile": 2},
+}
+
+
+class SourceError(Exception):
+    """The source cannot be read. The message is for the operator and holds no credentials."""
+
+
+@dataclass(frozen=True)
+class Person:
+    id: int
+    username: str
+    administrator: bool
+
+
+@dataclass
+class Source:
+    """One legacy installation without its secrets, read once."""
+
+    kind: str
+    documents: dict[str, list[Document]] = field(default_factory=dict)
+    counts: dict[str, int] = field(default_factory=dict)
+    people: list[Person] = field(default_factory=list)
+    access: list[tuple[int, int]] = field(default_factory=list)  # Person and vehicle.
+    households: list[tuple[int, int]] = field(default_factory=list)  # Parent and child.
+    unknown: list[str] = field(default_factory=list)
+    # Records whose date is not at midnight. The legacy application only asks for a day.
+    shifted: int = 0
+
+    def add(self, table: str, documents: list[Document]) -> None:
+        for document in documents:
+            for name in _DATES:
+                if name in document:
+                    moment = document[name]
+                    if name == "Date" and moment is not None and moment.time() != time.min:
+                        self.shifted += 1
+                    document[name] = _day(moment)
+        self.documents[table] = documents
+        self.counts[table] = len(documents)
+
+
+def read_litedb(path: Path, zone: tzinfo) -> Source:
+    """Read cartracker.db. It stores each day as UTC, so the zone of the old server matters."""
+    source = Source("litedb")
+    try:
+        database = LiteDb.open(path)
+        if "vehicles" not in database.collections and "userrecords" not in database.collections:
+            raise SourceError(f"{path} is not a LubeLogger database.")
+        for table in ("vehicles", *BY_VEHICLE):
+            source.add(table, [_plain(d, zone) for d in database.documents(table)])
+        for table in COUNTED:
+            source.counts[table] = database.count(table)
+        source.people = [
+            Person(int(found["_id"]), str(found.get("UserName") or ""), bool(found.get("IsAdmin")))
+            for found in database.documents("userrecords", ("_id", "UserName", "IsAdmin"))
+        ]
+        source.access = [
+            (int(found["_id"]["UserId"]), int(found["_id"]["VehicleId"]))
+            for found in database.documents("useraccessrecords", ("_id",))
+        ]
+        source.households = [
+            (int(found["_id"]["ParentUserId"]), int(found["_id"]["ChildUserId"]))
+            for found in database.documents("userhouseholdrecords", ("_id",))
+        ]
+    except LiteDbError as error:
+        raise SourceError(str(error)) from error
+    except (KeyError, TypeError, ValueError, AttributeError) as error:
+        raise SourceError(f"{path} holds records in an unexpected form.") from error
+    source.unknown = sorted(set(database.collections) - KNOWN)
+    _count_accounts(source)
+    return source
+
+
+def read_postgres(conninfo: str) -> Source:
+    """Read the schema "app" in one read-only transaction, so nothing changes in between."""
+    try:
+        given = conninfo_to_dict(conninfo)
+    except psycopg.ProgrammingError:
+        given = {}
+    if not given:
+        # The parser's own message can repeat a password, and so can the exception behind it.
+        raise SourceError(
+            "The address of the PostgreSQL source is not valid. Write it as "
+            "postgresql://user:password@host/database."
+        ) from None
+    try:
+        with psycopg.connect(
+            conninfo,
+            connect_timeout=int(given.get("connect_timeout") or 5),
+            application_name="odometrix-preview",
+        ) as connection:
+            connection.read_only = True
+            connection.isolation_level = IsolationLevel.REPEATABLE_READ
+            set_json_loads(partial(json.loads, parse_float=Decimal), connection)
+            source = _read_tables(connection)
+            connection.rollback()
+    except psycopg.Error as error:
+        reason = str(error).strip().splitlines()[0] if str(error).strip() else "no reason given"
+        raise SourceError(f"Could not read the PostgreSQL source: {reason}") from error
+    except (KeyError, TypeError, ValueError, AttributeError) as error:
+        raise SourceError("The PostgreSQL source holds records in an unexpected form.") from error
+    _count_accounts(source)
+    return source
+
+
+def _read_tables(connection: "psycopg.Connection[tuple[Any, ...]]") -> Source:
+    source = Source("postgresql")
+    # Waiting for a lock would also hold up the legacy application behind it.
+    connection.execute("SET LOCAL lock_timeout = '5s'")
+    present = {
+        name
+        for (name,) in connection.execute(
+            "SELECT relname FROM pg_catalog.pg_class c "
+            "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'app' AND c.relkind IN ('r', 'p')"
+        )
+    }
+    if "vehicles" not in present:
+        raise SourceError("That database is not a LubeLogger database. It has no app.vehicles.")
+
+    def rows(table: str, *columns: str) -> list[tuple[Any, ...]]:
+        """The named columns only. A table that an older version lacks is empty."""
+        if table not in present:
+            return []
+        query = sql.SQL("SELECT {} FROM {} ORDER BY {}").format(
+            sql.SQL(", ").join(map(sql.Identifier, columns)),
+            sql.Identifier("app", table),
+            sql.Identifier(columns[0]),
+        )
+        return connection.execute(query).fetchall()
+
+    # The columns count, because the document can lag behind them after a failed save.
+    source.add("vehicles", [_parsed(d) | {"Id": n} for n, d in rows("vehicles", "id", "data")])
+    for table in BY_VEHICLE:
+        found = rows(table, "id", "vehicleid", "data")
+        source.add(table, [_parsed(d) | {"Id": n, "VehicleId": v} for n, v, d in found])
+    for table in COUNTED:
+        source.counts[table] = len(rows(table, "id"))
+    source.people = [
+        Person(number, name, bool(administrator))
+        for number, name, administrator in rows("userrecords", "id", "username", "isadmin")
+    ]
+    source.access = [(u, v) for u, v in rows("useraccessrecords", "userid", "vehicleid")]
+    source.households = [
+        (p, c) for p, c in rows("userhouseholdrecords", "parentuserid", "childuserid")
+    ]
+    source.unknown = sorted(present - KNOWN)
+    return source
+
+
+def _count_accounts(source: Source) -> None:
+    source.counts["userrecords"] = len(source.people)
+    source.counts["useraccessrecords"] = len(source.access)
+    source.counts["userhouseholdrecords"] = len(source.households)
+
+
+def _plain(document: Document, zone: tzinfo) -> Document:
+    """A LiteDB document as PostgreSQL would hold it, with moments in the old server's time."""
+    plain: Document = {}
+    for name, value in document.items():
+        if name in _DATES and value is not None:
+            value = _local(value, zone)
+        elif name in _ENUMS:
+            numbers = _ENUMS[name]
+            if isinstance(value, list):
+                value = [numbers.get(item, item) for item in value]
+            else:
+                value = numbers.get(value, value)
+        plain["Id" if name == "_id" else name] = value
+    return plain
+
+
+def _local(moment: datetime, zone: tzinfo) -> datetime:
+    try:
+        return moment.astimezone(zone).replace(tzinfo=None)
+    except OverflowError:  # The first and last moments there are.
+        return moment.replace(tzinfo=None)
+
+
+def _parsed(document: Mapping[str, Any]) -> Document:
+    return dict(document) | {
+        name: datetime.fromisoformat(document[name]).replace(tzinfo=None)
+        for name in _DATES
+        if document.get(name)
+    }
+
+
+def _day(moment: datetime | None) -> date | None:
+    """The day alone. The legacy application stores the year 1 when it has none."""
+    return None if moment is None or moment.year == 1 else moment.date()
