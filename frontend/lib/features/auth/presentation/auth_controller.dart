@@ -187,6 +187,7 @@ class AuthController extends Notifier<AuthState> {
       'stale_after',
       'stats_period',
       'dashboard_metrics',
+      'notifications',
     ]) {
       forgetPreference(own(accountId, key));
     }

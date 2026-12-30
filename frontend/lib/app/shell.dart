@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../core/l10n/generated/strings.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
+import '../features/care/domain/due.dart';
+import '../features/notifications/domain/notification_preferences.dart';
 import '../features/sync/domain/sync_controller.dart';
 import '../features/sync/presentation/sync_indicator.dart';
 import '../features/vehicles/domain/vehicle_choice.dart';
@@ -280,7 +282,7 @@ class _Rail extends StatelessWidget {
   }
 }
 
-class _DestinationButton extends StatelessWidget {
+class _DestinationButton extends ConsumerWidget {
   const _DestinationButton(
     this.destination, {
     required this.selected,
@@ -293,8 +295,10 @@ class _DestinationButton extends StatelessWidget {
   final double height, labelSize;
 
   @override
-  Widget build(BuildContext context) {
-    final signal = Signal.of(context);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final signal = Signal.of(context), strings = Strings.of(context);
+    final label = destination.label(strings);
+    final due = destination == Destination.care ? ref.watch(careCountProvider) : null;
     final ink = selected ? signal.ink : signal.muted;
     final box = selected && boxed;
     return MergeSemantics(
@@ -316,12 +320,71 @@ class _DestinationButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: 3,
             children: [
-              SignalIcon(destination.icon, color: selected ? signal.action : signal.muted),
-              _NavigationLabel(destination.label(Strings.of(context)), size: labelSize, color: ink),
+              _Counted(
+                due,
+                ring: box ? signal.panel : signal.nav,
+                child: SignalIcon(destination.icon, color: selected ? signal.action : signal.muted),
+              ),
+              _NavigationLabel(
+                label,
+                semantics: due == null ? null : '$label, ${strings.careAttention(due.count)}',
+                size: labelSize,
+                color: ink,
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// An icon with how many things need attention on its corner, in the color of the most urgent.
+/// The label below says it in words.
+class _Counted extends StatelessWidget {
+  const _Counted(this.due, {required this.ring, required this.child});
+  final ({int count, DueStatus status})? due;
+
+  /// Separates the count from the icon.
+  final Color ring;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final due = this.due;
+    if (due == null) return child;
+    final (fill, ink) = switch (due.status) {
+      DueStatus.overdue => (Signal.over, Signal.onOver),
+      DueStatus.due => (Signal.of(context).action, Signal.of(context).onAction),
+      _ => (Signal.soon, Signal.onSoon),
+    };
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        child,
+        Positioned(
+          left: 15,
+          top: -8,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 18),
+            height: 18,
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: const BorderRadius.all(Radius.circular(9)),
+              boxShadow: [BoxShadow(color: ring, spreadRadius: 2)],
+            ),
+            child: ExcludeSemantics(
+              child: Text(
+                due.count > 9 ? '9+' : '${due.count}',
+                textScaler: TextScaler.noScaling,
+                style: sans(12, weight: FontWeight.w600, height: 1, color: ink),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -369,8 +432,11 @@ class _AddButton extends StatelessWidget {
 
 /// Labels grow only a little with the text size and shrink to fit, because five share one row.
 class _NavigationLabel extends StatelessWidget {
-  const _NavigationLabel(this.text, {required this.size, required this.color});
+  const _NavigationLabel(this.text, {this.semantics, required this.size, required this.color});
   final String text;
+
+  /// What screen readers say instead.
+  final String? semantics;
   final double size;
   final Color color;
 
@@ -384,6 +450,7 @@ class _NavigationLabel extends StatelessWidget {
         fit: BoxFit.scaleDown,
         child: Text(
           text,
+          semanticsLabel: semantics,
           maxLines: 1,
           style: sans(size, weight: FontWeight.w500, height: 1.2, color: color),
         ),

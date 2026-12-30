@@ -177,7 +177,8 @@ def test_restored_workers_and_jobs_do_not_look_alive(tmp_path: Path, owner: User
     restore(path, "--yes")
     assert not WorkerHeartbeat.objects.exists()
     call_command("run_worker", "--once")
-    assert BackgroundJob.objects.get().status == JobStatus.PENDING
+    restored = BackgroundJob.objects.get(name="clear_sessions")
+    assert restored.status == JobStatus.PENDING
 
 
 def flip_a_byte(files: dict[str, bytes]) -> None:

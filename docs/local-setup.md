@@ -17,7 +17,7 @@ Before the first start, open `.env` and check two settings:
 
 Vehicle photos and attachments are kept in the `media` volume. `ODX_MEDIA_ROOT` moves them when Django runs outside Docker, where the default is `backend/media/`. Only signed-in members of a garage can load its photos and files.
 
-The web process migrates the database, then serves the app and its API at `ODX_PUBLIC_ORIGIN`, by default <http://localhost:8080>. The worker then starts from the same image and runs scheduled jobs. Neither it nor PostgreSQL has a published port or a route to the internet.
+The web process migrates the database, then serves the app and its API at `ODX_PUBLIC_ORIGIN`, by default <http://localhost:8080>. The worker then starts from the same image and runs scheduled jobs. Neither it nor PostgreSQL has a published port or a route to the internet, unless you [send messages with ntfy](#send-messages-with-ntfy).
 
 ## Install on a phone
 
@@ -57,12 +57,25 @@ Open **Settings > Administration** in the app, or `/admin/` at your `ODX_PUBLIC_
 | Days of offline access | 30 | At each device's next contact with the server, and never longer than its session. |
 | Default language | Each person's device | At the next start of the app, in browsers where nobody chose a language |
 | Largest upload | 15 MB | At once. The reverse proxy has to accept slightly more. |
-| ntfy | Off | With [#40](https://github.com/bittamer/lubelog/issues/40). Its access token is `ODX_NTFY_TOKEN` in `.env`. |
+| ntfy | Off | At once for whoever turns messages on. See [below](#send-messages-with-ntfy). |
 | Backup schedule and retention | Off, 7 | With [#47](https://github.com/bittamer/lubelog/issues/47). Until then, [make backups yourself](#back-up-the-database). |
 
 Under **Users** you add accounts, turn them off and choose administrators. For somebody at the identity provider, enter their user ID there. For anybody else choose a starting password, and ask them to change it at once under **Settings > Sessions and security**, because you know it until then.
 
 The pages never show garages, vehicles, records or files. For the same reason they can't reset a password or link an identity of an existing account, which would let an administrator sign in as its owner. Use `changepassword` or `identity link` [on the server](#recover-access). If no administrator can get in, start there too.
+
+## Send messages with ntfy
+
+Owners can get a message through [ntfy](https://docs.ntfy.sh/) when work becomes due soon, due or overdue. Titles, dates, distances and vehicle names pass through the server you choose, so prefer one of your own.
+
+1. Let the worker reach it. By default it reaches only PostgreSQL. Set `COMPOSE_FILE=compose.yaml:deploy/ntfy.yaml` in `.env`.
+2. If the server needs an access token, set `ODX_NTFY_TOKEN` in `.env`. Every topic begins with `odometrix_`, so write access to `odometrix_*` is enough.
+3. Run `docker compose up --detach --wait`.
+4. Turn on **Offer ntfy notifications** at `/admin/` and enter the server's address. It must use HTTPS unless the host is `localhost`.
+
+Each owner then turns messages on under **Settings > Notifications** and subscribes to the topic shown there in the ntfy app. Nobody gets messages without doing so. Turning ntfy off at `/admin/` stops everybody's at once.
+
+If messages don't arrive, look for `notification.problem` in `docker compose logs worker`. It names the account's ID and the kind of failure, such as `HTTP 403` for a token without access.
 
 ## Sign-in modes
 
@@ -123,7 +136,7 @@ If an administrator has no password but the mode now needs one, set it with `doc
 | `installation/` | What administrators decided for every client: default language, days of offline access and upload limit. |
 | `operations/config/` | Deployment settings, for signed-in administrators only. Secrets appear as the same fixed mask. |
 
-`docker compose ps` shows the health of each container. `docker compose logs worker` shows each job. A failed job is tried three times, and its last error stays in the `operations_backgroundjob` table. So far the only scheduled job removes expired sessions and recovery links once a day.
+`docker compose ps` shows the health of each container. `docker compose logs worker` shows each job. A failed job is tried three times, and its last error stays in the `operations_backgroundjob` table. `clear_sessions` removes expired sessions and recovery links once a day, `clear_jobs` removes finished runs after two weeks, and `notify` sends messages every five minutes. A message that doesn't go out isn't a failed job. It is tried again by itself.
 
 ## Back up the database
 
@@ -187,7 +200,7 @@ Development also needs Flutter 3.50.2, [uv](https://docs.astral.sh/uv/) and the 
 
 `tools/legacy-fixtures.sh --check` is separate. It checks the LiteDB files among the [synthetic legacy sources](../fixtures/legacy/README.md) and needs the .NET SDK image.
 
-After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After changing a table in `frontend/lib/core/storage/local_database.dart`, run `dart run build_runner build` in `frontend/` and commit the generated file. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html), [sessions](design/sessions-security.html), [vehicles](design/vehicles.html), [odometer reading](design/capture-reading.html), [offline garage](design/offline-garage.html), [meter changes](design/meter-changes.html), [attachments](design/attachments.html) and [Care](design/care.html) mockups, and Home with the [Care cues](design/care-cues.html). The [administration](design/administration.html) has a mockup but no images to compare.
+After changing an endpoint, run `tools/api.sh` and commit `contracts/openapi.yaml` with the client. After changing text in `frontend/lib/core/l10n/arb/`, run `tools/l10n.sh` and commit the generated files. After changing a table in `frontend/lib/core/storage/local_database.dart`, run `dart run build_runner build` in `frontend/` and commit the generated file. After an intended visual change, run `flutter test --update-goldens` in `frontend/` and compare the images with the [sign-in](design/auth-signin.html), [app shell](design/app-shell.html), [sessions](design/sessions-security.html), [vehicles](design/vehicles.html), [odometer reading](design/capture-reading.html), [offline garage](design/offline-garage.html), [meter changes](design/meter-changes.html), [attachments](design/attachments.html), [Care](design/care.html) and [notifications](design/notifications.html) mockups, and Home with the [Care cues](design/care-cues.html). The [administration](design/administration.html) has a mockup but no images to compare.
 
 The web build downloads SQLite, Drift's worker and PDF.js once and checks them against `frontend/web-assets.sha256`. The app itself never loads anything from another host. Upgrade the first two together with `drift` and `sqlite3` in `pubspec.yaml`, as `tools/web-assets.sh` explains.
 

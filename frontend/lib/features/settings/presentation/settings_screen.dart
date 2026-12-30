@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +24,7 @@ import '../../../core/storage/local_store.dart';
 import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../garage/data/garage_repository.dart';
+import '../../notifications/domain/notification_preferences.dart';
 import '../../sync/domain/sync_controller.dart';
 import '../../sync/presentation/sync_indicator.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
@@ -56,7 +59,13 @@ class SettingsScreen extends ConsumerWidget {
           label: strings.language,
           options: {const Locale('en'): 'English', const Locale('id'): 'Bahasa Indonesia'},
           selected: ref.watch(languageProvider),
-          onSelected: ref.read(languageProvider.notifier).choose,
+          onSelected: (language) {
+            ref.read(languageProvider.notifier).choose(language);
+            // Messages follow the language too. Without a connection they do so after the next change.
+            if (account != null && (ref.read(chosenNotificationsProvider)?.ntfyEnabled ?? false)) {
+              unawaited(ref.read(notificationPreferencesProvider(account).notifier).change({}).catchError((_) {}));
+            }
+          },
         ),
         gap,
         Row(
@@ -108,6 +117,12 @@ class SettingsScreen extends ConsumerWidget {
               : strings.documentsSettingsHint,
           trailing: SignalIcons.right,
           onPressed: () => context.go(documentTarget != null ? Routes.vehicle(documentTarget.id) : Routes.vehicles),
+        ),
+        ActionRow(
+          title: strings.notifications,
+          subtitle: strings.notificationsHint,
+          trailing: SignalIcons.right,
+          onPressed: () => context.go(Routes.notifications),
         ),
         ActionRow(
           title: strings.syncStorageTitle,

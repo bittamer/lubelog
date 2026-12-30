@@ -18,6 +18,7 @@ import '../features/dashboard/presentation/home_screen.dart';
 import '../features/history/presentation/history_screen.dart';
 import '../features/history/presentation/edit_record.dart';
 import '../features/history/presentation/record_sheet.dart';
+import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/settings/presentation/about_screen.dart';
 import '../features/settings/presentation/garage_settings_screen.dart';
 import '../features/settings/presentation/sessions_screen.dart';
@@ -38,7 +39,7 @@ abstract final class Routes {
   static const home = '/', history = '/history', care = '/care', stats = '/stats';
   static const settings = '/settings', about = '/settings/about';
   static const garageSettings = '/settings/garage';
-  static const sessions = '/settings/sessions';
+  static const sessions = '/settings/sessions', notifications = '/settings/notifications';
   static const attention = '/attention';
   static const signIn = '/sign-in';
 
@@ -269,6 +270,11 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'about',
                 pageBuilder: (context, state) => const NoTransitionPage(child: AboutScreen()),
+                routes: covers(),
+              ),
+              GoRoute(
+                path: 'notifications',
+                pageBuilder: (context, state) => const NoTransitionPage(child: NotificationsScreen()),
                 routes: covers(),
               ),
               GoRoute(

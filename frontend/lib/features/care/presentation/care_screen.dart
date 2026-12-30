@@ -8,7 +8,9 @@ import '../../../app/design/page_body.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/preferences.dart';
 import '../../../app/router.dart';
+import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../notifications/domain/odometer_prompt.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicles_state.dart';
@@ -42,7 +44,9 @@ class CareScreen extends ConsumerWidget {
         else if (items.isEmpty) ...[
           const SizedBox(height: 20),
           EmptyNote(icon: SignalIcons.care, heading: s.careEmptyTitle, text: s.careEmpty),
-        ] else
+          const _OdometerPrompt(),
+        ] else ...[
+          if (!items.any((item) => item.group == CareGroup.attention)) const _OdometerPrompt(),
           for (final (group, title) in [
             (CareGroup.attention, s.needsAttention),
             (CareGroup.upcoming, s.careUpcoming),
@@ -53,7 +57,36 @@ class CareScreen extends ConsumerWidget {
               SectionTitle(s.careGroup(title, rows.length)),
               const SizedBox(height: Space.sm),
               for (final item in rows) _Row(item, named: named, key: ValueKey(item.reminder.id)),
+              if (group == CareGroup.attention) const _OdometerPrompt(),
             ],
+        ],
+      ],
+    );
+  }
+}
+
+/// Asks for a reading where its owner chose to be asked. It never counts as work.
+class _OdometerPrompt extends ConsumerWidget {
+  const _OdometerPrompt();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(odometerPromptProvider);
+    if (unread.isEmpty) return const SizedBox.shrink();
+    final s = Strings.of(context), f = ref.watch(formatsProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(s.notifyOdometer),
+        const SizedBox(height: Space.sm),
+        for (final (:vehicle, :last) in unread)
+          ActionRow(
+            picture: const StatusLamp(DueStatus.onTrack, icon: SignalIcons.odometer),
+            title: s.odometerNote,
+            subtitle: [last == null ? s.noOdometer : s.odometerLast(f.date(isoDay(last))), vehicle.name].join(' · '),
+            trailing: SignalIcons.right,
+            onPressed: () => openForm(context, '${Routes.reading(Routes.care)}?vehicle=${vehicle.id}', Routes.care),
+          ),
       ],
     );
   }

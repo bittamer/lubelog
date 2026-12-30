@@ -115,9 +115,12 @@ String? ownWarning(Reminder reminder, Strings s, Formats f) {
 
 /// The status as a lamp. The text beside it says the same.
 class StatusLamp extends StatelessWidget {
-  const StatusLamp(this.status, {super.key, this.paused = false});
+  const StatusLamp(this.status, {super.key, this.paused = false, this.icon});
   final DueStatus status;
   final bool paused;
+
+  /// Takes the place of the status's own.
+  final SignalIcons? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +141,7 @@ class StatusLamp extends StatelessWidget {
         shape: BoxShape.circle,
         border: quiet ? Border.all(color: signal.line) : null,
       ),
-      child: SignalIcon(paused ? SignalIcons.pause : status.icon, size: 20, color: ink),
+      child: SignalIcon(paused ? SignalIcons.pause : icon ?? status.icon, size: 20, color: ink),
     );
   }
 }

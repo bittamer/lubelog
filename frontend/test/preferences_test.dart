@@ -83,6 +83,8 @@ void main() {
     await tapVisible(tester, find.text('gal (AS)'));
     shows(['11.646 mi', '106,8 mi/gal', '3,7 mi/kWh', 'Rp 3.064.000']);
     await tapVisible(tester, find.text('Terang'));
+    // The copy of the notification choices has tests of its own.
+    expect(page.savedPreferences.remove(kept('notifications')), isNotNull);
     expect(page.savedPreferences..remove('account'), {
       // Also without an account, for the loading and sign-in screens.
       'theme': 'light',

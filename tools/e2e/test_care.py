@@ -47,7 +47,7 @@ def test_reminders_from_start_to_done(new_owner: NewOwner, theme: str, width: in
     eventually(lambda: len(reminders()) == 2)
     assert reminders()[1]["title"] == "Front brake squeals"
     page.go_back()
-    phone.button("Care").click()
+    phone.care().click()
     expect(said(page, "Planned · 1").first).to_be_visible()
 
     due.click()

@@ -57,7 +57,7 @@ def test_schedules_from_a_visit_and_from_care(new_owner: NewOwner, theme: str, w
     eventually(lambda: len(reminders()) == 2)
     assert reminders()[1]["due_odometer"] is None
     page.go_back()
-    phone.button("Care").click()
+    phone.care().click()
     chain = page.get_by_role("button", name=re.compile(r"Chain service.*Needs last reading", re.S))
     expect(chain).to_be_visible()
 

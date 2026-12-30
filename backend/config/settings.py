@@ -62,6 +62,7 @@ INSTALLED_APPS = [
     "apps.care",
     "apps.analytics",
     "apps.attachments",
+    "apps.notifications",
     "apps.sync",
     "apps.operations",
 ]
@@ -211,6 +212,7 @@ SPECTACULAR_SETTINGS = {
         "StatsPeriod": "apps.analytics.periods.StatsPeriod",
         "DistanceProblem": "apps.records.distance.DistanceProblem",
         "HealthStatus": "config.health.HealthStatus",
+        "MessageLanguage": "apps.notifications.models.MessageLanguage",
         "MeterChange": "apps.records.models.MeterChange",
         "VisitCategory": "apps.records.models.VisitCategory",
         "PhotoSize": "apps.vehicles.serializers.PhotoSize",

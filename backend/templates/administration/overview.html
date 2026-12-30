@@ -24,7 +24,7 @@
       <dt>Offline access</dt><dd>{{ installation.offline_days }} day{{ installation.offline_days|pluralize }}</dd>
       <dt>Default language</dt><dd>{{ installation.get_default_language_display }}</dd>
       <dt>Largest upload</dt><dd>{{ installation.attachment_max_mb }} MB</dd>
-      <dt>ntfy</dt><dd>{% if installation.ntfy_enabled %}{{ installation.ntfy_server }}. Nothing is sent yet.{% else %}Off{% endif %}</dd>
+      <dt>ntfy</dt><dd>{% if installation.ntfy_enabled %}{{ installation.ntfy_server }}{% else %}Off{% endif %}</dd>
     </dl>
   </section>
   <section class="module">

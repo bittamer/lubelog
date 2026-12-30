@@ -17,6 +17,7 @@ api_v1: list[URLPattern | URLResolver] = [
     path("", include("apps.care.urls")),
     path("", include("apps.analytics.urls")),
     path("", include("apps.attachments.urls")),
+    path("", include("apps.notifications.urls")),
     path("", include("apps.operations.urls")),
 ]
 

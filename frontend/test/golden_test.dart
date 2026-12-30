@@ -34,7 +34,7 @@ final _now = DateTime(2026, 12, 29, 14, 5);
 /// Compare sign-in and recovery with auth-signin.html in docs/design, sessions, confirming and deleting with
 /// sessions-security.html, vehicles with vehicles.html, readings with capture-reading.html, offline
 /// states with offline-garage.html, odometers that change with meter-changes.html, files with
-/// attachments.html, reminders with care.html, unified timeline and filters with history.html and the rest with
+/// attachments.html, reminders with care.html, notifications with notifications.html, unified timeline and filters with history.html and the rest with
 /// app-shell.html. Update with "flutter test --update-goldens".
 const _oilChange = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0301', _insurance = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0303';
 
@@ -84,6 +84,43 @@ void main() {
       await tapVisible(tester, find.byType(ActionButton).first);
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/recovery-spent-${theme.name}.png'));
     });
+
+    for (final (name, at, size, language) in const [
+      ('notifications', '/settings/notifications', Size(412, 1240), 'en'),
+      ('notifications-id-280', '/settings/notifications', Size(280, 1640), 'id'),
+      ('notifications-wide', '/settings/notifications', Size(1180, 720), 'en'),
+      ('odometer-prompt', '/care', Size(412, 844), 'en'),
+      ('odometer-prompt-id-280', '/care', Size(280, 844), 'id'),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        final server =
+            FakeServer(
+                signedIn: true,
+                vehicles: [avanza, xsr],
+                records: [
+                  readingRecord('old', vehicle: 'a', at: local(11, 24, 8, 20), value: '42000.0'),
+                  readingRecord('new', at: local(12, 14, 8, 20), value: '18742.0'),
+                ],
+              )
+              ..reminders = [
+                reminder('over', 'Renew registration', vehicle: 'a', date: '2026-12-22'),
+                reminder('soon', 'Oil change', date: '2027-01-02'),
+              ]
+              ..notifications.addAll({
+                'all_vehicles': at == '/care',
+                'vehicle_ids': ['a'],
+                'odometer_days': 30,
+                'odometer_from': '2026-11-26',
+                'ntfy_enabled': true,
+                'ntfy_topic': 'odometrix_k3v7x2q6m4c2t5wa',
+                'language': language,
+                'time_zone': 'Asia/Jakarta',
+              });
+        final saved = {'language': language, 'theme': theme.name};
+        await launch(tester, server, at: at, size: size, saved: saved, now: _now);
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
 
     testWidgets('sessions, confirming and deleting, ${theme.name}', (tester) async {
       final server = FakeServer(signedIn: true, vehicles: [avanza])..proven = false;
@@ -187,12 +224,15 @@ void main() {
       await launch(tester, server, theme: theme, at: '/choose-vehicle', now: _now);
       await showPhotos(tester);
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/vehicle-photo-${theme.name}.png'));
+      await settle(tester);
+      await tester.pumpWidget(const SizedBox());
 
       await launch(tester, server, theme: theme, at: '/vehicles/a/edit', size: const Size(412, 1900));
       await tapVisible(tester, find.byType(DateField).first);
       tester.view.physicalSize = const Size(412, 844);
       await showPhotos(tester);
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/calendar-${theme.name}.png'));
+      await settle(tester);
     });
 
     // Compare these with docs/design/capture-reading.html.

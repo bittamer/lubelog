@@ -40,6 +40,7 @@ const everyPage = [
   '/settings/garage',
   '/settings/about',
   '/settings/sessions',
+  '/settings/notifications',
   '/settings/sessions/confirm',
   '/add',
   '/odometer',
@@ -297,6 +298,16 @@ void testFit(List<double> widths) {
                 ]
                 ..contents['long'] = smallPhoto
                 ..reminders = _reminders
+                ..notifications.addAll({
+                  'all_vehicles': false,
+                  'vehicle_ids': ['l'],
+                  'odometer_days': 30,
+                  'odometer_from': '2020-01-01',
+                  'ntfy_enabled': true,
+                  'ntfy_failing': true,
+                  'ntfy_server': 'https://notifikasi.keluarga-wulandari.example.com:8443',
+                  'ntfy_topic': 'odometrix_k3v7x2q6m4c2t5wa',
+                })
                 ..refusals['POST readings'] = (
                   409,
                   {'code': 'vehicle_archived', 'detail': '', 'field_errors': <String, Object?>{}},
