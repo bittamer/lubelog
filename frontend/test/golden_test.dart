@@ -34,7 +34,7 @@ final _now = DateTime(2026, 12, 29, 14, 5);
 /// Compare sign-in and recovery with auth-signin.html in docs/design, sessions, confirming and deleting with
 /// sessions-security.html, vehicles with vehicles.html, readings with capture-reading.html, offline
 /// states with offline-garage.html, odometers that change with meter-changes.html, files with
-/// attachments.html and the rest with
+/// attachments.html, unified timeline and filters with history.html and the rest with
 /// app-shell.html. Update with "flutter test --update-goldens".
 void main() {
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
@@ -579,6 +579,108 @@ void main() {
           saved: {'language': language, 'theme': theme.name},
           now: _now,
         );
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
+
+    // Compare these with docs/design/history.html.
+    for (final (name, size, language, expandFilters) in const [
+      ('history-timeline', Size(412, 980), 'en', false),
+      ('history-timeline-id-280', Size(280, 1180), 'id', true),
+      ('history-timeline-wide', Size(1180, 820), 'en', false),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        const account = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0001';
+        const garage = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0002';
+        final vario160 = vehicle('v160', 'Vario 160', type: 'motorcycle');
+        final records = [
+          {
+            ...readingRecord('h-fuel', vehicle: 'a', at: local(12, 29, 14, 5), value: '48612.0'),
+            'record_type': 'fuel',
+            'total_amount': '250000.000',
+            'currency': 'IDR',
+            'fuel': {
+              'unit': 'litre',
+              'volume': '19.230',
+              'unit_price': '13000.000',
+              'grade': 'Pertamax',
+              'station': 'SPBU Senayan',
+              'fill': 'full',
+              'missed': false,
+              'calculated': 'none',
+            },
+          },
+          {
+            ...readingRecord('h-maint', vehicle: 'x', at: local(12, 18, 10, 15), value: '18742.0'),
+            'record_type': 'maintenance',
+            'description': 'Oil change',
+            'total_amount': '325000.000',
+            'currency': 'IDR',
+            'maintenance': {
+              'category': 'service',
+              'workshop': 'Bengkel Utama',
+              'tags': ['routine', 'warranty'],
+              'items': [
+                {'description': 'Engine oil', 'amount': '225000.000'},
+              ],
+            },
+          },
+          {
+            ...readingRecord('h-exp', vehicle: 'v160', at: local(12, 15, 16, 20)),
+            'record_type': 'expense',
+            'reading': null,
+            'total_amount': '170000.000',
+            'currency': 'IDR',
+            'expense': {'category': 'tolls', 'label': 'Trans-Java'},
+          },
+          {
+            ...readingRecord('h-chg', vehicle: 'i', at: local(12, 12, 20, 30), value: '9410.0'),
+            'record_type': 'charging',
+            'total_amount': '45000.000',
+            'currency': 'IDR',
+            'charging': {'location': 'home', 'energy_kwh': '25.000', 'power_kw': '7.400', 'current': 'ac'},
+          },
+          readingRecord(
+            'h-nov-read',
+            vehicle: 'x',
+            at: local(11, 30, 17, 41),
+            value: '18204.0',
+            notes: 'Before the Bandung trip',
+          ),
+          readingRecord('h-arch-dec', vehicle: 'v', at: local(12, 2, 7, 12), value: '40000.0'),
+        ];
+        final server = FakeServer(signedIn: true, vehicles: [avanza, xsr, vario160, ioniq, vario], records: records)
+          ..attachments = [attachment('att-h1', 'receipt.jpg', vehicle: 'x', record: 'h-maint', size: 2048)];
+        final onlineStorage = FakeStorage();
+        await launch(tester, server, storage: onlineStorage, at: '/history', now: _now);
+        final saved = {...page.savedPreferences, 'language': language, 'theme': theme.name};
+        await tester.pumpWidget(const SizedBox());
+        await tester.runAsync(() async {
+          final offlineStore = LocalStore(onlineStorage.open, account);
+          await offlineStore.addRecord(
+            NewRecord(
+              clientId: 'h-pending-note',
+              garageId: garage,
+              vehicleId: 'a',
+              occurredAt: DateTime(2026, 12, 28, 8, 30),
+              notes: 'Check tire tread before trip',
+              note: const Note(tags: ['tires']),
+            ),
+          );
+          await offlineStore.close();
+        });
+        server.recordsReachable = false;
+        await launch(tester, server, storage: onlineStorage, at: '/history', size: size, saved: saved, now: _now);
+        if (expandFilters) {
+          await tapVisible(tester, find.widgetWithText(TextButton, language == 'en' ? 'Filters' : 'Filter'));
+          tester
+              .state<ScrollableState>(
+                find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
+              )
+              .position
+              .jumpTo(0);
+          await tester.pumpAndSettle();
+        }
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
       });
     }

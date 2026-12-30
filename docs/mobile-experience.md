@@ -30,9 +30,9 @@ Review changes to what the app shows without the server, and to partial months, 
 
 ## History and analysis
 
-Tapping an entry opens it in a sheet with its files. The full detail and its filters come with [#28](https://github.com/bittamer/lubelog/issues/28).
+Review changes to the unified timeline, search, filters and wide table layout against the [history mockup](design/history.html). Tapping an entry opens it in a sheet with its files, and returning restores filters and scroll position.
 
-Group the unified timeline by month with spending totals. Provide category, date and tag filters, description and note search, and dense tables where useful on wider screens. Restore filters and scroll position when returning from a detail.
+Group the unified timeline by month with recorded spending totals. Provide category, date, tag and fuel grade filters, description and note search, and dense tables on wider screens. Restore filters and scroll position when returning from a detail or attached receipt.
 
 Let owners inspect chart values and dates, follow metrics through breakdowns to contributing records and change periods without losing the metric. Remember the preferred analytics period, units, display preferences and dashboard settings.
 

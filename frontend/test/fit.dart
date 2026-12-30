@@ -9,6 +9,7 @@ import 'package:odometrix/app/sheet.dart';
 import 'package:odometrix/core/api/generated/odometrix_api.dart' show MeterChange;
 import 'package:odometrix/features/attachments/presentation/add_files.dart';
 import 'package:odometrix/features/attachments/presentation/file_row.dart';
+import 'package:odometrix/features/history/presentation/history_screen.dart';
 
 import 'support.dart';
 
@@ -75,6 +76,62 @@ final _records = [
     end: '9999999.9',
   ),
   readingRecord('two', vehicle: 'v', at: '2026-09-14T01:20:00Z', value: '12345.6', unit: 'mi', km: '19868.3'),
+  {
+    ...readingRecord('fuel1', vehicle: 'l', at: '2026-12-10T01:20:00Z', value: '9999970.0'),
+    'record_type': 'fuel',
+    'total_amount': '350000.000',
+    'currency': 'IDR',
+    'fuel': {
+      'unit': 'litre',
+      'volume': '25.000',
+      'unit_price': '14000.000',
+      'grade': 'Pertamax Turbo',
+      'station': 'SPBU Yogyakarta Utara',
+      'fill': 'full',
+      'missed': false,
+      'calculated': 'none',
+    },
+  },
+  {
+    ...readingRecord('maint1', vehicle: 'l', at: '2026-12-09T01:20:00Z', value: '9999960.0'),
+    'record_type': 'maintenance',
+    'description': 'Servis berkala 40.000 km',
+    'total_amount': '1250000.000',
+    'currency': 'IDR',
+    'maintenance': {
+      'category': 'service',
+      'workshop': 'Bengkel Resmi Yogyakarta',
+      'tags': ['servis', 'garansi'],
+      'items': [
+        {'description': 'Ganti oli mesin', 'amount': '450000.000'},
+      ],
+    },
+  },
+  {
+    ...readingRecord('exp1', vehicle: 'l', at: '2026-12-08T01:20:00Z'),
+    'record_type': 'expense',
+    'reading': null,
+    'total_amount': '175000.000',
+    'currency': 'IDR',
+    'expense': {'category': 'registration_tax', 'label': 'Pajak tahunan'},
+  },
+  {
+    ...readingRecord('chg1', vehicle: 'l', at: '2026-12-07T01:20:00Z'),
+    'record_type': 'charging',
+    'reading': null,
+    'total_amount': '42500.000',
+    'currency': 'IDR',
+    'charging': {'location': 'public', 'energy_kwh': '17.000', 'power_kw': '22.000', 'current': 'dc'},
+  },
+  {
+    ...readingRecord('note1', vehicle: 'l', at: '2026-12-06T01:20:00Z', notes: 'Rem depan mulai berbunyi saat hujan'),
+    'record_type': 'note',
+    'reading': null,
+    'note': {
+      'tags': ['rem', 'hujan'],
+      'related_id': null,
+    },
+  },
 ];
 
 /// Pages that look different once the server is gone.
@@ -200,6 +257,38 @@ void testFit(List<double> widths) {
             // Every record sheet asks before it removes a file.
             if (at.startsWith('/history/record')) {
               await tapVisible(tester, find.descendant(of: find.byType(FileRow), matching: find.byType(RoundButton)));
+            }
+            // Exercise History filters (categories, tags, grades, and custom dates) at every width and scale.
+            if (at == '/history') {
+              final history = find.byType(HistoryScreen);
+              await tapVisible(
+                tester,
+                find.descendant(
+                  of: history,
+                  matching: find.widgetWithText(TextButton, language == 'en' ? 'Filters' : 'Filter'),
+                ),
+              );
+              await tapVisible(
+                tester,
+                find.descendant(
+                  of: history,
+                  matching: find.widgetWithText(TextButton, language == 'en' ? 'Maintenance' : 'Perawatan'),
+                ),
+              );
+              await tapVisible(
+                tester,
+                find.descendant(
+                  of: history,
+                  matching: find.widgetWithText(TextButton, language == 'en' ? 'Expense' : 'Pengeluaran'),
+                ),
+              );
+              await tapVisible(
+                tester,
+                find.descendant(
+                  of: history,
+                  matching: find.widgetWithText(TextButton, language == 'en' ? 'Custom' : 'Khusus'),
+                ),
+              );
             }
             // The most a reading can ask: a warning, a further field and what is wrong with it.
             if (at.endsWith('/odometer')) {

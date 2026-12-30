@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odometrix · History timeline</title>
+<style>
+@font-face{font-family:Barlow;font-weight:400;src:url(../../frontend/assets/fonts/Barlow-Regular.ttf)}
+@font-face{font-family:Barlow;font-weight:500;src:url(../../frontend/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:Barlow;font-weight:600;src:url(../../frontend/assets/fonts/Barlow-SemiBold.ttf)}
+@font-face{font-family:Condensed;font-weight:600;src:url(../../frontend/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#3a3c3e;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:24px;font:15px/1.4 Barlow,sans-serif}
+article{
+  --ac:#ff7433;--on:#1c0a02;--bg:#161616;--pan:#212121;--well:#090909;--edge:#2d2d2d;--line:#343434;
+  --ink:#f5f4f2;--mut:#aaa8a5;--bad:#ff7d8e;--warn:#ffd25a;--nav:#0f0f0f;--badge:#2c2a29;
+  background:var(--bg);color:var(--ink);width:min(100%,390px);border-radius:18px;overflow:hidden;
+  border:1px solid var(--line);display:flex;flex-direction:column
+}
+article.light{
+  --ac:#c04405;--on:#fff;--bg:#eef0f1;--pan:#fff;--well:#fff;--edge:#c6cbce;--line:#d0d4d7;
+  --ink:#141618;--mut:#565c61;--bad:#b3152f;--warn:#7d5200;--nav:#fff;--badge:#e6e9eb
+}
+article.narrow{width:min(100%,280px)}
+article.wide{width:min(100%,1020px)}
+.frame-label{padding:6px 14px;background:var(--nav);border-bottom:1px solid var(--line);font-size:12px;color:var(--mut);letter-spacing:.04em;text-transform:uppercase;display:flex;justify-content:space-between}
+.topbar{padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line)}
+.brand{font:600 18px/1 Condensed,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.brand b{color:var(--ac)}
+.veh-btn{display:inline-flex;align-items:center;gap:6px;font:600 14px/1.2 Barlow,sans-serif;color:var(--ink)}
+.shell{display:flex;min-height:540px}
+.rail{width:84px;background:var(--nav);border-right:1px solid var(--line);padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;flex-shrink:0}
+.rail-add{width:46px;height:46px;border-radius:50%;background:var(--ac);color:var(--on);display:grid;place-items:center;font:600 22px/1 Barlow,sans-serif;margin-bottom:6px}
+.rail-item{width:100%;padding:8px 4px;border-radius:10px;text-align:center;font-size:12px;color:var(--mut)}
+.rail-item.on{background:var(--pan);border:1px solid var(--line);color:var(--ink);font-weight:600}
+main{padding:16px;display:grid;gap:12px;flex:1;min-width:0}
+article.wide main{padding:20px 24px;gap:14px}
+h1{margin:0;font:600 24px/1.2 Barlow,sans-serif}
+.search-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.search-input{flex:1 1 200px;min-height:48px;background:var(--pan);border:1px solid var(--mut);border-radius:10px;padding:0 12px;display:flex;align-items:center;gap:8px;color:var(--ink)}
+.search-input span.ph{color:var(--mut);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-input span.val{color:var(--ink);font-size:15px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn-outline{min-height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--mut);background:transparent;color:var(--ink);font:600 14px/1.2 Barlow,sans-serif;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn-outline.on{border-color:var(--ac);color:var(--ac);background:var(--pan)}
+.count-pill{padding:2px 7px;border-radius:99px;background:var(--ac);color:var(--on);font-size:12px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 11px;min-height:36px;border-radius:10px;border:1px solid var(--edge);background:var(--well);color:var(--mut);font:500 13px/1.2 Barlow,sans-serif;display:inline-flex;align-items:center;gap:5px}
+.chip.on{border-color:var(--ac);background:var(--pan);color:var(--ink);font-weight:600}
+.chip.on i{color:var(--ac);font-style:normal}
+.filter-panel{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:12px}
+.filter-group-label{font:600 12px/1.2 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-bottom:6px}
+.month-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;padding-top:10px}
+.month-title{font:600 16px/1.25 Barlow,sans-serif}
+.month-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.month-spend{display:inline-flex;align-items:baseline;gap:6px}
+.month-spend span{font-size:12px;color:var(--mut)}
+.month-spend strong{font:600 19px/1.1 Condensed,sans-serif;font-variant-numeric:tabular-nums}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:500;background:var(--badge);color:var(--ink);white-space:nowrap}
+.tag.bad{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.tag.warn{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+.tag.ac{color:var(--ac)}
+/* Compact phone rows */
+.row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.ico{width:28px;height:28px;display:grid;place-items:center;color:var(--ac);font-weight:700;flex-shrink:0;margin-top:2px}
+.row-body{flex:1;min-width:0;display:grid;gap:2px}
+.row-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px}
+.reading{font:600 21px/1.15 Condensed,sans-serif;font-variant-numeric:tabular-nums}
+.sub{font-size:13px;color:var(--mut)}
+.detail{font-size:14px;color:var(--ink)}
+.err{font-size:13px;color:var(--bad)}
+.files{font-size:12px;color:var(--mut);display:inline-flex;align-items:center;gap:4px}
+.gap-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.gap-row b{display:block;font-size:14px;font-weight:600}
+.gap-row span{font-size:12px;color:var(--mut)}
+/* Wide table */
+.table-wrap{background:var(--pan);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.t-head,.t-row{display:grid;grid-template-columns:138px 108px minmax(200px,1.7fr) 128px 118px 124px;gap:10px;align-items:center;padding:10px 14px}
+.t-head{background:var(--well);border-bottom:1px solid var(--line);font:600 12px/1.2 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.t-head .num,.t-row .num{text-align:right}
+.t-row{border-top:1px solid var(--line);font-size:14px}
+.t-row:first-of-type{border-top:none}
+.t-type{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.t-type .ico{width:20px;height:20px;margin-top:1px}
+.t-summary{min-width:0}
+.t-summary b{display:block;font-weight:600;color:var(--ink)}
+.t-summary span{display:block;font-size:12px;color:var(--mut)}
+.t-qty{font:600 16px/1.2 Condensed,sans-serif;font-variant-numeric:tabular-nums}
+.t-qty small{display:block;font:400 12px/1.2 Barlow,sans-serif;color:var(--mut)}
+.t-amt{font:600 19px/1.15 Condensed,sans-serif;font-variant-numeric:tabular-nums;text-align:right}
+.t-amt.none{color:var(--mut);font-weight:500}
+.t-status{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.empty-box{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:18px;display:grid;gap:10px}
+.empty-box b{font-size:17px}
+.empty-box p{margin:0;color:var(--mut);font-size:14px}
+.bottom-bar{background:var(--nav);border-top:1px solid var(--line);padding:8px 10px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font-size:11px;color:var(--mut)}
+.bottom-bar .on{color:var(--ac);font-weight:600}
+.bottom-bar .plus{width:40px;height:40px;margin:0 auto;border-radius:50%;background:var(--ac);color:var(--on);display:grid;place-items:center;font:600 22px/1 Barlow,sans-serif}
+</style>
+
+<template id="phone-view">
+  <div class="topbar">
+    <div class="brand">ODO<b>METRIX</b></div>
+    <div class="veh-btn">All vehicles ▾</div>
+  </div>
+  <main>
+    <h1>History</h1>
+    <div class="search-bar">
+      <div class="search-input"><span>⌕</span><span class="ph">Search description, workshop, station, tags…</span></div>
+      <div class="btn-outline on">Filters <span class="count-pill">2</span></div>
+    </div>
+    <div class="chips">
+      <span class="chip on">Maintenance <i>×</i></span>
+      <span class="chip on">Last 6 months <i>×</i></span>
+      <span class="chip">Pertamax</span>
+      <span class="chip">Pertalite</span>
+      <span class="chip" style="border-style:dashed">Clear filters</span>
+    </div>
+
+    <div class="month-head">
+      <div class="month-title">December 2026</div>
+      <div class="month-meta">
+        <div class="month-spend"><span>Recorded spending</span><strong>IDR 575,000</strong></div>
+        <span class="tag">Partial</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="ico">⛽</div>
+      <div class="row-body">
+        <div class="row-main"><span class="reading">Fuel · Pertamax · IDR 250,000 · 19.2 L</span><span class="sub">48,612 km · +408 km</span></div>
+        <div class="sub">Avanza · Dec 29, 2026 2:05 PM · SPBU Senayan</div>
+        <div class="files">📎 1 file</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="ico">🔧</div>
+      <div class="row-body">
+        <div class="row-main"><span class="reading">Oil change</span><span class="detail">IDR 325,000</span><span class="sub">18,742 km</span></div>
+        <div class="sub">XSR 155 · Dec 18, 2026 10:15 AM · Bengkel Utama · service, warranty</div>
+        <div class="files">📎 2 files</div>
+        <div style="margin-top:4px"><span class="tag">Pending</span></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="ico">⚡</div>
+      <div class="row-body">
+        <div class="row-main"><span class="reading">Charging · Home · 18.5 kWh</span><span class="sub">9,410 km</span></div>
+        <div class="sub">Ioniq 5 · Dec 12, 2026 8:30 PM</div>
+        <div class="err">This vehicle is archived. Restore it, then sync again.</div>
+        <div style="margin-top:4px"><span class="tag bad">Not accepted</span></div>
+      </div>
+    </div>
+
+    <div class="gap-row">
+      <div><b>1 record isn’t on this device</b><span>Vario 160 · Archived</span></div>
+      <span style="color:var(--ac);font-weight:600">↓</span>
+    </div>
+
+    <div class="month-head">
+      <div class="month-title">November 2026</div>
+      <div class="month-meta">
+        <!-- No monetary records this month: never display IDR 0 -->
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="ico">⏱</div>
+      <div class="row-body">
+        <div class="row-main"><span class="reading">18,204 km</span><span class="sub">+312 km</span></div>
+        <div class="sub">XSR 155 · Nov 30, 2026 5:41 PM</div>
+        <div class="detail">Before the Bandung trip</div>
+      </div>
+    </div>
+  </main>
+  <div class="bottom-bar">
+    <div>Home</div><div class="on">History</div><div><div class="plus">+</div></div><div>Care</div><div>Stats</div>
+  </div>
+</template>
+
+<template id="phone-narrow-id">
+  <div class="topbar">
+    <div class="brand">ODO<b>METRIX</b></div>
+    <div class="veh-btn">Semua ▾</div>
+  </div>
+  <main>
+    <h1>Riwayat</h1>
+    <div class="search-bar">
+      <div class="search-input"><span>⌕</span><span class="val">oli</span><span>×</span></div>
+      <div class="btn-outline on">Filter <span class="count-pill">1</span></div>
+    </div>
+    <div class="filter-panel">
+      <div>
+        <div class="filter-group-label">Jenis catatan</div>
+        <div class="chips">
+          <span class="chip">Odometer</span>
+          <span class="chip">BBM</span>
+          <span class="chip">Pengisian daya</span>
+          <span class="chip on">Perawatan</span>
+          <span class="chip">Pengeluaran</span>
+          <span class="chip">Catatan</span>
+        </div>
+      </div>
+      <div>
+        <div class="filter-group-label">Kategori perawatan</div>
+        <div class="chips">
+          <span class="chip on">Servis</span>
+          <span class="chip">Perbaikan</span>
+          <span class="chip">Peningkatan</span>
+        </div>
+      </div>
+      <div>
+        <div class="filter-group-label">Rentang tanggal</div>
+        <div class="chips">
+          <span class="chip on">Semua</span>
+          <span class="chip">Bulan ini</span>
+          <span class="chip">6 bulan</span>
+          <span class="chip">Khusus</span>
+        </div>
+      </div>
+    </div>
+    <div class="month-head">
+      <div class="month-title">Desember 2026</div>
+      <div class="month-meta">
+        <div class="month-spend"><span>Belanja tercatat</span><strong>IDR 325.000</strong></div>
+        <span class="tag">Sebagian</span>
+      </div>
+    </div>
+    <div class="row">
+      <div class="ico">🔧</div>
+      <div class="row-body">
+        <div class="row-main"><span class="reading">Ganti oli</span><span class="detail">IDR 325.000</span></div>
+        <div class="sub">XSR 155 · 18 Des 2026 10.15</div>
+        <div class="files">📎 2 berkas</div>
+      </div>
+    </div>
+    <div class="empty-box">
+      <b>Tidak ada catatan yang cocok</b>
+      <p>Tidak ada catatan yang sesuai dengan pencarian atau filter Anda saat ini.</p>
+      <div class="btn-outline" style="justify-content:center">Hapus filter</div>
+    </div>
+  </main>
+  <div class="bottom-bar">
+    <div>Beranda</div><div class="on">Riwayat</div><div><div class="plus">+</div></div><div>Perawatan</div><div>Statistik</div>
+  </div>
+</template>
+
+<template id="wide-table">
+  <div class="topbar">
+    <div class="brand">ODO<b>METRIX</b></div>
+    <div class="veh-btn">All vehicles ▾</div>
+  </div>
+  <div class="shell">
+    <aside class="rail">
+      <div class="rail-add">+</div>
+      <div class="rail-item">Home</div>
+      <div class="rail-item on">History</div>
+      <div class="rail-item">Care</div>
+      <div class="rail-item">Stats</div>
+    </aside>
+    <main>
+      <h1>History</h1>
+      <div class="search-bar">
+        <div class="search-input"><span>⌕</span><span class="ph">Search description, workshop, station, tags…</span></div>
+        <div class="btn-outline">Filters</div>
+        <div class="btn-outline on">Pertamax</div>
+        <div class="btn-outline">Pertalite</div>
+      </div>
+
+      <div class="month-head">
+        <div class="month-title">December 2026</div>
+        <div class="month-meta">
+          <div class="month-spend"><span>Recorded spending</span><strong>IDR 745,000</strong></div>
+          <span class="tag">Partial</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <div class="t-head">
+          <div>Date</div>
+          <div>Vehicle</div>
+          <div>Type / Summary</div>
+          <div>Odometer / Qty</div>
+          <div>Status / Files</div>
+          <div class="num">Recorded amount</div>
+        </div>
+        <div class="t-row">
+          <div>Dec 29, 2026<div class="sub">2:05 PM</div></div>
+          <div><b>Avanza</b></div>
+          <div class="t-type"><span class="ico">⛽</span><div class="t-summary"><b>Fuel · Pertamax</b><span>SPBU Senayan · Full tank</span></div></div>
+          <div class="t-qty">48,612 km<small>+408 km · 19.2 L</small></div>
+          <div class="t-status"><span class="files">📎 1 file</span></div>
+          <div class="t-amt">IDR 250,000</div>
+        </div>
+        <div class="t-row">
+          <div>Dec 18, 2026<div class="sub">10:15 AM</div></div>
+          <div><b>XSR 155</b></div>
+          <div class="t-type"><span class="ico">🔧</span><div class="t-summary"><b>Oil change</b><span>Service · Bengkel Utama · #warranty</span></div></div>
+          <div class="t-qty">18,742 km<small>+538 km</small></div>
+          <div class="t-status"><span class="tag">Pending</span><span class="files">📎 2 files</span></div>
+          <div class="t-amt">IDR 325,000</div>
+        </div>
+        <div class="t-row">
+          <div>Dec 15, 2026<div class="sub">4:20 PM</div></div>
+          <div><b>Avanza</b></div>
+          <div class="t-type"><span class="ico">🧾</span><div class="t-summary"><b>Tolls · Trans-Java</b><span>Expense</span></div></div>
+          <div class="t-qty">—</div>
+          <div class="t-status"></div>
+          <div class="t-amt">IDR 170,000</div>
+        </div>
+        <div class="t-row">
+          <div>Dec 12, 2026<div class="sub">8:30 PM</div></div>
+          <div><b>Ioniq 5</b></div>
+          <div class="t-type"><span class="ico">⚡</span><div class="t-summary"><b>Charging · Home</b><span style="color:var(--bad)">Vehicle archived</span></div></div>
+          <div class="t-qty">9,410 km<small>18.5 kWh</small></div>
+          <div class="t-status"><span class="tag bad">Not accepted</span></div>
+          <div class="t-amt none">—</div>
+        </div>
+      </div>
+
+      <div class="month-head">
+        <div class="month-title">November 2026</div>
+        <div class="month-meta"></div>
+      </div>
+      <div class="table-wrap">
+        <div class="t-head">
+          <div>Date</div>
+          <div>Vehicle</div>
+          <div>Type / Summary</div>
+          <div>Odometer / Qty</div>
+          <div>Status / Files</div>
+          <div class="num">Recorded amount</div>
+        </div>
+        <div class="t-row">
+          <div>Nov 30, 2026<div class="sub">5:41 PM</div></div>
+          <div><b>XSR 155</b></div>
+          <div class="t-type"><span class="ico">📝</span><div class="t-summary"><b>Note</b><span>Front brake squeaks in rain · #brakes, #rain</span></div></div>
+          <div class="t-qty">18,204 km<small>+312 km</small></div>
+          <div class="t-status"><span class="files">📎 1 file</span></div>
+          <div class="t-amt none">—</div>
+        </div>
+      </div>
+    </main>
+  </div>
+</template>
+
+<article data-tpl="phone-view" data-label="Phone 390px · Dark"></article>
+<article data-tpl="phone-view" class="light" data-label="Phone 390px · Light"></article>
+<article data-tpl="phone-narrow-id" class="narrow" data-label="Narrow 280px · ID · Dark"></article>
+<article data-tpl="phone-narrow-id" class="narrow light" data-label="Narrow 280px · ID · Light"></article>
+<article data-tpl="wide-table" class="wide" data-label="Wide table ≥720px · Dark"></article>
+<article data-tpl="wide-table" class="wide light" data-label="Wide table ≥720px · Light"></article>
+
+<script>
+for (const frame of document.querySelectorAll('article')) {
+  const bar = document.createElement('div');
+  bar.className = 'frame-label';
+  bar.innerHTML = `<span>${frame.dataset.label}</span><span>Signal orange</span>`;
+  frame.append(bar, document.getElementById(frame.dataset.tpl).content.cloneNode(true));
+}
+</script>
+</html>

@@ -96,7 +96,10 @@ void main() {
     await tapVisible(tester, button('History'));
     expect(find.byType(RecordRow), findsOneWidget);
     expect(find.text('Parking · Station'), findsOneWidget);
-    expect(find.textContaining('99,999,999,999,999.123'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(RecordRow), matching: find.textContaining('99,999,999,999,999.123')),
+      findsOneWidget,
+    );
     await openExpense(tester);
     expect(find.text('Saved on this device'), findsNothing);
     await tapVisible(tester, button('Parking · Station'));

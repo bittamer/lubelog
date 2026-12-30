@@ -86,7 +86,7 @@ void main() {
     expect(fuel, containsPair('calculated', 'total'));
     await tapVisible(tester, button('History'));
     expect(find.byType(RecordRow), findsOneWidget);
-    expect(find.textContaining('26,234.568'), findsOneWidget);
+    expect(find.descendant(of: find.byType(RecordRow), matching: find.textContaining('26,234.568')), findsOneWidget);
     await tapVisible(tester, find.byType(RecordRow));
     expect(find.textContaining('Bandung'), findsOneWidget);
   });

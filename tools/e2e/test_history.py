@@ -1,0 +1,143 @@
+"""Search, filters, monthly totals, detail round-trip and wide table on History."""
+
+from uuid import uuid4
+
+import pytest
+from phone import ORIGIN, Phone, eventually, said
+from playwright.sync_api import expect
+from test_capture import KEPT, NewOwner
+from test_vehicles import add_through_api
+
+
+def _post_record(phone: Phone, garage_id: str, endpoint: str, payload: dict[str, object]) -> None:
+    response = phone.context.request.post(
+        f"{ORIGIN}/api/v1/garages/{garage_id}/records/{endpoint}/",
+        data=payload,
+    )
+    assert response.status == 201, f"{endpoint} failed: {response.status} {response.text()}"
+
+
+@pytest.mark.parametrize("theme", ["dark", "light"])
+def test_history_search_filters_and_detail_roundtrip(new_owner: NewOwner, theme: str) -> None:
+    phone = new_owner(theme, width=390)
+    avanza = add_through_api(phone, "Avanza", "car", "combustion")
+    xsr = add_through_api(phone, "XSR 155", "motorcycle", "combustion")
+    garage_id = phone.fetch("/api/v1/garages/")["personal_garage"]["id"]
+
+    _post_record(
+        phone,
+        garage_id,
+        "fuel",
+        {
+            "client_id": str(uuid4()),
+            "vehicle_id": avanza,
+            "occurred_at": "2026-12-20T09:00:00Z",
+            "total_amount": "250000.000",
+            "currency": "IDR",
+            "fuel": {
+                "unit": "litre",
+                "volume": "20.000",
+                "grade": "Pertamax",
+                "station": "SPBU Senayan",
+                "fill": "full",
+                "missed": False,
+                "calculated": "none",
+            },
+            "reading": {"entered_value": "48612.0", "entered_unit": "km"},
+        },
+    )
+    _post_record(
+        phone,
+        garage_id,
+        "maintenance",
+        {
+            "client_id": str(uuid4()),
+            "vehicle_id": xsr,
+            "occurred_at": "2026-12-18T10:15:00Z",
+            "description": "Oil change",
+            "total_amount": "325000.000",
+            "currency": "IDR",
+            "maintenance": {
+                "category": "service",
+                "workshop": "Bengkel Utama",
+                "tags": ["warranty", "routine"],
+                "items": [{"description": "Chain tensioning", "amount": "40000.000"}],
+            },
+        },
+    )
+    _post_record(
+        phone,
+        garage_id,
+        "expenses",
+        {
+            "client_id": str(uuid4()),
+            "vehicle_id": avanza,
+            "occurred_at": "2026-12-15T16:20:00Z",
+            "total_amount": "170000.000",
+            "currency": "IDR",
+            "expense": {"category": "tolls", "label": "Trans-Java"},
+        },
+    )
+
+    phone.open("/history")
+    page = phone.page
+    expect(said(page, "December 2026").first).to_be_visible(timeout=15_000)
+    # Recorded spending sums saved totals once: 250k + 325k + 170k = 745,000.
+    expect(said(page, "745,000").first).to_be_visible()
+    eventually(lambda: "main.dart" in page.evaluate(KEPT))
+
+    # Go offline and exercise client-side search, filters, empty-filter state and detail round-trip.
+    phone.context.set_offline(True)
+    phone.enter("Search history", "tensioning")
+    expect(said(page, "Oil change").first).to_be_visible()
+    expect(said(page, "Trans-Java")).to_have_count(0)
+
+    # Open RecordSheet and close it — search filter must be preserved.
+    said(page, "Oil change").first.click()
+    expect(said(page, "Bengkel Utama").first).to_be_visible()
+    phone.button("Close").click()
+    expect(said(page, "Oil change").first).to_be_visible()
+    expect(said(page, "Trans-Java")).to_have_count(0)
+
+    # Empty-filter state is distinct from an empty garage.
+    phone.enter("Search history", "no-such-workshop-xyz")
+    expect(said(page, "No matching records").first).to_be_visible()
+    expect(said(page, "Nothing logged yet")).to_have_count(0)
+    phone.button("Clear filters").first.click()
+    expect(said(page, "Trans-Java").first).to_be_visible()
+
+    # Category and tag filters work offline.
+    phone.button("Filters").click()
+    phone.button("#warranty").click()
+    expect(said(page, "Oil change").first).to_be_visible()
+    expect(said(page, "Trans-Java")).to_have_count(0)
+    phone.shot(f"history-phone-{theme}")
+    phone.console.clear()
+
+
+def test_history_wide_table_layout(new_owner: NewOwner) -> None:
+    phone = new_owner("dark", width=1180, height=720)
+    avanza = add_through_api(phone, "Avanza", "car", "combustion")
+    add_through_api(phone, "XSR 155", "motorcycle", "combustion")
+    garage_id = phone.fetch("/api/v1/garages/")["personal_garage"]["id"]
+
+    _post_record(
+        phone,
+        garage_id,
+        "expenses",
+        {
+            "client_id": str(uuid4()),
+            "vehicle_id": avanza,
+            "occurred_at": "2026-12-15T16:20:00Z",
+            "total_amount": "170000.000",
+            "currency": "IDR",
+            "expense": {"category": "tolls", "label": "Trans-Java"},
+        },
+    )
+
+    phone.open("/history")
+    page = phone.page
+    expect(said(page, "Recorded amount").first).to_be_visible(timeout=15_000)
+    expect(said(page, "Vehicle").first).to_be_visible()
+    expect(said(page, "Trans-Java").first).to_be_visible()
+    phone.shot("history-wide-dark")

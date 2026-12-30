@@ -3610,6 +3610,216 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Cached files: {size}'**
   String cachedFilesSummary(String size);
+
+  /// No description provided for @recordedSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded spending'**
+  String get recordedSpending;
+
+  /// No description provided for @historySearchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Search history'**
+  String get historySearchLabel;
+
+  /// No description provided for @historySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search description, workshop, station, tags'**
+  String get historySearchHint;
+
+  /// No description provided for @filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get filters;
+
+  /// No description provided for @clearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get clearFilters;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get clearSearch;
+
+  /// No description provided for @recordTypeFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Record type'**
+  String get recordTypeFilter;
+
+  /// No description provided for @maintenanceCategoryFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Maintenance category'**
+  String get maintenanceCategoryFilter;
+
+  /// No description provided for @expenseCategoryFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense category'**
+  String get expenseCategoryFilter;
+
+  /// No description provided for @tagsFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags'**
+  String get tagsFilter;
+
+  /// No description provided for @fuelGradeFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel grade'**
+  String get fuelGradeFilter;
+
+  /// No description provided for @dateRangeFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Date range'**
+  String get dateRangeFilter;
+
+  /// No description provided for @dateRangeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get dateRangeAll;
+
+  /// No description provided for @dateRangeThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get dateRangeThisMonth;
+
+  /// No description provided for @dateRangeLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last month'**
+  String get dateRangeLastMonth;
+
+  /// No description provided for @dateRangeLast3Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 months'**
+  String get dateRangeLast3Months;
+
+  /// No description provided for @dateRangeLast6Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 6 months'**
+  String get dateRangeLast6Months;
+
+  /// No description provided for @dateRangeLast12Months.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 12 months'**
+  String get dateRangeLast12Months;
+
+  /// No description provided for @dateRangeThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get dateRangeThisYear;
+
+  /// No description provided for @dateRangeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get dateRangeCustom;
+
+  /// No description provided for @startDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start date'**
+  String get startDate;
+
+  /// No description provided for @endDate.
+  ///
+  /// In en, this message translates to:
+  /// **'End date'**
+  String get endDate;
+
+  /// No description provided for @historyNoMatchesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching records'**
+  String get historyNoMatchesTitle;
+
+  /// No description provided for @historyNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No records match your current search or filters.'**
+  String get historyNoMatches;
+
+  /// No description provided for @historyTableDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get historyTableDate;
+
+  /// No description provided for @historyTableVehicle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle'**
+  String get historyTableVehicle;
+
+  /// No description provided for @historyTableSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Type / Summary'**
+  String get historyTableSummary;
+
+  /// No description provided for @historyTableMeasure.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer / Qty'**
+  String get historyTableMeasure;
+
+  /// No description provided for @historyTableStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status / Files'**
+  String get historyTableStatus;
+
+  /// No description provided for @historyTableAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded amount'**
+  String get historyTableAmount;
+
+  /// No description provided for @historyFilterCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 active filter} other{{count} active filters}}'**
+  String historyFilterCount(int count);
+
+  /// No description provided for @historyMatchingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 matching record} other{{count} matching records}}'**
+  String historyMatchingCount(int count);
+
+  /// No description provided for @historyCustomRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String historyCustomRange(String start, String end);
+
+  /// No description provided for @historyFromDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From {date}'**
+  String historyFromDate(String date);
+
+  /// No description provided for @historyUntilDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {date}'**
+  String historyUntilDate(String date);
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

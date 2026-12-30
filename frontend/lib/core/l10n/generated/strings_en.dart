@@ -1988,4 +1988,131 @@ class StringsEn extends Strings {
   String cachedFilesSummary(String size) {
     return 'Cached files: $size';
   }
+
+  @override
+  String get recordedSpending => 'Recorded spending';
+
+  @override
+  String get historySearchLabel => 'Search history';
+
+  @override
+  String get historySearchHint => 'Search description, workshop, station, tags';
+
+  @override
+  String get filters => 'Filters';
+
+  @override
+  String get clearFilters => 'Clear filters';
+
+  @override
+  String get clearSearch => 'Clear search';
+
+  @override
+  String get recordTypeFilter => 'Record type';
+
+  @override
+  String get maintenanceCategoryFilter => 'Maintenance category';
+
+  @override
+  String get expenseCategoryFilter => 'Expense category';
+
+  @override
+  String get tagsFilter => 'Tags';
+
+  @override
+  String get fuelGradeFilter => 'Fuel grade';
+
+  @override
+  String get dateRangeFilter => 'Date range';
+
+  @override
+  String get dateRangeAll => 'All time';
+
+  @override
+  String get dateRangeThisMonth => 'This month';
+
+  @override
+  String get dateRangeLastMonth => 'Last month';
+
+  @override
+  String get dateRangeLast3Months => 'Last 3 months';
+
+  @override
+  String get dateRangeLast6Months => 'Last 6 months';
+
+  @override
+  String get dateRangeLast12Months => 'Last 12 months';
+
+  @override
+  String get dateRangeThisYear => 'This year';
+
+  @override
+  String get dateRangeCustom => 'Custom';
+
+  @override
+  String get startDate => 'Start date';
+
+  @override
+  String get endDate => 'End date';
+
+  @override
+  String get historyNoMatchesTitle => 'No matching records';
+
+  @override
+  String get historyNoMatches => 'No records match your current search or filters.';
+
+  @override
+  String get historyTableDate => 'Date';
+
+  @override
+  String get historyTableVehicle => 'Vehicle';
+
+  @override
+  String get historyTableSummary => 'Type / Summary';
+
+  @override
+  String get historyTableMeasure => 'Odometer / Qty';
+
+  @override
+  String get historyTableStatus => 'Status / Files';
+
+  @override
+  String get historyTableAmount => 'Recorded amount';
+
+  @override
+  String historyFilterCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count active filters',
+      one: '1 active filter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyMatchingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matching records',
+      one: '1 matching record',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyCustomRange(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String historyFromDate(String date) {
+    return 'From $date';
+  }
+
+  @override
+  String historyUntilDate(String date) {
+    return 'Until $date';
+  }
 }

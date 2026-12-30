@@ -1124,5 +1124,78 @@
         "type": "String"
       }
     }
+  },
+  "recordedSpending": "Recorded spending",
+  "historySearchLabel": "Search history",
+  "historySearchHint": "Search description, workshop, station, tags",
+  "filters": "Filters",
+  "clearFilters": "Clear filters",
+  "clearSearch": "Clear search",
+  "recordTypeFilter": "Record type",
+  "maintenanceCategoryFilter": "Maintenance category",
+  "expenseCategoryFilter": "Expense category",
+  "tagsFilter": "Tags",
+  "fuelGradeFilter": "Fuel grade",
+  "dateRangeFilter": "Date range",
+  "dateRangeAll": "All time",
+  "dateRangeThisMonth": "This month",
+  "dateRangeLastMonth": "Last month",
+  "dateRangeLast3Months": "Last 3 months",
+  "dateRangeLast6Months": "Last 6 months",
+  "dateRangeLast12Months": "Last 12 months",
+  "dateRangeThisYear": "This year",
+  "dateRangeCustom": "Custom",
+  "startDate": "Start date",
+  "endDate": "End date",
+  "historyNoMatchesTitle": "No matching records",
+  "historyNoMatches": "No records match your current search or filters.",
+  "historyTableDate": "Date",
+  "historyTableVehicle": "Vehicle",
+  "historyTableSummary": "Type / Summary",
+  "historyTableMeasure": "Odometer / Qty",
+  "historyTableStatus": "Status / Files",
+  "historyTableAmount": "Recorded amount",
+  "historyFilterCount": "{count, plural, =1{1 active filter} other{{count} active filters}}",
+  "@historyFilterCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyMatchingCount": "{count, plural, =1{1 matching record} other{{count} matching records}}",
+  "@historyMatchingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyCustomRange": "{start} – {end}",
+  "@historyCustomRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "historyFromDate": "From {date}",
+  "@historyFromDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "historyUntilDate": "Until {date}",
+  "@historyUntilDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

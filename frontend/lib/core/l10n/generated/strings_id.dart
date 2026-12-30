@@ -1986,4 +1986,121 @@ class StringsId extends Strings {
   String cachedFilesSummary(String size) {
     return 'Berkas tembolok: $size';
   }
+
+  @override
+  String get recordedSpending => 'Belanja tercatat';
+
+  @override
+  String get historySearchLabel => 'Cari riwayat';
+
+  @override
+  String get historySearchHint => 'Cari deskripsi, bengkel, SPBU, tag';
+
+  @override
+  String get filters => 'Filter';
+
+  @override
+  String get clearFilters => 'Hapus filter';
+
+  @override
+  String get clearSearch => 'Hapus pencarian';
+
+  @override
+  String get recordTypeFilter => 'Jenis catatan';
+
+  @override
+  String get maintenanceCategoryFilter => 'Kategori perawatan';
+
+  @override
+  String get expenseCategoryFilter => 'Kategori pengeluaran';
+
+  @override
+  String get tagsFilter => 'Tag';
+
+  @override
+  String get fuelGradeFilter => 'Jenis bahan bakar';
+
+  @override
+  String get dateRangeFilter => 'Rentang tanggal';
+
+  @override
+  String get dateRangeAll => 'Semua waktu';
+
+  @override
+  String get dateRangeThisMonth => 'Bulan ini';
+
+  @override
+  String get dateRangeLastMonth => 'Bulan lalu';
+
+  @override
+  String get dateRangeLast3Months => '3 bulan terakhir';
+
+  @override
+  String get dateRangeLast6Months => '6 bulan terakhir';
+
+  @override
+  String get dateRangeLast12Months => '12 bulan terakhir';
+
+  @override
+  String get dateRangeThisYear => 'Tahun ini';
+
+  @override
+  String get dateRangeCustom => 'Khusus';
+
+  @override
+  String get startDate => 'Tanggal mulai';
+
+  @override
+  String get endDate => 'Tanggal akhir';
+
+  @override
+  String get historyNoMatchesTitle => 'Tidak ada catatan yang cocok';
+
+  @override
+  String get historyNoMatches => 'Tidak ada catatan yang sesuai dengan pencarian atau filter Anda saat ini.';
+
+  @override
+  String get historyTableDate => 'Tanggal';
+
+  @override
+  String get historyTableVehicle => 'Kendaraan';
+
+  @override
+  String get historyTableSummary => 'Jenis / Ringkasan';
+
+  @override
+  String get historyTableMeasure => 'Odometer / Jumlah';
+
+  @override
+  String get historyTableStatus => 'Status / Berkas';
+
+  @override
+  String get historyTableAmount => 'Jumlah tercatat';
+
+  @override
+  String historyFilterCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count filter aktif');
+    return '$_temp0';
+  }
+
+  @override
+  String historyMatchingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count catatan cocok');
+    return '$_temp0';
+  }
+
+  @override
+  String historyCustomRange(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String historyFromDate(String date) {
+    return 'Dari $date';
+  }
+
+  @override
+  String historyUntilDate(String date) {
+    return 'Sampai $date';
+  }
 }
