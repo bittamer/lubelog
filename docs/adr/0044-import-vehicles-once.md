@@ -26,4 +26,4 @@ LubeLogger notes nobody as the author of a vehicle or record. If everybody with 
 
 ## Consequences
 
-[Records and files](0046-import-records-with-their-files.md) find their vehicle and author in `ImportedVehicle`, and reminders can too. Until those are imported, the report says how many are still only in the source.
+[Records and files](0046-import-records-with-their-files.md) and [reminders](0048-import-reminders-as-open-work.md) find their vehicle and author in `ImportedVehicle`.

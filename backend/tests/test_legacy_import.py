@@ -120,6 +120,8 @@ def bring(source: Source, **changes: Any) -> importing.Import:
 def delete(vehicle: Vehicle) -> None:
     """As its owner does it in the app, which leaves the IDs of its files behind."""
     remove_attachments_of(vehicle)
+    vehicle.reminders.all().delete()
+    vehicle.schedules.all().delete()
     vehicle.records.all().delete()
     vehicle.delete()
 

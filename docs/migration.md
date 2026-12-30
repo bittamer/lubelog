@@ -10,7 +10,7 @@ Provide a Django management command for a read-only LiteDB or PostgreSQL source 
 | Taxes | Standalone expenses |
 | Readings, notes and attachments | Corresponding records and original files |
 | Reminders | One-offs and recurring schedules |
-| Planner | Planned work |
+| Planner, unless finished | Planned work |
 | Inventory, equipment and unsupported custom data | Portable legacy archive |
 
 Map legacy users explicitly to existing identities and preserve authorship where possible. Require resolution of ambiguous ownership before import. Exclude passwords, tokens and administrator grants.
@@ -27,6 +27,7 @@ It reports:
 - the number of records in every legacy category, whether or not they have a destination
 - fields that hold something and have no counterpart, with their records and whether the archive keeps them
 - files that are missing, too large, unreadable or neither a PDF nor a JPEG, PNG or WebP photo, and how many files no record names
+- each reminder and plan with its date, distance and how it repeats, to compare with LubeLogger
 - values the source leaves uncertain, such as a cost or reading of 0, a note without a date or a purchase date in the format of the old server
 - how many passwords, tokens, API keys and grants stay behind, never what they are
 
@@ -48,11 +49,11 @@ The source names no currency, no units and no vehicle class. It can hold purchas
 | The unit of readings, and of fuel | `--distance-unit` with `km` or `mi`, and `--fuel-unit` with `litre` or `gallon` for US gallons |
 | Since when LubeLogger adjusted the readings of a vehicle | `--meter-replaced`, with the first day of the new odometer or `unknown` |
 
-A finished plan goes to the archive, so that no completion is invented. How a tax repeats goes there as well, while the payment itself becomes an expense.
+A finished plan goes to the archive, because LubeLogger made a visit of it when it was finished. The report lists them, in case somebody deleted that visit there. How a tax repeats goes there as well, while the payment itself becomes an expense.
 
 ## Import
 
-`import_legacy` takes the same options and adds each vehicle to the personal garage of its owner, with its records, files and photo, or changes nothing at all. [ADR 44](adr/0044-import-vehicles-once.md) explains the rules for vehicles and [ADR 46](adr/0046-import-records-with-their-files.md) those for records. [Reminders and planned work](https://github.com/bittamer/lubelog/issues/44) are not imported yet, and the report says how many wait in the source.
+`import_legacy` takes the same options and adds each vehicle to the personal garage of its owner, with its records, reminders, files and photo, or changes nothing at all. [ADR 44](adr/0044-import-vehicles-once.md) explains the rules for vehicles, [ADR 46](adr/0046-import-records-with-their-files.md) those for records and [ADR 48](adr/0048-import-reminders-as-open-work.md) those for reminders.
 
 ### Vehicles
 
@@ -85,11 +86,32 @@ A finished plan goes to the archive, so that no completion is invented. How a ta
 
 These records go to the archive alone: those without a date, refunds and other amounts below zero among taxes, readings in engine hours, and what is higher than the app can store.
 
+### Reminders and plans
+
+Owners who have enabled ntfy can receive one message for each imported reminder that is already due. Review overdue work in the preview before importing.
+
+| In LubeLogger | Here |
+| --- | --- |
+| Reminder by date, odometer or whichever comes first | A reminder due then. Nothing is marked as done, however old it is. |
+| Recurring | A schedule with the same interval. Twelve months become a year. |
+| Fixed intervals | Fixed recurrence. Otherwise the next one counts from when the work is done. |
+| An interval that is missing, unknown or too large | Something to do once, with its date and distance |
+| A due reading of 0 | Unknown. Repeating work gets a distance once it is logged with a reading. |
+| A due reading, if `--meter-replaced` names a day | What the new odometer will show, or the reading of the old one if it was due before |
+| A due reading in engine hours | Archive only. A date is kept. |
+| No date or distance that can be kept | Planned work |
+| Custom thresholds | A warning from the first level on |
+| Unfinished plan | Planned work with its notes. Estimated cost, priority, stage, type and files go to the archive. |
+| Finished plan | Archive only. The visit that LubeLogger made of it is among the records. |
+| Reminder of a sold vehicle | Kept with the archived vehicle, where it warns nobody |
+
+None of this adds a visit, a completion or an expense.
+
 ### What the report says
 
-The report lists every value that changed. It never repeats an amount. Before the import counts as done, it reads each vehicle, record and file back and compares them with the plan. For each vehicle it then shows how many records of each kind the source has, how many were added, were here already or were removed here since, and the distance its readings add up to. Missing and unusable files are listed with their records.
+The report lists every value that changed. It never repeats an amount or the title of a reminder. Before the import counts as done, it reads each vehicle, record, reminder and file back and compares them with the plan. For each vehicle it then shows how many records and reminders of each kind the source has, how many were added, were here already or were removed here since, and the distance its readings add up to. Missing and unusable files are listed with their records.
 
-Repeating an import with the same choices adds only what is missing, also from the other database format. It never touches a vehicle, record or file that is already here, and brings back nothing that its owner removed. If a missing receipt turns up, put it in place and run the import again. What was changed or moved in LubeLogger after the first import is not followed, so stop logging there before you import. Name a second legacy installation with `--installation`, because both count their vehicles from 1.
+Repeating an import with the same choices adds only what is missing, also from the other database format. It never touches a vehicle, record, reminder or file that is already here, and brings back nothing that its owner removed. If an earlier version imported records alone, run it again with the units and `--meter-replaced` you chose then, and the reminders follow. It refuses others. If a missing receipt turns up, put it in place and run the import again. What was changed or moved in LubeLogger after the first import is not followed, so stop logging there before you import. Name a second legacy installation with `--installation`, because both count their vehicles from 1.
 
 ## Reconcile
 

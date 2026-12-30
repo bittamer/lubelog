@@ -42,4 +42,4 @@ If the first reading on the new odometer is not 0, the distance before it is mis
 
 Correcting a fill-up or visit in the app drops a meter change, because only a reading can carry one there. The import prefers a reading for it if several records of that day show the same number.
 
-Choices are not stored. Whoever repeats an import has to give the same units and days again.
+Choices are not stored. Whoever repeats an import has to give the same units and days again. [ADR 48](0048-import-reminders-as-open-work.md) checks them against the readings before it adds a distance.

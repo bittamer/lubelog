@@ -35,13 +35,30 @@ KNOWN = {
 }  # fmt: skip
 
 _DATES = ("Date", "DateCreated", "DateModified")
+_MONTHS = {
+    "Other": 0, "OneMonth": 1, "ThreeMonths": 3, "SixMonths": 6, "OneYear": 12, "TwoYears": 24,
+    "ThreeYears": 36, "FiveYears": 60,
+}  # fmt: skip
 # LiteDB stores these by name and PostgreSQL by number.
 _ENUMS = {
     "Priority": {"Critical": 0, "Normal": 1, "Low": 2},
     "Progress": {"Backlog": 0, "InProgress": 1, "Testing": 2, "Done": 3},
     "ImportMode": {"ServiceRecord": 0, "RepairRecord": 1, "UpgradeRecord": 4},
     "DashboardMetrics": {"Default": 0, "TotalCost": 1, "CostPerMile": 2},
-}
+    "Metric": {"Date": 0, "Odometer": 1, "Both": 2},
+    "ReminderMonthInterval": _MONTHS,
+    "RecurringInterval": _MONTHS,
+    "CustomMonthIntervalUnit": {"Months": 1, "Days": 2},
+    "ReminderMileageInterval": {
+        "Other": 0, "FiftyMiles": 50, "OneHundredMiles": 100, "FiveHundredMiles": 500,
+        "OneThousandMiles": 1000, "ThreeThousandMiles": 3000, "FourThousandMiles": 4000,
+        "FiveThousandMiles": 5000, "SevenThousandFiveHundredMiles": 7500,
+        "TenThousandMiles": 10000, "FifteenThousandMiles": 15000, "TwentyThousandMiles": 20000,
+        "ThirtyThousandMiles": 30000, "FortyThousandMiles": 40000, "FiftyThousandMiles": 50000,
+        "SixtyThousandMiles": 60000, "OneHundredThousandMiles": 100000,
+        "OneHundredFiftyThousandMiles": 150000,
+    },
+}  # fmt: skip
 
 
 class SourceError(Exception):

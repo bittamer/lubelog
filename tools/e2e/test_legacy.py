@@ -4,11 +4,14 @@ import re
 import shutil
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from phone import ORIGIN, Phone, compose, eventually, said
 from playwright.sync_api import expect
 from test_attachments import attached, content, file_row, ink
+from test_capture import records
+from test_offline import write
 from test_vehicles import garage_id
 
 NewOwner = Callable[..., Phone]
@@ -18,6 +21,8 @@ CHOICES = (
     "--purchased", "3=2022-08-17", "--meter-replaced", "2=2024-05-18",
     "--currency", "IDR", "--distance-unit", "km", "--fuel-unit", "litre",
 )  # fmt: skip
+ADDED = "Imported: vehicles 5, records 548, reminders 8, files 6, photos 0."
+NOTHING = "Imported: vehicles 0, records 0, reminders 0, files 0, photos 0."
 
 
 @pytest.fixture
@@ -45,8 +50,8 @@ def test_an_imported_invoice_and_its_receipt_open_in_history(
 ) -> None:
     phone = new_owner(theme)
     page = phone.page
-    assert "Imported: vehicles 5, records 548, files 6, photos 0." in import_for(phone, source)
-    assert "Imported: vehicles 0, records 0, files 0, photos 0." in import_for(phone, source)
+    assert ADDED in import_for(phone, source)
+    assert NOTHING in import_for(phone, source)
 
     phone.open("/history")
     phone.enter(re.compile("^Search history"), "Servis 30.000")
@@ -97,3 +102,51 @@ def test_an_imported_invoice_and_its_receipt_open_in_history(
                 "Could not find a set of Noto fonts to display all missing characters."
             )
         ]
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_imported_reminders_and_plans_open_in_care(
+    new_owner: NewOwner, source: Path, theme: str
+) -> None:
+    phone = new_owner(theme)
+    page = phone.page
+    assert ADDED in import_for(phone, source)
+    garage = f"{ORIGIN}/api/v1/garages/{garage_id(phone)}"
+
+    def rows() -> list[dict[str, Any]]:
+        found: list[dict[str, Any]] = page.request.get(f"{garage}/reminders/").json()["reminders"]
+        return found
+
+    # The sold Ertiga keeps its reminder to itself.
+    before = records(phone)
+    assert len(rows()) == 7
+    phone.open("/care")
+    chain = page.get_by_role(
+        "button", name=re.compile(r"Replace chain set.*Overdue · 400\s*km", re.S)
+    )
+    expect(chain).to_be_visible(timeout=30_000)
+    phone.shot(f"legacy-care-{theme}")
+    chain.click()
+    expect(page.get_by_role("heading", name="Replace chain set")).to_be_visible()
+    phone.shot(f"legacy-reminder-{theme}")
+    page.go_back()
+    page.get_by_role("button", name=re.compile("Oil change")).first.click()
+    expect(said(page, re.compile(r"Every 6 months or 5,000\s*km")).first).to_be_visible()
+    phone.shot(f"legacy-schedule-{theme}")
+    page.go_back()
+    for _ in range(12):
+        if page.get_by_role("button", name=re.compile("Braided brake line")).count():
+            break
+        page.mouse.move(180, 400)
+        page.mouse.wheel(0, 300)
+        page.wait_for_timeout(200)
+    page.get_by_role("button", name=re.compile("Braided brake line")).first.click()
+    expect(said(page, "Compare prices first").first).to_be_visible()
+    phone.shot(f"legacy-plan-{theme}")
+
+    # An owner deletes one, and the same import again does not bring it back.
+    [plan] = [row for row in rows() if row["title"] == "Braided brake line"]
+    write(phone, "DELETE", f"reminders/{plan['id']}/?version={plan['version']}")
+    assert NOTHING in import_for(phone, source)
+    assert len(rows()) == 6
+    assert records(phone) == before

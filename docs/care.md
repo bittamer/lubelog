@@ -43,7 +43,7 @@ Defer forecasts. Show the reading age when relevant. After 30 days by default, f
 
 Group due soon, due and overdue items under Needs attention. Later scheduled items belong in Upcoming. Planned holds simple unscheduled reminders with optional notes. Add a threshold to schedule one or log the work directly. Paused schedules come last. Keep completed work in History.
 
-Create a reminder from Care or from a note in History, which fills in its text and vehicle. A date, an odometer reading or both make it due. Without a reading to measure from, a distance alone stays in Upcoming and asks for one. Archived vehicles have no place in Care, and restoring one brings its reminders back.
+Create a reminder from Care or from a note in History, which fills in its text and vehicle. A date, an odometer reading or both make it due. Without a reading to measure from, a distance alone stays in Upcoming and asks for one. Archived vehicles have no place in Care, and restoring one brings its reminders back. Reminders and plans [from LubeLogger](migration.md#reminders-and-plans) behave like any other.
 
 [Completing](#completion) opens a prefilled maintenance or expense form. Ordinary one-offs can be marked done without a record. Snooze suppresses notifications temporarily. Reschedule changes the target. Support editing, pausing recurring schedules and deleting reminders or schedules. Pausing keeps the date and distance, even when they pass. Editing how often work repeats leaves the next target alone.
 

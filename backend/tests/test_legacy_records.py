@@ -2,11 +2,9 @@
 
 import hashlib
 import io
-import json
-import shutil
 from collections import Counter
 from collections.abc import Callable
-from datetime import UTC, date, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -14,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from django.core.files.storage import default_storage
-from django.core.management import CommandError, call_command
+from django.core.management import CommandError
 from django.db import OperationalError
 from django.db.models import Sum
 from PIL import Image
@@ -23,26 +21,35 @@ from apps.accounts.models import User
 from apps.attachments import services
 from apps.attachments.models import Attachment
 from apps.attachments.services import remove_attachment
+from apps.care.models import Reminder, Schedule
 from apps.garages.models import Garage
 from apps.garages.services import ensure_personal_garage
 from apps.legacy import importing
 from apps.legacy.media import Media
-from apps.legacy.models import ImportedVehicle
+from apps.legacy.models import ImportedReminder, ImportedVehicle
 from apps.legacy.preview import ChoiceError, Choices, build
 from apps.legacy.records import Entry, convert_record
 from apps.legacy.rules import destination
-from apps.legacy.sources import Source, read_litedb
 from apps.records.corrections import change_record
 from apps.records.distance import DistanceProblem, vehicle_distance
 from apps.records.models import MeterChange, Record, RecordType, WorkItem
 from apps.vehicles.models import Vehicle, VehicleClass
 from apps.vehicles.services import remove_photo
 
-from .conftest import PASSWORD, Browser
-from .legacy_sources import KINDS, MAPPED, MAPPED_SPARSE, READER, address, arguments, data, facts
+from .conftest import Browser
+from .legacy_sources import (
+    CHOICES,
+    KINDS,
+    MAPPED,
+    MAPPED_SPARSE,
+    Bring,
+    Import,
+    facts,
+    legacy,
+    litedb,
+    sign_in,
+)
 
-Import = Callable[..., Any]
-Bring = Callable[..., importing.Import]
 PHOTO = facts("primary")["vehicles"][0]["id"]
 TABLES = {
     "gasrecords": {RecordType.FUEL, RecordType.CHARGING},
@@ -56,65 +63,6 @@ TABLES = {
 CATEGORY = {"servicerecords": "service", "collisionrecords": "repair", "upgraderecords": "upgrade"}
 
 
-@pytest.fixture
-def import_(legacy_databases: None, monkeypatch: pytest.MonkeyPatch) -> Import:
-    """Run the command as an operator does and return its report."""
-
-    def command(kind: str, *options: str, source: str = "primary", text: bool = False) -> Any:
-        monkeypatch.setenv("ODX_LEGACY_DATABASE", address(f"legacy_{source}", READER))
-        out = io.StringIO()
-        form = [] if text else ["--json"]
-        call_command("import_legacy", *arguments(kind, source), *form, *options, stdout=out)
-        return out.getvalue() if text else json.loads(out.getvalue())
-
-    return command
-
-
-@pytest.fixture
-def files(tmp_path: Path) -> Path:
-    """A copy of the legacy media that a test may change, with a photo in place of the SVG."""
-    root = tmp_path / "legacy"
-    shutil.copytree(data("primary"), root, ignore=shutil.ignore_patterns("*.db"))
-    (picture,) = (root / "images").iterdir()
-    photo = Image.new("RGB", (900, 600), "orangered")
-    exif = Image.Exif()
-    exif[0x010E] = "taken at home"
-    photo.save(picture, "JPEG", exif=exif)
-    return root
-
-
-@pytest.fixture
-def bring(people: tuple[User, User], files: Path) -> Bring:
-    def run(source: Source | None = None, **changes: Any) -> importing.Import:
-        return importing.run(
-            source or litedb(), Media(files, 2**20), Choices(**(CHOICES | changes))
-        )
-
-    return run
-
-
-CHOICES: dict[str, Any] = {
-    "people": {"sari": "sari", "budi": "budi"},
-    "vehicles": {1: "sari"},
-    "classes": dict.fromkeys(range(1, 6), VehicleClass.CAR),
-    "purchased": {3: date(2022, 8, 17)},
-    "currency": "IDR",
-    "distance_unit": "km",
-    "fuel_unit": "litre",
-    "replaced": {2: date(2024, 5, 18)},
-}
-
-
-def litedb(source: str = "primary") -> Source:
-    return read_litedb(data(source) / "cartracker.db", UTC)
-
-
-def legacy(number: int, installation: str = "lubelogger") -> Vehicle:
-    return Vehicle.objects.get(
-        legacy_origin__legacy_id=number, legacy_origin__installation=installation
-    )
-
-
 def problems(caught: "pytest.ExceptionInfo[importing.Unresolved]") -> list[str]:
     return [problem.code for problem in caught.value.preview.problems]
 
@@ -123,8 +71,11 @@ def snapshot() -> list[Any]:
     """Everything a second import could disturb."""
     return [
         list(model._default_manager.order_by("pk").values())
-        for model in (Vehicle, Record, WorkItem, Attachment, ImportedVehicle, Garage)
-    ]
+        for model in (
+            Vehicle, Record, WorkItem, Attachment, ImportedVehicle, Reminder, Schedule,
+            ImportedReminder, Garage,
+        )
+    ]  # fmt: skip
 
 
 def shown(installation: str) -> list[Any]:
@@ -152,14 +103,6 @@ def shown(installation: str) -> list[Any]:
     )
 
 
-def sign_in(browser: Browser, name: str) -> Browser:
-    user = User.objects.get(username=name)
-    user.set_password(PASSWORD)
-    user.save()
-    assert browser.login(name).status_code == 200
-    return browser
-
-
 # Reconciliation with what the source holds
 
 
@@ -185,13 +128,12 @@ def test_every_record_arrives_with_its_day_and_total(
         dated = records.exclude(record_type="note").order_by("occurred_at")
         assert str(dated[0].occurred_at.date()) == expected["first_date"]
         (reconciled,) = [v for v in report["imported"] if v["id"] == expected["id"]]
-        assert sum(n["added"] for n in reconciled["records"].values()) == records.count()
+        added = sum(n["added"] for n in reconciled["records"].values())
+        assert added == records.count() + legacy(expected["id"]).reminders.count()
         assert all(n["source"] == n["added"] for n in reconciled["records"].values())
     assert set(Record.objects.exclude(currency="").values_list("currency", flat=True)) == {"IDR"}
     assert all(Garage.objects.values_list("currency_locked", flat=True))
-    assert report["not_imported"] == {
-        "reminder": 6, "planned_work": 2, "archive": 5, "files": 2,
-    }  # fmt: skip
+    assert report["not_imported"] == {"archive": 5, "files": 2}
 
 
 def test_both_databases_give_the_same_history(import_: Import, people: tuple[User, User]) -> None:
@@ -617,7 +559,7 @@ def test_a_failure_leaves_neither_rows_nor_files(
     monkeypatch.setattr(importing, step, fails_at_the_third)
     with pytest.raises(RuntimeError):
         bring()
-    assert not any(snapshot()[:5])
+    assert not any(snapshot()[:-1])
     assert not stored_files(media)
     monkeypatch.undo()
     bring()
@@ -697,15 +639,18 @@ def test_other_garages_stay_as_they_are(bring: Bring, owner: User) -> None:
 
 def test_the_report_adds_up(import_: Import, people: tuple[User, User]) -> None:
     text = import_("postgresql", *MAPPED, text=True)
-    assert "Added: fill-ups 115, maintenance records 12, expenses 11, readings 63, notes 1" in text
-    assert "Not imported\n  Records: reminders 6, planned work 2, archive only 5. Files: 2." in text
+    assert (
+        "Added: fill-ups 115, maintenance records 12, expenses 11, readings 63, notes 1, "
+        "reminders 2, planned work 1"
+    ) in text
+    assert "Not imported\n  Records: archive only 5. Files: 2." in text
     assert "is missing" in text
-    assert "Imported: vehicles 5, records 548, files 6, photos 0." in text
+    assert "Imported: vehicles 5, records 548, reminders 8, files 6, photos 0." in text
     for private in ("1240000", "1.240.000", "Front 33 psi", "synthetic-"):
         assert private not in text
     again = import_("litedb", *MAPPED, text=True)
-    assert "Imported before: 202" in again
-    assert "Imported: vehicles 0, records 0, files 0, photos 0." in again
+    assert "Imported before: 205" in again
+    assert "Imported: vehicles 0, records 0, reminders 0, files 0, photos 0." in again
 
 
 # Single conversions

@@ -1,3 +1,6 @@
+import io
+import json
+import shutil
 from collections.abc import Callable, Iterator
 from datetime import timedelta
 from pathlib import Path
@@ -5,17 +8,33 @@ from typing import Any
 
 import psycopg
 import pytest
+from django.core.management import call_command
 from django.db import connection
 from django.test import Client
 from django.test.client import BOUNDARY, MULTIPART_CONTENT, encode_multipart
 from django.utils import timezone
+from PIL import Image
 from psycopg import sql
 
 from apps.accounts.models import User, UserSession
 from apps.garages.services import ensure_personal_garage
+from apps.legacy import importing
+from apps.legacy.media import Media
+from apps.legacy.preview import Choices
+from apps.legacy.sources import Source
 
 from .fake_provider import FakeProvider
-from .legacy_sources import LEGACY, READER, address
+from .legacy_sources import (
+    CHOICES,
+    LEGACY,
+    READER,
+    Bring,
+    Import,
+    address,
+    arguments,
+    data,
+    litedb,
+)
 
 PASSWORD = "synthetic-Passphrase-42"
 
@@ -173,3 +192,40 @@ def people(db: None) -> tuple[User, User]:
     for user in found:
         ensure_personal_garage(user)
     return found
+
+
+@pytest.fixture
+def import_(legacy_databases: None, monkeypatch: pytest.MonkeyPatch) -> Import:
+    """Run the command as an operator does and return its report."""
+
+    def command(kind: str, *options: str, source: str = "primary", text: bool = False) -> Any:
+        monkeypatch.setenv("ODX_LEGACY_DATABASE", address(f"legacy_{source}", READER))
+        out = io.StringIO()
+        form = [] if text else ["--json"]
+        call_command("import_legacy", *arguments(kind, source), *form, *options, stdout=out)
+        return out.getvalue() if text else json.loads(out.getvalue())
+
+    return command
+
+
+@pytest.fixture
+def files(tmp_path: Path) -> Path:
+    """A copy of the legacy media that a test may change, with a photo in place of the SVG."""
+    root = tmp_path / "legacy"
+    shutil.copytree(data("primary"), root, ignore=shutil.ignore_patterns("*.db"))
+    (picture,) = (root / "images").iterdir()
+    photo = Image.new("RGB", (900, 600), "orangered")
+    exif = Image.Exif()
+    exif[0x010E] = "taken at home"
+    photo.save(picture, "JPEG", exif=exif)
+    return root
+
+
+@pytest.fixture
+def bring(people: tuple[User, User], files: Path) -> Bring:
+    def run(source: Source | None = None, **changes: Any) -> importing.Import:
+        return importing.run(
+            source or litedb(), Media(files, 2**20), Choices(**(CHOICES | changes))
+        )
+
+    return run

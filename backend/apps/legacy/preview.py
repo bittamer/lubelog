@@ -32,8 +32,8 @@ from .records import (
     files_of,
     restore_meter,
 )
+from .reminders import TABLES, State, Work, convert_work, restore_targets
 from .rules import (
-    DESCRIPTION_LIMIT,
     VEHICLE_LIMITS,
     Destination,
     Unsupported,
@@ -136,12 +136,19 @@ class VehiclePlan:
     # What an import adds. The rest is here already, or was here and its owner removed it.
     pending: list[Entry] = field(default_factory=list)
     removed: Counter[Destination] = field(default_factory=Counter)
+    works: list[Work] = field(default_factory=list)  # Reminders and plans, as the source has them.
     files: list[FileReference] = field(default_factory=list)
     photo: FileReference | None = None
 
     @property
     def adding(self) -> Counter[Destination]:
-        return Counter(entry.target for entry in self.pending)
+        found = Counter(entry.target for entry in self.pending)
+        found.update(work.target for work in self.new_works)
+        return found
+
+    @property
+    def new_works(self) -> list[Work]:
+        return [work for work in self.works if work.state is State.NEW]
 
 
 @dataclass
@@ -158,6 +165,7 @@ class Preview:
     unreferenced_files: int
     files_left: int  # Could be attached, but nothing that an import covers names them.
     problems: list[Problem]
+    distance_unit: str | None = None  # As chosen.
 
     @property
     def ready(self) -> bool:
@@ -217,13 +225,13 @@ class _Builder:
             vehicle = self.vehicles.get(record["VehicleId"])
             target = destination(table, record, vehicle)
             entry = None
+            note = partial(self._note_on, table, record["Id"])
+            hours = bool(vehicle and vehicle.get("UseHours"))
             if vehicle and target in TYPES:
-                note = partial(self._note_on, table, record["Id"])
-                hours = bool(vehicle.get("UseHours"))
                 entry = convert_record(table, record, target, hours=hours, note=note)
                 if entry is None:
                     target = Destination.ARCHIVE
-            self._check_record(table, record, target)
+            self._fields(table, record, target)
             if plan is None:
                 unassigned[target] += 1
                 if record["VehicleId"]:
@@ -233,7 +241,17 @@ class _Builder:
             if entry:
                 plan.entries.append(entry)
             plan.source[table] += 1
-            plan.records[target] += 1
+            if table in TABLES and target is not Destination.ARCHIVE:
+                # What it becomes also depends on the meter, so it is counted afterwards.
+                plan.works.append(convert_work(table, record, hours=hours, note=note))
+            else:
+                plan.records[target] += 1
+            if table == "planrecords" and target is Destination.ARCHIVE:
+                message = (
+                    "They are finished. LubeLogger made a visit of each then, which is imported "
+                    "unless somebody deleted it there. The plans themselves are archived."
+                )
+                self._note("finished_plan", table, record, message)
             if table in COSTED:
                 plan.spending += record.get("Cost") or 0
             if table != "reminderrecords" and (day := record.get("Date")):  # Those lie ahead.
@@ -242,6 +260,7 @@ class _Builder:
         files, file_problems = self._files()
         for plan in vehicles.values():
             self._timeline(plan)
+            plan.records.update(work.target for work in plan.works)
         # Files of planned work and of whatever else goes to the archive, and maps.
         covered = {(e.table, e.id) for plan in vehicles.values() for e in plan.entries}
         files_left = sum(
@@ -268,6 +287,7 @@ class _Builder:
             unreferenced_files=self.media.unreferenced(),
             files_left=files_left,
             problems=self.problems,
+            distance_unit=self.choices.distance_unit,
         )
 
     # Owners
@@ -510,8 +530,53 @@ class _Builder:
             and not (origin and (origin.photo_sha256 or origin.vehicle.photo))
         ):
             plan.photo = photo
+        if origin:
+            self._find_works(plan, origin)
         self._check_powertrain(plan)
         self._check_meter(plan)
+        if origin:
+            self._check_same_meter(plan, origin)
+        plan.removed.update(w.target for w in plan.works if w.state is State.REMOVED)
+
+    def _find_works(self, plan: VehiclePlan, origin: ImportedVehicle) -> None:
+        """What an earlier import added. A reminder that its owner deleted left only its ID."""
+        added = set(origin.reminders.values_list("client_id", flat=True))
+        rows = origin.vehicle.reminders.filter(client_id__in=added)
+        here = set(rows.values_list("client_id", flat=True))
+        for work in plan.works:
+            key = work.client_id(origin.pk)
+            if key in added:
+                work.state = State.HERE if key in here else State.REMOVED
+
+    def _check_same_meter(self, plan: VehiclePlan, origin: ImportedVehicle) -> None:
+        """A new target has to mean the same meter and unit as the readings that are here already.
+
+        Choices are not stored, but untouched readings tell which ones an earlier import had.
+        """
+        unit = self.choices.distance_unit
+        if unit is None or not any(work.measured for work in plan.new_works):
+            return
+        adjustment = adjustment_of(self.vehicles[plan.id])
+        added = 0 if adjustment is None or adjustment.multiplied else adjustment.difference
+        planned = {e.client_id(origin.pk): e for e in plan.entries if e.mileage is not None}
+        rows = origin.vehicle.records.filter(
+            client_id__in=planned, version=1, deleted_at=None, reading__isnull=False
+        )
+        for key, value, entered_unit in rows.values_list(
+            "client_id", "reading__entered_value", "reading__entered_unit"
+        ):
+            entry = planned[key]
+            before = entry.mileage or Decimal(0)
+            other_meter = value != entry.shown and value in (before, before - added)
+            if entered_unit != unit or other_meter:
+                self._ask(
+                    "other_choices",
+                    f"An earlier import stored the readings of “{plan.name}” (vehicle {plan.id}) "
+                    "with another --distance-unit or --meter-replaced. Repeat what you chose then, "
+                    "or its reminders would be due at the wrong distance.",
+                    plan.id,
+                )
+                return
 
     def _check_powertrain(self, plan: VehiclePlan) -> None:
         """Its owner may have corrected what an earlier import assumed."""
@@ -536,7 +601,8 @@ class _Builder:
         label = f"“{plan.name}” (vehicle {plan.id})"
         adjustment = adjustment_of(self.vehicles[plan.id])
         replaced = self.choices.replaced.get(plan.id)
-        read = [entry for entry in plan.pending if entry.mileage is not None]
+        read: list[Entry | Work] = [e for e in plan.pending if e.mileage is not None]
+        read += [work for work in plan.new_works if work.mileage is not None]
         if adjustment and adjustment.multiplied:
             if replaced:
                 raise ChoiceError(
@@ -549,6 +615,7 @@ class _Builder:
         elif replaced:
             # All of them, because an earlier import may have stored the first one since.
             wrong = restore_meter(plan.entries, adjustment, replaced, self._note_entry)
+            restore_targets(plan.works, plan.entries, adjustment, self._note_entry)
             if wrong and adjustment:
                 numbers = ", ".join(f"{entry.day}" for entry in wrong[:3])
                 self._ask(
@@ -580,7 +647,10 @@ class _Builder:
 
     def _check_units(self, plans: list[VehiclePlan]) -> None:
         pending = [entry for plan in plans for entry in plan.pending]
-        if self.choices.distance_unit is None and any(e.shown is not None for e in pending):
+        if self.choices.distance_unit is None and (
+            any(e.shown is not None for e in pending)
+            or any(work.measured for plan in plans for work in plan.new_works)
+        ):
             message = "The source names no unit of distance. Say --distance-unit km or mi."
             self._ask("no_distance_unit", message)
         if self.choices.fuel_unit is None and any(
@@ -613,19 +683,8 @@ class _Builder:
                     "the source does not name.",
                 )  # fmt: skip
         if any(len(vehicle.get(name) or "") > most for name, most in VEHICLE_LIMITS.items()):
-            self._too_long("vehicles", vehicle)
-
-    def _check_record(self, table: str, record: Document, target: Destination) -> None:
-        self._fields(table, record, target)
-        if target not in (Destination.REMINDER, Destination.PLANNED_WORK):
-            return  # The conversion noted what there is to say.
-        if "Date" in record and not record["Date"]:
-            self._note("no_date", table, record, "They have no date.")
-        if any((record.get(name) or 0) < 0 for name in ("Mileage", "Cost", "Gallons")):
-            message = "A value below zero cannot be stored."
-            self._note("below_zero", table, record, message)
-        if len(record.get("Description") or "") > DESCRIPTION_LIMIT:
-            self._too_long(table, record)
+            message = "A text is longer than the app stores."
+            self._note("too_long", "vehicles", vehicle, message)
 
     def _check_source(self) -> None:
         nothing: Document = {}
@@ -637,9 +696,6 @@ class _Builder:
             )  # fmt: skip
         for table in self.source.unknown:
             self._note("unknown_table", table, nothing, "An unknown table. It is not read.")
-
-    def _too_long(self, table: str, record: Document) -> None:
-        self._note("too_long", table, record, "A text is longer than the app stores.")
 
     def _fields(self, table: str, record: Document, target: Destination | None) -> None:
         for name, rule in unsupported(record, target):
@@ -654,7 +710,7 @@ class _Builder:
     def _note_on(self, table: str, number: int, code: str, message: str) -> None:
         self._note(code, table, {"Id": number}, message)
 
-    def _note_entry(self, entry: Entry, code: str, message: str) -> None:
+    def _note_entry(self, entry: Entry | Work, code: str, message: str) -> None:
         self._note_on(entry.table, entry.id, code, message)
 
     # Files

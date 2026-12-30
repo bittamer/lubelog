@@ -2,12 +2,25 @@
 
 import hashlib
 import json
+from collections.abc import Callable
+from datetime import UTC, date
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import psycopg
 from django.db import connection
 from psycopg import sql
+
+from apps.accounts.models import User
+from apps.legacy.importing import Import as Imported
+from apps.legacy.sources import Source, read_litedb
+from apps.vehicles.models import Vehicle, VehicleClass
+
+if TYPE_CHECKING:
+    from .conftest import Browser
+
+Import = Callable[..., Any]  # The command, by kind of database.
+Bring = Callable[..., Imported]  # The same without the command, for a source changed in memory.
 
 LEGACY = Path(__file__).resolve().parents[2] / "fixtures" / "legacy"
 KINDS = ("litedb", "postgresql")
@@ -72,3 +85,35 @@ def arguments(kind: str, source: str) -> list[str]:
     if kind == "litedb":
         database = ["--litedb", str(data(source) / "cartracker.db")]
     return [*database, "--media", str(data(source))]
+
+
+CHOICES: dict[str, Any] = {
+    "people": {"sari": "sari", "budi": "budi"},
+    "vehicles": {1: "sari"},
+    "classes": dict.fromkeys(range(1, 6), VehicleClass.CAR),
+    "purchased": {3: date(2022, 8, 17)},
+    "currency": "IDR",
+    "distance_unit": "km",
+    "fuel_unit": "litre",
+    "replaced": {2: date(2024, 5, 18)},
+}
+
+
+def litedb(source: str = "primary") -> Source:
+    return read_litedb(data(source) / "cartracker.db", UTC)
+
+
+def legacy(number: int, installation: str = "lubelogger") -> Vehicle:
+    return Vehicle.objects.get(
+        legacy_origin__legacy_id=number, legacy_origin__installation=installation
+    )
+
+
+def sign_in(browser: "Browser", name: str) -> "Browser":
+    from .conftest import PASSWORD
+
+    user = User.objects.get(username=name)
+    user.set_password(PASSWORD)
+    user.save()
+    assert browser.login(name).status_code == 200
+    return browser

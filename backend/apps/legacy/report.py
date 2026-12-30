@@ -5,6 +5,7 @@ anything from an account besides its name.
 import unicodedata
 from collections.abc import Iterator, Sequence
 from datetime import date
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -15,13 +16,14 @@ from .importing import Import
 from .media import FileState
 from .preview import Finding, Preview, UnsupportedField, VehiclePlan
 from .records import TYPES
+from .reminders import State, Work
 from .rules import Destination, Outcome
 
 FORMAT = 1
-# What import_legacy covers. Reminders and planned work follow.
+# What import_legacy covers.
 _IMPORTED = {
     "vehicles", "gasrecords", "servicerecords", "collisionrecords", "upgraderecords",
-    "taxrecords", "odometerrecords", "notes",
+    "taxrecords", "odometerrecords", "notes", "reminderrecords", "planrecords",
 }  # fmt: skip
 _JOINERS = "\u200c\u200d"  # Some scripts and emoji need them.
 _SHOWN = 20  # Files listed for people. The JSON has them all.
@@ -55,7 +57,9 @@ _DESTINATIONS = {
     Destination.PLANNED_WORK: "planned work",
     Destination.ARCHIVE: "archive only",
 }
+_KINDS = (*TYPES, Destination.REMINDER, Destination.PLANNED_WORK)
 _OUTCOMES = {Outcome.ARCHIVED: "archive", Outcome.LEFT_OUT: "left out"}
+_WORKS = {"reminderrecords": "Reminder", "planrecords": "Plan"}
 _STATES = {
     FileState.MISSING: "is missing",
     FileState.UNSUPPORTED: "is not a PDF, JPEG, PNG or WebP. It is archived",
@@ -139,6 +143,7 @@ def as_json(preview: Preview) -> dict[str, Any]:
                     "files": len(plan.files),
                     "photo": plan.photo is not None,
                 },
+                "reminders": [_work(work, preview.distance_unit) for work in plan.works],
                 "spending": f"{plan.spending.normalize():f}",
                 "first_date": _iso(plan.first),
                 "last_date": _iso(plan.last),
@@ -227,6 +232,33 @@ def _here(result: Import, plan: VehiclePlan) -> UUID:
     return result.added[plan.id].pk
 
 
+def _work(work: Work, unit: str | None) -> dict[str, Any]:
+    """When it is due and how it repeats, to compare with the source. Its title stays private."""
+
+    def distance(value: Decimal | None) -> dict[str, Any] | None:
+        return None if value is None else {"value": f"{value.normalize():f}", "unit": unit}
+
+    rule = work.rule
+    return {
+        "table": work.table,
+        "id": work.id,
+        "becomes": work.target,
+        "state": work.state,
+        "due_date": _iso(work.due_date),
+        "due_odometer": distance(work.shown),
+        "on_old_odometer": work.old_meter is not None,
+        "repeat": rule
+        and {
+            "every": rule.every,
+            "period": rule.period,
+            "distance": distance(rule.distance),
+            "fixed": rule.fixed,
+        },
+        "warn_days": work.warn_days,
+        "warn_distance": distance(work.warn_distance),
+    }
+
+
 def _reconciled(plan: VehiclePlan) -> dict[str, dict[str, int]]:
     """For each kind, how many the source has and what became of them. The parts add up."""
     return {
@@ -236,7 +268,7 @@ def _reconciled(plan: VehiclePlan) -> dict[str, dict[str, int]]:
             "already_here": plan.records[kind] - plan.adding[kind] - plan.removed[kind],
             "removed_here": plan.removed[kind],
         }
-        for kind in TYPES
+        for kind in _KINDS
         if plan.records[kind]
     }
 
@@ -247,12 +279,11 @@ def _km(result: Import, plan: VehiclePlan) -> str | None:
 
 
 def _waiting(preview: Preview) -> Iterator[tuple[str, int]]:
-    """What has a counterpart that is not imported yet, and what only the archive will keep."""
+    """What only the archive will keep."""
     records = preview.unassigned.copy()
     for plan in preview.vehicles:
         records.update(plan.records)
-    for kind in (Destination.REMINDER, Destination.PLANNED_WORK, Destination.ARCHIVE):
-        yield str(kind), records[kind]
+    yield str(Destination.ARCHIVE), records[Destination.ARCHIVE]
     yield "files", len(preview.file_problems) + preview.files_left
 
 
@@ -269,13 +300,14 @@ def _import_lines(result: Import) -> Iterator[str]:
             yield from _details(plan)
             yield f"     Author: {f'“{plan.author}”' if plan.author else 'unknown'}"
         yield f"     Added: {_adding(plan)}"
-        if here := len(plan.entries) - len(plan.pending):
+        if here := len(plan.entries) + len(plan.works) - plan.adding.total():
             removed = plan.removed.total()
             since = f", {removed} of them removed since" if removed else ""
             yield f"     Imported before: {here}{since}"
         if (km := _km(result, plan)) is not None:
             least = "" if result.distances[plan.id].complete else "at least "
             yield f"     Distance by its readings: {least}{km} km"
+        yield from _works(preview, plan)
 
     yield from _heading("Fields without a counterpart")
     yield from _unsupported([found for found in preview.unsupported if found.table in _IMPORTED])
@@ -324,7 +356,7 @@ def _lines(preview: Preview) -> Iterator[str]:
 
     yield from _heading("Vehicles")
     for plan in preview.vehicles:
-        yield from _vehicle(plan)
+        yield from _vehicle(preview, plan)
     if preview.unassigned:
         yield f"  Without a vehicle: {_amounts(preview.unassigned)}"
 
@@ -376,7 +408,7 @@ def _finding(finding: Finding) -> str:
 
 
 def _adding(plan: VehiclePlan) -> str:
-    parts = [_amounts(plan.adding)] if plan.pending else []
+    parts = [_amounts(plan.adding)] if plan.adding else []
     if plan.files:
         parts.append(f"files {len(plan.files)}")
     if plan.photo:
@@ -384,7 +416,7 @@ def _adding(plan: VehiclePlan) -> str:
     return ", ".join(parts) or "nothing"
 
 
-def _vehicle(plan: VehiclePlan) -> Iterator[str]:
+def _vehicle(preview: Preview, plan: VehiclePlan) -> Iterator[str]:
     archived = ", archived" if plan.archived else ""
     owner = f"“{plan.account.username}”" if plan.account else "not decided"
     yield f"  {plan.id}. {plan.name}{archived}. Owner: {owner}"
@@ -398,6 +430,33 @@ def _vehicle(plan: VehiclePlan) -> Iterator[str]:
     if plan.losing:
         names = ", ".join(f"“{name}”" for name in plan.losing)
         yield f"     Can open it now and is not mapped to its owner: {names}"
+    yield from _works(preview, plan)
+
+
+def _works(preview: Preview, plan: VehiclePlan) -> Iterator[str]:
+    """Every date, distance and interval, so that somebody can compare them with LubeLogger."""
+
+    def far(distance: Decimal) -> str:
+        return f"{distance.normalize():,f} {preview.distance_unit or 'by odometer'}"
+
+    for work in plan.works:
+        due = [str(work.due_date)] if work.due_date else []
+        if work.shown is not None:
+            due.append(f"at {far(work.shown)}{' on the old meter' if work.old_meter else ''}")
+        parts = [f"due {' or '.join(due)}" if due else "no date or distance"]
+        if rule := work.rule:
+            often = [f"{rule.every} {rule.period}{'s' if rule.every != 1 else ''}"] * bool(
+                rule.every
+            )
+            if rule.distance is not None:
+                often.append(far(rule.distance))
+            start = "the last target" if rule.fixed else "when it was done"
+            parts.append(f"then every {' or '.join(often)} from {start}")
+        if work.state is not State.NEW:
+            here = work.state is State.HERE
+            parts.append("imported before" if here else "imported before and deleted here")
+        archived = " Inactive while the vehicle is archived." if plan.archived else ""
+        yield f"     {_WORKS[work.table]} {work.id}: {', '.join(parts)}.{archived}"
 
 
 def _details(plan: VehiclePlan) -> Iterator[str]:
