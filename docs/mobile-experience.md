@@ -36,6 +36,8 @@ Review changes to the unified timeline, search, filters and wide table layout ag
 
 Group the unified timeline by month with recorded spending totals. Provide category, date, tag and fuel grade filters, description and note search, and dense tables on wider screens. Restore filters and scroll position when returning from a detail or attached receipt.
 
+Review the export sheet and the printable history against the [export mockup](design/export.html).
+
 Let owners inspect chart values and dates, follow metrics through breakdowns to contributing records and change periods without losing the metric. Remember the preferred analytics period, units, display preferences and dashboard settings. Review changes to Stats and the Distance tab against the [Stats mockup](design/stats.html).
 
 ## Visual design

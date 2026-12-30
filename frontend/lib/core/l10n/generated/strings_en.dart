@@ -1160,7 +1160,7 @@ class StringsEn extends Strings {
   String get exportCheck => 'Check your private JSON download before discarding anything. The app can’t import it.';
 
   @override
-  String get exportFailed => 'Couldn’t export all your work. Nothing was discarded.';
+  String get exportFailed => 'The server couldn’t make this file. Nothing was saved. Try again later.';
 
   @override
   String get discardSignOut => 'Discard and sign out';
@@ -3036,4 +3036,72 @@ class StringsEn extends Strings {
   String odometerLast(String date) {
     return 'Last reading $date';
   }
+
+  @override
+  String get exportHistory => 'Export or print';
+
+  @override
+  String get exportStats => 'Export';
+
+  @override
+  String get exportDates => 'Dates';
+
+  @override
+  String get exportNoFilters => 'None';
+
+  @override
+  String get exportCsv => 'Save as CSV';
+
+  @override
+  String get exportCsvHint => 'Every matching record, for a spreadsheet';
+
+  @override
+  String get exportPrint => 'Print';
+
+  @override
+  String get exportPrintHint => 'A simple page in a new tab';
+
+  @override
+  String get exportRecords => 'Save the records';
+
+  @override
+  String get exportRecordsHint => 'Every entry behind these results';
+
+  @override
+  String get exportResults => 'Save the results';
+
+  @override
+  String get exportResultsHint => 'Totals, rates and chart values';
+
+  @override
+  String get exportAsEntered =>
+      'Amounts, readings and units stay as you entered them. Files are listed by name and are not included.';
+
+  @override
+  String get exportWorkedOut => 'The server works the results out again from every synced record.';
+
+  @override
+  String get exportWorking => 'Preparing…';
+
+  @override
+  String exportWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes are still on this device. They are left out until they sync.',
+      one: '1 change is still on this device. It is left out until it syncs.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String exportSaved(String name) {
+    return 'Saved $name';
+  }
+
+  @override
+  String get exportEmpty => 'No records match. Nothing was saved.';
+
+  @override
+  String get exportOffline => 'Can’t reach Odometrix. Connect, then try again. Nothing was saved.';
 }

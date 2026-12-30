@@ -114,11 +114,20 @@ class _SheetFrameState extends State<SheetFrame> {
 
 /// An icon that is a button by itself, so it needs a spoken label.
 class RoundButton extends StatelessWidget {
-  const RoundButton({super.key, required this.icon, required this.label, required this.onPressed, this.on = false});
+  const RoundButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.on = false,
+    this.strong = false,
+  });
   final SignalIcons icon;
   final String label;
   final VoidCallback onPressed;
-  final bool on;
+
+  /// [on] says that it is chosen. [strong] only gives it the color of an action.
+  final bool on, strong;
 
   @override
   Widget build(BuildContext context) {
@@ -139,7 +148,7 @@ class RoundButton extends StatelessWidget {
               ),
             ),
           ),
-          child: SignalIcon(icon, color: on ? signal.action : signal.muted),
+          child: SignalIcon(icon, color: on || strong ? signal.action : signal.muted),
         ),
       ),
     );

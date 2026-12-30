@@ -15,7 +15,7 @@ const PER_BROWSER = /^(canvaskit-|main\.dart\.)/;
 // Pages Django answers itself.
 // "auth" and "signed-out" are steps of a provider sign-in, listed in
 // backend/apps/accounts/urls.py. The app must never stand in for them.
-const SERVER_PAGE = /^(api|admin|auth|signed-out)([/?]|$)/;
+const SERVER_PAGE = /^(api|admin|auth|print|signed-out)([/?]|$)/;
 
 const nameOf = address => address.slice(SCOPE.length);
 // The same file in another build, without its content hash.

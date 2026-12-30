@@ -56,20 +56,38 @@ class PageList extends StatelessWidget {
 }
 
 class PageTitle extends StatelessWidget {
-  const PageTitle(this.text, {super.key});
+  const PageTitle(this.text, {super.key, this.action});
   final String text;
 
+  /// A round button at the end of the line.
+  final Widget? action;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.md),
-    child: Semantics(
+  Widget build(BuildContext context) {
+    final title = Semantics(
       header: true,
       child: Text(
         text,
         style: sans(24, weight: FontWeight.w600, height: 1.2, color: Signal.of(context).ink),
       ),
-    ),
-  );
+    );
+    if (action case final action?) {
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.xs),
+        child: Row(
+          children: [
+            Expanded(child: title),
+            // Its icon ends where the text below it does.
+            Transform.translate(offset: const Offset(13, 0), child: action),
+          ],
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.md),
+      child: title,
+    );
+  }
 }
 
 /// The way up from a page that sits below another one.

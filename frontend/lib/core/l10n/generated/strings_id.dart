@@ -1164,7 +1164,7 @@ class StringsId extends Strings {
       'Periksa unduhan JSON pribadi Anda sebelum membuang data. Aplikasi ini tidak dapat mengimpornya.';
 
   @override
-  String get exportFailed => 'Ekspor tidak lengkap. Tidak ada data yang dibuang.';
+  String get exportFailed => 'Server tidak dapat membuat berkas ini. Tidak ada yang disimpan. Coba lagi nanti.';
 
   @override
   String get discardSignOut => 'Buang dan keluar';
@@ -3009,4 +3009,66 @@ class StringsId extends Strings {
   String odometerLast(String date) {
     return 'Angka terakhir $date';
   }
+
+  @override
+  String get exportHistory => 'Ekspor atau cetak';
+
+  @override
+  String get exportStats => 'Ekspor';
+
+  @override
+  String get exportDates => 'Tanggal';
+
+  @override
+  String get exportNoFilters => 'Tidak ada';
+
+  @override
+  String get exportCsv => 'Simpan sebagai CSV';
+
+  @override
+  String get exportCsvHint => 'Semua catatan yang cocok, untuk spreadsheet';
+
+  @override
+  String get exportPrint => 'Cetak';
+
+  @override
+  String get exportPrintHint => 'Halaman sederhana di tab baru';
+
+  @override
+  String get exportRecords => 'Simpan catatan';
+
+  @override
+  String get exportRecordsHint => 'Semua entri di balik hasil ini';
+
+  @override
+  String get exportResults => 'Simpan hasil';
+
+  @override
+  String get exportResultsHint => 'Total, biaya per jarak, dan nilai grafik';
+
+  @override
+  String get exportAsEntered =>
+      'Nominal, odometer, dan satuan tetap seperti yang Anda masukkan. Berkas hanya disebut namanya dan tidak disertakan.';
+
+  @override
+  String get exportWorkedOut => 'Server menghitung ulang hasilnya dari semua catatan yang tersinkron.';
+
+  @override
+  String get exportWorking => 'Menyiapkan…';
+
+  @override
+  String exportWaiting(int count) {
+    return '$count perubahan masih di perangkat ini dan belum disertakan sampai tersinkron.';
+  }
+
+  @override
+  String exportSaved(String name) {
+    return 'Tersimpan: $name';
+  }
+
+  @override
+  String get exportEmpty => 'Tidak ada catatan yang cocok. Tidak ada yang disimpan.';
+
+  @override
+  String get exportOffline => 'Odometrix tidak dapat dihubungi. Sambungkan, lalu coba lagi. Tidak ada yang disimpan.';
 }

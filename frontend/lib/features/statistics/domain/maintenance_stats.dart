@@ -49,6 +49,37 @@ class MaintenanceStats {
   late final totals = InvoiceTotals(history);
 }
 
+/// The task chosen in Stats, in lower case. Empty for all. It lasts as long as the tab is open.
+final maintenanceTaskProvider = NotifierProvider.autoDispose<MaintenanceTask, String>(MaintenanceTask.new);
+
+class MaintenanceTask extends Notifier<String> {
+  @override
+  String build() => '';
+  void choose(String task) => state = task;
+}
+
+/// The bar that narrows both the list of visits and the export sheet.
+final maintenanceBarProvider = NotifierProvider.autoDispose<MaintenanceBar, DateSpan?>(MaintenanceBar.new);
+
+class MaintenanceBar extends Notifier<DateSpan?> {
+  @override
+  DateSpan? build() {
+    ref.watch(maintenanceTaskProvider);
+    ref.watch(statsPeriodProvider);
+    return null;
+  }
+
+  void toggle(DateSpan span) => state = state == span ? null : span;
+  void clear() => state = null;
+}
+
+final selectedServiceBucketProvider = Provider.autoDispose<ServiceBucket?>((ref) {
+  final chosen = ref.watch(maintenanceBarProvider);
+  if (chosen == null) return null;
+  final stats = ref.watch(maintenanceStatsProvider(ref.watch(maintenanceTaskProvider)));
+  return stats.buckets.where((b) => b.span == chosen).firstOrNull;
+});
+
 final maintenanceStatsProvider = Provider.autoDispose.family<MaintenanceStats, String>((ref, task) {
   final today = CalendarDate.fromDateTime(ref.watch(clockProvider)().toLocal());
   final span = ref.watch(statsPeriodProvider).resolve(today);

@@ -409,6 +409,10 @@ class FakeServer implements HttpClientAdapter {
   final removedAttachments = <String>[];
   final uploads = <({String id, Map<String, String> fields, int size})>[];
 
+  /// Every export that was asked for, and what each one holds. Headings alone mean no match.
+  final exports = <Uri>[];
+  String exported = '"Date"\r\n"2026-12-28"\r\n';
+
   /// Only the attachment calls fail.
   bool attachmentsReachable = true;
 
@@ -703,6 +707,20 @@ class FakeServer implements HttpClientAdapter {
         throw DioException.connectionError(requestOptions: options, reason: 'the answer was lost');
       }
       return answer;
+    }
+    if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'exports', final kind, '']
+        when garageId == garage['id']) {
+      exports.add(options.uri);
+      if (refusals.remove('GET export') case (final status, final body)?) return _json(status, body);
+      if (!signedIn) return _error(401, 'not_authenticated');
+      if (kind != 'history' && kind != 'stats') return _error(404, 'not_found');
+      return ResponseBody.fromString(
+        '\ufeff$exported',
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['text/csv; charset=utf-8'],
+        },
+      );
     }
     if (options.uri.pathSegments case ['api', 'v1', 'garages', final garageId, 'changes', '']
         when garageId == garage['id']) {

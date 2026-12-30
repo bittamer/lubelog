@@ -25,13 +25,12 @@ class MaintenanceTab extends ConsumerStatefulWidget {
 }
 
 class _MaintenanceTabState extends ConsumerState<MaintenanceTab> {
-  String task = '';
   bool spending = false;
-  DateSpan? selected;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final task = ref.watch(maintenanceTaskProvider);
     final f = ref.watch(formatsProvider);
     final signal = Signal.of(context);
     final incomplete = ref.watch(statsHistoryIncompleteProvider);
@@ -40,7 +39,7 @@ class _MaintenanceTabState extends ConsumerState<MaintenanceTab> {
     final keys = stats.tasks.keys.toList()..sort();
     final heading = sans(17, weight: FontWeight.w600, color: signal.ink);
     final small = sans(13, color: signal.muted);
-    final bucket = stats.buckets.where((b) => b.span == selected).firstOrNull;
+    final bucket = ref.watch(selectedServiceBucketProvider);
     final visits = stats.history.reversed.where((v) {
       final day = CalendarDate.fromDateTime(v.record.occurredAt.toLocal());
       return bucket == null || day >= bucket.span.start && day <= bucket.span.end;
@@ -67,10 +66,9 @@ class _MaintenanceTabState extends ConsumerState<MaintenanceTab> {
                   child: Text(stats.tasks[key]!, maxLines: 2, overflow: TextOverflow.ellipsis),
                 ),
             ],
-            onChanged: (value) => setState(() {
-              task = value ?? '';
-              selected = null;
-            }),
+            onChanged: (value) {
+              ref.read(maintenanceTaskProvider.notifier).choose(value ?? '');
+            },
           ),
           const SizedBox(height: Space.sm),
         ],
@@ -103,11 +101,11 @@ class _MaintenanceTabState extends ConsumerState<MaintenanceTab> {
             spending: spending,
             formats: f,
             selected: bucket?.span,
-            onSelect: (span) => setState(() => selected = span == selected ? null : span),
+            onSelect: (span) => ref.read(maintenanceBarProvider.notifier).toggle(span),
           ),
           if (bucket != null)
             TextButton(
-              onPressed: () => setState(() => selected = null),
+              onPressed: () => ref.read(maintenanceBarProvider.notifier).clear(),
               child: Text(
                 '${_range(bucket.span, f)} · ${_count(bucket.totals, s)} · ${_amount(bucket.totals, f, s)} ×',
               ),

@@ -5,6 +5,8 @@ import '../../../app/design/icons.dart';
 import '../../../app/design/page_body.dart';
 import '../../../app/design/signal.dart';
 import '../../../app/preferences.dart';
+import '../../../app/router.dart';
+import '../../../app/sheet.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../domain/stats_providers.dart';
@@ -31,7 +33,15 @@ class StatsScreen extends ConsumerWidget {
 
     return PageBody(
       children: [
-        PageTitle(strings.stats),
+        PageTitle(
+          strings.stats,
+          action: RoundButton(
+            icon: SignalIcons.save,
+            label: strings.exportStats,
+            strong: true,
+            onPressed: () => openSheet(context, Sheet.export, Routes.stats),
+          ),
+        ),
         const SizedBox(height: Space.md),
         _StatsTabBar(selected: tab, onSelected: (next) => ref.read(statsTabProvider.notifier).choose(next)),
         const SizedBox(height: Space.md),
@@ -72,18 +82,18 @@ class StatsScreen extends ConsumerWidget {
   }
 }
 
+String statsTabLabel(StatsTab tab, Strings strings) => switch (tab) {
+  StatsTab.costs => strings.statsTabCosts,
+  StatsTab.energy => strings.statsTabEnergy,
+  StatsTab.distance => strings.statsTabDistance,
+  StatsTab.maintenance => strings.statsTabMaintenance,
+};
+
 class _StatsTabBar extends StatelessWidget {
   const _StatsTabBar({required this.selected, required this.onSelected});
 
   final StatsTab selected;
   final ValueChanged<StatsTab> onSelected;
-
-  static String _label(StatsTab tab, Strings strings) => switch (tab) {
-    StatsTab.costs => strings.statsTabCosts,
-    StatsTab.energy => strings.statsTabEnergy,
-    StatsTab.distance => strings.statsTabDistance,
-    StatsTab.maintenance => strings.statsTabMaintenance,
-  };
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +130,7 @@ class _StatsTabBar extends StatelessWidget {
                   ),
                 ),
               ),
-              child: Text(_label(tab, strings), maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: Text(statsTabLabel(tab, strings), maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
           );
         }

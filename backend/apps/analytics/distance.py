@@ -290,6 +290,9 @@ class VehiclePeriodDistance:
     covered_end: date | None
     covered_start_ms: int | None = None
     covered_end_ms: int | None = None
+    # Exact ownership-clipped boundaries, because calendar dates alone hide missing hours. True for
+    # a vehicle outside its ownership, which contributes neither distance nor spending.
+    covers_window: bool = False
 
 
 @dataclass(frozen=True)
@@ -434,6 +437,7 @@ def compute_period_distance(
 
     for prepared in prepared_list:
         ev = _evaluate_window(prepared, window_start_ms, window_end_ms)
+        bounds = _clip_bounds(prepared, window_start_ms, window_end_ms)
         v_cov_start, v_cov_end = _covered_dates(ev, zone)
         if ev.distance is not None:
             has_any = True
@@ -461,11 +465,16 @@ def compute_period_distance(
                 covered_end=v_cov_end,
                 covered_start_ms=ev.covered_start_ms,
                 covered_end_ms=ev.covered_end_ms,
+                covers_window=bounds is None
+                or (
+                    not ev.has_discontinuity
+                    and ev.covered_start_ms == bounds[0]
+                    and ev.covered_end_at_bound
+                ),
             )
         )
 
         # Collect readings inside the clipped period plus any flanking boundary readings.
-        bounds = _clip_bounds(prepared, window_start_ms, window_end_ms)
         in_window_ids: set[str] = set()
         if bounds is not None:
             eff_start, eff_end, end_inclusive = bounds

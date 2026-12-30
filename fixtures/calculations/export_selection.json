@@ -1,0 +1,42 @@
+{
+  "today": "2026-12-30",
+  "currency": "IDR",
+  "vehicles": [
+    {"id": "avanza", "name": "Avanza", "purchased_at": "2026-02-01"},
+    {"id": "vario", "name": "Vario 125", "archived_at": "2026-10-10T12:00:00Z"}
+  ],
+  "records": [
+    {"id": "too-early", "vehicle": "avanza", "at": "2026-01-31T12:00:00Z", "type": "expense", "amount": "9000", "expense": {"category": "fines", "label": "Before purchase"}},
+    {"id": "oil", "vehicle": "avanza", "at": "2026-07-05T12:00:00Z", "type": "maintenance", "amount": "325000.5", "description": "Oil change", "notes": "Synthetic 10W-40", "maintenance": {"category": "service", "workshop": "Bengkel Utama", "tags": ["Routine", "warranty"], "items": [{"description": "Chain tensioning", "amount": "40000"}]}},
+    {"id": "brakes", "vehicle": "vario", "at": "2026-07-20T12:00:00Z", "type": "maintenance", "amount": null, "description": "Brake pads", "maintenance": {"category": "repair", "workshop": "", "tags": ["brakes"], "items": []}},
+    {"id": "fuel", "vehicle": "avanza", "at": "2026-08-31T12:00:00Z", "type": "fuel", "amount": "250000", "fuel": {"unit": "litre", "volume": "19.23", "grade": "Pertamax", "station": "SPBU Senayan", "fill": "full"}},
+    {"id": "toll", "vehicle": "vario", "at": "2026-10-10T12:00:00Z", "type": "expense", "amount": "15000", "expense": {"category": "tolls", "label": "Trans-Java"}},
+    {"id": "after-archive", "vehicle": "vario", "at": "2026-10-10T12:00:01Z", "type": "expense", "amount": "7000", "expense": {"category": "parking", "label": ""}},
+    {"id": "free-charge", "vehicle": "avanza", "at": "2026-11-02T12:00:00Z", "type": "charging", "amount": "0", "charging": {"location": "home", "energy_kwh": "4.5"}},
+    {"id": "squeak", "vehicle": "avanza", "at": "2026-12-01T12:00:00Z", "type": "note", "amount": null, "notes": "Front brake squeak", "note": {"tags": ["Brakes", "rain"]}},
+    {"id": "dollars", "vehicle": "avanza", "at": "2026-12-02T12:00:00Z", "type": "expense", "amount": "20", "currency": "USD", "expense": {"category": "accessories", "label": "Mount"}}
+  ],
+  "history": [
+    {"name": "everything", "expected": ["dollars", "squeak", "free-charge", "after-archive", "toll", "fuel", "brakes", "oil", "too-early"]},
+    {"name": "one vehicle", "vehicle": "vario", "expected": ["after-archive", "toll", "brakes"]},
+    {"name": "both end days count", "start": "2026-07-20", "end": "2026-10-10", "expected": ["after-archive", "toll", "fuel", "brakes"]},
+    {"name": "an open end", "start": "2026-12-01", "expected": ["dollars", "squeak"]},
+    {"name": "two types", "types": ["fuel", "note"], "expected": ["squeak", "fuel"]},
+    {"name": "a category narrows only its own type", "types": ["maintenance", "expense"], "maintenance_categories": ["repair"], "expected": ["dollars", "after-archive", "toll", "brakes", "too-early"]},
+    {"name": "a category without its type", "expense_categories": ["tolls"], "expected": ["toll"]},
+    {"name": "any tag, whatever its case", "tags": ["brakes", "ROUTINE"], "expected": ["squeak", "brakes", "oil"]},
+    {"name": "fuel grade", "fuel_grade": "pertamax", "expected": ["fuel"]},
+    {"name": "every word has to occur", "search": "  Utama chain ", "expected": ["oil"]},
+    {"name": "the name of a category in English", "search": "service", "expected": ["oil"]},
+    {"name": "the name of a category in Indonesian", "search": "perbaikan", "language": "id", "expected": ["brakes"]},
+    {"name": "that name in the other language", "search": "perbaikan", "expected": []},
+    {"name": "vehicle names among all vehicles", "search": "vario", "expected": ["after-archive", "toll", "brakes"]},
+    {"name": "not once one is chosen", "vehicle": "vario", "search": "vario", "expected": []},
+    {"name": "every filter at once", "vehicle": "avanza", "types": ["maintenance"], "tags": ["warranty"], "search": "oil", "start": "2026-07-01", "end": "2026-07-31", "expected": ["oil"]}
+  ],
+  "costs": [
+    {"name": "ownership and currency limit all time", "expected": ["free-charge", "toll", "fuel", "oil"], "span": ["2026-07-05", "2026-11-02"], "costs": ["250000", "575000.5", "590000.5"], "vehicles": {"avanza": "575000.5", "vario": "15000"}, "categories": {"charging": "0", "tolls": "15000", "fuel": "250000", "maintenance": "325000.5"}, "periods": ["0", "15000", "250000", "325000.5"], "other_currency": true},
+    {"name": "a period and active vehicles only", "start": "2026-07-01", "end": "2026-10-31", "active_only": true, "expected": ["fuel", "oil"], "span": ["2026-07-01", "2026-10-31"], "costs": ["250000", "575000.5", "575000.5"], "vehicles": {"avanza": "575000.5"}, "categories": {"fuel": "250000", "maintenance": "325000.5"}, "periods": ["250000", "325000.5"], "other_currency": false},
+    {"name": "nothing paid", "start": "2026-09-01", "end": "2026-09-30", "expected": [], "span": ["2026-09-01", "2026-09-30"], "costs": [null, null, null], "vehicles": {}, "categories": {}, "periods": [], "other_currency": false}
+  ]
+}

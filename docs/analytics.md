@@ -69,3 +69,7 @@ Select a vehicle or use All vehicles to see separate fuel results for the select
 ## Export
 
 Provide CSV for underlying records and filtered datasets plus a simple printable vehicle history. Defer customizable reports and elaborate PDF dashboards.
+
+The button beside the title of History and Stats opens a sheet that repeats the selected vehicle, dates and filters. History saves every matching record or opens the printable page. Stats saves the records behind the open tab, or its results: totals, rates, vehicle and category sums, chart values and full-tank intervals. Records from Distance also say what each reading adds, and those from Maintenance how long and how far it was since the previous matching visit. A vehicle's own History exports that vehicle, which is how an archived one is taken along. Maintenance exports follow the chosen task and chart bar. Clear the bar to export the whole period.
+
+Django makes both from every synced record, as [ADR 43](adr/0043-exports.md) explains. Totals can therefore differ from a device with partial history or waiting changes, and the sheet names those changes. The app needs a connection and saves no empty file. Review changes against the [export mockup](design/export.html).

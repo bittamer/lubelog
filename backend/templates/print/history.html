@@ -1,0 +1,45 @@
+{% load static %}<!doctype html>
+<html lang="{{ language }}"{% if theme %} data-theme="{{ theme }}"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="{{ theme|default:'light dark' }}">
+<title>{{ name }} · {{ say.title }}</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="{% static 'odometrix/print.css' %}">
+<script src="{% static 'odometrix/print.js' %}" defer></script>
+</head>
+<body>
+<nav>
+  <a href="{{ back }}">{{ say.back }}</a>
+  <button type="button" id="print">{{ say.print }}</button>
+</nav>
+<main>
+  <p class="mark">Odometrix · {{ say.title }}</p>
+  <h1>{{ name }}</h1>
+  {% if about %}<p class="about">{{ about }}</p>{% endif %}
+  <dl>
+    <div><dt>{{ say.dates }}</dt><dd>{{ dates }}</dd></div>
+    <div><dt>{{ say.filters }}</dt><dd>{{ chosen }}</dd></div>
+    <div><dt>{{ say.count }}</dt><dd>{{ rows|length }}</dd></div>
+    {% if totals %}<div><dt>{{ say.spending }}</dt>{% for total in totals %}<dd class="reading">{{ total }}</dd>{% endfor %}</div>{% endif %}
+  </dl>
+  {% if rows %}
+  <table>
+    <thead><tr><th scope="col">{{ say.date }}</th><th scope="col">{{ say.entry }}</th><th scope="col" class="number">{{ say.odometer }}</th><th scope="col" class="number">{{ say.amount }}</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr>
+      <td class="when">{{ row.moment }}</td>
+      <td class="what"><strong>{{ row.title }}</strong>{% if named %}<small>{{ row.vehicle }}</small>{% endif %}{% if row.details %}<small>{{ row.details }}</small>{% endif %}{% if row.notes %}<small class="notes">{{ row.notes }}</small>{% endif %}{% if row.files %}<small>{{ say.files }}: {{ row.files }}</small>{% endif %}</td>
+      <td class="odometer number">{{ row.odometer|default_if_none:"" }}</td>
+      <td class="amount number">{{ row.amount|default_if_none:"" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="nothing">{{ say.nothing }}</p>{% endif %}
+  <footer>{{ prepared }}{% if rows %} {{ say.blank }}{% endif %}</footer>
+</main>
+</body>
+</html>

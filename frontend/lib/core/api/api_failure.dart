@@ -22,6 +22,8 @@ class ApiFailure implements Exception {
     if (body is ResponseBody && '${body.headers['content-type']}'.contains('application/json')) {
       if (body.statusCode == 401) return const ApiFailure(notAuthenticated);
       if (body.statusCode == 404) return const ApiFailure(notFound);
+      if (body.statusCode == 400) return const ApiFailure(invalid);
+      if (body.statusCode == 500) return const ApiFailure(serverError);
     }
     return const ApiFailure(unreachable);
   }
@@ -47,6 +49,9 @@ class ApiFailure implements Exception {
   static const reauthenticationRequired = 'reauthentication_required';
   static const recoveryLinkInvalid = 'recovery_link_invalid';
   static const notFound = 'not_found';
+
+  /// The server does not understand the request, perhaps because it runs another version.
+  static const invalid = 'invalid';
 
   /// The server itself failed, and may do better next time.
   static const serverError = 'server_error';
