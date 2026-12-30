@@ -332,6 +332,20 @@ void main() {
       expect(await budi.photo('a', 'v1'), isNull);
     });
 
+    test('saved drafts survive clearing copies and are scoped to their account and garage', () async {
+      final other = LocalStore(storage.open, 'budi');
+      addTearDown(other.close);
+      const values = {'value': '3.'};
+      await store.saveDraft(garage, 'reading', values);
+      await store.clearCopies();
+      expect(await store.draft(garage, 'reading'), values);
+      expect(await other.draft(garage, 'reading'), isNull);
+      expect(await store.draft('elsewhere', 'reading'), isNull);
+      expect(await store.waiting(refused: true), isEmpty);
+      await store.discardDraft(garage, 'reading');
+      expect(await store.draft(garage, 'reading'), isNull);
+    });
+
     test('clearing copies leaves only what the server lacks', () async {
       server.records = [readingRecord('theirs')];
       await engine.pull(garage);
@@ -488,6 +502,24 @@ void main() {
       await engineFor(store).pull(garage);
       expect(server.cursors, [null, 'one', 'one']);
       expect((await records()).map((row) => row.clientId), unorderedEquals(['first', 'second']));
+    });
+
+    test('an empty replacement spares refusals, other garages and submissions confirmed in flight', () async {
+      server.records = [readingRecord('obsolete')];
+      await engine.pull(garage);
+      await store.accept(TimelineRecord.fromJson({...readingRecord('other'), 'garage_id': 'elsewhere'}));
+      await store.addReading(reading('refused'));
+      await store.endAttempt((await store.waiting(refused: false)).single, 'invalid', refused: true);
+      await store.addReading(reading('sending'));
+      server.records.clear();
+      server.changePages[null] = {'cursor': 'empty', 'vehicles_changed': true};
+      await engine.pull(garage, refreshVehicles: () => engine.push());
+      expect(await store.cursor(garage), 'empty');
+      expect(
+        (await records()).map((r) => (r.clientId, r.syncStatus)),
+        unorderedEquals([('refused', SyncStatus.failed), ('sending', SyncStatus.synced)]),
+      );
+      expect((await store.watchRecords('elsewhere').first).single.clientId, 'other');
     });
 
     test('a failed commit retries the same page and an expired cursor replays safely', () async {

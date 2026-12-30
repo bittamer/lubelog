@@ -354,14 +354,27 @@ class LocalStore {
     }),
   );
 
-  /// Remove everything the server has too. Only records it has not confirmed stay.
+  /// Incomplete form values belong to this account and never enter the submission queue.
+  Future<void> saveDraft(String garageId, String id, Map<String, Object?> values) =>
+      write((database) => _setMeta(database, 'draft:$garageId:$id', jsonEncode(values)));
+
+  Future<Map<String, Object?>?> draft(String garageId, String id) => read((database) async {
+    final body = await _meta(database, 'draft:$garageId:$id').getSingleOrNull();
+    return body == null ? null : jsonDecode(body) as Map<String, Object?>;
+  });
+
+  Future<void> discardDraft(String garageId, String id) => write((database) async {
+    await (database.delete(database.localMeta)..where((row) => row.name.equals('draft:$garageId:$id'))).go();
+  });
+
+  /// Remove everything the server has too. Drafts and unconfirmed records stay.
   Future<void> clearCopies() => _quietly(
     () => write((database) async {
       await (database.delete(
         database.localRecords,
       )..where((row) => row.syncStatus.equalsValue(SyncStatus.synced))).go();
       await database.delete(database.localPhotos).go();
-      await database.delete(database.localMeta).go();
+      await (database.delete(database.localMeta)..where((row) => row.name.like('draft:%').not())).go();
     }),
   );
 
@@ -520,29 +533,53 @@ class LocalStore {
 
   Future<String?> cursor(String garageId) => read((database) => _meta(database, 'cursor:$garageId').getSingleOrNull());
 
-  /// Check the starting point inside the transaction. A late answer must never undo another
+  /// Only copies already confirmed before a rebuild can be obsolete. A submission accepted
+  /// during the download might not appear until the following incremental page.
+  Future<Set<String>> syncedIds(String garageId) => read((database) async {
+    final rows = database.select(database.localRecords)
+      ..where((row) => row.garageId.equals(garageId) & row.syncStatus.equalsValue(SyncStatus.synced));
+    return (await rows.map((row) => row.clientId).get()).toSet();
+  });
+
+  /// One incremental page or an entire replacement. A late answer must never undo another
   /// tab's progress or put copies back after sign-out.
-  Future<bool> applyPage(
-    ChangePage page,
+  Future<bool> applyPages(
+    List<ChangePage> pages,
     String? previous,
     HistorySummary? summary,
-    Future<void> Function(LocalDatabase database) mergeFiles,
-  ) => write((database) async {
-    final key = 'cursor:${page.garageId}';
+    Future<void> Function(LocalDatabase database, ChangePage page) mergeFiles, {
+    Set<String>? obsolete,
+  }) => write((database) async {
+    final garageId = pages.last.garageId;
+    final key = 'cursor:$garageId';
     if (await _meta(database, key).getSingleOrNull() != previous) return false;
-    await _merge(database, page.garageId, page.records);
-    if (page.removedRecords.isNotEmpty) {
-      await (database.delete(database.localRecords)..where(
+    if (obsolete != null && obsolete.isNotEmpty) {
+      // The whole garage can exceed SQLite's parameter limit.
+      await database.batch((batch) {
+        for (final id in obsolete) {
+          batch.deleteWhere(
+            database.localRecords,
             (row) =>
-                row.garageId.equals(page.garageId) &
-                row.clientId.isIn(page.removedRecords) &
-                row.syncStatus.equalsValue(SyncStatus.synced),
-          ))
-          .go();
+                row.garageId.equals(garageId) & row.clientId.equals(id) & row.syncStatus.equalsValue(SyncStatus.synced),
+          );
+        }
+      });
     }
-    await mergeFiles(database);
+    for (final page in pages) {
+      await _merge(database, garageId, page.records);
+      if (page.removedRecords.isNotEmpty) {
+        await (database.delete(database.localRecords)..where(
+              (row) =>
+                  row.garageId.equals(garageId) &
+                  row.clientId.isIn(page.removedRecords) &
+                  row.syncStatus.equalsValue(SyncStatus.synced),
+            ))
+            .go();
+      }
+      await mergeFiles(database, page);
+    }
     if (summary != null) await _setMeta(database, _summary, jsonEncode(summary.toJson()));
-    await _setMeta(database, key, page.cursor);
+    await _setMeta(database, key, pages.last.cursor);
     return true;
   });
 

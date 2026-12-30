@@ -81,18 +81,29 @@ class SyncEngine {
     var previous = await _store.cursor(garageId);
     var restarted = false;
     while (true) {
-      late ChangePage page;
+      final pages = <ChangePage>[];
+      Set<String>? replaceable;
       try {
-        page = await _api.changes(garageId, previous);
+        pages.add(await _api.changes(garageId, previous));
       } on ApiFailure catch (failure) {
         if (previous == null || restarted || failure.code != 'cursor_expired') rethrow;
-        // Keep the old position until the first replacement page reaches storage.
         restarted = true;
-        page = await _api.changes(garageId, null);
+        // No network waits inside SQLite. A failed rebuild leaves the expired cursor for retry.
+        replaceable = await _store.syncedIds(garageId);
+        final seen = <String>{previous};
+        String? next;
+        do {
+          final page = await _api.changes(garageId, next);
+          if (!seen.add(page.cursor)) throw const ApiFailure(ApiFailure.unreachable);
+          pages.add(page);
+          next = page.cursor;
+          replaceable.removeAll(page.records.map((record) => record.clientId));
+        } while (pages.last.more);
       }
-      if (page.vehiclesChanged) await refreshVehicles?.call();
+      if (pages.any((page) => page.vehiclesChanged)) await refreshVehicles?.call();
+      final page = pages.last;
       final summary = !page.more && page.cursor != previous ? await _api.summary(garageId) : null;
-      if (!await _attachments.applyPage(page, previous, summary)) {
+      if (!await _attachments.applyPages(pages, previous, summary, obsolete: replaceable)) {
         // Another tab moved ahead while the page was in flight.
         previous = await _store.cursor(garageId);
         if (previous == null) return;
