@@ -22,6 +22,8 @@ Offer common tasks suited to the vehicle class and powertrain, recent choices fi
 
 Use one visit category. Allow several task descriptions and optional item amounts. The final saved total is authoritative. Count it once. Leave it blank when unknown, even with priced items. Enter zero for free work. The [visit currency](adr/0024-maintenance-amounts.md) applies to every amount.
 
+**Schedule the next one** opens a [schedule](care.md#schedules) for the same work after the save, in place of Undo. Remove the visit from History if needed.
+
 Show an inline completion option for linked schedules. Preselect unambiguous matches, preview the next threshold and require confirmation before a backdated entry changes a schedule. Restart actual-completion intervals from the service date and reading. Preserve fixed targets for fixed schedules.
 
 ## Expenses, readings and notes

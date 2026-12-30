@@ -5,6 +5,7 @@ import 'dart:convert' as convert;
 import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/new_reminder_request.dart' as models show NewReminderRequest;
+import 'models/pause_request.dart' as models show PauseRequest;
 import 'models/reminder.dart' as models show Reminder;
 import 'models/reminder_details_request.dart' as models show ReminderDetailsRequest;
 import 'models/reminder_list.dart' as models show ReminderList;
@@ -52,7 +53,7 @@ class CareClient {
     return models.ReminderList.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Add a reminder due on a date, at an odometer reading or at whichever comes first. With neither it is planned work. Repeating a request returns the same reminder with 200 instead of 201. Viewers cannot add reminders.
+  /// Add a reminder due on a date, at an odometer reading or at whichever comes first. With neither it is planned work. With repeat it is the next occurrence of a schedule, due as given or counted from last_done. Repeating a request returns the same reminder with 200 instead of 201. Viewers cannot add reminders.
   Future<models.Reminder> createReminder({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -96,7 +97,7 @@ class CareClient {
     return models.Reminder.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Replace everything an owner writes. A different date or distance also ends a snooze. Send the version you saw. A newer one gets 409 with stale_reminder, an archived vehicle 409 with vehicle_archived. Viewers cannot change reminders.
+  /// Replace everything an owner writes. A different date or distance also ends a snooze. Changing how it repeats leaves the next date and distance as sent, and leaving repeat out makes it happen once. Send the version you saw. A newer one gets 409 with stale_reminder, an archived vehicle 409 with vehicle_archived. Viewers cannot change reminders.
   Future<models.Reminder> replaceReminder({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -188,7 +189,7 @@ class CareClient {
     );
   }
 
-  /// Mark a reminder done. No record is created, so history and spending stay unchanged. Repeating this returns the same answer. Send the version you saw. A newer one gets 409 with stale_reminder, an archived vehicle 409 with vehicle_archived. Viewers cannot change reminders.
+  /// Mark a reminder done. No record is created, so history and spending stay unchanged. Repeating work gets 400, because it needs its next date or distance. Sending this again returns the same answer. Send the version you saw. A newer one gets 409 with stale_reminder, an archived vehicle 409 with vehicle_archived. Viewers cannot change reminders.
   Future<models.Reminder> completeReminder({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -230,6 +231,56 @@ class CareClient {
           "/complete/",
       options: _options,
       queryParameters: <String, Object?>{"version": version},
+      cancelToken: cancelToken,
+    );
+    return models.Reminder.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Stop a schedule from warning anybody, or resume it. The next date and distance stay as they are, even if they pass meanwhile. Only repeating work can pause. Send the version you saw. A newer one gets 409 with stale_reminder, an archived vehicle 409 with vehicle_archived. Viewers cannot change reminders.
+  Future<models.Reminder> pauseReminder({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String garageId,
+    required String reminderId,
+    required int version,
+    required models.PauseRequest body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(garageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(reminderId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/reminders/" + Uri.encodeComponent(reminderId) + "/pause/",
+      options: _options,
+      queryParameters: <String, Object?>{"version": version},
+      data: convert.jsonEncode(body),
       cancelToken: cancelToken,
     );
     return models.Reminder.fromJson(response.data as Map<String, Object?>);

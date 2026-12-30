@@ -98,6 +98,25 @@ class StatsPeriodController extends Notifier<PeriodSelection> {
   }
 }
 
+/// After how many days this account no longer trusts an odometer reading to tell how far work still
+/// is. Calendar dates never depend on it.
+final staleAfterProvider = NotifierProvider<StaleAfter, int>(StaleAfter.new);
+
+class StaleAfter extends Notifier<int> {
+  static const choices = [14, 30, 60, 90], standard = 30;
+
+  @override
+  int build() {
+    final kept = int.tryParse(readPreference(own(ref.watch(accountIdProvider), 'stale_after')) ?? '');
+    return choices.contains(kept) ? kept! : standard;
+  }
+
+  void choose(int days) {
+    savePreference(own(ref.read(accountIdProvider), 'stale_after'), '$days');
+    state = days;
+  }
+}
+
 enum HomeMetric { spending, rate, efficiency, trend }
 
 final hiddenMetricsProvider = NotifierProvider<HiddenMetrics, Set<HomeMetric>>(HiddenMetrics.new);

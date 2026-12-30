@@ -11,6 +11,8 @@ from apps.garages.models import Garage
 from apps.records.models import ReadingUnit
 from apps.vehicles.models import Vehicle
 
+from .recurrence import Mark, Period, Rule
+
 
 def _distance() -> "models.DecimalField[Decimal | None, Decimal | None]":
     return models.DecimalField(
@@ -22,10 +24,71 @@ def _distance() -> "models.DecimalField[Decimal | None, Decimal | None]":
     )
 
 
+class Schedule(models.Model):
+    """How work repeats. Each reminder of it is one occurrence, and only one is open at a time.
+
+    Everything else, such as the title and the next date, belongs to that reminder. Change it
+    through services. See docs/adr/0037-maintenance-schedules.md.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="schedules")
+    every = models.PositiveSmallIntegerField(null=True, blank=True)
+    period = models.CharField(max_length=5, choices=Period.choices, blank=True)
+    distance_value = _distance()
+    distance_unit = models.CharField(max_length=2, choices=ReadingUnit.choices, blank=True)
+    # Whether the next target follows the last one, and not when the work was really done.
+    fixed = models.BooleanField(default=False)
+    # Where the dates of a fixed schedule are counted from, so that a 31st survives February.
+    anchor_date = models.DateField(null=True, blank=True)
+    paused_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints: ClassVar = [
+            models.CheckConstraint(
+                condition=Q(every__isnull=True, period="")
+                | Q(every__gte=1, every__isnull=False, period__in=Period.values),
+                name="care_schedule_whole_period",
+            ),
+            models.CheckConstraint(
+                condition=Q(distance_value__isnull=True, distance_unit="")
+                | Q(
+                    distance_value__gt=0,
+                    distance_value__isnull=False,
+                    distance_unit__in=ReadingUnit.values,
+                ),
+                name="care_schedule_whole_distance",
+            ),
+            models.CheckConstraint(
+                condition=Q(every__isnull=False) | Q(distance_value__isnull=False),
+                name="care_schedule_repeats",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Schedule {self.pk}"
+
+    @property
+    def rule(self) -> Rule:
+        return Rule(
+            every=self.every,
+            period=Period(self.period) if self.period else None,
+            distance=self.distance_value,
+            unit=ReadingUnit(self.distance_unit) if self.distance_unit else None,
+            fixed=self.fixed,
+        )
+
+    @property
+    def distance(self) -> "Schedule | None":
+        """The two distance fields as one, for the API."""
+        return None if self.distance_value is None else self
+
+
 class Reminder(models.Model):
     """Something to do for one vehicle once. Without a date or a distance it is planned work.
 
-    Change it through services. See docs/adr/0036-reminders.md.
+    With a schedule it is the next occurrence of repeating work. Change it through services. See
+    docs/adr/0036-reminders.md.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -43,6 +106,14 @@ class Reminder(models.Model):
     due_km = _distance()
     # When that number was chosen. It tells which odometer it means after a replacement.
     due_set_at = models.DateTimeField(null=True, blank=True)
+
+    schedule = models.ForeignKey(
+        Schedule, null=True, blank=True, on_delete=models.SET_NULL, related_name="occurrences"
+    )
+    # How far ahead it is due soon. Null leaves that to the rules in due.py.
+    warn_days = models.PositiveSmallIntegerField(null=True, blank=True)
+    warn_value = _distance()
+    warn_unit = models.CharField(max_length=2, choices=ReadingUnit.choices, blank=True)
 
     # Alerts pause until this day. The date and distance above never move with it.
     snoozed_until = models.DateField(null=True, blank=True)
@@ -78,6 +149,16 @@ class Reminder(models.Model):
                 | Q(due_value__isnull=False),
                 name="care_only_due_work_snoozes",
             ),
+            models.CheckConstraint(
+                condition=Q(warn_value__isnull=True, warn_unit="")
+                | Q(warn_value__gte=0, warn_value__isnull=False, warn_unit__in=ReadingUnit.values),
+                name="care_reminder_whole_warning",
+            ),
+            models.UniqueConstraint(
+                fields=("schedule",),
+                condition=Q(completed_at=None),
+                name="care_one_open_per_schedule",
+            ),
         ]
 
     def __str__(self) -> str:
@@ -87,3 +168,13 @@ class Reminder(models.Model):
     def due_odometer(self) -> "Reminder | None":
         """The four distance fields as one, for the API. Null when no distance makes it due."""
         return None if self.due_value is None else self
+
+    @property
+    def warn_distance(self) -> "Reminder | None":
+        return None if self.warn_value is None else self
+
+    @property
+    def mark(self) -> Mark | None:
+        if self.due_value is None or self.due_set_at is None:
+            return None
+        return Mark(self.due_value, ReadingUnit(self.due_unit), self.due_set_at)

@@ -211,6 +211,9 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   Timer? _settling;
   List<NewFile> _files = const [];
 
+  /// Whether to go on to a schedule for this work once the visit is saved.
+  late bool _scheduleNext = widget.capture?.values['schedule'] == true;
+
   /// Where the page that shows a file finds the ones that are only in this form.
   late final Map<String, NewFile> _shown = ref.read(unsavedFilesProvider);
 
@@ -390,11 +393,16 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     }
     // It is in storage. Nothing below may claim otherwise.
     rememberVehicle(account, vehicle.id);
-    if (messenger.mounted) {
+    final next = created && visit != null && _scheduleNext;
+    if (messenger.mounted && !next) {
       confirmSaved(messenger, account, savedAs, created ? entry : null, fileIds);
     }
     if (created) unawaited(sync.sync(pull: false));
-    if (mounted) _close();
+    if (!mounted) return;
+    if (!next) return _close();
+    // In place of this form, so that Back leads to the page before it.
+    final address = Routes.newReminder(beneathSheet(widget.state), visit: savedAs, logged: true);
+    Router.neglect(context, () => context.go(address, extra: widget.state.extra));
   }
 
   static Observation _observe(NewRecord reading) => Observation(
@@ -792,6 +800,21 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
             ],
           ),
           AddFiles(onPicked: _busy ? null : _attach),
+        ],
+        if (visit != null && widget.edit == null) ...[
+          const SizedBox(height: Space.sm),
+          TickRow(
+            label: strings.careVisitNext,
+            hint: strings.careVisitNextHint,
+            value: _scheduleNext,
+            onChanged: _busy
+                ? null
+                : (on) => setState(() {
+                    _scheduleNext = on;
+                    widget.capture?.put('schedule', on);
+                  }),
+          ),
+          const SizedBox(height: Space.sm),
         ],
         if (visit != null)
           ...visit.extra(

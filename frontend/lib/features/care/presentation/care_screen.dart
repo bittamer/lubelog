@@ -47,6 +47,7 @@ class CareScreen extends ConsumerWidget {
             (CareGroup.attention, s.needsAttention),
             (CareGroup.upcoming, s.careUpcoming),
             (CareGroup.planned, s.carePlanned),
+            (CareGroup.paused, s.carePaused),
           ])
             if (items.where((item) => item.group == group).toList() case final rows when rows.isNotEmpty) ...[
               SectionTitle(s.careGroup(title, rows.length)),
@@ -140,27 +141,29 @@ class _Row extends ConsumerWidget {
     final s = Strings.of(context), signal = Signal.of(context), f = ref.watch(formatsProvider);
     final CareItem(:reminder, :due) = item;
     final odometer = dueOdometer(reminder, f), date = reminder.dueDate == null ? null : f.date(reminder.dueDate!);
-    final facts = [
-      if (odometer != null && date != null) s.careEither(odometer, date) else ?(odometer ?? date),
-      if (named) item.vehicle.name,
-    ].join(' · ');
-    final calm = due.status == DueStatus.planned || due.status == DueStatus.onTrack;
+    final facts = [?eitherText(odometer, date, s), if (named) item.vehicle.name].join(' · ');
+    final calm = item.paused || due.status == DueStatus.planned || due.status == DueStatus.onTrack;
     return ActionRow(
-      picture: StatusLamp(due.status),
+      picture: StatusLamp(due.status, paused: item.paused),
       title: reminder.title,
       details: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            dueText(due, s, f),
-            style: sans(14, weight: calm ? FontWeight.w500 : FontWeight.w600, color: due.status.ink(signal)),
+            careStatus(item, s, f),
+            style: sans(14, weight: calm ? FontWeight.w500 : FontWeight.w600, color: careInk(item, signal)),
           ),
           if (facts.isNotEmpty) Text(facts, style: sans(13, color: signal.muted)),
-          if (item.snoozed)
-            Padding(
-              padding: const EdgeInsets.only(top: 5),
-              child: SignalBadge(s.careSnoozed(f.date(reminder.snoozedUntil!)), icons: const [SignalIcons.clock]),
-            ),
+          if (!item.paused)
+            for (final (icon, text) in [
+              if (item.snoozed) (SignalIcons.clock, s.careSnoozed(f.date(reminder.snoozedUntil!))),
+              if (item.awaitsReading) (SignalIcons.odometer, s.careAwaitsTag),
+              if (due.stale) (SignalIcons.odometer, s.careReadingOld(due.readingDays!)),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: SignalBadge(text, icons: [icon]),
+              ),
         ],
       ),
       onPressed: () => openReminder(context, reminder.id),

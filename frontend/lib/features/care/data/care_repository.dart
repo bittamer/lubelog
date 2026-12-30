@@ -43,6 +43,15 @@ class CareRepository {
     ),
   );
 
+  Future<Reminder> pause(Reminder seen, {required bool paused}) => ApiFailure.guard(
+    () => _api.care.pauseReminder(
+      garageId: seen.garageId,
+      reminderId: seen.id,
+      version: seen.version,
+      body: PauseRequest(paused: paused),
+    ),
+  );
+
   Future<void> complete(Reminder seen) => ApiFailure.guard(
     () => _api.care.completeReminder(garageId: seen.garageId, reminderId: seen.id, version: seen.version),
   );

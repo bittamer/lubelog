@@ -2579,4 +2579,232 @@ class StringsEn extends Strings {
 
   @override
   String get careNotHere => 'Your reminders aren’t on this device yet. They load once you’re connected.';
+
+  @override
+  String get careHowOften => 'How often?';
+
+  @override
+  String get careOnce => 'Once';
+
+  @override
+  String get careRepeats => 'Repeats';
+
+  @override
+  String get careByTime => 'Repeat by time (optional)';
+
+  @override
+  String careByDistance(String unit) {
+    return 'Repeat by distance (optional) ($unit)';
+  }
+
+  @override
+  String get carePeriod => 'Unit of time';
+
+  @override
+  String get careUnitDays => 'days';
+
+  @override
+  String get careUnitWeeks => 'weeks';
+
+  @override
+  String get careUnitMonths => 'months';
+
+  @override
+  String get careUnitYears => 'years';
+
+  @override
+  String get careRepeatHint => 'With both, whichever comes first counts.';
+
+  @override
+  String get careRepeatMissing => 'Say how often it repeats, by time or by distance.';
+
+  @override
+  String careWholeNumber(int least) {
+    return 'Enter a whole number from $least to 999.';
+  }
+
+  @override
+  String get careNextWhen => 'When is it next due?';
+
+  @override
+  String get careFromLast => 'From last time';
+
+  @override
+  String get careKnown => 'I know when';
+
+  @override
+  String get careLastDone => 'Last done';
+
+  @override
+  String get careLastMissing => 'Say when it was last done.';
+
+  @override
+  String careLastOdometer(String unit) {
+    return 'Odometer then (optional) ($unit)';
+  }
+
+  @override
+  String careFromVisit(String date) {
+    return 'From your visit on $date';
+  }
+
+  @override
+  String get careNext => 'Next due';
+
+  @override
+  String get careNextDate => 'Next due date (optional)';
+
+  @override
+  String careNextOdometer(String unit) {
+    return 'Next due at odometer (optional) ($unit)';
+  }
+
+  @override
+  String get careNextMissing => 'Add the next date or odometer reading.';
+
+  @override
+  String get careAwaits => 'The distance counts once you add the odometer reading from last time.';
+
+  @override
+  String get careAwaitsTag => 'Needs last reading';
+
+  @override
+  String get careMore => 'More settings';
+
+  @override
+  String get careMoreHint => 'Counting and warnings';
+
+  @override
+  String get careWarnMoreHint => 'When to warn you';
+
+  @override
+  String get careBasis => 'Count the next one from';
+
+  @override
+  String get careBasisDone => 'When it’s done';
+
+  @override
+  String get careBasisDue => 'When it was due';
+
+  @override
+  String get careBasisHint => 'When it was due suits renewals such as insurance.';
+
+  @override
+  String get careWarnDays => 'Warn before the date (days)';
+
+  @override
+  String careWarnDistance(String unit) {
+    return 'Warn before the distance ($unit)';
+  }
+
+  @override
+  String careWarnHint(String ahead) {
+    return 'Leave empty for automatic: $ahead before.';
+  }
+
+  @override
+  String careDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days', one: '1 day');
+    return '$_temp0';
+  }
+
+  @override
+  String careBoth(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String get careWarning => 'Warning';
+
+  @override
+  String careAhead(String ahead) {
+    return '$ahead before';
+  }
+
+  @override
+  String careEvery(String interval) {
+    return 'Every $interval';
+  }
+
+  @override
+  String careEveryDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days', one: 'day');
+    return '$_temp0';
+  }
+
+  @override
+  String careEveryWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count weeks', one: 'week');
+    return '$_temp0';
+  }
+
+  @override
+  String careEveryMonth(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count months', one: 'month');
+    return '$_temp0';
+  }
+
+  @override
+  String careEveryYear(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count years', one: 'year');
+    return '$_temp0';
+  }
+
+  @override
+  String get careCounts => 'Counts from';
+
+  @override
+  String get carePause => 'Pause';
+
+  @override
+  String get carePauseHint => 'Stops warnings until you resume';
+
+  @override
+  String get carePaused => 'Paused';
+
+  @override
+  String get careResume => 'Resume';
+
+  @override
+  String careReadingOld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Reading $count days old',
+      one: 'Reading 1 day old',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String careReadingOldNote(int count) {
+    return 'The last reading is $count days old, so less distance may be left.';
+  }
+
+  @override
+  String get careUpdateReading => 'Update odometer';
+
+  @override
+  String get careUpdateReadingHint => 'Shows how much distance is really left';
+
+  @override
+  String get careDeleteSchedule => 'Delete schedule';
+
+  @override
+  String get careDeleteScheduleAsk => 'Delete this schedule for good? Past visits stay in History.';
+
+  @override
+  String get careFromRecord => 'Schedule next time';
+
+  @override
+  String get careVisitNext => 'Schedule the next one';
+
+  @override
+  String get careVisitNextHint => 'Opens after you save this visit';
+
+  @override
+  String get careVisitLogged => 'Visit saved. Now choose when it’s due again.';
+
+  @override
+  String get careStaleAfter => 'Flag old odometer readings after (days)';
 }

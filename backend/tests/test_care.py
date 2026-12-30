@@ -297,7 +297,8 @@ def test_the_database_refuses_half_a_distance_and_a_pointless_snooze(
 
 @pytest.mark.django_db(transaction=True)
 def test_two_devices_finish_it_together(garage: Garage, sari: User, xsr: Vehicle) -> None:
-    details = {"title": "Oil", "notes": "", "due_date": None, "due_odometer": None}
+    details = dict.fromkeys(("due_date", "due_odometer", "repeat", "last_done"))
+    details |= {"title": "Oil", "notes": "", "warn_days": None, "warn_distance": None}
     row, _ = create_reminder(garage, actor=sari, client_id=uuid4(), vehicle_id=xsr.pk, **details)
 
     def finish() -> Reminder:

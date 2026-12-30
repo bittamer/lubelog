@@ -59,9 +59,12 @@ abstract final class Routes {
   static String reminder(String id) => '${_over(care, Sheet.reminder.segment)}?reminder=$id';
   static String editReminder(String id, {bool due = false}) => '$care/edit?reminder=$id${due ? '&only=due' : ''}';
 
-  /// The form for a new reminder, over the page at [location]. [note] is the record it starts from.
-  static String newReminder(String location, {String? note}) =>
-      '${_over(location, 'new-reminder')}${note == null ? '' : '?note=$note'}';
+  /// The form for a new reminder, over the page at [location]. [note] or [visit] is the record it
+  /// starts from, and [logged] says that the visit was saved a moment ago.
+  static String newReminder(String location, {String? note, String? visit, bool logged = false}) {
+    final from = [if (note != null) 'note=$note', if (visit != null) 'visit=$visit', if (logged) 'logged=1'];
+    return '${_over(location, 'new-reminder')}${from.isEmpty ? '' : '?${from.join('&')}'}';
+  }
 
   /// Forms for a new record, over the page at [location].
   static String fuel(String location) => _over(location, 'fuel');

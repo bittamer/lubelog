@@ -23,6 +23,11 @@ const everyPage = [
   '/care/edit?reminder=soon&only=due',
   '/care/new-reminder',
   '/history/new-reminder?note=note1',
+  '/care/reminder?reminder=repeat',
+  '/care/reminder?reminder=paused',
+  '/care/edit?reminder=repeat',
+  '/care/edit?reminder=repeat&only=due',
+  '/history/new-reminder?visit=maint1&logged=1',
   '/stats',
   '/settings',
   '/settings/garage',
@@ -153,6 +158,20 @@ final _reminders = [
   ),
   reminder('later', 'Uji emisi', vehicle: 'l', date: '2099-12-31'),
   reminder('plan', 'Periksa bunyi rem depan', vehicle: 'l'),
+  reminder(
+    'repeat',
+    'Servis berkala dan ganti oli mesin',
+    vehicle: 'l',
+    date: '2099-12-31',
+    km: '9999999.9',
+    every: 12,
+    far: '9999999.9',
+    fixed: true,
+    warnDays: 999,
+    warnKm: '9999999.9',
+  ),
+  reminder('waits', 'Rotasi ban', vehicle: 'l', far: '10000.0'),
+  reminder('paused', 'Ganti minyak rem', vehicle: 'l', date: '2099-12-31', every: 24, paused: '2026-12-01T00:00:00Z'),
 ];
 
 /// Pages that look different once the server is gone.
@@ -340,8 +359,21 @@ void testFit(List<double> widths) {
               if (!at.endsWith('due')) await tester.enterText(find.byType(TextField).first, '');
               await tapVisible(tester, find.byType(ActionButton).last);
             }
+            // A visit starts a schedule. Saving it half filled in marks what is wrong.
+            if (at.contains('visit=')) {
+              await tapVisible(tester, find.byType(Disclosure));
+              for (final field in [1, 4, 5]) {
+                await tester.enterText(find.byType(TextField).at(field), 'x');
+              }
+              await tapVisible(tester, find.byType(ActionButton).last);
+              await tester.enterText(find.byType(TextField).at(1), '12');
+              await tester.enterText(find.byType(TextField).at(2), '9999999.9');
+              await tester.pumpAndSettle();
+            }
             // Finishing, snoozing and deleting each ask something.
-            if (at.startsWith('/care/reminder')) {
+            if (at.endsWith('=paused')) {
+              await tapVisible(tester, find.byType(ActionButton).last);
+            } else if (at.startsWith('/care/reminder')) {
               final sheet = find.byType(ReminderSheet);
               final actions = find.descendant(of: sheet, matching: find.byType(ActionButton));
               await tapVisible(tester, actions.first);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:odometrix/app/design/controls.dart';
@@ -6,6 +8,7 @@ import 'package:odometrix/app/design/page_body.dart';
 import 'package:odometrix/app/platform/page_memory.dart' as page;
 import 'package:odometrix/core/api/generated/odometrix_api.dart' show Reminder;
 import 'package:odometrix/core/storage/local_store.dart';
+import 'package:odometrix/features/care/domain/reminders.dart';
 import 'package:odometrix/features/care/presentation/care_screen.dart';
 import 'package:odometrix/features/care/presentation/reminder_sheet.dart';
 import 'package:odometrix/features/sync/domain/sync_controller.dart';
@@ -115,6 +118,28 @@ void main() {
     await tapVisible(tester, button('Stats'));
     await tapVisible(tester, find.text('Costs').first);
     expect(find.text('No recorded amounts in this period.'), findsOneWidget);
+  });
+
+  testWidgets('done closes the sheet even when a sync noticed first', (tester) async {
+    final server = garage(), browser = FakeBrowser(tester);
+    final container = await launch(tester, server, at: '/care', now: _now);
+    await tapVisible(tester, find.text('Oil change'));
+    await tapVisible(tester, inSheet('Mark done'));
+    final answer = server.gate = Completer<void>();
+    await tapVisible(tester, inSheet('Mark done'));
+    // The server is done with it, and the list arrives before that answer.
+    final row = server.reminders[2];
+    server
+      ..gate = null
+      ..reminders = [...server.reminders.where((other) => other != row)]
+      ..refusals['POST complete'] = (200, {...row, 'completed_at': '2026-12-29T07:05:00Z', 'version': 2});
+    unawaited(container.read(remindersProvider(server.user['id']! as String).notifier).refresh());
+    await settle(tester);
+    expect(find.textContaining('This reminder is gone'), findsOneWidget);
+    answer.complete();
+    await settle(tester);
+    expect(browser.address, '/care');
+    expect(find.byType(ReminderSheet), findsNothing);
   });
 
   testWidgets('snoozing leaves the date and distance, rescheduling moves them', (tester) async {

@@ -84,6 +84,13 @@ class SettingsScreen extends ConsumerWidget {
         _Examples(currency: garage?.currency ?? 'IDR'),
         const SizedBox(height: Space.sm),
         Text(strings.exampleNote, style: sans(13, color: Signal.of(context).muted)),
+        gap,
+        SegmentedChoice(
+          label: strings.careStaleAfter,
+          options: {for (final days in StaleAfter.choices) days: '$days'},
+          selected: ref.watch(staleAfterProvider),
+          onSelected: ref.read(staleAfterProvider.notifier).choose,
+        ),
         const SizedBox(height: 26),
         if (account != null)
           ActionRow(

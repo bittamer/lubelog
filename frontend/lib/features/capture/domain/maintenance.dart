@@ -29,6 +29,31 @@ String visitKind(VisitCategory category, Strings strings) => switch (category) {
   VisitCategory.upgrade => strings.visitUpgrade,
 };
 
+/// Everything a visit says was done, its description first.
+Iterable<String> visitTasks(LocalRecord record) {
+  final seen = <String>{};
+  return [
+    record.description,
+    ...?record.visit?.items?.map((item) => item.description),
+  ].where((task) => task.trim().isNotEmpty && seen.add(task.trim().toLowerCase()));
+}
+
+/// The last visit on this vehicle that did [task], whatever the case it was typed in. History
+/// arrives newest first. One the server refused may never have happened.
+LocalRecord? lastVisitFor(String task, String vehicleId, Iterable<LocalRecord> records) {
+  final wanted = task.trim().toLowerCase();
+  if (wanted.isEmpty) return null;
+  return records
+      .where(
+        (record) =>
+            record.vehicleId == vehicleId &&
+            record.maintenanceJson != null &&
+            record.syncStatus != SyncStatus.failed &&
+            visitTasks(record).any((done) => done.trim().toLowerCase() == wanted),
+      )
+      .firstOrNull;
+}
+
 /// History arrives newest first. Reuse only work on this vehicle.
 Iterable<String> visitSuggestions(Vehicle vehicle, Iterable<LocalRecord> records, Strings strings) sync* {
   final seen = <String>{};

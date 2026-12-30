@@ -48,7 +48,7 @@ class _SheetFrameState extends State<SheetFrame> {
 
   void _close() {
     // A second tap during the animation would step back past the page underneath.
-    if (_closing) return;
+    if (_closing || !mounted) return;
     _closing = true;
     // Step back over the entry that opening added. After a reload or from a link there may be
     // nothing of ours behind it, so replace the entry instead.

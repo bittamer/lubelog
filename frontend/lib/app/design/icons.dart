@@ -42,7 +42,8 @@ enum SignalIcons {
   image('M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M14.5 9a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0'),
   save('M12 4v11M7.5 11l4.5 4.5 4.5-4.5M4.5 19.5h15'),
   search('M11 4.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13M15.8 15.8l4.2 4.2'),
-  filter('M4 6h16M7 12h10M10 18h4');
+  filter('M4 6h16M7 12h10M10 18h4'),
+  pause('M8.5 5v14M15.5 5v14');
 
   const SignalIcons(this._data);
   final String _data;

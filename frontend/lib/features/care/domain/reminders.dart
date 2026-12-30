@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_failure.dart';
 import '../../../core/api/generated/odometrix_api.dart' hide VehicleDistance;
+import '../../../app/preferences.dart';
 import '../../../core/clock.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
@@ -73,6 +74,10 @@ class Reminders extends AsyncNotifier<List<Reminder>> {
           notes: reminder.notes,
           dueDate: reminder.dueDate,
           dueOdometer: reminder.dueOdometer,
+          repeat: reminder.repeat,
+          lastDone: reminder.lastDone,
+          warnDays: reminder.warnDays,
+          warnDistance: reminder.warnDistance,
         ),
       );
     }
@@ -84,6 +89,10 @@ class Reminders extends AsyncNotifier<List<Reminder>> {
   /// Pause alerts until the day [until], or end the pause with null.
   Future<void> snooze(Reminder seen, DateTime? until) =>
       _change(() async => _keep(await _repository.snooze(seen, until == null ? null : isoDay(until))));
+
+  /// Stop a schedule from warning anybody, or resume it with the same date and distance.
+  Future<void> pause(Reminder seen, {required bool paused}) =>
+      _change(() async => _keep(await _repository.pause(seen, paused: paused)));
 
   /// Done, without any record.
   Future<void> complete(Reminder seen) => _change(() async {
@@ -142,7 +151,7 @@ final reminderListProvider = Provider.autoDispose<AsyncValue<List<Reminder>>>((r
   return account == null ? const AsyncLoading() : ref.watch(remindersProvider(account));
 });
 
-enum CareGroup { attention, upcoming, planned }
+enum CareGroup { attention, upcoming, planned, paused }
 
 /// One reminder and how things stand today.
 class CareItem {
@@ -154,7 +163,14 @@ class CareItem {
   /// Whether its alerts are paused today. It stays as due as it is.
   final bool snoozed;
 
+  /// Whether its schedule warns nobody until its owner resumes it. Its date and distance stay.
+  bool get paused => reminder.repeat?.pausedAt != null;
+
+  /// Whether the distance cannot count yet, because nobody noted the reading it starts from.
+  bool get awaitsReading => reminder.repeat?.distance != null && reminder.dueOdometer == null;
+
   CareGroup get group => switch (due.status) {
+    _ when paused => CareGroup.paused,
     DueStatus.planned => CareGroup.planned,
     DueStatus.onTrack => CareGroup.upcoming,
     _ => CareGroup.attention,
@@ -185,7 +201,7 @@ class CareItem {
 final careProvider = Provider.autoDispose<List<CareItem>?>((ref) {
   final reminders = ref.watch(reminderListProvider).value;
   if (reminders == null || !ref.watch(vehicleListProvider).hasValue) return null;
-  final now = ref.watch(clockProvider)(), today = isoDay(now);
+  final now = ref.watch(clockProvider)(), today = isoDay(now), staleAfter = ref.watch(staleAfterProvider);
   // The copy may be older than the archiving of a vehicle.
   final active = {for (final vehicle in ref.watch(vehiclesProvider)) vehicle.id: vehicle};
   return [
@@ -195,10 +211,10 @@ final careProvider = Provider.autoDispose<List<CareItem>?>((ref) {
           reminder,
           vehicle,
           Due.of(
-            date: reminder.dueDate,
-            odometer: reminder.dueOdometer,
+            reminder,
             today: now,
             distance: ref.watch(vehicleDistanceProvider(vehicle.id)),
+            staleAfter: staleAfter,
           ),
           snoozed: reminder.snoozedUntil != null && today.compareTo(reminder.snoozedUntil!) < 0,
         ),

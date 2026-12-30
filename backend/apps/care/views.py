@@ -17,6 +17,7 @@ from config.errors import ApiErrorSerializer
 from . import services
 from .serializers import (
     NewReminderSerializer,
+    PauseSerializer,
     ReminderDetailsSerializer,
     ReminderListSerializer,
     ReminderSerializer,
@@ -65,8 +66,10 @@ class ReminderListView(APIView):
         responses={200: ReminderListSerializer, **_errors(401, 404)},
     )
     def get(self, request: Request, garage_id: UUID) -> Response:
-        reminders = _garage(request, garage_id).reminders.filter(
-            completed_at=None, vehicle__archived_at=None
+        reminders = (
+            _garage(request, garage_id)
+            .reminders.filter(completed_at=None, vehicle__archived_at=None)
+            .select_related("schedule")
         )
         return Response(ReminderListSerializer({"reminders": reminders}).data)
 
@@ -74,8 +77,9 @@ class ReminderListView(APIView):
         operation_id="create_reminder",
         tags=["care"],
         description="Add a reminder due on a date, at an odometer reading or at whichever comes "
-        "first. With neither it is planned work. Repeating a request returns the same reminder "
-        "with 200 instead of 201. Viewers cannot add reminders.",
+        "first. With neither it is planned work. With repeat it is the next occurrence of a "
+        "schedule, due as given or counted from last_done. Repeating a request returns the same "
+        "reminder with 200 instead of 201. Viewers cannot add reminders.",
         request=NewReminderSerializer,
         responses={
             200: ReminderSerializer,
@@ -101,7 +105,8 @@ class ReminderView(APIView):
         operation_id="replace_reminder",
         tags=["care"],
         description="Replace everything an owner writes. A different date or distance also ends "
-        "a snooze." + CHANGE,
+        "a snooze. Changing how it repeats leaves the next date and distance as sent, and leaving "
+        "repeat out makes it happen once." + CHANGE,
         parameters=[ExpectedVersionSerializer],
         request=ReminderDetailsSerializer,
         responses={200: ReminderSerializer, **_errors(400, 401, 403, 404, 409)},
@@ -150,12 +155,35 @@ class SnoozeView(APIView):
         return Response(ReminderSerializer(reminder).data)
 
 
+class PauseView(APIView):
+    @extend_schema(
+        operation_id="pause_reminder",
+        tags=["care"],
+        description="Stop a schedule from warning anybody, or resume it. The next date and "
+        "distance stay as they are, even if they pass meanwhile. Only repeating work can "
+        "pause." + CHANGE,
+        parameters=[ExpectedVersionSerializer],
+        request=PauseSerializer,
+        responses={200: ReminderSerializer, **_errors(400, 401, 403, 404, 409)},
+    )
+    def post(self, request: Request, garage_id: UUID, reminder_id: UUID) -> Response:
+        garage = _garage(request, garage_id, write=True)
+        version = _version(request)
+        data = PauseSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        reminder = services.pause_reminder(
+            garage, reminder_id, version, actor=_actor(request), **data.validated_data
+        )
+        return Response(ReminderSerializer(reminder).data)
+
+
 class CompleteView(APIView):
     @extend_schema(
         operation_id="complete_reminder",
         tags=["care"],
         description="Mark a reminder done. No record is created, so history and spending stay "
-        "unchanged. Repeating this returns the same answer." + CHANGE,
+        "unchanged. Repeating work gets 400, because it needs its next date or distance. Sending "
+        "this again returns the same answer." + CHANGE,
         parameters=[ExpectedVersionSerializer],
         request=None,
         responses={200: ReminderSerializer, **_errors(400, 401, 403, 404, 409)},

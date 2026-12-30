@@ -1,12 +1,16 @@
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
+from django.utils import timezone
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.records.models import ReadingUnit
 from apps.records.serializers import LARGEST_READING
 
-from .models import Reminder
+from .models import Reminder, Schedule
+from .recurrence import Period
 
 
 class DueOdometerSerializer(serializers.Serializer[Any]):
@@ -32,11 +36,115 @@ class SavedDueOdometerSerializer(serializers.Serializer[Any]):
     )
 
 
+class DistanceSerializer(serializers.Serializer[Any]):
+    entered_value = serializers.DecimalField(
+        max_digits=12, decimal_places=1, min_value=Decimal(0), max_value=LARGEST_READING
+    )
+    entered_unit = serializers.ChoiceField(choices=ReadingUnit.choices)
+
+
+class IntervalDistanceSerializer(DistanceSerializer):
+    entered_value = serializers.DecimalField(
+        max_digits=12, decimal_places=1, min_value=Decimal("0.1"), max_value=LARGEST_READING
+    )
+
+
+class SavedWarnDistanceSerializer(serializers.Serializer[Any]):
+    entered_value = serializers.DecimalField(
+        max_digits=12, decimal_places=1, source="warn_value", help_text="Exactly what was entered."
+    )
+    entered_unit = serializers.ChoiceField(choices=ReadingUnit.choices, source="warn_unit")
+
+
+class SavedIntervalDistanceSerializer(serializers.Serializer[Any]):
+    entered_value = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=1,
+        source="distance_value",
+        help_text="Exactly what was entered.",
+    )
+    entered_unit = serializers.ChoiceField(choices=ReadingUnit.choices, source="distance_unit")
+
+
+class RepeatSerializer(serializers.Serializer[Any]):
+    """How often it repeats: by time, by distance or by whichever comes first."""
+
+    every = serializers.IntegerField(
+        min_value=1, max_value=999, allow_null=True, default=None, help_text="How many periods."
+    )
+    period = serializers.ChoiceField(choices=Period.choices, allow_null=True, default=None)
+    distance = IntervalDistanceSerializer(allow_null=True, default=None)
+    fixed = serializers.BooleanField(
+        default=False,
+        help_text="Count the next one from when this one was due, as renewals do. Otherwise from "
+        "when the work was done.",
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if (attrs["every"] is None) != (attrs["period"] is None):
+            raise serializers.ValidationError({"every": ["Send every and period together."]})
+        if attrs["every"] is None and attrs["distance"] is None:
+            raise serializers.ValidationError({"every": ["Say how often it repeats."]})
+        return attrs
+
+
+class SavedRepeatSerializer(serializers.Serializer[Any]):
+    every = serializers.IntegerField(allow_null=True)
+    period = serializers.SerializerMethodField()
+    distance = SavedIntervalDistanceSerializer(allow_null=True)
+    fixed = serializers.BooleanField()
+    anchor_date = serializers.DateField(
+        allow_null=True, help_text="Where the dates of a fixed schedule are counted from."
+    )
+    paused_at = serializers.DateTimeField(
+        allow_null=True, help_text="Since when it warns nobody. Null while it is running."
+    )
+
+    @extend_schema_field(serializers.ChoiceField(choices=Period.choices, allow_null=True))
+    def get_period(self, schedule: Schedule) -> str | None:
+        return schedule.period or None
+
+
+class LastDoneSerializer(serializers.Serializer[Any]):
+    """When the work was last done. The next date and distance follow from it."""
+
+    date = serializers.DateField(help_text="The owner's calendar day.")
+    at = serializers.DateTimeField(
+        help_text="The moment. After a replacement it tells which odometer the reading means."
+    )
+    odometer = DistanceSerializer(
+        allow_null=True,
+        default=None,
+        help_text="Leave it out if nobody noted it. The distance then waits, and no older reading "
+        "takes its place.",
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        # A device's clock may be a little ahead, and its day another one than here.
+        day = timedelta(days=1)
+        if attrs["at"] > timezone.now() + day:
+            raise serializers.ValidationError({"at": ["This has not happened yet."]})
+        if abs(attrs["at"].date() - attrs["date"]) > day:
+            raise serializers.ValidationError({"date": ["The day and the moment do not match."]})
+        return attrs
+
+
 class ReminderSerializer(serializers.ModelSerializer[Reminder]):
     garage_id = serializers.UUIDField(read_only=True)
     vehicle_id = serializers.UUIDField(read_only=True)
     client_id = serializers.UUIDField(read_only=True)
     due_odometer = SavedDueOdometerSerializer(read_only=True, allow_null=True)
+    repeat = SavedRepeatSerializer(
+        source="schedule",
+        read_only=True,
+        allow_null=True,
+        help_text="Null for something to do once. With a distance here and none due, the distance "
+        "waits for a reading.",
+    )
+    warn_days = serializers.IntegerField(
+        read_only=True, allow_null=True, help_text="Null follows the automatic warning."
+    )
+    warn_distance = SavedWarnDistanceSerializer(read_only=True, allow_null=True)
     snoozed_until = serializers.DateField(
         read_only=True,
         allow_null=True,
@@ -57,6 +165,9 @@ class ReminderSerializer(serializers.ModelSerializer[Reminder]):
             "notes",
             "due_date",
             "due_odometer",
+            "repeat",
+            "warn_days",
+            "warn_distance",
             "snoozed_until",
             "completed_at",
             "version",
@@ -77,6 +188,42 @@ class ReminderDetailsSerializer(serializers.Serializer[Any]):
     notes = serializers.CharField(max_length=5000, allow_blank=True, default="")
     due_date = serializers.DateField(allow_null=True, default=None)
     due_odometer = DueOdometerSerializer(allow_null=True, default=None)
+    repeat = RepeatSerializer(allow_null=True, default=None)
+    last_done = LastDoneSerializer(
+        allow_null=True,
+        default=None,
+        help_text="Only for repeating work, in place of due_date and due_odometer.",
+    )
+    warn_days = serializers.IntegerField(
+        min_value=0,
+        max_value=999,
+        allow_null=True,
+        default=None,
+        help_text="How many days ahead it is due soon. Null leaves that to the rules: seven days, "
+        "or a tenth of the interval and at most 30 days.",
+    )
+    warn_distance = DistanceSerializer(
+        allow_null=True,
+        default=None,
+        help_text="The same by distance: 100 km, or a tenth of the interval and at most 500 km.",
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        repeat, last_done = attrs["repeat"], attrs["last_done"]
+        by_date, by_distance = attrs["due_date"] is not None, attrs["due_odometer"] is not None
+        if last_done is not None and (repeat is None or by_date or by_distance):
+            raise serializers.ValidationError(
+                {"last_done": ["Send it with repeat, and without a due date or distance."]}
+            )
+        if repeat is None or last_done is not None:
+            return attrs
+        if by_date and repeat["every"] is None:
+            raise serializers.ValidationError({"due_date": ["It does not repeat by time."]})
+        if by_distance and repeat["distance"] is None:
+            raise serializers.ValidationError({"due_odometer": ["It does not repeat by distance."]})
+        if not by_date and repeat["distance"] is None:
+            raise serializers.ValidationError({"due_date": ["Say when it is due next."]})
+        return attrs
 
 
 class NewReminderSerializer(ReminderDetailsSerializer):
@@ -85,6 +232,10 @@ class NewReminderSerializer(ReminderDetailsSerializer):
         "returns the reminder it already made."
     )
     vehicle_id = serializers.UUIDField()
+
+
+class PauseSerializer(serializers.Serializer[Any]):
+    paused = serializers.BooleanField(help_text="False resumes it with the same date and distance.")
 
 
 class SnoozeSerializer(serializers.Serializer[Any]):
