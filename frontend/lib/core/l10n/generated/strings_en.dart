@@ -2666,6 +2666,31 @@ class StringsEn extends Strings {
   String get careAwaits => 'The distance counts once you add the odometer reading from last time.';
 
   @override
+  String careMoreAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more need attention',
+      one: '1 more needs attention',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String careAttention(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count need attention',
+      one: '1 needs attention',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get careOpens => 'Opens Care';
+
+  @override
   String get careAwaitsTag => 'Needs last reading';
 
   @override

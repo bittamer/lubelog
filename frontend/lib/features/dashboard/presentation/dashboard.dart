@@ -140,7 +140,10 @@ class DistanceFace extends ConsumerWidget {
 }
 
 class MonthSummary extends ConsumerWidget {
-  const MonthSummary(this.records, {super.key});
+  const MonthSummary(this.records, {super.key, this.distance = false});
+
+  /// Whether to show the distance here, because a schedule has taken its place on the dial.
+  final bool distance;
   final List<LocalRecord> records;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -160,6 +163,8 @@ class MonthSummary extends ConsumerWidget {
         DashboardMetric(title: title, value: value, detail: detail, onPressed: () => inspectMonth(context, ref, tab));
     final categories = [s.costCategories, ...report.categories.keys.map((c) => spendCategoryLabel(c, s))].join(' · ');
     final metrics = [
+      if (d.distanceKm case final km? when distance)
+        metric(s.distance, d.minimum ? s.atLeast(f.travelled(km)) : f.travelled(km), StatsTab.distance),
       if (total != null && !hidden.contains(HomeMetric.spending))
         metric(s.recordedSpending, f.money(total, data.currency), StatsTab.costs, detail: categories),
       if (rate != null && !hidden.contains(HomeMetric.rate))

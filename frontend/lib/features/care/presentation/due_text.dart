@@ -26,23 +26,35 @@ extension DueLook on DueStatus {
     DueStatus.due => signal.action,
     DueStatus.overdue => signal.bad,
   };
+
+  SignalIcons get icon => switch (this) {
+    DueStatus.planned => SignalIcons.note,
+    DueStatus.onTrack => SignalIcons.care,
+    DueStatus.dueSoon => SignalIcons.clock,
+    DueStatus.due => SignalIcons.date,
+    DueStatus.overdue => SignalIcons.alert,
+  };
 }
+
+/// How far a date is, such as "12 days left".
+String daysText(int days, Strings s) => switch (days) {
+  0 => s.careToday,
+  > 0 => s.careDaysLeft(days),
+  _ => s.careDaysAgo(-days),
+};
+
+/// How far a distance is, such as "58 km left".
+String kmText(Decimal km, Strings s, Formats f) => switch (km) {
+  _ when km == Decimal.zero => s.careDistanceReached,
+  _ when km > Decimal.zero => s.careDistanceLeft(f.travelled(km)),
+  _ => s.careDistancePast(f.travelled(-km)),
+};
 
 /// The status and what gives it, such as "Due soon · 58 km left".
 String dueText(Due due, Strings s, Formats f) => [
   due.status.label(s),
-  if (due.dateCounts)
-    switch (due.days!) {
-      0 => s.careToday,
-      final days when days > 0 => s.careDaysLeft(days),
-      final days => s.careDaysAgo(-days),
-    },
-  if (due.distanceCounts)
-    switch (due.km!) {
-      final km when km == Decimal.zero => s.careDistanceReached,
-      final km when km > Decimal.zero => s.careDistanceLeft(f.travelled(km)),
-      final km => s.careDistancePast(f.travelled(-km)),
-    },
+  if (due.dateCounts) daysText(due.days!, s),
+  if (due.distanceCounts) kmText(due.km!, s, f),
 ].join(' · ');
 
 /// The same for one item. A paused one says only that, whatever its date and distance.
@@ -67,9 +79,12 @@ String? eitherText(String? odometer, String? date, Strings s) =>
     odometer != null && date != null ? s.careEither(odometer, date) : odometer ?? date;
 
 /// How often it repeats, such as "Every 12 months or 5,000 km".
-String repeatText(SavedRepeat repeat, Strings s, Formats f) {
-  final distance = repeat.distance;
+///
+/// [byDate] leaves only the time or only the distance.
+String repeatText(SavedRepeat repeat, Strings s, Formats f, {bool? byDate}) {
+  final distance = byDate ?? false ? null : repeat.distance;
   final time = switch ((repeat.every, repeat.period)) {
+    _ when byDate == false => null,
     (final every?, RepeatPeriod.day) => s.careEveryDay(every),
     (final every?, RepeatPeriod.week) => s.careEveryWeek(every),
     (final every?, RepeatPeriod.month) => s.careEveryMonth(every),
@@ -107,15 +122,13 @@ class StatusLamp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final signal = Signal.of(context);
-    final (icon, fill, ink) = switch (status) {
-      _ when paused => (SignalIcons.pause, signal.panel, signal.muted),
-      DueStatus.planned => (SignalIcons.note, signal.panel, signal.muted),
-      DueStatus.onTrack => (SignalIcons.care, signal.panel, signal.muted),
-      DueStatus.dueSoon => (SignalIcons.clock, Signal.soon, Signal.onSoon),
-      DueStatus.due => (SignalIcons.date, signal.action, signal.onAction),
-      DueStatus.overdue => (SignalIcons.alert, Signal.over, Signal.onOver),
-    };
     final quiet = paused || status == DueStatus.planned || status == DueStatus.onTrack;
+    final (fill, ink) = switch (status) {
+      _ when quiet => (signal.panel, signal.muted),
+      DueStatus.dueSoon => (Signal.soon, Signal.onSoon),
+      DueStatus.overdue => (Signal.over, Signal.onOver),
+      _ => (signal.action, signal.onAction),
+    };
     return Container(
       width: 40,
       height: 40,
@@ -125,7 +138,7 @@ class StatusLamp extends StatelessWidget {
         shape: BoxShape.circle,
         border: quiet ? Border.all(color: signal.line) : null,
       ),
-      child: SignalIcon(icon, size: 20, color: ink),
+      child: SignalIcon(paused ? SignalIcons.pause : status.icon, size: 20, color: ink),
     );
   }
 }

@@ -35,11 +35,7 @@ class Due {
     mark: Mark.saved(reminder.dueOdometer),
     rule: Rule.saved(reminder.repeat),
     warnDays: reminder.warnDays,
-    warnKm: switch (reminder.warnDistance) {
-      final ahead? =>
-        DistanceUnit.values.byName(ahead.enteredUnit.value).toKm(Decimal.parse(ahead.enteredValue)).round(scale: 1),
-      null => null,
-    },
+    warnKm: ownWarnKm(reminder),
     today: today,
     distance: distance,
     staleAfter: staleAfter,
@@ -78,6 +74,13 @@ class Due {
 
   /// How old the last reading may be unless its owner chose otherwise.
   static const staleAfterDays = 30;
+
+  /// The distance ahead its owner chose for the warning, in kilometres to a tenth.
+  static Decimal? ownWarnKm(Reminder reminder) => switch (reminder.warnDistance) {
+    final ahead? =>
+      DistanceUnit.values.byName(ahead.enteredUnit.value).toKm(Decimal.parse(ahead.enteredValue)).round(scale: 1),
+    null => null,
+  };
 
   /// How many days ahead work is due soon unless its owner chose otherwise: a tenth of the interval
   /// up to 30, or seven for one-off work.

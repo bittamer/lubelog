@@ -1,6 +1,6 @@
 # Care and notifications
 
-**Built so far:** one-off reminders, planned work and recurring schedules, with the groups, warnings, snoozing, pausing, rescheduling, stale readings and completion of one-offs without a record described below. [ADR 36](adr/0036-reminders.md) and [ADR 37](adr/0037-maintenance-schedules.md) explain the model. Completion through a record, which moves a schedule on, comes with [#38](https://github.com/bittamer/lubelog/issues/38), cues on Home with [#39](https://github.com/bittamer/lubelog/issues/39) and alerts with [#40](https://github.com/bittamer/lubelog/issues/40). Until then a snooze only marks a reminder and moves it below the others in its group, and an owner moves a schedule on with **Reschedule**.
+**Built so far:** one-off reminders, planned work, recurring schedules and [cues on Home](#on-home), with the groups, warnings, snoozing, pausing, rescheduling, stale readings and completion of one-offs without a record described below. [ADR 36](adr/0036-reminders.md) and [ADR 37](adr/0037-maintenance-schedules.md) explain the model. Completion through a record, which moves a schedule on, comes with [#38](https://github.com/bittamer/lubelog/issues/38) and alerts with [#40](https://github.com/bittamer/lubelog/issues/40). Until then a snooze only marks a reminder, moves it below the others in its group and quiets its cue on Home, and an owner moves a schedule on with **Reschedule**.
 
 ## Schedules
 
@@ -34,6 +34,22 @@ Group due soon, due and overdue items under Needs attention. Later scheduled ite
 Create a reminder from Care or from a note in History, which fills in its text and vehicle. A date, an odometer reading or both make it due. Without a reading to measure from, a distance alone stays in Upcoming and asks for one. Archived vehicles have no place in Care, and restoring one brings its reminders back.
 
 Complete opens a prefilled maintenance or expense form. Ordinary one-offs can be marked done without a record. Snooze suppresses notifications temporarily. Reschedule changes the target. Support editing, pausing recurring schedules and deleting reminders or schedules. Pausing keeps the date and distance, even when they pass. Editing how often work repeats leaves the next target alone.
+
+## On Home
+
+Home names one piece of work near the top, and tapping it opens Care. Overdue work comes first, then due and due soon, then whatever has the nearest date or distance. Work on track appears too, in quiet colors, so that an owner who logs two services a year still sees the next one. A line counts how many others need attention.
+
+To order a date against a distance, 500 km counts as 30 days, the furthest ahead that Care warns. The app never shows that estimate. Within a group Care itself lists dates before distances.
+
+| Where | What it shows |
+| --- | --- |
+| All vehicles | The most urgent work of all active vehicles, above the calendar dial. Tapping it opens Care for all of them. |
+| Vehicle, repeating work | A gauge from zero to one whole interval in place of the distance dial, with the warning marked. Past the target the needle rests on zero and the text says how far. Distance this month moves below. |
+| Vehicle, one-off work | The cue under the distance dial or the photo. Without an interval there is no maximum, so no gauge. |
+| Vehicle, nothing scheduled | The distance dial, which has no maximum either. |
+| Vehicle selector | Under each vehicle its most urgent work, if it needs attention. Tapping it chooses the vehicle and opens Care. |
+
+Paused, snoozed and planned work, work that waits for a reading and archived vehicles raise no cue. An old reading is labelled with its age, beside the last known distance. Every cue says its status in words and works without a connection. If the reminders have never reached the device, Home says so. Review changes against the [cue mockup](design/care-cues.html).
 
 ## Delivery
 
