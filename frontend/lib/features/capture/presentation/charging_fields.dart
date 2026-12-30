@@ -9,12 +9,21 @@ import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/local_database.dart';
 import '../../history/domain/corrections.dart';
 import '../domain/charging.dart';
+import 'capture_draft.dart';
 
 typedef SessionInput = ({Charging detail, Decimal? total, String currency});
 
 /// The form keeps unconfirmed edits separate from the last tariffs in local history.
 class ChargingFields extends StatefulWidget {
-  const ChargingFields({super.key, this.initial, required this.formats, required this.currency, required this.history});
+  const ChargingFields({
+    super.key,
+    this.capture,
+    this.initial,
+    required this.formats,
+    required this.currency,
+    required this.history,
+  });
+  final CaptureDraft? capture;
   final LocalRecord? initial;
   final Formats formats;
   final String currency;
@@ -34,6 +43,19 @@ class ChargingFieldsState extends State<ChargingFields> {
   @override
   void initState() {
     super.initState();
+    if (widget.capture case final draft?) {
+      draft.bind({
+        'energy': _energy,
+        'tariff': _tariff,
+        'cost': _cost,
+        'power': _power,
+        'minutes': _minutes,
+        'start': _start,
+        'end': _end,
+      });
+      if (draft.values['location'] case final String location) _location = LocationEnum.values.byName(location);
+      if (draft.values['current'] case final String current) _current = CurrentEnum.values.byName(current);
+    }
     final record = widget.initial;
     if (record == null) return;
     final detail = record.session!;
@@ -115,7 +137,10 @@ class ChargingFieldsState extends State<ChargingFields> {
           label: s.chargeLocation,
           options: {for (final place in LocationEnum.values) place: place.label(s)},
           selected: _location,
-          onSelected: (location) => setState(() => _location = location),
+          onSelected: (location) => setState(() {
+            _location = location;
+            widget.capture?.put('location', location.name);
+          }),
         ),
         field(s.chargeEnergy, _energy),
         field(s.inUnit(s.chargeTariff, widget.currency), _tariff),
@@ -154,7 +179,10 @@ class ChargingFieldsState extends State<ChargingFields> {
           label: s.chargeCurrent,
           options: {null: s.chargeUnknown, CurrentEnum.ac: 'AC', CurrentEnum.dc: 'DC'},
           selected: _current,
-          onSelected: (current) => setState(() => _current = current),
+          onSelected: (current) => setState(() {
+            _current = current;
+            widget.capture?.put('current', current?.name);
+          }),
         ),
       ],
     );

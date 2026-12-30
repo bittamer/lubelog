@@ -12,6 +12,31 @@ Finder field(String text) =>
     find.descendant(of: find.widgetWithText(LabelledField, text), matching: find.byType(TextField));
 
 void main() {
+  testWidgets('restart restores itemized draft and receipt, Repeat omits amounts and receipt', (tester) async {
+    final storage = FakeStorage(), server = FakeServer(signedIn: true, vehicles: [xsr]);
+    final first = await launch(tester, server, at: '/maintenance', storage: storage);
+    await tester.enterText(field('Work performed'), 'Service chain');
+    await tapVisible(tester, find.text('Workshop, tasks and more'));
+    await tapVisible(tester, button('Add task'));
+    await tester.enterText(field('Task'), 'Adjust chain');
+    await tester.enterText(field('Amount (IDR)'), '0');
+    page.nextFiles = [picked('work.pdf', smallPdf)];
+    await tapVisible(tester, button('Choose files'));
+    await tester.pumpWidget(const SizedBox());
+    first.dispose();
+    await launch(tester, server, at: '/maintenance', storage: storage);
+    expect(find.text('work.pdf'), findsOneWidget);
+    expect(tester.widget<TextField>(field('Task')).controller!.text, 'Adjust chain');
+    expect(tester.widget<TextField>(field('Amount (IDR)')).controller!.text, '0');
+    await tapVisible(tester, button('Save visit'));
+    await tapVisible(tester, button('History'));
+    await tapVisible(tester, find.byType(RecordRow));
+    await tapVisible(tester, button('Repeat'));
+    expect(tester.widget<TextField>(field('Task')).controller!.text, 'Adjust chain');
+    expect(find.text('work.pdf'), findsNothing);
+    expect(tester.widget<TextField>(field('Amount (IDR)')).controller!.text, isEmpty);
+  });
+
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
     testWidgets('maintenance form in ${theme.name}', (tester) async {
       await launch(

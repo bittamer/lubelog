@@ -13,6 +13,7 @@ import '../../../app/router.dart';
 import '../../../app/sheet.dart';
 import '../../../core/api/api_failure.dart';
 import '../../../core/api/generated/odometrix_api.dart';
+import '../../../core/clock.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/storage/attachment_store.dart';
 import '../../../core/storage/local_database.dart';
@@ -22,6 +23,7 @@ import '../../attachments/presentation/attached_files.dart';
 import '../../capture/domain/charging.dart';
 import '../../capture/domain/expense.dart';
 import '../../capture/domain/maintenance.dart';
+import '../../capture/presentation/capture_draft.dart';
 import '../../garage/data/garage_repository.dart';
 import '../../sync/domain/sync_controller.dart';
 import '../../vehicles/domain/vehicles.dart';
@@ -161,6 +163,44 @@ class _ActionsState extends ConsumerState<_Actions> {
   bool _busy = false;
   String? _error;
 
+  Future<void> _repeat(String account, String currency) async {
+    final row = widget.record;
+    final type = RecordType.fromJson(row.recordType);
+    final path = switch (type) {
+      RecordType.reading => Routes.reading,
+      RecordType.maintenance => Routes.maintenance,
+      RecordType.note => Routes.note,
+      RecordType.fuel => Routes.fuel,
+      RecordType.charging => Routes.charging,
+      RecordType.expense => Routes.expense,
+    };
+    final store = ref.read(localStoreProvider(account));
+    final id = '${row.vehicleId}:${type.value}';
+    final strings = Strings.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final started = await store.startDraft(
+        row.garageId,
+        id,
+        CaptureDraft.repeat(row, ref.read(formatsProvider), currency, ref.read(clockProvider)()),
+      );
+      if (!started) {
+        if (mounted) setState(() => _error = strings.draftExists);
+        return;
+      }
+      if (mounted && ref.read(accountIdProvider) == account) {
+        openForm(context, '${path(Routes.history)}?vehicle=${row.vehicleId}', Routes.record(row.clientId));
+      }
+    } on Object {
+      if (mounted) setState(() => _error = strings.draftFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _delete(LocalRecord record) async {
     final account = ref.read(accountIdProvider)!;
     final sync = ref.read(syncProvider(account).notifier);
@@ -210,12 +250,16 @@ class _ActionsState extends ConsumerState<_Actions> {
     final record = widget.record;
     final account = ref.watch(accountIdProvider);
     if (account == null) return const SizedBox.shrink();
-    final role = ref.watch(personalGarageProvider(account)).value?.role;
+    final garage = ref.watch(personalGarageProvider(account)).value;
+    final role = garage?.role;
     if (role == null || role == GarageRole.viewer) return const SizedBox.shrink();
     final s = Strings.of(context);
-    if (record.syncStatus != SyncStatus.synced && record.attempts > 0) {
-      return Notice(s.recordSending, tone: NoticeTone.information);
-    }
+    final sending = record.syncStatus != SyncStatus.synced && record.attempts > 0;
+    final vehicle = ref.watch(vehiclesProvider).where((v) => v.id == record.vehicleId).firstOrNull;
+    final canRepeat =
+        vehicle != null &&
+        (record.fuelJson == null || vehicle.powertrain.takesFuel) &&
+        (record.chargingJson == null || vehicle.powertrain.plugsIn);
     final draft = ref.watch(correctionsProvider).value?[record.clientId];
     void open(bool review) {
       final uri = Uri(
@@ -231,7 +275,15 @@ class _ActionsState extends ConsumerState<_Actions> {
       children: [
         const SizedBox(height: Space.sm),
         if (_error case final problem?) Notice(problem, tone: NoticeTone.problem),
-        if (_confirm case final original?) ...[
+        if (_confirm == null && canRepeat)
+          ActionButton(
+            label: s.repeatRecord,
+            style: ActionStyle.outlined,
+            onPressed: _busy ? null : () => _repeat(account, garage!.currency),
+          ),
+        if (sending)
+          Notice(s.recordSending, tone: NoticeTone.information)
+        else if (_confirm case final original?) ...[
           Notice(s.removeRecordAsk, tone: NoticeTone.warning),
           ActionButton(
             label: s.deletePermanently,

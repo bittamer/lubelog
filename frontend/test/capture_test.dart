@@ -43,6 +43,30 @@ Future<void> outlast(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Back, vehicle switches and a different account isolate unfinished readings', (tester) async {
+    final browser = FakeBrowser(tester);
+    final server = FakeServer(signedIn: true, vehicles: [avanza, xsr]), storage = FakeStorage();
+    final first = await launch(tester, server, storage: storage);
+    await openForm(tester);
+    await tester.enterText(numberField, '0012.');
+    await browser.back();
+    await openForm(tester);
+    expect(find.text('0012.'), findsOneWidget);
+    await tapVisible(tester, find.byType(TargetVehicle));
+    await tapVisible(tester, button('XSR 155').last);
+    expect(tester.widget<TextField>(numberField).controller!.text, isEmpty);
+    await tester.enterText(numberField, '34');
+    await tapVisible(tester, find.byType(TargetVehicle));
+    await tapVisible(tester, button('Avanza').last);
+    expect(find.text('0012.'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    first.dispose();
+    server.user['id'] = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0009';
+    await launch(tester, server, storage: storage, at: '/odometer');
+    expect(tester.widget<TextField>(numberField).controller!.text, isEmpty);
+    expect(server.records, isEmpty);
+  });
+
   testWidgets('a reading goes from Add to the wheels, the timeline and the server', (tester) async {
     final browser = FakeBrowser(tester);
     final server = FakeServer(signedIn: true, vehicles: [xsr]), storage = FakeStorage();

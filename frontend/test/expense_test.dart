@@ -13,6 +13,40 @@ Future<void> openExpense(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('restart restores raw expense, Repeat to local confirmation within five seconds', (tester) async {
+    final server = FakeServer(signedIn: true, vehicles: [xsr]), storage = FakeStorage();
+    final first = await launch(tester, server, storage: storage, at: '/expense', now: DateTime(2026, 12, 1));
+    await tester.enterText(field(0), '5.');
+    await tester.enterText(field(1), 'Station');
+    await tester.enterText(field(2), '123');
+    await settle(tester);
+    expect(storage.rows(), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+    first.dispose();
+    await launch(tester, server, storage: storage, at: '/expense', now: DateTime(2026, 12, 2));
+    server.reachable = false;
+    expect(find.text('5.'), findsOneWidget);
+    await tester.enterText(field(0), '5000');
+    await tapVisible(tester, button('Save expense'));
+    await tapVisible(tester, button('History'));
+    await tapVisible(tester, find.byType(RecordRow));
+    final start = tester.binding.clock.now();
+    await tapVisible(tester, button('Repeat'));
+    expect(find.text('Station'), findsOneWidget);
+    expect(tester.widget<TextField>(field(2)).controller!.text, isEmpty);
+    await tapVisible(tester, button('Save expense'));
+    expect(find.text("Saved on this device"), findsOneWidget);
+    final elapsed = tester.binding.clock.now().difference(start);
+    debugPrint("Repeat expense to confirmation: $elapsed");
+    expect(elapsed, lessThanOrEqualTo(const Duration(seconds: 5)));
+    expect(storage.rows(), hasLength(2));
+    expect(storage.rows().map((r) => r['occurred_at']).toSet(), hasLength(2));
+    expect(storage.rows().where((r) => r['entered_value'] == null), hasLength(1));
+    expect(storage.rows().every((r) => r['total_amount'] == '5000'), isTrue);
+    await openExpense(tester);
+    expect(tester.widget<TextField>(field(0)).controller!.text, isEmpty);
+  });
+
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
     testWidgets('expense on a phone in ${theme.name}', (tester) async {
       await launch(

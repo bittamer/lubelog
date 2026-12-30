@@ -674,6 +674,18 @@ class StringsEn extends Strings {
   String get photoNotSaved => 'The vehicle is saved, but its photo isn’t.';
 
   @override
+  String get repeatRecord => 'Repeat';
+
+  @override
+  String get discardCapture => 'Discard this draft and its files?';
+
+  @override
+  String get draftFailed => 'Draft not saved. Check device storage before leaving.';
+
+  @override
+  String get draftExists => 'Finish the existing draft for this vehicle first.';
+
+  @override
   String get draftRestored => 'These are your unsaved changes from before.';
 
   @override

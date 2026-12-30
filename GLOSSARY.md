@@ -118,7 +118,10 @@ The chronological history of one vehicle across all record types.
 An entry describing something that happened or was observed. Its type is energy, maintenance, expense, reading or note.
 
 **Draft**:
-Incomplete form values kept for the owner to finish. A draft does not appear in history or wait for submission.
+Incomplete form values and selected files kept on this device for the owner to finish. Each account can resume one new entry per vehicle and record type. A draft does not appear in history or wait for submission.
+
+**Repeat**:
+Start a new draft on the same vehicle using editable suggestions from a saved record. The owner confirms a new event by saving it.
 
 **Note**:
 A timestamped observation about a vehicle. It can carry tags, an odometer reading, files and a reference to another record on that vehicle.
