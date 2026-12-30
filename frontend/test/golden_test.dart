@@ -582,5 +582,51 @@ void main() {
         await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
       });
     }
+
+    // Compare these with docs/design/stats.html.
+    for (final (name, size, language) in const [
+      ('stats-distance', Size(412, 1120), 'en'),
+      ('stats-distance-id-280', Size(280, 1280), 'id'),
+      ('stats-distance-wide', Size(1180, 820), 'en'),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        final archivedVario = {
+          ...vario,
+          'purchased_at': '2026-01-01',
+          'sold_at': '2026-09-30',
+          'archived_at': '2026-10-01T00:00:00Z',
+        };
+        final server = FakeServer(
+          signedIn: true,
+          vehicles: [avanza, xsr, archivedVario],
+          records: [
+            readingRecord('a1', vehicle: 'a', at: local(6, 15, 8, 0), value: '45000.0'),
+            readingRecord('a2', vehicle: 'a', at: local(8, 15, 8, 0), value: '46200.0'),
+            readingRecord(
+              'a3',
+              vehicle: 'a',
+              at: local(10, 15, 8, 0),
+              value: '0.0',
+              change: 'replacement',
+              end: '47000.0',
+            ),
+            readingRecord('a4', vehicle: 'a', at: local(11, 10, 9, 0), value: '4841.0'),
+            readingRecord('a5', vehicle: 'a', at: local(12, 29, 14, 0), value: '1240.0'),
+            readingRecord('x1', vehicle: 'x', at: local(7, 4, 8, 0), value: '12000.0'),
+            readingRecord('x2', vehicle: 'x', at: local(10, 1, 8, 0), value: '12850.0'),
+            readingRecord('x3', vehicle: 'x', at: local(12, 27, 8, 0), value: '13450.0'),
+          ],
+        );
+        await launch(
+          tester,
+          server,
+          at: '/stats',
+          size: size,
+          saved: {'language': language, 'theme': theme.name},
+          now: _now,
+        );
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
   }
 }

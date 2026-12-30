@@ -4,7 +4,7 @@ targets:
     sources:
       - lib/core/storage/**
       - lib/core/l10n/units.dart
-      - lib/core/api/generated/records/models/meter_change.dart
+      - lib/core/api/generated/analytics/models/meter_change.dart
       - $package$
       - pubspec.yaml
     builders:

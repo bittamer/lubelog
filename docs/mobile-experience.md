@@ -34,7 +34,7 @@ Tapping an entry opens it in a sheet with its files. The full detail and its fil
 
 Group the unified timeline by month with spending totals. Provide category, date and tag filters, description and note search, and dense tables where useful on wider screens. Restore filters and scroll position when returning from a detail.
 
-Let owners inspect chart values and dates, follow metrics through breakdowns to contributing records and change periods without losing the metric. Remember the preferred analytics period, units, display preferences and dashboard settings.
+Let owners inspect chart values and dates, follow metrics through breakdowns to contributing records and change periods without losing the metric. Remember the preferred analytics period, units, display preferences and dashboard settings. Review changes to Stats and the Distance tab against the [Stats mockup](design/stats.html).
 
 ## Visual design
 

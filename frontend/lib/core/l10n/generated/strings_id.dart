@@ -1986,4 +1986,135 @@ class StringsId extends Strings {
   String cachedFilesSummary(String size) {
     return 'Berkas tembolok: $size';
   }
+
+  @override
+  String get statsTabCosts => 'Biaya';
+
+  @override
+  String get statsTabEnergy => 'Energi';
+
+  @override
+  String get statsTabDistance => 'Jarak';
+
+  @override
+  String get statsTabMaintenance => 'Perawatan';
+
+  @override
+  String get statsPeriod => 'Periode';
+
+  @override
+  String get statsPeriodThisMonth => 'Bulan ini';
+
+  @override
+  String get statsPeriodLastMonth => 'Bulan lalu';
+
+  @override
+  String get statsPeriodLast3Months => '3 bulan terakhir';
+
+  @override
+  String get statsPeriodLast6Months => '6 bulan terakhir';
+
+  @override
+  String get statsPeriodLast12Months => '12 bulan terakhir';
+
+  @override
+  String get statsPeriodThisYear => 'Tahun ini';
+
+  @override
+  String get statsPeriodAllTime => 'Semua waktu';
+
+  @override
+  String get statsPeriodCustom => 'Tanggal khusus';
+
+  @override
+  String get statsStartDate => 'Tanggal mulai';
+
+  @override
+  String get statsEndDate => 'Tanggal selesai';
+
+  @override
+  String get statsApplyDates => 'Terapkan tanggal';
+
+  @override
+  String get statsDateOrderError => 'Tanggal selesai harus sama dengan atau setelah tanggal mulai.';
+
+  @override
+  String get statsActiveOnly => 'Aktif saja';
+
+  @override
+  String get statsDistanceCovered => 'Jarak tempuh';
+
+  @override
+  String statsCoveredRange(String start, String end) {
+    return 'Cakupan $start – $end';
+  }
+
+  @override
+  String statsCoveredSingle(String date) {
+    return 'Cakupan $date';
+  }
+
+  @override
+  String get statsEstimatedBoundary => 'Batas diperkirakan';
+
+  @override
+  String get statsMinimumGap => 'Minimal · ada celah odometer';
+
+  @override
+  String get statsPartialHistory => 'Riwayat luring sebagian';
+
+  @override
+  String get statsIncompleteHistory =>
+      'Riwayat luring di perangkat ini belum lengkap. Total mungkin belum mencakup catatan yang belum dimuat hingga tersinkronisasi.';
+
+  @override
+  String get statsDailyUsage => 'Pemakaian harian';
+
+  @override
+  String get statsWeeklyUsage => 'Pemakaian mingguan';
+
+  @override
+  String get statsMonthlyUsage => 'Pemakaian bulanan';
+
+  @override
+  String get statsYearlyUsage => 'Pemakaian tahunan';
+
+  @override
+  String get statsTapToInspect => 'Ketuk batang untuk detail';
+
+  @override
+  String get statsNoCoverage => 'Belum ada cakupan';
+
+  @override
+  String get statsByVehicle => 'Per kendaraan';
+
+  @override
+  String get statsMeterHistory => 'Riwayat odometer';
+
+  @override
+  String get statsBoundaryReading => 'Angka batas';
+
+  @override
+  String get statsNeedMoreReadingsTitle => 'Perlu satu angka lagi';
+
+  @override
+  String get statsNeedMoreReadings =>
+      'Satu angka menunjukkan odometer, bukan jarak tempuh. Tambahkan satu angka lagi untuk melihat jarak dan tren di sini.';
+
+  @override
+  String get statsDiscontinuityOnlyTitle => 'Jarak tidak diketahui pada periode ini';
+
+  @override
+  String get statsDiscontinuityOnly =>
+      'Penurunan atau penggantian odometer yang belum selesai mencakup rentang ini, sehingga jarak tidak ditebak.';
+
+  @override
+  String get statsCostsPlaceholder => 'Tren pengeluaran, biaya per jarak, dan rincian kategori akan tampil di sini.';
+
+  @override
+  String get statsEnergyPlaceholder =>
+      'Konsumsi bahan bakar, efisiensi pengisian daya, dan tren harga satuan akan tampil di sini.';
+
+  @override
+  String get statsMaintenancePlaceholder => 'Frekuensi servis, biaya perawatan, dan interval akan tampil di sini.';
 }

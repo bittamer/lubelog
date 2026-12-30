@@ -1,0 +1,707 @@
+{
+  "about": "Period distance, interpolation, coverage, ownership bounds and adaptive bucketing. Python and Dart tests both read this file. Readings arrive in any order and are measured by VehicleDistance first. Linear interpolation applies only inside continuous segments between counted readings, never before the first or after the last counted reading, and never across unexplained_drop or end_unknown discontinuities. Exact Rational/Fraction sums are rounded half away from zero to at most 7 decimal places (normalized) at the final step. Granularity thresholds on inclusive day count: <=31 daily, <=120 weekly (Monday-aligned, clipped), <=731 monthly (clipped), >731 yearly (clipped).",
+  "cases": [
+    {
+      "name": "no readings",
+      "start": "2026-01-01",
+      "end": "2026-01-03",
+      "vehicles": [
+        {"id": "a", "readings": []}
+      ],
+      "expected": {
+        "distance_km": null,
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": null,
+        "covered_end": null,
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": null, "estimated": false, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "single reading produces no distance and never extrapolates",
+      "start": "2026-01-01",
+      "end": "2026-01-03",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-02T08:00:00Z", "value": "48204", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": null,
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": null,
+        "covered_end": null,
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": null, "estimated": false, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "zero distance between equal readings is covered and not estimated",
+      "start": "2026-01-01",
+      "end": "2026-01-03",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "48204", "unit": "km"},
+            {"id": "r2", "at": "2026-01-04T00:00:00Z", "value": "48204", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "0",
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-01-03",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": "0", "estimated": false, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "0", "estimated": false, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": "0", "estimated": false, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "exact boundary dates without interpolation",
+      "start": "2026-01-01",
+      "end": "2026-01-03",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "r2", "at": "2026-01-02T00:00:00Z", "value": "1025", "unit": "km"},
+            {"id": "r3", "at": "2026-01-04T00:00:00Z", "value": "1075", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "75",
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-01-03",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": "25", "estimated": false, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "25", "estimated": true, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": "25", "estimated": true, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "no extrapolation before first or after last counted reading",
+      "start": "2026-01-01",
+      "end": "2026-01-05",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-02T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "r2", "at": "2026-01-04T00:00:00Z", "value": "1060", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "60",
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-02",
+        "covered_end": "2026-01-04",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "30", "estimated": true, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": "30", "estimated": true, "minimum": false},
+          {"start": "2026-01-04", "end": "2026-01-04", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-05", "end": "2026-01-05", "distance_km": null, "estimated": false, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "linear interpolation across both period boundaries",
+      "start": "2026-01-01",
+      "end": "2026-01-03",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2025-12-30T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "r2", "at": "2026-01-03T00:00:00Z", "value": "1040", "unit": "km"},
+            {"id": "r3", "at": "2026-01-07T00:00:00Z", "value": "1120", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "40",
+        "estimated": true,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-01-03",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": "10", "estimated": true, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "10", "estimated": true, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": "20", "estimated": true, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "repeating decimal interpolation rounds half away from zero at 7 decimals",
+      "start": "2026-01-01",
+      "end": "2026-01-03",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "r2", "at": "2026-01-04T00:00:00Z", "value": "1100", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "100",
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-01-03",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": "33.3333333", "estimated": true, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "33.3333333", "estimated": true, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": "33.3333333", "estimated": true, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "out of line reading is set aside and ignored by period interpolation",
+      "start": "2026-01-01",
+      "end": "2026-01-02",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "48204", "unit": "km"},
+            {"id": "r2", "at": "2026-01-02T00:00:00Z", "value": "4841", "unit": "km"},
+            {"id": "r3", "at": "2026-01-05T00:00:00Z", "value": "48604", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "200",
+        "estimated": true,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-01-02",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": "100", "estimated": true, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "100", "estimated": true, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "replacement with known end is continuous and interpolates cleanly",
+      "start": "2026-01-01",
+      "end": "2026-01-04",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2025-12-30T00:00:00Z", "value": "48600", "unit": "km"},
+            {"id": "r2", "at": "2026-01-03T00:00:00Z", "value": "0", "unit": "km", "change": "replacement", "end": "48700"},
+            {"id": "r3", "at": "2026-01-05T00:00:00Z", "value": "100", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "150",
+        "estimated": true,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-01-04",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": "25", "estimated": true, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "25", "estimated": true, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": "50", "estimated": true, "minimum": false},
+          {"start": "2026-01-04", "end": "2026-01-04", "distance_km": "50", "estimated": true, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "replacement with unknown end never interpolates across gap and marks minimum",
+      "start": "2026-01-01",
+      "end": "2026-01-04",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "48612", "unit": "km"},
+            {"id": "r2", "at": "2026-01-03T00:00:00Z", "value": "0", "unit": "km", "change": "replacement", "end": null},
+            {"id": "r3", "at": "2026-01-05T00:00:00Z", "value": "100", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "100",
+        "estimated": false,
+        "minimum": true,
+        "has_discontinuity": true,
+        "covered_start": "2026-01-03",
+        "covered_end": "2026-01-04",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": "50", "estimated": true, "minimum": false},
+          {"start": "2026-01-04", "end": "2026-01-04", "distance_km": "50", "estimated": true, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "period strictly inside unresolved discontinuity has no distance",
+      "start": "2026-01-02",
+      "end": "2026-01-03",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r0", "at": "2025-12-25T00:00:00Z", "value": "48204", "unit": "km"},
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "48612", "unit": "km"},
+            {"id": "r2", "at": "2026-01-05T00:00:00Z", "value": "12", "unit": "km"},
+            {"id": "r3", "at": "2026-01-07T00:00:00Z", "value": "112", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": null,
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": true,
+        "covered_start": null,
+        "covered_end": null,
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": null, "estimated": false, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "unexplained drop marks overlapping period as minimum",
+      "start": "2026-01-01",
+      "end": "2026-01-04",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "r2", "at": "2026-01-02T00:00:00Z", "value": "1100", "unit": "km"},
+            {"id": "r3", "at": "2026-01-03T00:00:00Z", "value": "12", "unit": "km"},
+            {"id": "r4", "at": "2026-01-05T00:00:00Z", "value": "212", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "300",
+        "estimated": false,
+        "minimum": true,
+        "has_discontinuity": true,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-01-04",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": "100", "estimated": false, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": "100", "estimated": true, "minimum": false},
+          {"start": "2026-01-04", "end": "2026-01-04", "distance_km": "100", "estimated": true, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "period after unexplained drop is clean and not a minimum",
+      "start": "2026-01-03",
+      "end": "2026-01-04",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "r2", "at": "2026-01-02T00:00:00Z", "value": "1100", "unit": "km"},
+            {"id": "r3", "at": "2026-01-03T00:00:00Z", "value": "12", "unit": "km"},
+            {"id": "r4", "at": "2026-01-05T00:00:00Z", "value": "212", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "200",
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-03",
+        "covered_end": "2026-01-04",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": "100", "estimated": true, "minimum": false},
+          {"start": "2026-01-04", "end": "2026-01-04", "distance_km": "100", "estimated": true, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "rollover is continuous and interpolates cleanly",
+      "start": "2026-01-01",
+      "end": "2026-01-04",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2025-12-30T00:00:00Z", "value": "99700", "unit": "km"},
+            {"id": "r2", "at": "2026-01-03T00:00:00Z", "value": "100", "unit": "km", "change": "rollover", "end": "100000"},
+            {"id": "r3", "at": "2026-01-05T00:00:00Z", "value": "200", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "300",
+        "estimated": true,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-01-04",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": "100", "estimated": true, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "100", "estimated": true, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": "50", "estimated": true, "minimum": false},
+          {"start": "2026-01-04", "end": "2026-01-04", "distance_km": "50", "estimated": true, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "archived ownership bounds clip distance to purchased_at and sold_at",
+      "start": "2026-01-01",
+      "end": "2026-01-05",
+      "vehicles": [
+        {
+          "id": "v",
+          "purchased_at": "2026-01-02",
+          "sold_at": "2026-01-03",
+          "archived_at": "2026-01-10T00:00:00Z",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "r2", "at": "2026-01-06T00:00:00Z", "value": "1250", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "100",
+        "estimated": true,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-02",
+        "covered_end": "2026-01-03",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "50", "estimated": true, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": "50", "estimated": true, "minimum": false},
+          {"start": "2026-01-04", "end": "2026-01-04", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-05", "end": "2026-01-05", "distance_km": null, "estimated": false, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "archived vehicle without sold_at clips at archived_at",
+      "start": "2026-01-01",
+      "end": "2026-01-05",
+      "vehicles": [
+        {
+          "id": "v",
+          "archived_at": "2026-01-03T00:00:00Z",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "r2", "at": "2026-01-05T00:00:00Z", "value": "1400", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "200",
+        "estimated": true,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-01-02",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": "100", "estimated": true, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "100", "estimated": true, "minimum": false},
+          {"start": "2026-01-03", "end": "2026-01-03", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-04", "end": "2026-01-04", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-01-05", "end": "2026-01-05", "distance_km": null, "estimated": false, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "archived vehicle excluded after ownership ends",
+      "start": "2026-02-01",
+      "end": "2026-02-02",
+      "vehicles": [
+        {
+          "id": "v",
+          "sold_at": "2026-01-20",
+          "archived_at": "2026-01-25T00:00:00Z",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "r2", "at": "2026-01-20T12:00:00Z", "value": "1500", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": null,
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": null,
+        "covered_end": null,
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-02-01", "end": "2026-02-01", "distance_km": null, "estimated": false, "minimum": false},
+          {"start": "2026-02-02", "end": "2026-02-02", "distance_km": null, "estimated": false, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "multi-vehicle monthly aggregation includes archived vehicle by default",
+      "start": "2026-01-01",
+      "end": "2026-06-30",
+      "active_only": false,
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "a1", "at": "2026-01-01T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "a2", "at": "2026-02-01T00:00:00Z", "value": "1100", "unit": "km"},
+            {"id": "a3", "at": "2026-03-01T00:00:00Z", "value": "1200", "unit": "km"},
+            {"id": "a4", "at": "2026-04-01T00:00:00Z", "value": "1300", "unit": "km"},
+            {"id": "a5", "at": "2026-05-01T00:00:00Z", "value": "1400", "unit": "km"},
+            {"id": "a6", "at": "2026-06-01T00:00:00Z", "value": "1500", "unit": "km"},
+            {"id": "a7", "at": "2026-07-01T00:00:00Z", "value": "1600", "unit": "km"}
+          ]
+        },
+        {
+          "id": "v",
+          "sold_at": "2026-03-31",
+          "archived_at": "2026-04-01T00:00:00Z",
+          "readings": [
+            {"id": "v1", "at": "2026-01-01T00:00:00Z", "value": "5000", "unit": "km"},
+            {"id": "v2", "at": "2026-02-01T00:00:00Z", "value": "5100", "unit": "km"},
+            {"id": "v3", "at": "2026-03-01T00:00:00Z", "value": "5200", "unit": "km"},
+            {"id": "v4", "at": "2026-04-01T00:00:00Z", "value": "5300", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "900",
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-06-30",
+        "granularity": "monthly",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-31", "distance_km": "200", "estimated": false, "minimum": false},
+          {"start": "2026-02-01", "end": "2026-02-28", "distance_km": "200", "estimated": false, "minimum": false},
+          {"start": "2026-03-01", "end": "2026-03-31", "distance_km": "200", "estimated": false, "minimum": false},
+          {"start": "2026-04-01", "end": "2026-04-30", "distance_km": "100", "estimated": false, "minimum": false},
+          {"start": "2026-05-01", "end": "2026-05-31", "distance_km": "100", "estimated": false, "minimum": false},
+          {"start": "2026-06-01", "end": "2026-06-30", "distance_km": "100", "estimated": false, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "multi-vehicle active_only excludes archived vehicle",
+      "start": "2026-01-01",
+      "end": "2026-06-30",
+      "active_only": true,
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "a1", "at": "2026-01-01T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "a2", "at": "2026-02-01T00:00:00Z", "value": "1100", "unit": "km"},
+            {"id": "a3", "at": "2026-03-01T00:00:00Z", "value": "1200", "unit": "km"},
+            {"id": "a4", "at": "2026-04-01T00:00:00Z", "value": "1300", "unit": "km"},
+            {"id": "a5", "at": "2026-05-01T00:00:00Z", "value": "1400", "unit": "km"},
+            {"id": "a6", "at": "2026-06-01T00:00:00Z", "value": "1500", "unit": "km"},
+            {"id": "a7", "at": "2026-07-01T00:00:00Z", "value": "1600", "unit": "km"}
+          ]
+        },
+        {
+          "id": "v",
+          "sold_at": "2026-03-31",
+          "archived_at": "2026-04-01T00:00:00Z",
+          "readings": [
+            {"id": "v1", "at": "2026-01-01T00:00:00Z", "value": "5000", "unit": "km"},
+            {"id": "v2", "at": "2026-04-01T00:00:00Z", "value": "5300", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "600",
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-06-30",
+        "granularity": "monthly",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-31", "distance_km": "100", "estimated": false, "minimum": false},
+          {"start": "2026-02-01", "end": "2026-02-28", "distance_km": "100", "estimated": false, "minimum": false},
+          {"start": "2026-03-01", "end": "2026-03-31", "distance_km": "100", "estimated": false, "minimum": false},
+          {"start": "2026-04-01", "end": "2026-04-30", "distance_km": "100", "estimated": false, "minimum": false},
+          {"start": "2026-05-01", "end": "2026-05-31", "distance_km": "100", "estimated": false, "minimum": false},
+          {"start": "2026-06-01", "end": "2026-06-30", "distance_km": "100", "estimated": false, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "adaptive weekly granularity for 35 day span with Monday alignment",
+      "start": "2026-01-01",
+      "end": "2026-02-04",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "r2", "at": "2026-02-05T00:00:00Z", "value": "1350", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "350",
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-02-04",
+        "granularity": "weekly",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-04", "distance_km": "40", "estimated": true, "minimum": false},
+          {"start": "2026-01-05", "end": "2026-01-11", "distance_km": "70", "estimated": true, "minimum": false},
+          {"start": "2026-01-12", "end": "2026-01-18", "distance_km": "70", "estimated": true, "minimum": false},
+          {"start": "2026-01-19", "end": "2026-01-25", "distance_km": "70", "estimated": true, "minimum": false},
+          {"start": "2026-01-26", "end": "2026-02-01", "distance_km": "70", "estimated": true, "minimum": false},
+          {"start": "2026-02-02", "end": "2026-02-04", "distance_km": "30", "estimated": true, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "adaptive yearly granularity for multi-year all-time span",
+      "start": null,
+      "end": null,
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2024-01-01T00:00:00Z", "value": "10000", "unit": "km"},
+            {"id": "r2", "at": "2025-01-01T00:00:00Z", "value": "18000", "unit": "km"},
+            {"id": "r3", "at": "2026-01-01T00:00:00Z", "value": "25000", "unit": "km"},
+            {"id": "r4", "at": "2026-12-31T00:00:00Z", "value": "31000", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "21000",
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2024-01-01",
+        "covered_end": "2026-12-31",
+        "granularity": "yearly",
+        "buckets": [
+          {"start": "2024-01-01", "end": "2024-12-31", "distance_km": "8000", "estimated": false, "minimum": false},
+          {"start": "2025-01-01", "end": "2025-12-31", "distance_km": "7000", "estimated": false, "minimum": false},
+          {"start": "2026-01-01", "end": "2026-12-31", "distance_km": "6000", "estimated": false, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "miles stay exact in kilometres across interpolation",
+      "start": "2026-01-01",
+      "end": "2026-01-02",
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T00:00:00Z", "value": "100", "unit": "mi"},
+            {"id": "r2", "at": "2026-01-03T00:00:00Z", "value": "200", "unit": "mi"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "160.9344",
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-01",
+        "covered_end": "2026-01-02",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-01", "end": "2026-01-01", "distance_km": "80.4672", "estimated": true, "minimum": false},
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "80.4672", "estimated": true, "minimum": false}
+        ]
+      }
+    },
+    {
+      "name": "time zone offset aligns calendar day boundaries",
+      "start": "2026-01-02",
+      "end": "2026-01-02",
+      "utc_offset_minutes": 420,
+      "vehicles": [
+        {
+          "id": "a",
+          "readings": [
+            {"id": "r1", "at": "2026-01-01T17:00:00Z", "value": "1000", "unit": "km"},
+            {"id": "r2", "at": "2026-01-02T17:00:00Z", "value": "1100", "unit": "km"}
+          ]
+        }
+      ],
+      "expected": {
+        "distance_km": "100",
+        "estimated": false,
+        "minimum": false,
+        "has_discontinuity": false,
+        "covered_start": "2026-01-02",
+        "covered_end": "2026-01-02",
+        "granularity": "daily",
+        "buckets": [
+          {"start": "2026-01-02", "end": "2026-01-02", "distance_km": "100", "estimated": false, "minimum": false}
+        ]
+      }
+    }
+  ]
+}

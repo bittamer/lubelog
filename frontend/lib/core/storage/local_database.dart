@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 
-import '../api/generated/records/models/meter_change.dart';
+import '../api/generated/analytics/models/meter_change.dart';
 import '../l10n/units.dart';
 
 part 'local_database.g.dart';

@@ -10,9 +10,9 @@ On a vehicle, prioritize overdue work, then the closest maintenance threshold. S
 
 Use Costs, Energy, Distance and Maintenance tabs. Show spending trends and breakdowns, efficiency and unit prices, usage and reading history, and maintenance frequency, cost and intervals. Support individual vehicles and meaningful garage comparisons.
 
-Default to the last six months and remember the preferred range. Offer this month, last month, last 3, 6 or 12 months, this year, all time and custom dates. Adjust chart granularity to the period.
+Default to the last six months and remember the preferred range per account under `stats_period`. Offer this month, last month, last 3, 6 or 12 months, this year, all time and custom dates. Adjust chart granularity to the inclusive day span: daily (`<= 31` days), weekly (`32–120` days, Monday-aligned), monthly (`121–731` days) and yearly (`> 731` days).
 
-Include archived vehicles for their ownership periods in historical spending and distance. Offer an active-only filter. Exclude archived vehicles from active lists and reminders. Offline, use complete timestamped historical aggregates when available. Otherwise label partial results explicitly.
+Include archived vehicles for their ownership periods (`purchased_at` through `sold_at`, or `archived_at` when `sold_at` is unset) in historical spending and distance. Offer an active-only filter in All vehicles mode. Exclude archived vehicles from active lists and reminders. Offline, use complete timestamped historical aggregates when available. Otherwise label partial results explicitly. Period distance parity between Python and Dart is verified by `fixtures/calculations/period_distance.json` ([ADR 33](adr/0033-period-distance-analytics.md)).
 
 ## Calculation rules
 

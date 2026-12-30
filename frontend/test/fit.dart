@@ -78,7 +78,7 @@ final _records = [
 ];
 
 /// Pages that look different once the server is gone.
-const _offlinePages = ['/', '/history', '/history/sync', '/vehicles', '/vehicles/v', '/vehicles/v/history'];
+const _offlinePages = ['/', '/history', '/stats', '/history/sync', '/vehicles', '/vehicles/v', '/vehicles/v/history'];
 
 /// Test every page and sheet at [widths]. The files that call this run side by side.
 void testFit(List<double> widths) {

@@ -487,6 +487,112 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/analytics/distance/:
+    get:
+      operationId: get_distance_analytics
+      description: Compute period distance, boundary interpolation flags, coverage
+        dates, adaptive granularity buckets and source readings for a garage or single
+        vehicle.
+      parameters:
+      - in: query
+        name: active_only
+        schema:
+          type: boolean
+          default: false
+        description: Exclude archived vehicles when inspecting all vehicles.
+      - in: query
+        name: end
+        schema:
+          type:
+          - string
+          - 'null'
+          format: date
+        description: Inclusive end date (YYYY-MM-DD). Required when period is custom.
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: period
+        schema:
+          enum:
+          - this_month
+          - last_month
+          - last_3_months
+          - last_6_months
+          - last_12_months
+          - this_year
+          - all_time
+          - custom
+          type: string
+          default: last_6_months
+          minLength: 1
+        description: |-
+          Preset period, or custom with start and end.
+
+          * `this_month` - This Month
+          * `last_month` - Last Month
+          * `last_3_months` - Last 3 Months
+          * `last_6_months` - Last 6 Months
+          * `last_12_months` - Last 12 Months
+          * `this_year` - This Year
+          * `all_time` - All Time
+          * `custom` - Custom
+      - in: query
+        name: start
+        schema:
+          type:
+          - string
+          - 'null'
+          format: date
+        description: Inclusive start date (YYYY-MM-DD). Required when period is custom.
+      - in: query
+        name: time_zone
+        schema:
+          type: string
+          minLength: 1
+          default: UTC
+          maxLength: 64
+        description: IANA time zone for calendar dates and buckets, such as Asia/Jakarta.
+      - in: query
+        name: vehicle_id
+        schema:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        description: Limit to one vehicle in this garage.
+      tags:
+      - analytics
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DistanceAnalytics'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/garages/{garage_id}/attachments/:
     get:
       operationId: list_attachments
@@ -2084,6 +2190,18 @@ components:
             $ref: '#/components/schemas/ActiveSession'
       required:
       - sessions
+    AnalyticsGranularity:
+      enum:
+      - daily
+      - weekly
+      - monthly
+      - yearly
+      type: string
+      description: |-
+        * `daily` - Daily
+        * `weekly` - Weekly
+        * `monthly` - Monthly
+        * `yearly` - Yearly
     ApiError:
       type: object
       properties:
@@ -2435,6 +2553,102 @@ components:
       - host
       - name
       - port
+    DistanceAnalytics:
+      type: object
+      properties:
+        period:
+          $ref: '#/components/schemas/StatsPeriod'
+        start:
+          type:
+          - string
+          - 'null'
+          format: date
+        end:
+          type:
+          - string
+          - 'null'
+          format: date
+        time_zone:
+          type: string
+        granularity:
+          $ref: '#/components/schemas/AnalyticsGranularity'
+        distance_km:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        estimated:
+          type: boolean
+        minimum:
+          type: boolean
+        has_discontinuity:
+          type: boolean
+        covered_start:
+          type:
+          - string
+          - 'null'
+          format: date
+        covered_end:
+          type:
+          - string
+          - 'null'
+          format: date
+        buckets:
+          type: array
+          items:
+            $ref: '#/components/schemas/DistanceBucket'
+        vehicles:
+          type: array
+          items:
+            $ref: '#/components/schemas/VehicleDistanceSummary'
+        readings:
+          type: array
+          items:
+            $ref: '#/components/schemas/DistanceReading'
+      required:
+      - buckets
+      - covered_end
+      - covered_start
+      - distance_km
+      - end
+      - estimated
+      - granularity
+      - has_discontinuity
+      - minimum
+      - period
+      - readings
+      - start
+      - time_zone
+      - vehicles
+    DistanceBucket:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        distance_km:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        estimated:
+          type: boolean
+        minimum:
+          type: boolean
+        has_discontinuity:
+          type: boolean
+      required:
+      - distance_km
+      - end
+      - estimated
+      - has_discontinuity
+      - minimum
+      - start
     DistanceProblem:
       enum:
       - none
@@ -2447,6 +2661,66 @@ components:
         * `out_of_line` - Out Of Line
         * `unexplained_drop` - Unexplained Drop
         * `end_unknown` - End Unknown
+    DistanceReading:
+      type: object
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        entered_unit:
+          $ref: '#/components/schemas/ReadingUnit'
+        odometer_km:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        meter_change:
+          $ref: '#/components/schemas/MeterChange'
+        meter_end_value:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        trip_km:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        distance_km:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        problem:
+          $ref: '#/components/schemas/DistanceProblem'
+        boundary:
+          type: boolean
+          description: True when outside the period and used to anchor boundary interpolation.
+      required:
+      - boundary
+      - client_id
+      - distance_km
+      - entered_unit
+      - entered_value
+      - meter_change
+      - meter_end_value
+      - occurred_at
+      - odometer_km
+      - problem
+      - trip_km
+      - vehicle_id
     Expense:
       type: object
       properties:
@@ -3606,6 +3880,26 @@ components:
       - recently_authenticated
       - session_method
       - user
+    StatsPeriod:
+      enum:
+      - this_month
+      - last_month
+      - last_3_months
+      - last_6_months
+      - last_12_months
+      - this_year
+      - all_time
+      - custom
+      type: string
+      description: |-
+        * `this_month` - This Month
+        * `last_month` - Last Month
+        * `last_3_months` - Last 3 Months
+        * `last_6_months` - Last 6 Months
+        * `last_12_months` - Last 12 Months
+        * `this_year` - This Year
+        * `all_time` - All Time
+        * `custom` - Custom
     Timeline:
       type: object
       properties:
@@ -3896,6 +4190,48 @@ components:
       - complete
       - distance_km
       - readings
+    VehicleDistanceSummary:
+      type: object
+      properties:
+        vehicle_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        archived:
+          type: boolean
+        distance_km:
+          type:
+          - string
+          - 'null'
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        estimated:
+          type: boolean
+        minimum:
+          type: boolean
+        has_discontinuity:
+          type: boolean
+        covered_start:
+          type:
+          - string
+          - 'null'
+          format: date
+        covered_end:
+          type:
+          - string
+          - 'null'
+          format: date
+      required:
+      - archived
+      - covered_end
+      - covered_start
+      - distance_km
+      - estimated
+      - has_discontinuity
+      - minimum
+      - name
+      - vehicle_id
     VehicleList:
       type: object
       properties:

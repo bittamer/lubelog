@@ -1124,5 +1124,63 @@
         "type": "String"
       }
     }
-  }
+  },
+  "statsTabCosts": "Costs",
+  "statsTabEnergy": "Energy",
+  "statsTabDistance": "Distance",
+  "statsTabMaintenance": "Maintenance",
+  "statsPeriod": "Period",
+  "statsPeriodThisMonth": "This month",
+  "statsPeriodLastMonth": "Last month",
+  "statsPeriodLast3Months": "Last 3 months",
+  "statsPeriodLast6Months": "Last 6 months",
+  "statsPeriodLast12Months": "Last 12 months",
+  "statsPeriodThisYear": "This year",
+  "statsPeriodAllTime": "All time",
+  "statsPeriodCustom": "Custom dates",
+  "statsStartDate": "Start date",
+  "statsEndDate": "End date",
+  "statsApplyDates": "Apply dates",
+  "statsDateOrderError": "End date must be on or after the start date.",
+  "statsActiveOnly": "Active only",
+  "statsDistanceCovered": "Distance covered",
+  "statsCoveredRange": "Covered {start} – {end}",
+  "@statsCoveredRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "statsCoveredSingle": "Covered {date}",
+  "@statsCoveredSingle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "statsEstimatedBoundary": "Estimated boundary",
+  "statsMinimumGap": "At least · meter gap in period",
+  "statsPartialHistory": "Partial offline history",
+  "statsIncompleteHistory": "Offline history on this device is incomplete. Totals may omit unloaded records until synced.",
+  "statsDailyUsage": "Daily usage",
+  "statsWeeklyUsage": "Weekly usage",
+  "statsMonthlyUsage": "Monthly usage",
+  "statsYearlyUsage": "Yearly usage",
+  "statsTapToInspect": "Tap a bar to inspect",
+  "statsNoCoverage": "No coverage",
+  "statsByVehicle": "By vehicle",
+  "statsMeterHistory": "Meter history",
+  "statsBoundaryReading": "Boundary reading",
+  "statsNeedMoreReadingsTitle": "Need another reading",
+  "statsNeedMoreReadings": "One reading shows the odometer, not how far you travelled. Add another reading to see distance and trends here.",
+  "statsDiscontinuityOnlyTitle": "Distance unknown in this period",
+  "statsDiscontinuityOnly": "An unresolved odometer drop or replacement covers this range, so no distance is guessed.",
+  "statsCostsPlaceholder": "Spending trends, cost per distance and category breakdowns will appear here.",
+  "statsEnergyPlaceholder": "Fuel economy, charging efficiency and unit price trends will appear here.",
+  "statsMaintenancePlaceholder": "Service frequency, maintenance costs and intervals will appear here."
 }
