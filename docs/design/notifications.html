@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odometrix · Notifications</title>
+<!-- Design mockup for issue #40. Tokens, rows and the bar come from odometrix-signal.html, settings.html and
+     care-cues.html. Add #settings, #ntfy, #off, #badge or #narrow to see one part. -->
+<style>
+@font-face{font-family:Barlow;font-weight:400;src:url(../../frontend/assets/fonts/Barlow-Regular.ttf)}
+@font-face{font-family:Barlow;font-weight:500;src:url(../../frontend/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:Barlow;font-weight:600;src:url(../../frontend/assets/fonts/Barlow-SemiBold.ttf)}
+*{box-sizing:border-box;margin:0}
+body{padding:16px;background:#cdd0d2;font:400 15px/1.4 Barlow,sans-serif}
+h1{font-size:17px;font-weight:600;margin-bottom:12px}
+#board{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+figcaption{font-size:14px;padding:0 4px 6px}figure{max-width:100%}
+.ph{width:412px;max-width:100%;position:relative;overflow:hidden;border-radius:26px;background:var(--bg);color:var(--ink);padding-bottom:20px}
+.ph.narrow{width:280px}
+.dark{--act:#ff7433;--on:#1c0a02;--bg:#161616;--pan:#212121;--line:#343434;--ink:#f5f4f2;--mut:#aaa8a5;--well:#090909;--edge:#2d2d2d;--bad:#ff7d8e;--warn:#ffd25a;--nav:#1b1b1b}
+.light{--act:#c04405;--on:#fff;--bg:#eef0f1;--pan:#fff;--line:#d0d4d7;--ink:#141618;--mut:#565c61;--well:#fff;--edge:#c6cbce;--bad:#b3152f;--warn:#7d5200;--nav:#fff}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+b,h2,h3{font-weight:600}small{display:block;font-size:13px;color:var(--mut)}
+.hd{display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 16px;font-weight:600}
+.hd i{font-style:normal;letter-spacing:3px}.narrow .hd i{letter-spacing:1px;font-size:13px}
+.hd span{display:flex;gap:6px;align-items:center}.hd .ic{width:17px}
+.scr{padding:0 16px}
+.back{display:flex;align-items:center;gap:4px;min-height:44px;margin-left:-4px;color:var(--act);font-weight:600}.back .ic{width:18px}
+h2{font-size:24px;line-height:1.2;padding-top:12px}h3{font-size:16px;margin:26px 0 8px}
+.tick{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:center;min-height:48px;padding:4px 0;font-weight:500;line-height:1.25}
+.tick small{font-weight:400;line-height:1.4}
+.box{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:var(--pan);box-shadow:inset 0 0 0 1.5px var(--mut)}
+.on>.box{background:var(--act);color:var(--on);box-shadow:none}.box .ic{width:18px;height:18px}.tick:not(.on) .box .ic{display:none}
+.lab{font-size:14px;font-weight:500;color:var(--mut);margin-bottom:7px}
+.seg{display:flex;padding:2px;border-radius:10px;background:var(--well);box-shadow:inset 0 0 0 1px var(--edge)}
+.seg span{flex:1;display:grid;place-items:center;min-height:46px;border-radius:8px;font-size:14px;font-weight:500;color:var(--mut);text-align:center}
+.seg .on{background:var(--pan);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--act)}
+.facts{margin:8px 0 10px;padding:2px 16px;border-radius:12px;background:var(--pan);box-shadow:inset 0 0 0 1px var(--line)}
+.facts div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 14px;padding:11px 0;border-top:1px solid var(--line)}
+.facts div:first-child{border:0}.facts span{color:var(--mut)}.facts b{overflow-wrap:anywhere}
+.btn{display:grid;place-items:center;min-height:52px;margin-top:10px;border-radius:10px;font-weight:600;font-size:16px;box-shadow:inset 0 0 0 1px var(--mut)}
+.hint{font-size:13px;color:var(--mut);margin-top:8px}
+.notice{display:grid;grid-template-columns:36px 1fr;gap:11px;align-items:center;margin-top:14px;padding:11px 12px;border-radius:12px;background:var(--pan);box-shadow:inset 0 0 0 1px var(--line);line-height:1.3}
+.lamp{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#ffc93c;color:#2a1c00}.lamp .ic{width:20px}
+.over .lamp{background:#d62843;color:#fff}.plain .lamp{background:var(--pan);color:var(--mut);box-shadow:inset 0 0 0 1px var(--line)}
+.row{display:grid;grid-template-columns:40px 1fr 22px;gap:12px;align-items:center;min-height:60px;padding:7px 0;border-top:1px solid var(--line)}
+.row .lamp{width:40px;height:40px}.row>.ic{color:var(--act)}.st{font-size:14px;font-weight:600}
+.over .st{color:var(--bad)}.soon .st{color:var(--warn)}.plain .st{color:var(--mut);font-weight:500}
+.bar{display:flex;margin-top:26px;padding:8px 8px 0;border-top:1px solid var(--line);background:var(--nav);margin-bottom:-20px;padding-bottom:12px}
+.bar span{flex:1;display:grid;justify-items:center;gap:3px;font-size:12px;font-weight:500;color:var(--mut)}
+.bar .on{color:var(--ink)}.bar .on .ic{color:var(--act)}
+.bar .add i{display:grid;place-items:center;width:44px;height:44px;margin:-18px 0 -4px;border-radius:50%;background:var(--act);color:var(--on)}
+.pic{position:relative;height:22px}
+/* The count sits on the corner of the icon with a ring of the bar around it. */
+.count{position:absolute;left:15px;top:-8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:grid;place-items:center;font:600 12px/1 Barlow;background:#ffc93c;color:#2a1c00;box-shadow:0 0 0 2px var(--nav)}
+.count.over{background:#d62843;color:#fff}
+</style>
+<h1>Odometrix · Notifications, the count on Care and the odometer prompt</h1>
+<div id="board"></div>
+<script>
+const P={home:'M3.5 10.5L12 4l8.5 6.5V20h-17zM7.5 20v-6h9v6M7.5 17h9',history:'M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4.5v4h4M12 7.5V12l3 2',add:'M12 5v14M5 12h14',care:'M14.5 10.5L5 20a1.8 1.8 0 0 1-2.5-2.5L12 8a5 5 0 0 1 6.3-4L15.5 7l.6 2.4 2.4.6 2.8-2.8a5 5 0 0 1-6.8 3.3z',stats:'M4 4v16h16M8.5 16v-4M13 16V8M17.5 16v-6',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',down:'M6 9.5l6 6 6-6',check:'M5 12.5l4.5 4.5L19 7.5',alert:'M12 4l9 16H3zM12 10v4.5M12 17v.1',clock:'M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0M12 7v5l3.5 2',odo:'M3 7.5h18v9H3zM9 7.5v9M15 7.5v9M18 10.5v3'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const T={
+en:{all:'All vehicles',set:'Settings',title:'Notifications',app:'In the app',
+ count:['Count on Care','How many things need attention. Snoozed and paused work is left out.'],
+ ntfy:'Messages with ntfy',send:['Send me messages','One each time something becomes due soon, due or overdue.'],
+ pass:'Titles, dates and vehicle names pass through ntfy.example.com.',server:'Server',topic:'Topic',copy:'Copy topic',fresh:'New topic',
+ keep:'Subscribe to this topic in the ntfy app. Whoever knows it can read the messages, so keep it to yourself.',
+ lang:'Messages are in English and follow the time in Asia/Jakarta.',
+ none:'This installation does not send messages. Its administrator can turn ntfy on.',
+ fail:'The last message did not go out. It is tried again by itself. Everything you logged is safe.',
+ which:'Vehicles',scope:['All','Only chosen'],odo:'Odometer prompt',every:'Ask for a reading every (days)',off:'Off',
+ ask:'Asks in Care, and with ntfy if it is on. Never about a vehicle whose odometer you noted in that time.',
+ care:'Care',need:'Needs attention · 2',
+ rows:[['over','alert','Renew registration','Overdue · 7 days ago','Dec 22, 2026 · Avanza'],['soon','clock','Oil change','Due soon · 58 km left','18,800 km · XSR 155']],
+ note:['Note the odometer','Last reading Nov 24, 2026 · Avanza'],nav:['Home','History','Add','Care','Stats']},
+id:{all:'Semua kendaraan',set:'Pengaturan',title:'Notifikasi',app:'Di aplikasi',
+ count:['Jumlah di Perawatan','Berapa hal yang perlu perhatian. Yang ditunda dan dijeda tidak dihitung.'],
+ ntfy:'Pesan lewat ntfy',send:['Kirim pesan ke saya','Satu pesan setiap kali sesuatu segera, sudah atau lewat jatuh tempo.'],
+ pass:'Judul, tanggal, dan nama kendaraan melewati ntfy.example.com.',server:'Server',topic:'Topik',copy:'Salin topik',fresh:'Topik baru',
+ keep:'Berlangganan topik ini di aplikasi ntfy. Siapa pun yang tahu topiknya bisa membaca pesannya, jadi simpan untuk Anda sendiri.',
+ lang:'Pesan dalam Bahasa Indonesia dan mengikuti waktu Asia/Jakarta.',
+ none:'Instalasi ini tidak mengirim pesan. Administrator bisa menyalakan ntfy.',
+ fail:'Pesan terakhir belum terkirim. Pengiriman diulang sendiri. Semua catatan Anda aman.',
+ which:'Kendaraan',scope:['Semua','Hanya pilihan'],odo:'Pengingat odometer',every:'Minta angka setiap (hari)',off:'Mati',
+ ask:'Muncul di Perawatan, dan lewat ntfy jika menyala. Tidak untuk kendaraan yang odometernya sudah Anda catat dalam waktu itu.',
+ care:'Perawatan',need:'Perlu perhatian · 2',
+ rows:[['over','alert','Perpanjang STNK','Terlambat · 7 hari lalu','22 Des 2026 · Avanza'],['soon','clock','Ganti oli mesin','Segera · Sisa 58 km','18.800 km · XSR 155']],
+ note:['Catat odometer','Angka terakhir 24 Nov 2026 · Avanza'],nav:['Beranda','Riwayat','Tambah','Perawatan','Statistik']}};
+const head=t=>`<div class="hd"><i>ODOMETRIX</i><span>${t.all}${ic('down')}</span></div>`;
+const bar=(t,n,over,on)=>`<div class="bar">${['home','history','add','care','stats'].map((k,i)=>k=='add'?`<span class="add"><i>${ic(k)}</i>${t.nav[i]}</span>`:`<span class="${k==on?'on':''}"><span class="pic">${ic(k)}${k=='care'&&n?`<u class="count ${over?'over':''}" style="text-decoration:none">${n}</u>`:''}</span>${t.nav[i]}</span>`).join('')}</div>`;
+const tick=(on,a,b)=>`<div class="tick ${on?'on':''}" role="checkbox" aria-checked="${!!on}"><span class="box">${ic('check')}</span><span>${a}${b?`<small>${b}</small>`:''}</span></div>`;
+const seg=(l,o,on)=>`${l?`<div class="lab">${l}</div>`:''}<div class="seg">${o.map((x,i)=>`<span class="${i==on?'on':''}">${x}</span>`).join('')}</div>`;
+const note=(i,x,c='')=>`<div class="notice ${c}"><span class="lamp">${ic(i)}</span><span>${x}</span></div>`;
+const topic=t=>`<div class="facts"><div><span>${t.server}</span><b>ntfy.example.com</b></div><div><span>${t.topic}</span><b>odometrix_k3v9x0q7m2c8t5w1</b></div></div><div class="hint">${t.keep}</div><div class="btn">${t.copy}</div><div class="btn">${t.fresh}</div><div class="hint">${t.lang}</div>`;
+const page=(t,{on,have=1,fail,chosen,days=0})=>`${head(t)}<div class="scr"><div class="back">${ic('left')}${t.set}</div><h2>${t.title}</h2>${fail?note('alert',t.fail,'over'):''}
+ <h3>${t.app}</h3>${tick(1,...t.count)}
+ <h3>${t.ntfy}</h3>${have?tick(on,t.send[0],`${t.send[1]} ${t.pass}`)+(on?topic(t):''):note('clock',t.none)}
+ <h3>${t.which}</h3>${seg('',t.scope,chosen?1:0)}${chosen?tick(1,'Avanza')+tick(0,'XSR 155'):''}
+ <h3>${t.odo}</h3>${seg(t.every,[t.off,'7','14','30','90'],days)}<div class="hint">${t.ask}</div></div>${bar(t,2,1)}`;
+const row=r=>`<div class="row ${r[0]}"><span class="lamp">${ic(r[1])}</span><span><b>${r[2]}</b><span class="st" style="display:block">${r[3]}</span><small>${r[4]}</small></span>${ic('right')}</div>`;
+const care=t=>`${head(t)}<div class="scr"><h2>${t.care}</h2><h3>${t.need}</h3>${t.rows.map(row).join('')}<h3>${t.odo}</h3><div class="row plain"><span class="lamp">${ic('odo')}</span><span><b>${t.note[0]}</b><small>${t.note[1]}</small></span>${ic('right')}</div></div>${bar(t,2,1,'care')}`;
+const V={
+ settings:['Defaults: a count in the app, nothing sent',t=>page(t,{})],
+ ntfy:['ntfy on, one vehicle chosen, asking monthly',t=>page(t,{on:1,chosen:1,days:3})],
+ off:['The administrator has not set ntfy up',t=>page(t,{have:0})],
+ fail:['A message failed: said here, nowhere else',t=>page(t,{on:1,fail:1})],
+ badge:['The count on Care, and the odometer prompt below the work',care]};
+const only=location.hash.slice(1),keys=Object.keys(V).filter(k=>!only||k==only);
+const show=(k,th,t,n)=>`<figure><figcaption>${V[k][0]}</figcaption><section class="ph ${th} ${n?'narrow':''}">${V[k][1](t)}</section></figure>`;
+document.getElementById('board').innerHTML=[...keys.flatMap(k=>['dark','light'].map(th=>show(k,th,T.en))),...(!only||only=='narrow'?['ntfy','badge']:[]).flatMap(k=>['dark','light'].map(th=>show(k,th,T.id,1)))].join('');
+</script>
+</html>

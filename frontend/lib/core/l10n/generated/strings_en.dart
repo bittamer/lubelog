@@ -2937,4 +2937,103 @@ class StringsEn extends Strings {
 
   @override
   String get careDueDateHint => 'Leave it empty to keep it under Planned.';
+
+  @override
+  String get notifications => 'Notifications';
+
+  @override
+  String get notificationsHint => 'Count on Care, messages and odometer prompt';
+
+  @override
+  String get notifyInApp => 'In the app';
+
+  @override
+  String get notifyCount => 'Count on Care';
+
+  @override
+  String get notifyCountHint => 'How many things need attention. Snoozed and paused work is left out.';
+
+  @override
+  String get notifyNtfy => 'Messages with ntfy';
+
+  @override
+  String get notifySend => 'Send me messages';
+
+  @override
+  String notifySendHint(String server) {
+    return 'One each time something becomes due soon, due or overdue. Titles, dates and vehicle names pass through $server.';
+  }
+
+  @override
+  String get notifyNoNtfy => 'This installation doesn’t send messages now. Its administrator can turn ntfy on.';
+
+  @override
+  String get notifyServer => 'Server';
+
+  @override
+  String get notifyTopic => 'Topic';
+
+  @override
+  String get notifySubscribe =>
+      'Subscribe to this topic in the ntfy app. Whoever knows it can read the messages, so keep it to yourself.';
+
+  @override
+  String get notifyCopy => 'Copy topic';
+
+  @override
+  String get notifyCopied => 'Topic copied.';
+
+  @override
+  String get notifyNotCopied => 'Couldn’t copy the topic. Select it and copy it yourself.';
+
+  @override
+  String get notifyNewTopic => 'New topic';
+
+  @override
+  String get notifyNewTopicAsk => 'Your phone gets no more messages until it subscribes to the new topic.';
+
+  @override
+  String get notifyNewTopicDone => 'Subscribe to the new topic in the ntfy app. The old one gets nothing more.';
+
+  @override
+  String notifyLanguage(String language, String zone) {
+    return 'Messages are in $language and follow the time in $zone.';
+  }
+
+  @override
+  String get notifyFailing =>
+      'The last message may not have arrived. Care always shows what needs attention, and everything you logged is safe.';
+
+  @override
+  String get notifyNotHere => 'Can’t open your notification settings. Check your connection.';
+
+  @override
+  String get notifyWhich => 'Which ones count';
+
+  @override
+  String get notifyAll => 'All';
+
+  @override
+  String get notifyChosen => 'Only chosen';
+
+  @override
+  String get notifyOdometer => 'Odometer prompt';
+
+  @override
+  String get notifyOdometerEvery => 'Ask for a reading every (days)';
+
+  @override
+  String get notifyOff => 'Off';
+
+  @override
+  String get notifyOdometerHint =>
+      'Asks in Care, and with ntfy if it’s on. Never about a vehicle whose odometer you noted in that time.';
+
+  @override
+  String get odometerNote => 'Note the odometer';
+
+  @override
+  String odometerLast(String date) {
+    return 'Last reading $date';
+  }
 }

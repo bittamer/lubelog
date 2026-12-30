@@ -2770,6 +2770,106 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/notifications/preferences/:
+    get:
+      operationId: get_notification_preferences
+      description: What the signed-in account wants to hear about. Nobody else's can
+        be asked for.
+      tags:
+      - notifications
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+    patch:
+      operationId: update_notification_preferences
+      description: Change what is sent and keep the rest. Turning ntfy on makes a
+        private topic, or gets 409 with ntfy_unavailable where the installation has
+        no ntfy. Messages use the language and time zone sent last.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationChangeRequest'
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/notifications/topic/:
+    post:
+      operationId: replace_ntfy_topic
+      description: Make a new private topic. Messages stop going to the old one.
+      tags:
+      - notifications
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/operations/config/:
     get:
       operationId: get_configuration
@@ -4115,6 +4215,14 @@ components:
       - distance_km
       - problem
       - trip_km
+    MessageLanguage:
+      enum:
+      - en
+      - id
+      type: string
+      description: |-
+        * `en` - English
+        * `id` - Indonesian
     MeterChange:
       enum:
       - none
@@ -4554,6 +4662,64 @@ components:
           - string
           - 'null'
           format: uuid
+    NotificationPreferences:
+      type: object
+      properties:
+        count_in_app:
+          type: boolean
+          description: Whether the app shows on Care how much needs attention.
+        all_vehicles:
+          type: boolean
+          description: Whether every vehicle counts, or only those in vehicle_ids.
+        vehicle_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: The chosen vehicles. They are kept while all of them count.
+        odometer_days:
+          type:
+          - integer
+          - 'null'
+          description: Ask for a reading after this many days. Null never asks.
+        odometer_from:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The day that was chosen, which the days count from.
+        ntfy_available:
+          type: boolean
+          description: Whether this installation sends messages with ntfy at all.
+        ntfy_server:
+          type: string
+          description: Empty when it does not.
+        ntfy_enabled:
+          type: boolean
+        ntfy_topic:
+          type: string
+          description: Empty while messages are off. Whoever knows it can read them.
+        ntfy_failing:
+          type: boolean
+          description: The last message may not have arrived. The server goes on trying.
+        language:
+          $ref: '#/components/schemas/MessageLanguage'
+        time_zone:
+          type: string
+          description: Where the days of these messages begin.
+      required:
+      - all_vehicles
+      - count_in_app
+      - language
+      - ntfy_available
+      - ntfy_enabled
+      - ntfy_failing
+      - ntfy_server
+      - ntfy_topic
+      - odometer_days
+      - odometer_from
+      - time_zone
+      - vehicle_ids
     NullEnum:
       type: 'null'
     OidcAuthorization:
@@ -4606,6 +4772,36 @@ components:
           type: string
           minLength: 1
           maxLength: 3
+    PatchedNotificationChangeRequest:
+      type: object
+      properties:
+        count_in_app:
+          type: boolean
+        all_vehicles:
+          type: boolean
+        vehicle_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 500
+        odometer_days:
+          type:
+          - integer
+          - 'null'
+          maximum: 365
+          minimum: 1
+          description: Another number starts counting today. Null turns it off.
+        ntfy_enabled:
+          type: boolean
+        language:
+          $ref: '#/components/schemas/MessageLanguage'
+        time_zone:
+          type: string
+          minLength: 1
+          description: Such as Asia/Jakarta. One this server does not know counts
+            as UTC.
+          maxLength: 64
     PatchedVehicleDetailsRequest:
       type: object
       properties:

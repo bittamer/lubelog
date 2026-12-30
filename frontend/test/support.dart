@@ -461,6 +461,23 @@ class FakeServer implements HttpClientAdapter {
   /// What the administrator decided for everybody.
   Map<String, Object?> installation = {'default_language': null, 'offline_days': 30, 'attachment_max_mb': 15};
 
+  /// What the signed-in account wants to hear about, and each change it sent.
+  Map<String, Object?> notifications = {
+    'count_in_app': true,
+    'all_vehicles': true,
+    'vehicle_ids': <Object?>[],
+    'odometer_days': null,
+    'odometer_from': null,
+    'ntfy_available': true,
+    'ntfy_server': 'https://ntfy.example.com',
+    'ntfy_enabled': false,
+    'ntfy_topic': '',
+    'ntfy_failing': false,
+    'language': 'en',
+    'time_zone': 'UTC',
+  };
+  final notificationChanges = <Map<String, Object?>>[];
+
   /// Where the last provider sign-in should end.
   String? returnTo;
   int _token = 0;
@@ -520,6 +537,28 @@ class FakeServer implements HttpClientAdapter {
         return _session();
       case '/api/v1/installation/':
         return _json(200, installation);
+      case '/api/v1/notifications/preferences/' || '/api/v1/notifications/topic/' when !signedIn:
+        return _error(401, 'not_authenticated');
+      case '/api/v1/notifications/preferences/':
+        if (refusals.remove('${options.method} notifications') case (final status, final body)?) {
+          return _json(status, body);
+        }
+        if (options.method == 'PATCH') {
+          final changes = jsonDecode(sent) as Map<String, Object?>;
+          notificationChanges.add(changes);
+          final on = changes['ntfy_enabled'] ?? notifications['ntfy_enabled'];
+          notifications = {
+            ...notifications,
+            ...changes,
+            'ntfy_topic': on == true ? 'odometrix_k3v7x2q6m4c2t5wa' : '',
+            if (changes.containsKey('odometer_days'))
+              'odometer_from': changes['odometer_days'] == null ? null : '2026-12-29',
+          };
+        }
+        return _json(200, notifications);
+      case '/api/v1/notifications/topic/':
+        notifications = {...notifications, 'ntfy_topic': 'odometrix_new4x2q6m4c2t5wa'};
+        return _json(200, notifications);
       case '/api/v1/auth/login/':
         if (mode == 'oidc') return _error(403, 'password_sign_in_disabled');
         final {'username': name, 'password': secret, 'shared_device': shared} =

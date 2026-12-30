@@ -2909,4 +2909,104 @@ class StringsId extends Strings {
 
   @override
   String get careDueDateHint => 'Kosongkan agar tetap di Rencana.';
+
+  @override
+  String get notifications => 'Notifikasi';
+
+  @override
+  String get notificationsHint => 'Jumlah di Perawatan, pesan, dan pengingat odometer';
+
+  @override
+  String get notifyInApp => 'Di aplikasi';
+
+  @override
+  String get notifyCount => 'Jumlah di Perawatan';
+
+  @override
+  String get notifyCountHint => 'Berapa hal yang perlu perhatian. Yang ditunda dan dijeda tidak dihitung.';
+
+  @override
+  String get notifyNtfy => 'Pesan lewat ntfy';
+
+  @override
+  String get notifySend => 'Kirim pesan ke saya';
+
+  @override
+  String notifySendHint(String server) {
+    return 'Satu pesan setiap kali sesuatu segera, sudah, atau lewat jatuh tempo. Judul, tanggal, dan nama kendaraan melewati $server.';
+  }
+
+  @override
+  String get notifyNoNtfy => 'Instalasi ini sekarang tidak mengirim pesan. Administrator bisa menyalakan ntfy.';
+
+  @override
+  String get notifyServer => 'Server';
+
+  @override
+  String get notifyTopic => 'Topik';
+
+  @override
+  String get notifySubscribe =>
+      'Berlangganan topik ini di aplikasi ntfy. Siapa pun yang tahu topiknya bisa membaca pesannya, jadi simpan untuk Anda sendiri.';
+
+  @override
+  String get notifyCopy => 'Salin topik';
+
+  @override
+  String get notifyCopied => 'Topik disalin.';
+
+  @override
+  String get notifyNotCopied => 'Topik tidak dapat disalin. Pilih teksnya dan salin sendiri.';
+
+  @override
+  String get notifyNewTopic => 'Topik baru';
+
+  @override
+  String get notifyNewTopicAsk => 'Ponsel Anda tidak menerima pesan lagi sampai berlangganan topik yang baru.';
+
+  @override
+  String get notifyNewTopicDone =>
+      'Berlangganan topik yang baru di aplikasi ntfy. Topik lama tidak menerima apa pun lagi.';
+
+  @override
+  String notifyLanguage(String language, String zone) {
+    return 'Pesan dalam $language dan mengikuti waktu $zone.';
+  }
+
+  @override
+  String get notifyFailing =>
+      'Pesan terakhir mungkin tidak sampai. Perawatan selalu menunjukkan yang perlu perhatian, dan semua catatan Anda aman.';
+
+  @override
+  String get notifyNotHere => 'Pengaturan notifikasi tidak dapat dibuka. Periksa koneksi Anda.';
+
+  @override
+  String get notifyWhich => 'Yang dihitung';
+
+  @override
+  String get notifyAll => 'Semua';
+
+  @override
+  String get notifyChosen => 'Hanya pilihan';
+
+  @override
+  String get notifyOdometer => 'Pengingat odometer';
+
+  @override
+  String get notifyOdometerEvery => 'Minta angka setiap (hari)';
+
+  @override
+  String get notifyOff => 'Mati';
+
+  @override
+  String get notifyOdometerHint =>
+      'Muncul di Perawatan, dan lewat ntfy jika menyala. Tidak untuk kendaraan yang odometernya sudah Anda catat dalam waktu itu.';
+
+  @override
+  String get odometerNote => 'Catat odometer';
+
+  @override
+  String odometerLast(String date) {
+    return 'Angka terakhir $date';
+  }
 }

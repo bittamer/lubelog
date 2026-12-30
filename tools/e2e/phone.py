@@ -90,6 +90,14 @@ class Phone:
     def button(self, name: str) -> Locator:
         return self.page.get_by_role("button", name=name, exact=True)
 
+    def care(self, count: int | None = None) -> Locator:
+        """Care in the bar, whose name ends with how much needs attention. Any [count] will do
+        unless one is given."""
+        some = r"(, \d+ needs? attention)?"
+        exactly = f", {count} need{'s' if count == 1 else ''} attention" if count else ""
+        ending = some if count is None else exactly
+        return self.page.get_by_role("button", name=re.compile(f"^Care{ending}$"))
+
     def sign_out(self) -> None:
         self.button("Settings").click()
         self.button("Sign out").click()

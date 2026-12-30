@@ -1,6 +1,6 @@
 # Care and notifications
 
-Care supports one-off reminders, planned work, recurring maintenance and payments, and [cues on Home](#on-home). Completing work through a visit or expense advances its schedule. Snoozing moves an item below others in its group and hides its Home cue. [ADR 36](adr/0036-reminders.md), [ADR 37](adr/0037-maintenance-schedules.md) and [ADR 38](adr/0038-completion-by-record.md) explain the model. Alerts follow in [#40](https://github.com/bittamer/lubelog/issues/40).
+Care supports one-off reminders, planned work, recurring maintenance and payments, and [cues on Home](#on-home). Completing work through a visit or expense advances its schedule. Snoozing moves an item below others in its group and hides its Home cue. [ADR 36](adr/0036-reminders.md), [ADR 37](adr/0037-maintenance-schedules.md) and [ADR 38](adr/0038-completion-by-record.md) explain the model, and [ADR 39](adr/0039-notifications.md) the [messages](#delivery).
 
 ## Schedules
 
@@ -65,8 +65,21 @@ Paused, snoozed and planned work, work that waits for a reading and archived veh
 
 ## Delivery
 
-Use in-app indicators and optional ntfy in 1.0. Use global preferences with optional vehicle subscriptions.
+Each person chooses under **Settings > Notifications**, for all their devices. Every choice is saved at once and needs a connection. Compare changes with the [notifications mockup](design/notifications.html).
 
-Notify once on entering each of due soon, due and overdue. Cancel pending notifications on completion. Defer digests, quiet hours, web push, SMTP, webhooks and native push.
+| Choice | Default | What it does |
+| --- | --- | --- |
+| Count on Care | On | Shows in the navigation how many things need attention, in the color of the most urgent. It works offline. |
+| Messages with ntfy | Off | Sends one message each time something becomes due soon, due or overdue. Offered if the administrator [set ntfy up](local-setup.md#send-messages-with-ntfy). |
+| Vehicles | All | **Only chosen** limits the count, the messages and the odometer prompt to some vehicles. Home still shows every vehicle. |
+| Odometer prompt | Off | Asks every 7, 14, 30 or 90 days for the vehicles nobody noted a reading for in that time. |
 
-Offer an optional periodic odometer prompt, off by default. Avoid inactivity nudges, streaks and achievements.
+Snoozed and paused work, planned work and archived vehicles are never counted or sent. The same goes for a distance without a reading to measure from. After a snooze or pause, a message goes out only if the status is new since the last one. A new date or distance starts again. Undoing a completion doesn't repeat a message.
+
+Turning messages on sends one for each thing that needs attention already, which also shows that they arrive. The day begins at midnight in the time zone of the device that changed a preference last, and so do messages about dates. The ntfy app can mute a topic at night.
+
+A message that ntfy refuses, or that finds no server, is tried again after five minutes, then at growing intervals of up to six hours. If it may have arrived, it is not repeated. The settings page says when the last one may have been lost. Nothing else depends on delivery.
+
+The odometer prompt appears in Care, below what needs attention, and through ntfy if that is on. Its days count from the day it was chosen. A reading of any kind answers it, including one with a fill-up or a visit. It never adds to the count.
+
+Defer digests, quiet hours, web push, SMTP, webhooks and native push. Avoid inactivity nudges, streaks and achievements.

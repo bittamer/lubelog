@@ -16,6 +16,7 @@ import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../garage/data/garage_repository.dart';
 import '../../care/domain/reminders.dart';
+import '../../notifications/domain/notification_preferences.dart';
 import '../../vehicles/domain/vehicles.dart';
 
 /// Why the last pass stopped early.
@@ -56,6 +57,7 @@ class SyncController extends Notifier<SyncState> {
     ref
       ..listen(garageVehiclesProvider(_accountId), (_, _) {})
       ..listen(remindersProvider(_accountId), (_, _) {})
+      ..listen(notificationPreferencesProvider(_accountId), (_, _) {})
       ..onDispose(() {
         stopListening();
         _retry?.cancel();
@@ -172,6 +174,10 @@ class SyncController extends Notifier<SyncState> {
         // Those that failed to open have no copy here, so a change elsewhere is not what they wait for.
         if (pull || unsent != null || ref.read(remindersProvider(_accountId)).hasError) await reminders.refresh();
         if (_left) return null;
+        // Neither a record nor a reminder may wait for these.
+        if (pull) {
+          unawaited(ref.read(notificationPreferencesProvider(_accountId).notifier).refresh().catchError((_) {}));
+        }
         await Future.wait([
           ref.read(garage.notifier).refresh(),
           if (unsent == null) _engine.pull(id, refreshVehicles: vehicles.refresh, refreshReminders: reminders.refresh),

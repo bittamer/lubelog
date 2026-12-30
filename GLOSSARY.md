@@ -252,6 +252,22 @@ One instance of work or payment becoming due under a schedule. Several records c
 The most urgent work of a vehicle or garage, shown on Home or in the vehicle selector and leading to Care. Paused and snoozed work never appears in one.
 _Avoid_: Alert, notification
 
+**Message**:
+A notification through ntfy that work became due soon, due or overdue, or that an odometer has gone unread. Each person turns messages on for themselves.
+_Avoid_: Alert, push
+
+**Topic**:
+The private name under which an ntfy server passes on one person's messages. Whoever knows it can read them.
+_Avoid_: Channel
+
+**Count on Care**:
+How many things need attention, shown on Care in the navigation. Snoozed and paused work is left out.
+_Avoid_: Badge, unread count
+
+**Odometer prompt**:
+A question for a reading, every so many days, about vehicles without one in that time. It is off unless its owner chooses it and is not a reminder.
+_Avoid_: Inactivity nudge
+
 **Service gauge**:
 A dial that shows how much of a schedule's interval is left. Only repeating work has one, because the interval is its maximum.
 

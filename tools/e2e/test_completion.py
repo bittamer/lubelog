@@ -64,7 +64,7 @@ def test_work_and_a_renewal_complete_once(new_owner: NewOwner, theme: str, width
     phone.open("/")
     expect(phone.button("Add")).to_be_visible(timeout=30_000)
     kept_for_offline(phone)
-    phone.button("Care").click()
+    phone.care().click()
 
     # Done without a connection and without a reading. The one from yesterday does not stand in.
     phone.context.set_offline(True)

@@ -69,7 +69,7 @@ def test_closing_a_sheet_leaves_no_trace_in_the_history(new_phone: NewPhone) -> 
     page.goto("about:blank")
     phone.open("/")
     phone.sign_in()
-    phone.button("Care").click()
+    phone.care().click()
     at(phone, "/care")
     phone.button("Add").click()
     at(phone, "/care/add")

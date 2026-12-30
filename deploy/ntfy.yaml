@@ -1,0 +1,10 @@
+# Gives the worker a way out to the ntfy server. Without it the worker reaches only PostgreSQL.
+# Use it only with ntfy, by setting this in .env:
+#   COMPOSE_FILE=compose.yaml:deploy/ntfy.yaml
+# See docs/local-setup.md#send-messages-with-ntfy.
+services:
+  worker:
+    networks: [private, outbound]
+
+networks:
+  outbound: # Nothing is published on it, so nothing comes in.

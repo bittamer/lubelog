@@ -301,7 +301,8 @@ class SettingsAdmin(ProofRequired, SettingsModelAdmin):
             "Notifications",
             {
                 "fields": ["ntfy_enabled", "ntfy_server", "ntfy_token"],
-                "description": "Nothing is sent yet. Reminders will use these settings.",
+                "description": "Owners choose for themselves whether to get messages. Titles, "
+                "dates and vehicle names pass through this server. The worker has to reach it.",
             },
         ),
         (

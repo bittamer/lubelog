@@ -1,0 +1,12 @@
+{
+  "about": "When to ask for an odometer reading. Python and Dart tests both read this file. All of them are the owner's calendar days. chosen is the day the prompt was turned on, and every how many days it asks from then. last is when the vehicle's odometer was last noted. asked is the latest day to ask on, null before the first. wants says whether to ask about this vehicle.",
+  "cases": [
+    {"name": "not before the first interval is over", "chosen": "2026-12-01", "every": 30, "today": "2026-12-30", "last": "2026-01-01", "asked": null, "wants": false},
+    {"name": "on the day the interval is over", "chosen": "2026-12-01", "every": 30, "today": "2026-12-31", "last": "2026-12-01", "asked": "2026-12-31", "wants": true},
+    {"name": "still about the same day a week later", "chosen": "2026-12-01", "every": 30, "today": "2027-01-07", "last": "2026-12-01", "asked": "2026-12-31", "wants": true},
+    {"name": "not after a reading within the interval", "chosen": "2026-12-01", "every": 30, "today": "2026-12-31", "last": "2026-12-02", "asked": "2026-12-31", "wants": false},
+    {"name": "a reading noted since is the answer", "chosen": "2026-12-01", "every": 30, "today": "2027-01-07", "last": "2027-01-06", "asked": "2026-12-31", "wants": false},
+    {"name": "days nobody looked are not made up for", "chosen": "2026-12-01", "every": 7, "today": "2026-12-24", "last": "2026-11-01", "asked": "2026-12-22", "wants": true},
+    {"name": "a leap day counts", "chosen": "2028-02-25", "every": 7, "today": "2028-03-03", "last": "2028-02-25", "asked": "2028-03-03", "wants": true}
+  ]
+}

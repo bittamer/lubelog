@@ -5218,6 +5218,186 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Leave it empty to keep it under Planned.'**
   String get careDueDateHint;
+
+  /// No description provided for @notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notifications;
+
+  /// No description provided for @notificationsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Count on Care, messages and odometer prompt'**
+  String get notificationsHint;
+
+  /// No description provided for @notifyInApp.
+  ///
+  /// In en, this message translates to:
+  /// **'In the app'**
+  String get notifyInApp;
+
+  /// No description provided for @notifyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Count on Care'**
+  String get notifyCount;
+
+  /// No description provided for @notifyCountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How many things need attention. Snoozed and paused work is left out.'**
+  String get notifyCountHint;
+
+  /// No description provided for @notifyNtfy.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages with ntfy'**
+  String get notifyNtfy;
+
+  /// No description provided for @notifySend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send me messages'**
+  String get notifySend;
+
+  /// No description provided for @notifySendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One each time something becomes due soon, due or overdue. Titles, dates and vehicle names pass through {server}.'**
+  String notifySendHint(String server);
+
+  /// No description provided for @notifyNoNtfy.
+  ///
+  /// In en, this message translates to:
+  /// **'This installation doesn’t send messages now. Its administrator can turn ntfy on.'**
+  String get notifyNoNtfy;
+
+  /// No description provided for @notifyServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get notifyServer;
+
+  /// No description provided for @notifyTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic'**
+  String get notifyTopic;
+
+  /// No description provided for @notifySubscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe to this topic in the ntfy app. Whoever knows it can read the messages, so keep it to yourself.'**
+  String get notifySubscribe;
+
+  /// No description provided for @notifyCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy topic'**
+  String get notifyCopy;
+
+  /// No description provided for @notifyCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Topic copied.'**
+  String get notifyCopied;
+
+  /// No description provided for @notifyNotCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t copy the topic. Select it and copy it yourself.'**
+  String get notifyNotCopied;
+
+  /// No description provided for @notifyNewTopic.
+  ///
+  /// In en, this message translates to:
+  /// **'New topic'**
+  String get notifyNewTopic;
+
+  /// No description provided for @notifyNewTopicAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone gets no more messages until it subscribes to the new topic.'**
+  String get notifyNewTopicAsk;
+
+  /// No description provided for @notifyNewTopicDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe to the new topic in the ntfy app. The old one gets nothing more.'**
+  String get notifyNewTopicDone;
+
+  /// No description provided for @notifyLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages are in {language} and follow the time in {zone}.'**
+  String notifyLanguage(String language, String zone);
+
+  /// No description provided for @notifyFailing.
+  ///
+  /// In en, this message translates to:
+  /// **'The last message may not have arrived. Care always shows what needs attention, and everything you logged is safe.'**
+  String get notifyFailing;
+
+  /// No description provided for @notifyNotHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Can’t open your notification settings. Check your connection.'**
+  String get notifyNotHere;
+
+  /// No description provided for @notifyWhich.
+  ///
+  /// In en, this message translates to:
+  /// **'Which ones count'**
+  String get notifyWhich;
+
+  /// No description provided for @notifyAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get notifyAll;
+
+  /// No description provided for @notifyChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Only chosen'**
+  String get notifyChosen;
+
+  /// No description provided for @notifyOdometer.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer prompt'**
+  String get notifyOdometer;
+
+  /// No description provided for @notifyOdometerEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for a reading every (days)'**
+  String get notifyOdometerEvery;
+
+  /// No description provided for @notifyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get notifyOff;
+
+  /// No description provided for @notifyOdometerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Asks in Care, and with ntfy if it’s on. Never about a vehicle whose odometer you noted in that time.'**
+  String get notifyOdometerHint;
+
+  /// No description provided for @odometerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note the odometer'**
+  String get odometerNote;
+
+  /// No description provided for @odometerLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last reading {date}'**
+  String odometerLast(String date);
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

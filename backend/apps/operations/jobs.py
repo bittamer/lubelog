@@ -9,6 +9,7 @@ from django.db import connection, transaction
 from django.utils import timezone
 
 from apps.accounts import sessions
+from apps.notifications import delivery
 
 from .models import BackgroundJob, JobStatus
 
@@ -16,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 _RUNNING_LOCK = 0x4F4458  # "ODX". Pairs with the job's id while a worker is running it.
 RETRY_DELAY = timedelta(minutes=1)
+KEEP_FINISHED = timedelta(days=14)
 
 
 @dataclass(frozen=True)
@@ -25,9 +27,16 @@ class Job:
     max_attempts: int = 3
 
 
+def forget_finished() -> None:
+    """A job that runs every few minutes would otherwise fill the table for good."""
+    BackgroundJob.objects.filter(finished_at__lt=timezone.now() - KEEP_FINISHED).delete()
+
+
 # Jobs must be safe to repeat. A worker that dies midway leaves the work for another attempt.
 JOBS: dict[str, Job] = {
     "clear_sessions": Job(sessions.clear_expired, every=timedelta(days=1)),
+    "clear_jobs": Job(forget_finished, every=timedelta(days=1)),
+    "notify": Job(delivery.run, every=delivery.EVERY),
 }
 
 

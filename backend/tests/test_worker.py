@@ -207,13 +207,14 @@ def test_expired_sessions_are_cleared_daily() -> None:
     assert [session.session_key for session in Session.objects.all()] == ["current"]
 
     run_once()  # Plans the next run and does not start it.
-    done, planned = BackgroundJob.objects.order_by("id")
-    assert (done.name, done.status) == ("clear_sessions", JobStatus.SUCCEEDED)
+    runs = BackgroundJob.objects.filter(name="clear_sessions").order_by("id")
+    done, planned = runs
+    assert done.status == JobStatus.SUCCEEDED
     assert planned.status == JobStatus.PENDING
     assert done.finished_at
     assert planned.scheduled_for == done.finished_at + timedelta(days=1)
     run_once()
-    assert BackgroundJob.objects.count() == 2
+    assert runs.count() == 2
 
 
 @pytest.mark.django_db(transaction=True)
@@ -232,7 +233,7 @@ def test_simultaneous_workers_plan_a_recurring_job_once() -> None:
         thread.start()
     for thread in threads:
         thread.join()
-    assert BackgroundJob.objects.count() == 1
+    assert sorted(BackgroundJob.objects.values_list("name", flat=True)) == sorted(jobs.JOBS)
 
 
 @pytest.mark.django_db
@@ -305,7 +306,7 @@ def test_the_worker_loops_until_a_signal_and_logs_no_secrets(
             assert time.monotonic() < deadline
             time.sleep(0.05)
 
-    done = BackgroundJob.objects.filter(status=JobStatus.SUCCEEDED)
+    done = BackgroundJob.objects.filter(name="clear_sessions", status=JobStatus.SUCCEEDED)
     wait_for(done.exists)
     jobs.enqueue("clear_sessions")  # Arrives while the worker is waiting.
     wait_for(lambda: done.count() == 2)
