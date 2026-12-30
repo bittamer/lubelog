@@ -20,7 +20,8 @@ class ImportedVehicle(models.Model):
     """Where an imported vehicle came from. It goes with the vehicle.
 
     Repeating an import finds the vehicle here. Records and files get their client_id from the
-    vehicle's id, which tells them apart without a table of their own.
+    vehicle's id, which tells them apart without a table of their own. Reminders need one, because
+    deleting one leaves nothing behind.
     """
 
     vehicle = models.OneToOneField(
@@ -51,3 +52,16 @@ class ImportedVehicle(models.Model):
 
     def __str__(self) -> str:
         return f"Vehicle {self.legacy_id} of {self.installation}"
+
+
+class ImportedReminder(models.Model):
+    """A reminder or plan that an import added. It stays when an owner deletes the reminder, so that
+    no later import brings it back, and goes with the vehicle.
+    """
+
+    # Derived from the vehicle and the legacy number, as for a record. The reminder has it too.
+    client_id = models.UUIDField(primary_key=True)
+    vehicle = models.ForeignKey(ImportedVehicle, on_delete=models.CASCADE, related_name="reminders")
+
+    def __str__(self) -> str:
+        return f"Reminder {self.client_id}"

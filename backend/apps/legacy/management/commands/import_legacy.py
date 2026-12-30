@@ -13,9 +13,9 @@ from apps.legacy.sources import Source
 class Command(LegacyCommand):
     help = (
         "Add the vehicles of a LubeLogger installation to their owners' garages, with their "
-        "records, files and photos. All of it or nothing. Takes the choices of preview_legacy and "
-        "refuses while something is undecided. Never changes the source. Repeating it adds only "
-        "what is missing. Reminders and planned work are not imported yet."
+        "records, reminders, files and photos. All of it or nothing. Takes the choices of "
+        "preview_legacy and refuses while something is undecided. Never changes the source. "
+        "Repeating it adds only what is missing."
     )
 
     def work(self, source: Source, media: Media, choices: Choices, options: Any) -> None:
@@ -36,6 +36,7 @@ class Command(LegacyCommand):
         done = {
             "vehicles": len(result.added),
             "records": sum(len(plan.pending) for plan in plans),
+            "reminders": sum(len(plan.new_works) for plan in plans),
             "files": sum(len(plan.files) for plan in plans),
             "photos": sum(plan.photo is not None for plan in plans),
         }

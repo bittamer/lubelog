@@ -1,14 +1,14 @@
-"""Bring the vehicles of a legacy installation into their owners' garages with their records, files
-and photos. All of it or nothing.
+"""Bring the vehicles of a legacy installation into their owners' garages with their records, files,
+photos, reminders and planned work. All of it or nothing.
 
-Nothing is written while the preview still asks something. Reminders and planned work are not part
-of this. See ADR 44 and ADR 46 in docs/adr/.
+Nothing is written while the preview still asks something. See ADR 44, ADR 46 and ADR 48 in
+docs/adr/.
 """
 
 import hashlib
 from contextlib import suppress
-from dataclasses import dataclass, field
-from datetime import datetime, time, timedelta
+from dataclasses import dataclass, field, replace
+from datetime import datetime, time, timedelta, tzinfo
 from pathlib import PurePosixPath
 from typing import Any
 from uuid import UUID, uuid4
@@ -23,6 +23,7 @@ from rest_framework.exceptions import APIException
 from apps.attachments.files import FileTooLarge, prepare
 from apps.attachments.models import Attachment, AttachmentKind
 from apps.attachments.services import store
+from apps.care.models import Reminder, Schedule
 from apps.garages.models import Garage
 from apps.records.distance import VehicleDistance, vehicle_distance
 from apps.records.models import (
@@ -41,9 +42,10 @@ from apps.vehicles.photos import PhotoTooLarge, clean_photo
 from apps.vehicles.services import create_vehicle, set_archived
 
 from .media import FileState, Media
-from .models import ImportedVehicle, fingerprint
+from .models import ImportedReminder, ImportedVehicle, fingerprint
 from .preview import Choices, Preview, VehiclePlan, build, inspect
 from .records import TYPES, Entry, FileReference
+from .reminders import Work
 from .rules import Destination
 from .sources import Source
 
@@ -193,10 +195,13 @@ def _bring(result: Import, source: Source, shelf: _Shelf, choices: Choices) -> N
         rows = _rows(plan, vehicle, origin, choices, now)
         _save_records(vehicle, rows)
         _save_files(plan, vehicle, origin, shelf)
+        reminders = _reminders(plan, vehicle, origin, choices, now)
+        _save_reminders(origin, reminders)
         if plan.id in result.added:
             _verify(plan, vehicle, choices.installation)
         _verify_records(plan, vehicle, rows)
         _verify_files(plan, vehicle, origin, shelf)
+        _verify_reminders(plan, origin, reminders)
         result.distances[plan.id] = vehicle_distance(vehicle)
 
 
@@ -232,10 +237,7 @@ def _rows(
     for entry in plan.pending:
         amounts = [entry.total, *(amount for _, amount in entry.items)]
         priced = any(amount is not None for amount in amounts)
-        if entry.day:
-            at = datetime.combine(entry.day, _NOON, choices.zone) + timedelta(seconds=entry.second)
-        else:
-            at = now + timedelta(milliseconds=entry.second)
+        at = _moment(entry, choices.zone) or now + timedelta(milliseconds=entry.second)
         record = Record(
             garage_id=vehicle.garage_id,
             vehicle=vehicle,
@@ -279,6 +281,12 @@ def _rows(
     return rows
 
 
+def _moment(entry: Entry, zone: tzinfo) -> datetime | None:
+    if entry.day is None:
+        return None
+    return datetime.combine(entry.day, _NOON, zone) + timedelta(seconds=entry.second)
+
+
 _DETAILS: dict[Destination, type[ChargingDetail | ExpenseDetail | NoteDetail]] = {
     Destination.CHARGING: ChargingDetail,
     Destination.EXPENSE: ExpenseDetail,
@@ -299,6 +307,56 @@ def _save_records(vehicle: Vehicle, rows: list[_Row]) -> None:
         details: list[Any] = [d for row in rows for d in row.details if type(d) is kind]
         kind._default_manager.bulk_create(details)
     WorkItem.objects.bulk_create([item for row in rows for item in row.items])
+
+
+def _reminders(
+    plan: VehiclePlan, vehicle: Vehicle, origin: ImportedVehicle, choices: Choices, now: datetime
+) -> list[tuple[Work, Reminder]]:
+    """Open work, each with its own schedule if it repeats. None of it is done or paid."""
+    unit = ReadingUnit(choices.distance_unit) if choices.distance_unit else None
+    rows = []
+    for work in plan.new_works:
+        reminder = Reminder(
+            garage_id=vehicle.garage_id,
+            vehicle=vehicle,
+            author_id=origin.author_id,
+            client_id=work.client_id(vehicle.pk),
+            title=work.title,
+            notes=work.notes,
+            due_date=work.due_date,
+            warn_days=work.warn_days,
+        )
+        if work.measured:
+            assert unit  # noqa: S101 - A preview without problems has one.
+        if work.shown is not None and unit:
+            reminder.due_value, reminder.due_unit = work.shown, unit.value
+            reminder.due_km = unit.to_km(work.shown)
+            # The number means the odometer that the vehicle had at that moment.
+            old = work.old_meter and _moment(work.old_meter, choices.zone)
+            reminder.due_set_at = old or now
+        if work.warn_distance is not None and unit:
+            reminder.warn_value, reminder.warn_unit = work.warn_distance, unit.value
+        if rule := work.rule:
+            rule = replace(rule, unit=unit if rule.distance is not None else None)
+            reminder.schedule = Schedule(
+                vehicle=vehicle,
+                every=rule.every,
+                period=rule.period or "",
+                distance_value=rule.distance,
+                distance_unit=rule.unit or "",
+                fixed=rule.fixed,
+                anchor_date=work.due_date,
+            )
+        rows.append((work, reminder))
+    return rows
+
+
+def _save_reminders(origin: ImportedVehicle, rows: list[tuple[Work, Reminder]]) -> None:
+    Schedule.objects.bulk_create([r.schedule for _, r in rows if r.schedule])
+    Reminder.objects.bulk_create([reminder for _, reminder in rows])
+    ImportedReminder.objects.bulk_create(
+        [ImportedReminder(client_id=r.client_id, vehicle=origin) for _, r in rows]
+    )
 
 
 def _save_files(
@@ -406,3 +464,23 @@ def _verify_files(
             raise ImportFailed(f"A file of record {file.record} of {file.table} is not attached.")
     if plan.photo and Vehicle.objects.get(pk=vehicle.pk).photo.name != shelf.take(plan.photo).path:
         raise ImportFailed(f"“{plan.name}” (vehicle {plan.id}) has another photo.")
+
+
+def _verify_reminders(
+    plan: VehiclePlan, origin: ImportedVehicle, rows: list[tuple[Work, Reminder]]
+) -> None:
+    ids = [reminder.pk for _, reminder in rows]
+    found = Reminder.objects.filter(pk__in=ids).select_related("schedule")
+    stored = {reminder.pk: reminder for reminder in found}
+    remembered = set(origin.reminders.values_list("client_id", flat=True))
+    for work, planned in rows:
+        row = stored.get(planned.pk)
+        if (
+            row is None
+            or _values(row) != _values(planned)
+            or (planned.schedule and _values(row.schedule) != _values(planned.schedule))
+            or row.client_id not in remembered
+        ):
+            raise ImportFailed(
+                f"Record {work.id} of {work.table} was not stored as planned for “{plan.name}”."
+            )

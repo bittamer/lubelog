@@ -118,14 +118,19 @@ _LEFT_OUT = {
     "OdometerOptional": "A form preference. The app never requires a reading.",
 }
 _REASONS = {
-    "CustomThresholds": "A reminder has one warning, not several levels of urgency.",
-    "UseCustomThresholds": "A reminder has one warning, not several levels of urgency.",
+    "UseCustomThresholds": "The app warns once, from the first level on. The second is not kept.",
+    "Cost": "An estimate. Nothing has been paid, so it is not an expense.",
     "DateCreated": "Planned work has no date.",
     "DateModified": "Planned work has no date.",
     "EquipmentRecordId": "Equipment is not tracked.",
+    "Files": "Files belong to records, and planned work has none yet.",
     "HasOdometerAdjustment": "Stored readings include it. --meter-replaced can take it out again.",
     "IsDiesel": "A powertrain is combustion, whatever the fuel.",
+    "ImportMode": "The visit that completes planned work gets a category.",
     "IsRecurring": "The payment itself is imported. How it repeats is not.",
+    "Priority": "Planned work has no order of its own.",
+    "Progress": "Planned work is open until it is done.",
+    "ReminderRecordIds": "Each is completed on its own. One visit can complete several.",
     "RequisitionHistory": "Stock is not tracked. Its cost is already part of the total.",
     "UseHours": "An odometer counts distance. These readings are engine hours.",
 }

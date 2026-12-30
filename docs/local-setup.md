@@ -318,11 +318,13 @@ Then decide what it asks, and run it again until nothing is left. Each account m
 
 ### Import
 
-Make a [backup](#back-up-the-installation) first. Then run the same command with the same options and `import_legacy` in place of `preview_legacy`. For PostgreSQL, do so before dropping the `legacy` database. It adds all vehicles with their records, files and photos, or nothing, and never changes the source. The volume `media` needs room for a copy of every file. [Migration](migration.md#import) says what becomes of each value.
+Make a [backup](#back-up-the-installation) first. Then run the same command with the same options and `import_legacy` in place of `preview_legacy`. For PostgreSQL, do so before dropping the `legacy` database. It adds all vehicles with their records, reminders, files and photos, or nothing, and never changes the source. The volume `media` needs room for a copy of every file. [Migration](migration.md#import) says what becomes of each value.
 
 If it was interrupted or you are not sure that it finished, run it again. What is already here stays as it is, and only what is missing is added. For a second LubeLogger installation add `--installation` with a name, and keep that name when you repeat it.
 
-Keep the source. Reminders and planned work are not imported yet, and what has no counterpart here is only there.
+Then compare the dates and distances under each vehicle with the reminders in LubeLogger. Nothing arrives as done, so delete in Care what no longer matters.
+
+Keep the source. What has no counterpart here is only there.
 
 ## Upgrade
 

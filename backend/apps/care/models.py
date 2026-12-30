@@ -127,8 +127,9 @@ class Reminder(models.Model):
     snoozed_until = models.DateField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)
 
+    # Null if an import could not tell. It is not part of the API.
     author = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="reminders"
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="reminders"
     )
     version = models.PositiveIntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)

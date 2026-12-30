@@ -146,13 +146,17 @@ def convert_record(
     if target is Destination.EXPENSE and entry.total is None:
         return None
     _DETAILS[target](entry, record, note)
-    if len(entry.notes) > NOTES_LIMIT:
+    check_notes(entry.notes, note)
+    return entry
+
+
+def check_notes(notes: str, note: Note) -> None:
+    if len(notes) > NOTES_LIMIT:
         note(
             "long_notes",
             f"Their notes are kept in full, but have to be under {NOTES_LIMIT} characters before "
             "the app saves a correction.",
         )
-    return entry
 
 
 def _number(value: Any) -> Decimal:
@@ -320,11 +324,17 @@ _DETAILS: dict[Destination, Callable[[Entry, Document, Note], None]] = {
 
 
 def _title(entry: Entry, record: Document, limit: int, note: Note) -> None:
+    entry.description, entry.notes = named(record, entry.notes, limit, note)
+
+
+def named(record: Document, notes: str, limit: int, note: Note) -> tuple[str, str]:
+    """Its description on one line, and its notes, which keep whatever that line has no room for."""
     full = " ".join(text_of(record.get("Description")).split())
-    entry.description = shorten(full, limit)
-    if entry.description != full:
-        entry.notes = f"{full}\n\n{entry.notes}".strip()
+    short = shorten(full, limit)
+    if short != full:
+        notes = f"{full}\n\n{notes}".strip()
         note("too_long", "A text is longer than the app stores. The notes keep all of it.")
+    return short, notes
 
 
 def _tags(record: Document) -> list[str]:

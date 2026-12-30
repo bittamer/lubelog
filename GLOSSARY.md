@@ -164,6 +164,10 @@ _Avoid_: Sync, restore
 A legacy reading that LubeLogger stored with something added, so that a replaced odometer seems to go on. An import turns it back into what the meter showed.
 _Avoid_: Corrected reading
 
+**Legacy plan**:
+Intended work from LubeLogger's planner. Unfinished, it becomes planned work. Finished, it is archived, because the visit that LubeLogger made of it is imported as a record.
+_Avoid_: Completed reminder
+
 **Conversion**:
 A legacy value that an import changes or leaves empty, such as a price of 0 that becomes unknown. The report names each one.
 
