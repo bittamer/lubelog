@@ -8,6 +8,7 @@ import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../history/domain/corrections.dart';
 import '../domain/fuel.dart';
+import 'capture_draft.dart';
 
 class FuelDraft {
   final total = TextEditingController(), volume = TextEditingController(), price = TextEditingController();
@@ -16,6 +17,16 @@ class FuelDraft {
   bool missed = false;
   bool _gradeEdited = false;
   String? _vehicle;
+
+  CaptureDraft? _capture;
+  void bind(CaptureDraft draft) {
+    _capture = draft;
+    _gradeEdited = draft.values.containsKey('grade');
+    if (_gradeEdited) grade.text = draft.values['grade']! as String;
+    draft.bind({'total': total, 'volume': volume, 'price': price, 'station': station});
+    if (draft.values['fill'] case final String name) fill = FillEnum.values.byName(name);
+    missed = draft.values['missed'] == true;
+  }
 
   void restore(Fuel detail, String? amount, Formats formats) {
     _gradeEdited = true;
@@ -33,7 +44,11 @@ class FuelDraft {
       _vehicle = id;
       if (!_gradeEdited) grade.clear();
     }
-    if (!_gradeEdited && grade.text.isEmpty && recent.isNotEmpty) grade.text = recent.first.grade;
+    if (!_gradeEdited && grade.text.isEmpty && recent.isNotEmpty) {
+      grade.text = recent.first.grade;
+      // Keep the grade with the next input without creating a draft just by opening the form.
+      _capture?.values['grade'] = grade.text;
+    }
   }
 
   void dispose() {
@@ -99,7 +114,10 @@ class _FuelFieldsState extends State<FuelFields> {
     Widget suggested(String label, TextEditingController controller, Iterable<String> options) {
       final choices = options.where((text) => text.isNotEmpty && text != controller.text).toSet().take(3);
       void changed() {
-        if (controller == d.grade) d._gradeEdited = true;
+        if (controller == d.grade) {
+          d._gradeEdited = true;
+          d._capture?.put('grade', d.grade.text);
+        }
         _update();
       }
 
@@ -189,13 +207,19 @@ class _FuelOptionsState extends State<FuelOptions> {
           label: s.fuelLevel,
           options: {FillEnum.unknown: s.fillUnknown, FillEnum.partial: s.fillPartial, FillEnum.full: s.fillFull},
           selected: d.fill,
-          onSelected: (fill) => setState(() => d.fill = fill),
+          onSelected: (fill) => setState(() {
+            d.fill = fill;
+            d._capture?.put('fill', fill.name);
+          }),
         ),
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(s.fuelMissed),
           value: d.missed,
-          onChanged: (value) => setState(() => d.missed = value!),
+          onChanged: (value) => setState(() {
+            d.missed = value!;
+            d._capture?.put('missed', value);
+          }),
         ),
         LabelledField(label: s.fuelStation, controller: d.station),
         Wrap(

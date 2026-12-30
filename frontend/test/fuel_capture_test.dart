@@ -20,6 +20,40 @@ Future<void> openFuel(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('restart keeps fill details, Repeat resets measurements and tank status', (tester) async {
+    final storage = FakeStorage(), server = FakeServer(signedIn: true, vehicles: [xsr]);
+    final first = await launch(tester, server, at: '/fuel', storage: storage);
+    await tester.enterText(field('Fuel grade'), 'RON 95');
+    await tester.enterText(field('Station'), 'West');
+    await tester.enterText(field('Volume (L)'), '2');
+    await tester.enterText(field('Odometer (optional) (km)'), '100');
+    await tapVisible(tester, find.text('Full'));
+    await tapVisible(tester, find.text('Missed a previous fill-up'));
+    await tester.pumpWidget(const SizedBox());
+    first.dispose();
+    await launch(tester, server, at: '/fuel', storage: storage);
+    await tapVisible(tester, button('Save fuel'));
+    expect(jsonDecode(storage.rows().single['fuel_json'] as String), containsPair('fill', 'full'));
+    expect(jsonDecode(storage.rows().single['fuel_json'] as String), containsPair('missed', true));
+    await tapVisible(tester, button('History'));
+    await tapVisible(tester, find.byType(RecordRow));
+    await tapVisible(tester, button('Repeat'));
+    expect(tester.widget<TextField>(field('Station')).controller!.text, 'West');
+    expect(find.text('RON 95'), findsOneWidget);
+    expect(tester.widget<TextField>(field('Volume (L)')).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(field('Odometer (optional) (km)')).controller!.text, isEmpty);
+    await tester.enterText(field('Volume (L)'), '1');
+    await tapVisible(tester, button('Save fuel'));
+    expect(
+      jsonDecode(storage.rows().singleWhere((row) => row['entered_value'] == null)['fuel_json'] as String),
+      containsPair('fill', 'unknown'),
+    );
+    expect(
+      jsonDecode(storage.rows().singleWhere((row) => row['entered_value'] == null)['fuel_json'] as String),
+      containsPair('missed', false),
+    );
+  });
+
   testWidgets('failed storage keeps a partial fill with one reading, then saves it once offline', (tester) async {
     final server = FakeServer(signedIn: true, vehicles: [xsr]), storage = FakeStorage();
     await launch(tester, server, storage: storage, size: const Size(320, 700));

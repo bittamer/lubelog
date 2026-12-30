@@ -677,6 +677,18 @@ class StringsId extends Strings {
   String get photoNotSaved => 'Kendaraan tersimpan, tetapi fotonya belum.';
 
   @override
+  String get repeatRecord => 'Ulangi';
+
+  @override
+  String get discardCapture => 'Hapus draf ini beserta berkasnya?';
+
+  @override
+  String get draftFailed => 'Draf belum tersimpan. Periksa penyimpanan perangkat sebelum keluar.';
+
+  @override
+  String get draftExists => 'Selesaikan dahulu draf untuk kendaraan ini.';
+
+  @override
   String get draftRestored => 'Ini perubahan Anda sebelumnya yang belum disimpan.';
 
   @override

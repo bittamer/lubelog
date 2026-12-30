@@ -5,7 +5,6 @@ import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../../app/design/controls.dart';
 import '../../../app/design/icons.dart';
@@ -23,9 +22,8 @@ import '../../../core/storage/local_store.dart';
 import '../../attachments/domain/attachments.dart';
 import '../../attachments/presentation/add_files.dart';
 import '../../attachments/presentation/file_row.dart';
-import '../../auth/domain/auth_state.dart';
-import '../../auth/presentation/auth_controller.dart';
 import '../../garage/data/garage_repository.dart';
+import '../../history/domain/corrections.dart';
 import '../../history/domain/timeline.dart';
 import '../../history/domain/vehicle_distance.dart';
 import '../../sync/domain/sync_controller.dart';
@@ -33,14 +31,14 @@ import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicle_art.dart';
 import '../../vehicles/presentation/vehicles_state.dart';
-import '../../history/domain/corrections.dart';
 import '../domain/expense.dart';
+import 'capture_draft.dart';
 import 'saved_notice.dart';
 import 'target_vehicle.dart';
 
-/// Back keeps unfinished entries in memory. A changed garage currency cannot reinterpret one.
+/// Keep the currency and input format in which the owner started this payment.
 class _Draft {
-  _Draft(this.at, this.currency, this.formats, {String? clientId}) : id = clientId ?? const Uuid().v4();
+  _Draft(this.at, this.currency, this.formats, {required this.id});
   DateTime at;
   final String currency;
   final Formats formats;
@@ -50,24 +48,7 @@ class _Draft {
   ExpenseCategory category = ExpenseCategory.parking;
   final files = <NewFile>[];
   bool busy = false;
-  bool get empty =>
-      amount.text.isEmpty &&
-      label.text.isEmpty &&
-      reading.text.isEmpty &&
-      note.text.isEmpty &&
-      files.isEmpty &&
-      category == ExpenseCategory.parking &&
-      !changedTime;
-  bool changedTime = false;
 }
-
-final _drafts = Provider((ref) {
-  final drafts = <(String, String), _Draft>{};
-  ref.listen(authControllerProvider, (_, auth) {
-    if (auth is SignedOut && !auth.sessionEnded) drafts.clear();
-  });
-  return drafts;
-});
 
 class ExpenseFormScreen extends ConsumerWidget {
   const ExpenseFormScreen({super.key, this.edit, required this.state});
@@ -99,14 +80,39 @@ class ExpenseFormScreen extends ConsumerWidget {
         ],
       );
     }
-    return _ExpenseForm(edit: edit, key: ValueKey(account), state: state, account: account, garage: garage);
+    Widget form(CaptureDraft? draft) => _ExpenseForm(
+      edit: edit,
+      capture: draft,
+      key: ValueKey(account),
+      state: state,
+      account: account,
+      garage: garage,
+    );
+    if (edit != null) return form(null);
+    return CaptureHost(
+      key: ValueKey((account, garage.id)),
+      account: account,
+      active: active,
+      type: RecordType.expense,
+      currency: garage.currency,
+      target: state.uri.queryParameters['vehicle'],
+      builder: form,
+    );
   }
 }
 
 class _ExpenseForm extends ConsumerStatefulWidget {
-  const _ExpenseForm({super.key, required this.edit, required this.state, required this.account, required this.garage});
+  const _ExpenseForm({
+    super.key,
+    required this.capture,
+    required this.edit,
+    required this.state,
+    required this.account,
+    required this.garage,
+  });
   final RecordEdit? edit;
   final GoRouterState state;
+  final CaptureDraft? capture;
   final String account;
   final Garage garage;
   @override
@@ -114,8 +120,6 @@ class _ExpenseForm extends ConsumerStatefulWidget {
 }
 
 class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
-  late final _pending = ref.read(_drafts);
-  late final String _account;
   late final _shown = ref.read(unsavedFilesProvider);
   late Vehicle _vehicle;
   late _Draft _draft;
@@ -134,11 +138,11 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ScaffoldMessenger.of(context).removeCurrentSnackBar();
     });
-    _account = widget.account;
+
     if (widget.edit case final edit?) {
       final row = edit.initial, formats = edit.formats(ref.read(formatsProvider));
       _vehicle = ref.read(vehiclesProvider).firstWhere((v) => v.id == row.vehicleId);
-      _draft = _Draft(row.occurredAt.toLocal(), row.currency, formats, clientId: row.clientId)
+      _draft = _Draft(row.occurredAt.toLocal(), row.currency, formats, id: row.clientId)
         ..category = row.expense!.category
         ..amount.text = editNumber(formats, row.totalAmount)
         ..label.text = row.expense!.label
@@ -146,40 +150,26 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
         ..note.text = row.notes;
       return;
     }
-    _choose(
-      ref.read(chosenVehicleProvider) ??
-          lastUsedVehicle(widget.account, ref.read(vehiclesProvider), logged: ref.read(lastLoggedProvider).value)!,
-    );
-  }
-
-  void _choose(Vehicle vehicle) {
-    _vehicle = vehicle;
-    final key = (_account, vehicle.id);
-    _draft = _pending.putIfAbsent(key, () => _Draft(_now(), widget.garage.currency, ref.read(formatsProvider)));
+    final capture = widget.capture!;
+    _vehicle = capture.vehicle;
+    _draft = _Draft(capture.at, capture.currency, capture.formats, id: capture.clientId)..files.addAll(capture.files);
+    if (capture.values['category'] case final String category) {
+      _draft.category = ExpenseCategory.values.byName(category);
+    }
+    capture.bind({'amount': _draft.amount, 'label': _draft.label, 'reading': _draft.reading, 'notes': _draft.note});
     for (final file in _draft.files) {
       _shown[file.clientId] = file;
-    }
-    _picking = false;
-    _problem = null;
-    _warning = null;
-  }
-
-  void _leaveDraft() {
-    if (_draft.empty) _pending.remove((_account, _vehicle.id));
-    for (final file in _draft.files) {
-      _shown.remove(file.clientId);
     }
   }
 
   @override
   void dispose() {
     _settling?.cancel();
-    if (widget.edit == null) {
-      _leaveDraft();
-    } else {
-      for (final field in [_draft.amount, _draft.label, _draft.reading, _draft.note]) {
-        field.dispose();
-      }
+    for (final file in _draft.files) {
+      _shown.remove(file.clientId);
+    }
+    for (final field in [_draft.amount, _draft.label, _draft.reading, _draft.note]) {
+      field.dispose();
     }
     super.dispose();
   }
@@ -195,8 +185,8 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_draft.at));
     if (time == null || !mounted) return;
     setState(() {
-      _draft.changedTime = true;
       _draft.at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+      widget.capture?.put('at', _draft.at.toUtc().toIso8601String());
       _warning = null;
       _problem = null;
     });
@@ -204,7 +194,7 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
 
   Future<void> _save() async {
     final draft = _draft;
-    if (draft.busy || (_settling?.isActive ?? false)) return;
+    if (widget.capture?.saving == true || draft.busy || (_settling?.isActive ?? false)) return;
     final strings = Strings.of(context);
     final formats = draft.formats;
     final amount = formats.read(draft.amount.text);
@@ -254,13 +244,18 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
     final store = ref.read(attachmentStoreProvider(account));
     setState(() {
       draft.busy = true;
+      widget.capture?.saving = true;
       _problem = null;
     });
     final String id;
+    final capture = widget.capture;
     try {
-      id = await (widget.edit?.save(ref, entry) ?? store.addRecord(entry, List.of(draft.files)));
+      id =
+          await (widget.edit?.save(ref, entry) ??
+              store.addRecord(entry, List.of(draft.files), draftId: widget.capture?.completedId));
     } on Object catch (error) {
       draft.busy = false;
+      capture?.saving = false;
       if (mounted) {
         fail(
           widget.edit != null
@@ -272,7 +267,7 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
       }
       return;
     }
-    if (widget.edit == null) _pending.remove((account, entry.vehicleId));
+
     rememberVehicle(account, entry.vehicleId);
     if (messenger.mounted) {
       confirmSaved(messenger, account, id, created ? entry : null, fileIds);
@@ -291,7 +286,13 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
     final choices = frequentExpenses(timeline.value ?? const [], _vehicle.id);
     ref.watch(syncProvider(widget.account).select((_) => null));
     final warning = _warning;
-    final problem = _problem ?? (timeline.error is StorageUnavailable ? s.storageUnavailable : null);
+    final problem =
+        _problem ??
+        (timeline.error is StorageUnavailable
+            ? s.storageUnavailable
+            : widget.capture?.failed == true
+            ? s.draftFailed
+            : null);
     const gap = SizedBox(height: Space.lg);
     const number = TextInputType.numberWithOptions(decimal: true);
     return FormFrame(
@@ -323,6 +324,7 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
         ],
       ),
       children: [
+        if (widget.capture case final CaptureDraft capture when capture.restored) ResumeNotice(capture),
         if (widget.edit?.draft != null) Notice(s.reviewNotice, tone: NoticeTone.warning),
         if (available)
           TargetVehicle(
@@ -342,8 +344,8 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
               trailing: other.id == _vehicle.id ? SignalIcons.check : null,
               onPressed: () => setState(() {
                 if (draft.busy) return;
-                _leaveDraft();
-                _choose(other);
+                _picking = false;
+                widget.capture!.changeVehicle(other);
               }),
             ),
         gap,
@@ -364,6 +366,7 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
                 TextButton(
                   onPressed: () => setState(() {
                     draft.category = choice.category;
+                    widget.capture?.put('category', draft.category.name);
                     draft.label.text = choice.label;
                   }),
                   child: Text(choice.title(s), style: sans(15, color: signal.action)),
@@ -392,7 +395,10 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
               for (final category in ExpenseCategory.values)
                 DropdownMenuItem(value: category, child: Text(category.nameIn(s))),
             ],
-            onChanged: (category) => setState(() => draft.category = category!),
+            onChanged: (category) => setState(() {
+              draft.category = category!;
+              widget.capture?.put('category', draft.category.name);
+            }),
           ),
         ),
         gap,
@@ -436,6 +442,7 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
                       ? null
                       : () => setState(() {
                           draft.files.remove(file);
+                          widget.capture?.attach(draft.files);
                           _shown.remove(file.clientId);
                         }),
                 ),
@@ -446,6 +453,7 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
                 ? null
                 : (files) => setState(() {
                     draft.files.addAll(files);
+                    widget.capture?.attach(draft.files);
                     for (final file in files) {
                       _shown[file.clientId] = file;
                     }

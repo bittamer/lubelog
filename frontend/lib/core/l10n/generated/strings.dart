@@ -1343,6 +1343,30 @@ abstract class Strings {
   /// **'The vehicle is saved, but its photo isn’t.'**
   String get photoNotSaved;
 
+  /// No description provided for @repeatRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get repeatRecord;
+
+  /// No description provided for @discardCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this draft and its files?'**
+  String get discardCapture;
+
+  /// No description provided for @draftFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Draft not saved. Check device storage before leaving.'**
+  String get draftFailed;
+
+  /// No description provided for @draftExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish the existing draft for this vehicle first.'**
+  String get draftExists;
+
   /// No description provided for @draftRestored.
   ///
   /// In en, this message translates to:

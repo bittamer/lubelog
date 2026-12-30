@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:material_ui/material_ui.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../../app/design/controls.dart';
 import '../../../app/design/icons.dart';
@@ -26,16 +25,17 @@ import '../../attachments/domain/attachments.dart';
 import '../../attachments/presentation/add_files.dart';
 import '../../attachments/presentation/file_row.dart';
 import '../../garage/data/garage_repository.dart';
-import '../../history/domain/timeline.dart';
+import '../../history/domain/corrections.dart';
 import '../../history/domain/related_record.dart';
+import '../../history/domain/timeline.dart';
 import '../../history/domain/vehicle_distance.dart';
 import '../../sync/domain/sync_controller.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicle_art.dart';
 import '../../vehicles/presentation/vehicles_state.dart';
-import '../../history/domain/corrections.dart';
 import '../domain/maintenance.dart';
+import 'capture_draft.dart';
 import 'charging_fields.dart';
 import 'fuel_fields.dart';
 import 'maintenance_fields.dart';
@@ -71,13 +71,36 @@ class ReadingFormScreen extends ConsumerWidget {
         .where((v) => (!fuel || v.powertrain.takesFuel) && (!charging || v.powertrain.plugsIn))
         .toList();
     if (edit != null || active.isNotEmpty) {
-      return _ReadingForm(
+      Widget form(CaptureDraft? capture) => _ReadingForm(
+        capture: capture,
         edit: edit,
         state: state,
         charging: charging,
         fuel: fuel,
         maintenance: maintenance,
         note: note,
+      );
+      if (edit != null) return form(null);
+      final account = ref.watch(accountIdProvider)!;
+      final garage = ref.watch(personalGarageProvider(account)).value;
+      if (garage == null) return const SizedBox.shrink();
+      final type = note
+          ? RecordType.note
+          : charging
+          ? RecordType.charging
+          : fuel
+          ? RecordType.fuel
+          : maintenance
+          ? RecordType.maintenance
+          : RecordType.reading;
+      return CaptureHost(
+        key: ValueKey((account, garage.id, type)),
+        account: account,
+        active: active,
+        type: type,
+        currency: garage.currency,
+        target: state.uri.queryParameters['vehicle'],
+        builder: form,
       );
     }
     return FormFrame(
@@ -117,7 +140,9 @@ class ReadingFormScreen extends ConsumerWidget {
 typedef _Problem = String Function(Strings strings, Formats formats);
 
 class _ReadingForm extends ConsumerStatefulWidget {
+  final CaptureDraft? capture;
   const _ReadingForm({
+    required this.capture,
     required this.edit,
     required this.state,
     required this.charging,
@@ -152,12 +177,12 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   final _warning = GlobalKey();
 
   /// Kept across failed saves, so trying again can never add a second reading.
-  late final _clientId = widget.edit?.original.clientId ?? const Uuid().v4();
-  late final _editFormats = widget.edit?.formats(ref.read(formatsProvider));
-  late DateTime _at = _now();
+  late final _clientId = widget.edit?.original.clientId ?? widget.capture!.clientId;
+  late final _formats = widget.edit?.formats(ref.read(formatsProvider)) ?? widget.capture!.formats;
+  late DateTime _at = widget.capture?.at ?? _now();
 
   /// Fixed when the form opens. A change elsewhere must not move the reading to another vehicle.
-  late String? _vehicleId = _suggested()?.id;
+  late String? _vehicleId = widget.capture?.vehicle.id;
   late bool _picking = _vehicleId == null;
   MeterChange _change = MeterChange.none;
   bool _busy = false;
@@ -175,19 +200,11 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
 
   DateTime _now() => ref.read(clockProvider)();
 
-  Vehicle? _suggested() =>
-      ref.read(chosenVehicleProvider) ??
-      lastUsedVehicle(
-        ref.read(accountIdProvider),
-        ref.read(vehiclesProvider),
-        logged: ref.read(lastLoggedProvider).value,
-      );
-
   @override
   void initState() {
     super.initState();
     if (widget.edit case final edit?) {
-      final row = edit.initial, formats = _editFormats!;
+      final row = edit.initial, formats = _formats;
       _vehicleId = row.vehicleId;
       _at = row.occurredAt.toLocal();
       _note.text = row.notes;
@@ -199,6 +216,18 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       if (_change == MeterChange.rollover) _rollsOverAt.text = editNumber(formats, row.meterEnd);
       _visit?.restore(edit, formats);
       _fuel?.restore(row.fuel!, row.totalAmount, formats);
+    }
+    if (widget.capture case final draft?) {
+      _currency = draft.currency;
+      draft.bind({'reading': _value, 'notes': _note, 'tags': _tags, 'oldEnd': _oldEnd, 'rollover': _rollsOverAt});
+      _related = draft.values['related'] as String?;
+      if (draft.values['change'] case final String change) _change = MeterChange.values.byName(change);
+      _files = draft.files;
+      for (final file in _files) {
+        _shown[file.clientId] = file;
+      }
+      _visit?.bind(draft);
+      _fuel?.bind(draft);
     }
     // Opened by its address, the form is alone. No page underneath has fetched the readings that
     // this one is compared with.
@@ -230,17 +259,19 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
 
   void _attach(List<NewFile> files) => setState(() {
     _files = [..._files, ...files];
+    widget.capture?.attach(_files);
     _shown.addAll({for (final file in files) file.clientId: file});
   });
 
   void _detach(NewFile file) => setState(() {
     _files = [..._files.where((other) => other != file)];
     _shown.remove(file.clientId);
+    widget.capture?.attach(_files);
   });
 
   Future<void> _save(Vehicle? vehicle) async {
-    if (_busy || (_settling?.isActive ?? false)) return;
-    final formats = _editFormats ?? ref.read<Formats>(formatsProvider);
+    if (widget.capture?.saving == true || _busy || (_settling?.isActive ?? false)) return;
+    final formats = _formats;
     final visit = _visit;
     final labels = _tags.text.split(',').map((tag) => tag.trim()).where((tag) => tag.isNotEmpty).toSet().toList();
     if (widget.note) {
@@ -309,6 +340,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       if (found != null) return _warn(found);
     }
     setState(() => _busy = true);
+    widget.capture?.saving = true;
 
     // Leaving the form must not stop what follows a save.
     final account = ref.read(accountIdProvider)!;
@@ -320,11 +352,13 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     final fileIds = {for (final file in files) file.clientId};
     final String savedAs;
     try {
-      savedAs = await (widget.edit?.save(ref, entry) ?? store.addRecord(entry, files));
+      savedAs =
+          await (widget.edit?.save(ref, entry) ?? store.addRecord(entry, files, draftId: widget.capture?.completedId));
     } on Object catch (error) {
       if (!mounted) return;
       return setState(() {
         _busy = false;
+        widget.capture?.saving = false;
         _message = widget.edit != null
             ? (strings, _) => changeProblem(error, strings)
             : error is StorageUnavailable
@@ -372,9 +406,10 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
 
   void _choose(MeterChange change, Vehicle? vehicle) => setState(() {
     _change = change;
+    widget.capture?.put('change', change.name);
     _endProblem = _contradiction = null;
     if (change == MeterChange.rollover && _rollsOverAt.text.isEmpty) {
-      _rollsOverAt.text = (_editFormats ?? ref.read<Formats>(formatsProvider)).write(_likelyRollover(vehicle));
+      _rollsOverAt.text = _formats.write(_likelyRollover(vehicle));
     }
   });
 
@@ -384,7 +419,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     if (vehicle == null) return likely;
     final added = Observation(id: _clientId, at: _at, value: Decimal.zero, unit: DistanceUnit.km);
     final before = ref.read(vehicleDistanceProvider(vehicle.id)).previous(added)?.km ?? Decimal.zero;
-    final unit = (_editFormats ?? ref.read<Formats>(formatsProvider)).units.distance;
+    final unit = _formats.units.distance;
     while (likely < Formats.largestRollover && unit.toKm(likely) <= before) {
       likely = likely.shift(1);
     }
@@ -430,6 +465,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   void _setTime(DateTime day, TimeOfDay time) {
     setState(() {
       _at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+      widget.capture?.put('at', _at.toUtc().toIso8601String());
       _timeProblem = _at.isAfter(_now()) ? (strings, _) => strings.inFuture : null;
       _contradiction = null;
     });
@@ -445,7 +481,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
   @override
   Widget build(BuildContext context) {
     final strings = Strings.of(context);
-    final formats = _editFormats ?? ref.watch<Formats>(formatsProvider);
+    final formats = _formats;
     final active = ref
         .watch(vehiclesProvider)
         .where((v) => (!widget.fuel || v.powertrain.takesFuel) && (!widget.charging || v.powertrain.plugsIn))
@@ -472,7 +508,13 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     // The page underneath is asleep, and with it everything only it uses.
     if (ref.watch(accountIdProvider) case final account?) ref.watch(syncProvider(account).select((_) => null));
     if (vehicle != null) ref.watch(vehicleDistanceProvider(vehicle.id).select((_) => null));
-    final message = _message?.call(strings, formats) ?? (unavailable ? strings.storageUnavailable : null);
+    final message =
+        _message?.call(strings, formats) ??
+        (unavailable
+            ? strings.storageUnavailable
+            : widget.capture?.failed == true
+            ? strings.draftFailed
+            : null);
     const gap = SizedBox(height: Space.lg);
     final visit = _visit;
     final choices = <String, LocalRecord>{
@@ -530,6 +572,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
         ],
       ),
       children: [
+        if (widget.capture case final CaptureDraft capture when capture.restored) ResumeNotice(capture),
         if (widget.edit?.draft != null) Notice(strings.reviewNotice, tone: NoticeTone.warning),
         if (vehicle != null)
           TargetVehicle(
@@ -547,8 +590,8 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
               selected: other.id == _vehicleId,
               trailing: other.id == _vehicleId ? SignalIcons.check : null,
               onPressed: () => setState(() {
-                if (_vehicleId != other.id) _related = null;
-                _vehicleId = other.id;
+                if (_busy) return;
+                widget.capture!.changeVehicle(other);
                 _picking = false;
                 _contradiction = null;
               }),
@@ -568,6 +611,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
         ] else if (widget.charging) ...[
           ChargingFields(
             key: _charging,
+            capture: widget.capture,
             initial: widget.edit?.initial,
             formats: formats,
             currency:
@@ -651,7 +695,10 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
                     ),
                   ),
               ],
-              onChanged: (id) => setState(() => _related = id == '' ? null : id),
+              onChanged: (id) => setState(() {
+                _related = id == '' ? null : id;
+                widget.capture?.put('related', _related);
+              }),
             ),
             gap,
           ],

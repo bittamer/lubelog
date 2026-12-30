@@ -86,12 +86,13 @@ class AttachmentStore {
   Future<String> addReading(NewReading reading, List<NewFile> files) => addRecord(reading, files);
 
   /// Store an entry together with its files, all or nothing. See [LocalStore.addRecord].
-  Future<String> addRecord(NewRecord entry, List<NewFile> files) => _withRoom(() async {
+  Future<String> addRecord(NewRecord entry, List<NewFile> files, {String? draftId}) => _withRoom(() async {
     final written = await _writeAll(files);
     final replaced = <String>[];
     try {
       return await _store.addRecord(
         entry,
+        draftId: draftId,
         alongside: (database, record) async => replaced.addAll(await _attach(database, entry, record, written)),
         complete: (database, record) async {
           final rows = await _of(database, entry.garageId, record).get();

@@ -409,6 +409,14 @@ class LocalStore {
   Future<void> saveDraft(String garageId, String id, Map<String, Object?> values) =>
       write((database) => _setMeta(database, 'draft:$garageId:$id', jsonEncode(values)));
 
+  /// Repeat must not overwrite a draft, even when another tab has just created one.
+  Future<bool> startDraft(String garageId, String id, Map<String, Object?> values) => write((database) async {
+    final name = 'draft:$garageId:$id';
+    if (await _meta(database, name).getSingleOrNull() != null) return false;
+    await _setMeta(database, name, jsonEncode(values));
+    return true;
+  });
+
   Future<Map<String, Object?>?> draft(String garageId, String id) => read((database) async {
     final body = await _meta(database, 'draft:$garageId:$id').getSingleOrNull();
     return body == null ? null : jsonDecode(body) as Map<String, Object?>;
@@ -470,6 +478,7 @@ class LocalStore {
   /// whether storage already holds all of that.
   Future<String> addRecord(
     NewRecord entry, {
+    String? draftId,
     Future<void> Function(LocalDatabase database, String clientId)? alongside,
     Future<bool> Function(LocalDatabase database, String clientId)? complete,
   }) async {
@@ -477,6 +486,10 @@ class LocalStore {
       return await write((database) async {
         final clientId = await _add(database, entry);
         await alongside?.call(database, clientId);
+        if (draftId != null) {
+          final name = 'draft:${entry.garageId}:$draftId';
+          await (database.delete(database.localMeta)..where((row) => row.name.equals(name))).go();
+        }
         return clientId;
       });
     } on Object catch (error, trace) {

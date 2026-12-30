@@ -28,7 +28,7 @@ Show an inline completion option for linked schedules. Preselect unambiguous mat
 
 Offer insurance, registration and tax, parking, tolls, washing and detailing, accessories, fines and other. Allow custom labels and remember frequent choices. Record energy and maintenance in their own forms. Recurring expenses create reminders with prefilled payment details. Only confirmed payments create expenses.
 
-The [expense form](design/expense.html) starts on Parking. Enter the amount in the garage currency and choose another category when needed. The three most frequent category and label pairs for this vehicle appear first, with recent choices winning ties. Choosing one only fills the category and label. Back keeps an unfinished expense in memory for that account and vehicle until save or sign-out. A reload keeps saved records, including those awaiting sync.
+The [expense form](design/expense.html) starts on Parking. Enter the amount in the garage currency and choose another category when needed. The three most frequent category and label pairs for this vehicle appear first, with recent choices winning ties. Choosing one only fills the category and label.
 
 Every supplied odometer reading contributes to chronological history. Validate adjacent readings and avoid duplicating the source entry in the timeline. Support standalone readings.
 
@@ -40,7 +40,14 @@ The [note form](design/note.html) needs only an observation. It starts with the 
 
 ## Reuse, attachments and saving
 
-Repeat carries forward editable suggestions. Reset date, reading, attachments and reminder completion. Support camera capture, existing photos and PDFs, multiple files, preview, individual removal and queued offline uploads. Compress oversized photos while keeping receipts readable. Preserve original PDFs. Defer OCR. When storage cannot take a record with its files, save neither, say so and keep the form. A record that is already saved takes further files one by one.
+Reopen the same kind of entry on the same vehicle to [resume a draft](adr/0030-capture-drafts.md) after Back or restart. Start over asks before discarding the draft and its files. Changing vehicles opens that vehicle’s own form. A successful local save clears the draft even while waiting to sync. A failed save keeps the form open.
+
+From History, open a record and choose **Repeat**. Review or change the suggestions, then save. If that vehicle already has a draft of this kind, finish it or start over first. Repeat uses a new ID and the current time. It leaves readings, meter changes, links, attachments and reminder completion behind.
+
+- Expenses suggest the category, label and amount. Fuel suggests grade and station with Unknown tank status and no missed fill. Charging suggests location, AC/DC and tariff. Amounts and tariffs only carry over in the same currency.
+- Maintenance suggests the kind of visit, work, workshop, tags and task descriptions. Notes suggest the observation and tags. Standalone readings open blank on the original vehicle.
+
+Support camera capture, existing photos and PDFs, multiple files, preview, individual removal and queued offline uploads. Compress oversized photos while keeping receipts readable. Preserve original PDFs. Defer OCR. When storage cannot take a record with its files, save neither, say so and keep the form. A record that is already saved takes further files one by one.
 
 Prevent duplicate submissions. Return to the previous screen with updated data, a brief confirmation and short undo window. Distinguish local saves pending sync from server confirmation.
 

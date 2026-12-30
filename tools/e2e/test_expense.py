@@ -86,3 +86,38 @@ def test_expense_offline_retry(new_owner: NewOwner) -> None:
     assert payment["expense"]["label"] == "Station"
     assert sum(Decimal(row["total_amount"]) for row in records(phone)) == Decimal("5000.125")
     phone.console.clear()
+
+
+def test_repeat_expense_then_undo(new_owner: NewOwner, capfd: pytest.CaptureFixture[str]) -> None:
+    phone = motorcycle(new_owner)
+    page = phone.page
+    phone.button("Add").click()
+    page.get_by_role("button", name="Expense").click()
+    phone.enter("Amount (IDR)", "5000")
+    phone.enter("Custom label (optional)", "Station")
+    page.go_back()
+    expect(phone.button("Add")).to_be_visible()
+    page.reload()
+    phone.ready()
+    phone.button("Add").click()
+    page.get_by_role("button", name="Expense").click()
+    expect(page.get_by_role("textbox", name="Amount (IDR)")).to_have_value("5000")
+    phone.button("Save expense").click()
+    eventually(lambda: len(records(phone)) == 1)
+    [original] = records(phone)
+    phone.button("History").click()
+    said(page, "Station").first.click()
+    expect(phone.button("Repeat")).to_be_visible()
+    expect(phone.button("Undo")).to_have_count(0)
+    started = time.monotonic()
+    phone.button("Repeat").click()
+    phone.button("Save expense").click()
+    expect(phone.button("Undo")).to_be_visible()
+    elapsed = round((time.monotonic() - started) * 1000)
+    with capfd.disabled():
+        print(f"Repeat expense to saved in {elapsed} ms of 5000", file=sys.stderr)
+    assert elapsed <= 5000
+    eventually(lambda: len(records(phone)) == 2)
+    phone.button("Undo").click()
+    expect(said(page, "Entry removed").first).to_be_visible()
+    assert records(phone) == [original]

@@ -269,6 +269,26 @@ void main() {
       expect(await all(), hasLength(2));
     });
 
+    test('a failed save keeps the draft and a committed retry clears only its own draft', () async {
+      const id = 'x:reading', values = {'clientId': 'one', 'reading': '5'};
+      await store.saveDraft(garage, id, values);
+      await store.saveDraft(garage, 'x:note', {'notes': 'other'});
+      final file = pdf('a.pdf');
+      storage.full = true;
+      await expectLater(files.addRecord(reading('one'), [file], draftId: id), throwsStateError);
+      storage.full = false;
+      await restart();
+      expect(await store.draft(garage, id), values);
+      expect(storage.rows(), isEmpty);
+      storage.loseAnswer = true;
+      expect(await files.addRecord(reading('one'), [file], draftId: id), 'one');
+      await restart();
+      expect(await store.draft(garage, id), isNull);
+      expect(await store.draft(garage, 'x:note'), {'notes': 'other'});
+      expect(await all(), hasLength(1));
+      expect(storage.rows(), hasLength(1));
+    });
+
     test('a failed commit leaves no file behind', () async {
       await all();
       storage.full = true;

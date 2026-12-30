@@ -15,6 +15,27 @@ Finder field(String label) =>
     find.descendant(of: find.widgetWithText(LabelledField, label), matching: find.byType(TextField));
 
 void main() {
+  testWidgets('restart restores a charging draft, Repeat keeps only the tariff and charger choices', (tester) async {
+    final storage = FakeStorage(), server = FakeServer(signedIn: true, vehicles: [ioniq]);
+    final first = await launch(tester, server, at: '/charging', storage: storage);
+    await tester.enterText(field('Energy delivered (kWh)'), '5.01');
+    await tester.enterText(field('Tariff per kWh (IDR)'), '123');
+    await tester.enterText(field('Power (kW)'), '22');
+    await tapVisible(tester, button('DC'));
+    await tester.pumpWidget(const SizedBox());
+    first.dispose();
+    await launch(tester, server, at: '/charging', storage: storage);
+    expect(find.text('22'), findsOneWidget);
+    await tapVisible(tester, button('Save charging session'));
+    expect(server.records.single['charging'], containsPair('current', 'dc'));
+    await tapVisible(tester, button('History'));
+    await tapVisible(tester, find.byType(RecordRow));
+    await tapVisible(tester, button('Repeat'));
+    expect(tester.widget<TextField>(field('Tariff per kWh (IDR)')).controller!.text, '123');
+    expect(tester.widget<TextField>(field('Energy delivered (kWh)')).controller!.text, isEmpty);
+    expect(tester.widget<TextField>(field('Power (kW)')).controller!.text, isEmpty);
+  });
+
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
     testWidgets('charging at phone width, ${theme.name}', (tester) async {
       await launch(

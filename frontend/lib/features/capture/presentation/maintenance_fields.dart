@@ -8,6 +8,7 @@ import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../history/domain/corrections.dart';
 import '../domain/maintenance.dart';
+import 'capture_draft.dart';
 
 class _Task {
   _Task(String name) : description = TextEditingController(text: name);
@@ -29,6 +30,28 @@ class VisitDraft {
   final _tasks = <_Task>[];
   VisitCategory category = VisitCategory.service;
   bool open = false;
+
+  CaptureDraft? _capture;
+  void bind(CaptureDraft draft) {
+    _capture = draft;
+    draft.bind({'work': work, 'total': total, 'workshop': workshop, 'tags': tags});
+    if (draft.values['category'] case final String name) category = VisitCategory.values.byName(name);
+    for (final row in (draft.values['tasks'] as List<Object?>? ?? []).cast<Map<String, Object?>>()) {
+      _addTask(row['description']! as String, row['amount']! as String);
+    }
+    open = _tasks.isNotEmpty || workshop.text.isNotEmpty || tags.text.isNotEmpty || draft.values.containsKey('notes');
+  }
+
+  void _addTask(String description, String amount) {
+    final task = _Task(description)..amount.text = amount;
+    _tasks.add(task);
+    task.description.addListener(_saveTasks);
+    task.amount.addListener(_saveTasks);
+  }
+
+  void _saveTasks() => _capture?.put('tasks', [
+    for (final task in _tasks) {'description': task.description.text, 'amount': task.amount.text},
+  ]);
 
   void restore(RecordEdit edit, Formats formats) {
     final record = edit.initial;
@@ -96,7 +119,10 @@ class VisitDraft {
         label: s.visitKind,
         options: {for (final kind in VisitCategory.values) kind: visitKind(kind, s)},
         selected: category,
-        onSelected: (kind) => update(() => category = kind),
+        onSelected: (kind) => update(() {
+          category = kind;
+          _capture?.put('category', kind.name);
+        }),
       ),
       _gap,
       LabelledField(label: s.visitWork, controller: work, capitalization: TextCapitalization.sentences),
@@ -110,7 +136,8 @@ class VisitDraft {
                   if (work.text.trim().isEmpty) {
                     work.text = task;
                   } else if (work.text.trim() != task && !_tasks.any((row) => row.description.text.trim() == task)) {
-                    _tasks.add(_Task(task));
+                    _addTask(task, '');
+                    _saveTasks();
                     open = true;
                   }
                 }),
@@ -156,13 +183,20 @@ class VisitDraft {
               onPressed: () => update(() {
                 _tasks.remove(task);
                 task.dispose();
+                _saveTasks();
               }),
               child: Text(s.remove),
             ),
           ],
         ),
       ],
-      TextButton(onPressed: () => update(() => _tasks.add(_Task(''))), child: Text(s.visitAdd)),
+      TextButton(
+        onPressed: () => update(() {
+          _addTask('', '');
+          _saveTasks();
+        }),
+        child: Text(s.visitAdd),
+      ),
       LabelledField(label: s.visitTags, controller: tags),
       _gap,
       notes,

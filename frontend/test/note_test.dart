@@ -12,6 +12,36 @@ Finder field(String text) =>
     find.descendant(of: find.widgetWithText(LabelledField, text), matching: find.byType(TextField));
 
 void main() {
+  testWidgets('Repeat protects an existing note draft and its tags', (tester) async {
+    final storage = FakeStorage(), server = FakeServer(signedIn: true, vehicles: [xsr]);
+    final first = await launch(tester, server, at: '/note', storage: storage);
+    await tester.enterText(field('Observation'), 'First note');
+    await tapVisible(tester, button('Save note'));
+    await tapVisible(tester, button('Add').last);
+    await tapVisible(tester, button('Note'));
+    await tester.enterText(field('Observation'), 'Unfinished');
+    await tester.enterText(field('Tags (comma separated)'), 'rain, ');
+    await settle(tester);
+    await tester.pumpWidget(const SizedBox());
+    first.dispose();
+    final second = await launch(tester, server, at: '/history', storage: storage);
+    await tapVisible(tester, find.byType(RecordRow));
+    await tapVisible(tester, button('Repeat'));
+    expect(find.textContaining('existing draft'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    second.dispose();
+    await launch(tester, server, at: '/note', storage: storage);
+    expect(find.text('Unfinished'), findsOneWidget);
+    expect(find.text('rain, '), findsOneWidget);
+    await tapVisible(tester, button('Start over'));
+    await tapVisible(tester, button('Cancel'));
+    expect(find.text('Unfinished'), findsOneWidget);
+    await tapVisible(tester, button('Start over'));
+    await tapVisible(tester, button('Start over').last);
+    expect(tester.widget<TextField>(field('Observation')).controller!.text, isEmpty);
+    expect(server.records, hasLength(1));
+  });
+
   for (final theme in [ThemeMode.dark, ThemeMode.light]) {
     testWidgets('note form in ${theme.name}', (tester) async {
       await launch(
