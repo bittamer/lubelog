@@ -73,6 +73,8 @@ class CaptureDraft {
     final sameCurrency = row.currency.isEmpty || row.currency == currency;
     return {
       ...initial(f, currency, now),
+      // Completing a reminder belongs to the original too. One that fits is offered, never chosen.
+      'repeated': true,
       if (row.expense case final expense?) ...{
         'category': expense.category.name,
         'label': expense.label,
@@ -96,6 +98,18 @@ class CaptureDraft {
       if (row.note case final note?) ...{'notes': row.notes, 'tags': note.tags?.join(', ') ?? ''},
     };
   }
+
+  /// What a reminder already says about the work or payment that completes it. All of it can change.
+  static Map<String, Object?> complete(Reminder reminder, Formats f, String currency, DateTime now) => {
+    ...initial(f, currency, now),
+    'completes': {reminder.id: true},
+    if (reminder.payment case final payment?) ...{
+      'category': payment.category.name,
+      'label': payment.label,
+      if (payment.currency == currency) 'amount': editNumber(f, payment.totalAmount),
+    } else
+      'work': reminder.title,
+  };
 
   void bind(Map<String, TextEditingController> fields) {
     for (final MapEntry(:key, value: field) in fields.entries) {
@@ -153,10 +167,14 @@ class CaptureHost extends ConsumerStatefulWidget {
     required this.type,
     required this.currency,
     required this.target,
+    this.resumed = false,
     required this.builder,
   });
   final String account, currency;
   final String? target;
+
+  /// Whether the draft for [target] was here before, and was not made on the way to this form.
+  final bool resumed;
   final List<Vehicle> active;
   final RecordType type;
   final Widget Function(CaptureDraft) builder;
@@ -198,7 +216,7 @@ class _CaptureHostState extends ConsumerState<CaptureHost> {
         if (mounted && _draft?.vehicle.id == vehicle.id) setState(() {});
       },
       values: values ?? CaptureDraft.initial(ref.read(formatsProvider), widget.currency, ref.read(clockProvider)()),
-      restored: values != null && vehicle.id != widget.target,
+      restored: values != null && (vehicle.id != widget.target || widget.resumed),
       reset: () => _reset(vehicle),
       unreadable: failed,
     );

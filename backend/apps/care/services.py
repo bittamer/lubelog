@@ -1,4 +1,7 @@
-"""Reminder operations. None of them creates a record, so history and spending never change here."""
+"""Reminder operations. None of them creates a record, so history and spending never change here.
+
+A record can complete a reminder, which is in completion.py.
+"""
 
 from datetime import date
 from decimal import Decimal
@@ -12,6 +15,7 @@ from rest_framework.exceptions import APIException, NotFound, ValidationError
 
 from apps.accounts.models import User
 from apps.garages.models import Garage
+from apps.records.expenses import CurrencyMismatch
 from apps.records.models import ReadingUnit
 from apps.records.services import SubmissionConflict, VehicleArchived, require_writer
 
@@ -48,6 +52,7 @@ def create_reminder(
         raise NotFound
     if vehicle.is_archived:
         raise VehicleArchived
+    _check_currency(garage, reminder)
     try:
         with transaction.atomic():
             if reminder.schedule:
@@ -68,8 +73,10 @@ def replace_reminder(
     """Change what is to be done or when. A new date or distance ends any snooze."""
     reminder = _open(garage, reminder_id, version, actor)
     before = (reminder.due_date, reminder.due_value, reminder.due_unit)
-    schedule = reminder.schedule
+    schedule, currency = reminder.schedule, reminder.payment_currency
     _apply(reminder, details)
+    if reminder.payment_currency != currency:
+        _check_currency(garage, reminder)
     if (reminder.due_date, reminder.due_value, reminder.due_unit) != before:
         reminder.snoozed_until = None
     _save(reminder)
@@ -148,6 +155,12 @@ def _open(
     return reminder
 
 
+def _check_currency(garage: Garage, reminder: Reminder) -> None:
+    """An amount to suggest. It locks nothing, because nothing has been paid."""
+    if reminder.payment_currency and reminder.payment_currency != garage.currency:
+        raise CurrencyMismatch
+
+
 def _said(reminder: Reminder) -> tuple[Any, ...]:
     """Everything its owner chose, to tell a repeated request from another one."""
     schedule = reminder.schedule
@@ -161,6 +174,10 @@ def _said(reminder: Reminder) -> tuple[Any, ...]:
         reminder.warn_days,
         reminder.warn_value,
         reminder.warn_unit,
+        reminder.payment_category,
+        reminder.payment_label,
+        reminder.payment_amount,
+        reminder.payment_currency,
         schedule and schedule.rule,
     )
 
@@ -171,6 +188,11 @@ def _apply(reminder: Reminder, details: dict[str, Any]) -> None:
     reminder.notes = details["notes"]
     reminder.warn_days = details["warn_days"]
     reminder.warn_value, reminder.warn_unit = _entered(details["warn_distance"])
+    payment = details["payment"] or {}
+    reminder.payment_category = payment.get("category", "")
+    reminder.payment_label = payment.get("label", "")
+    reminder.payment_amount = payment.get("total_amount")
+    reminder.payment_currency = payment.get("currency", "")
     due_date = details["due_date"]
     value, unit = _entered(details["due_odometer"])
     set_at = timezone.now()

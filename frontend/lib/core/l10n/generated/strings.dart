@@ -5044,6 +5044,180 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Flag old odometer readings after (days)'**
   String get careStaleAfter;
+
+  /// No description provided for @careCompletes.
+  ///
+  /// In en, this message translates to:
+  /// **'Completes'**
+  String get careCompletes;
+
+  /// No description provided for @careThen.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due {when}'**
+  String careThen(String when);
+
+  /// No description provided for @careCloses.
+  ///
+  /// In en, this message translates to:
+  /// **'Closes this reminder'**
+  String get careCloses;
+
+  /// No description provided for @careAwaitsHere.
+  ///
+  /// In en, this message translates to:
+  /// **'The distance counts once you add the odometer reading.'**
+  String get careAwaitsHere;
+
+  /// No description provided for @careTakenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Already completed by another entry'**
+  String get careTakenHint;
+
+  /// No description provided for @careTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} was already completed by another entry. This one didn’t move it again.'**
+  String careTaken(String title);
+
+  /// No description provided for @careTakenTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder already completed'**
+  String get careTakenTag;
+
+  /// No description provided for @careVanished.
+  ///
+  /// In en, this message translates to:
+  /// **'The reminder it completed had been deleted.'**
+  String get careVanished;
+
+  /// No description provided for @careCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed {titles}'**
+  String careCompleted(String titles);
+
+  /// No description provided for @careEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'This was on {date}. Saving it also completes {titles}.'**
+  String careEarlier(String date, String titles);
+
+  /// No description provided for @careEarlierMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'This was on {date}. Saving it also moves {title} to {when}.'**
+  String careEarlierMoves(String date, String title, String when);
+
+  /// No description provided for @careCorrects.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving this also changes when {titles} is due next, unless you’ve moved it since.'**
+  String careCorrects(String titles);
+
+  /// No description provided for @careConfirmSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and save'**
+  String get careConfirmSave;
+
+  /// No description provided for @careReopens.
+  ///
+  /// In en, this message translates to:
+  /// **'Any reminder it completed opens again unless you’ve changed its schedule since.'**
+  String get careReopens;
+
+  /// No description provided for @careLogWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Log this work'**
+  String get careLogWork;
+
+  /// No description provided for @careLogPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Log this payment'**
+  String get careLogPayment;
+
+  /// No description provided for @careAddReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Add last reading'**
+  String get careAddReading;
+
+  /// No description provided for @careAddReadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the entry that needs it'**
+  String get careAddReadingHint;
+
+  /// No description provided for @careProvisional.
+  ///
+  /// In en, this message translates to:
+  /// **'You can change this reminder once the entry before it has synced.'**
+  String get careProvisional;
+
+  /// No description provided for @careKind.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it?'**
+  String get careKind;
+
+  /// No description provided for @careWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get careWork;
+
+  /// No description provided for @carePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get carePayment;
+
+  /// No description provided for @careUsualAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual amount (optional) ({currency})'**
+  String careUsualAmount(String currency);
+
+  /// No description provided for @careUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'Usual amount'**
+  String get careUsual;
+
+  /// No description provided for @careUsualHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fills in the expense form. Only a saved payment counts as spending.'**
+  String get careUsualHint;
+
+  /// No description provided for @careRenewals.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewals keep their date, even when you pay early.'**
+  String get careRenewals;
+
+  /// No description provided for @careFromPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'From your payment on {date}'**
+  String careFromPayment(String date);
+
+  /// No description provided for @careReopensNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving this opens {titles} again, unless you’ve changed its schedule since.'**
+  String careReopensNamed(String titles);
+
+  /// No description provided for @careDueDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave it empty to keep it under Planned.'**
+  String get careDueDateHint;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

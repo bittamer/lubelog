@@ -1,3 +1,4 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,11 +11,18 @@ import '../../../app/design/signal.dart';
 import '../../../app/preferences.dart';
 import '../../../app/router.dart';
 import '../../../app/sheet.dart';
+import '../../../core/api/generated/odometrix_api.dart' show Expense, RecordType;
 import '../../../core/clock.dart';
 import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
+import '../../../core/storage/local_database.dart';
+import '../../../core/storage/local_store.dart';
+import '../../capture/domain/expense.dart';
+import '../../capture/presentation/capture_draft.dart';
+import '../../garage/data/garage_repository.dart';
 import '../../history/domain/timeline.dart';
 import '../../vehicles/domain/vehicles.dart';
+import '../domain/completion.dart';
 import '../domain/due.dart';
 import '../domain/reminders.dart';
 import 'due_text.dart';
@@ -61,6 +69,13 @@ class ReminderSheet extends ConsumerWidget {
               ),
             ],
           ),
+          if (item.provisional) ...[
+            const SizedBox(height: Space.sm),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: StatusTag(s.syncWaiting, icon: SignalIcons.sync),
+            ),
+          ],
           if (item.snoozed) ...[
             const SizedBox(height: Space.sm),
             Align(
@@ -72,6 +87,11 @@ class ReminderSheet extends ConsumerWidget {
           FactPanel(
             facts: {
               s.fieldVehicle: vehicle.name,
+              if (reminder.payment case final payment?) ...{
+                s.carePayment: Expense(category: payment.category, label: payment.label).title(s),
+                if (payment.totalAmount case final amount?)
+                  s.careUsual: f.exactMoney(Decimal.parse(amount), payment.currency),
+              },
               if (reminder.repeat case final repeat?) ...{
                 s.careRepeats: repeatText(repeat, s, f),
                 s.careCounts: repeat.fixed ? s.careBasisDue : s.careBasisDone,
@@ -180,10 +200,71 @@ class _ActionsState extends ConsumerState<_Actions> {
     openForm(context, '${Routes.reading(Routes.care)}?vehicle=${vehicle.id}', Routes.reminder(reminder.id));
   }
 
+  /// Log the work or payment, starting from what the reminder says. Saving that completes it, even
+  /// without a connection.
+  Future<void> _log() async {
+    final account = ref.read(accountIdProvider);
+    if (_busy || account == null) return;
+    final reminder = widget.item.reminder, s = Strings.of(context), pays = reminder.payment != null;
+    final garage = ref.read(personalGarageProvider(account)).value, store = ref.read(localStoreProvider(account));
+    if (garage == null) return;
+    final type = pays ? RecordType.expense : RecordType.maintenance, id = '${reminder.vehicleId}:${type.value}';
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    String? problem;
+    var resumed = false;
+    try {
+      final started = await store.startDraft(
+        reminder.garageId,
+        id,
+        CaptureDraft.complete(reminder, ref.read(formatsProvider), garage.currency, ref.read(clockProvider)()),
+      );
+      if (!started) {
+        // Coming back to the one that was started from here goes on with it.
+        final draft = await store.draft(reminder.garageId, id);
+        resumed = (draft?['completes'] as Map<String, Object?>?)?[reminder.id] == true;
+        if (!resumed) problem = s.draftExists;
+      }
+    } on Object {
+      problem = s.draftFailed;
+    }
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _problem = problem;
+    });
+    if (problem != null || ref.read(accountIdProvider) != account) return;
+    final path = pays ? Routes.expense(Routes.care) : Routes.maintenance(Routes.care);
+    final destination = '$path?vehicle=${reminder.vehicleId}${resumed ? '&resumed=1' : ''}';
+    // In place of this sheet. The reminder is done after the save, and Undo needs the room.
+    final fromCare = openedInApp(GoRouterState.of(context));
+    Router.neglect(context, () {
+      if (fromCare) {
+        openForm(context, destination, Routes.care);
+      } else {
+        context.go(destination);
+      }
+    });
+  }
+
+  /// The entry whose reading is missing. Closing its form comes back here.
+  void _supply(LocalRecord record) => openForm(
+    context,
+    '${Uri(path: '${Routes.history}/edit', queryParameters: {'record': record.clientId})}',
+    Routes.reminder(widget.item.reminder.id),
+  );
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context), f = ref.watch(formatsProvider);
-    final CareItem(:reminder, :due, :snoozed, :paused) = widget.item;
+    final CareItem(:reminder, :due, :snoozed, :paused, :provisional) = widget.item;
+    final source = widget.item.awaitsReading
+        ? completedBefore(reminder.id, ref.watch(timelineProvider).value ?? const [])
+        : null;
+    // While an upload is on its way nobody can correct it.
+    final supplies = source != null && (source.syncStatus == SyncStatus.synced || source.attempts == 0);
     final planned = due.status == DueStatus.planned, repeats = reminder.repeat != null;
     final unread = reminder.dueOdometer != null && due.km == null;
     // Nothing would come back after a snooze without a date or a distance.
@@ -201,15 +282,29 @@ class _ActionsState extends ConsumerState<_Actions> {
         ],
         ...switch (_asking) {
           _Asking.nothing => [
-            // Closing one occurrence of a schedule would need the next one.
-            if (paused)
+            if (paused && !provisional)
               ActionButton(
                 label: _busy ? s.saving : s.careResume,
                 onPressed: _busy ? null : () => _run((r) => r.pause(reminder, paused: false)),
               )
-            else if (!repeats)
-              ActionButton(label: s.careFinish, onPressed: () => _ask(.done)),
-            if (paused || !repeats) const SizedBox(height: 14),
+            else
+              ActionButton(
+                label: reminder.payment == null ? s.careLogWork : s.careLogPayment,
+                onPressed: _busy ? null : _log,
+              ),
+            // Closing one occurrence of a schedule alone would end it in silence.
+            if (!repeats) ...[
+              const SizedBox(height: Space.sm),
+              ActionButton(label: s.careFinish, style: ActionStyle.outlined, onPressed: () => _ask(.done)),
+            ],
+            const SizedBox(height: 14),
+            if (supplies)
+              ActionRow(
+                leading: SignalIcons.odometer,
+                title: s.careAddReading,
+                subtitle: s.careAddReadingHint,
+                onPressed: () => _supply(source),
+              ),
             if (due.stale || unread)
               ActionRow(
                 leading: SignalIcons.odometer,
@@ -217,33 +312,37 @@ class _ActionsState extends ConsumerState<_Actions> {
                 subtitle: s.careUpdateReadingHint,
                 onPressed: _read,
               ),
-            if (canSnooze)
+            if (provisional)
+              Notice(s.careProvisional, tone: NoticeTone.information)
+            else ...[
+              if (canSnooze)
+                ActionRow(
+                  leading: SignalIcons.clock,
+                  title: s.careSnooze,
+                  subtitle: s.careSnoozeHint,
+                  onPressed: () => _ask(.snooze),
+                ),
               ActionRow(
-                leading: SignalIcons.clock,
-                title: s.careSnooze,
-                subtitle: s.careSnoozeHint,
-                onPressed: () => _ask(.snooze),
+                leading: SignalIcons.date,
+                title: planned ? s.careSchedule : s.careReschedule,
+                subtitle: s.careRescheduleHint,
+                onPressed: () => _edit(due: true),
               ),
-            ActionRow(
-              leading: SignalIcons.date,
-              title: planned ? s.careSchedule : s.careReschedule,
-              subtitle: s.careRescheduleHint,
-              onPressed: () => _edit(due: true),
-            ),
-            if (repeats && !paused)
-              ActionRow(
-                leading: SignalIcons.pause,
-                title: s.carePause,
-                subtitle: s.carePauseHint,
-                onPressed: () => _run((r) => r.pause(reminder, paused: true)),
+              if (repeats && !paused)
+                ActionRow(
+                  leading: SignalIcons.pause,
+                  title: s.carePause,
+                  subtitle: s.carePauseHint,
+                  onPressed: () => _run((r) => r.pause(reminder, paused: true)),
+                ),
+              ActionRow(leading: SignalIcons.edit, title: s.edit, subtitle: s.careEditHint, onPressed: _edit),
+              const SizedBox(height: 6),
+              ActionButton(
+                label: repeats ? s.careDeleteSchedule : s.careDelete,
+                style: ActionStyle.dangerOutlined,
+                onPressed: () => _ask(.delete),
               ),
-            ActionRow(leading: SignalIcons.edit, title: s.edit, subtitle: s.careEditHint, onPressed: _edit),
-            const SizedBox(height: 6),
-            ActionButton(
-              label: repeats ? s.careDeleteSchedule : s.careDelete,
-              style: ActionStyle.dangerOutlined,
-              onPressed: () => _ask(.delete),
-            ),
+            ],
           ],
           _Asking.done => [
             Notice(s.careFinishAsk, tone: NoticeTone.warning),

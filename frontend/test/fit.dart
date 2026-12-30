@@ -6,13 +6,16 @@ import 'package:odometrix/app/design/controls.dart';
 import 'package:odometrix/app/design/page_body.dart';
 import 'package:odometrix/app/platform/page_memory.dart' as page;
 import 'package:odometrix/app/sheet.dart';
-import 'package:odometrix/core/api/generated/odometrix_api.dart' show MeterChange;
+import 'package:odometrix/core/api/generated/odometrix_api.dart' show ExpenseCategory, MeterChange;
 import 'package:odometrix/features/attachments/presentation/add_files.dart';
 import 'package:odometrix/features/attachments/presentation/file_row.dart';
 import 'package:odometrix/features/care/presentation/reminder_sheet.dart';
 import 'package:odometrix/features/history/presentation/history_screen.dart';
 
 import 'support.dart';
+
+// A form works out the next one, which only a real ID allows.
+const _repeat = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0301', _pay = '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0303';
 
 const everyPage = [
   '/',
@@ -23,10 +26,14 @@ const everyPage = [
   '/care/edit?reminder=soon&only=due',
   '/care/new-reminder',
   '/history/new-reminder?note=note1',
-  '/care/reminder?reminder=repeat',
+  '/care/reminder?reminder=$_repeat',
   '/care/reminder?reminder=paused',
-  '/care/edit?reminder=repeat',
-  '/care/edit?reminder=repeat&only=due',
+  '/care/reminder?reminder=$_pay',
+  '/care/edit?reminder=$_pay',
+  '/care/maintenance?vehicle=l',
+  '/care/expense?vehicle=l',
+  '/care/edit?reminder=$_repeat',
+  '/care/edit?reminder=$_repeat&only=due',
   '/history/new-reminder?visit=maint1&logged=1',
   '/stats',
   '/settings',
@@ -159,7 +166,7 @@ final _reminders = [
   reminder('later', 'Uji emisi', vehicle: 'l', date: '2099-12-31'),
   reminder('plan', 'Periksa bunyi rem depan', vehicle: 'l'),
   reminder(
-    'repeat',
+    _repeat,
     'Servis berkala dan ganti oli mesin',
     vehicle: 'l',
     date: '2099-12-31',
@@ -169,6 +176,21 @@ final _reminders = [
     fixed: true,
     warnDays: 999,
     warnKm: '9999999.9',
+  ),
+  reminder(
+    _pay,
+    'Bayar asuransi kendaraan tahunan di Yogyakarta',
+    vehicle: 'l',
+    date: '2099-12-31',
+    every: 1,
+    period: 'year',
+    fixed: true,
+    payment: {
+      'category': 'registration_tax',
+      'label': 'Pajak tahunan di Samsat Yogyakarta',
+      'total_amount': '99999999999999.000',
+      'currency': 'IDR',
+    },
   ),
   reminder('waits', 'Rotasi ban', vehicle: 'l', far: '10000.0'),
   reminder('paused', 'Ganti minyak rem', vehicle: 'l', date: '2099-12-31', every: 24, paused: '2026-12-01T00:00:00Z'),
@@ -376,11 +398,29 @@ void testFit(List<double> widths) {
             } else if (at.startsWith('/care/reminder')) {
               final sheet = find.byType(ReminderSheet);
               final actions = find.descendant(of: sheet, matching: find.byType(ActionButton));
-              await tapVisible(tester, actions.first);
+              // After the one that logs it, which leaves this page.
+              await tapVisible(tester, actions.at(1));
               await tapVisible(tester, actions.last);
               await tapVisible(tester, actions.last);
               await tapVisible(tester, actions.last);
               await tapVisible(tester, find.descendant(of: sheet, matching: find.byType(ActionRow)).first);
+            }
+            // Both forms offer what they can complete, and ask about an earlier day.
+            if (at == '/care/maintenance?vehicle=l') {
+              await tester.enterText(find.byType(TextField).first, 'Servis berkala dan ganti oli mesin');
+              await tester.enterText(find.byType(TextField).at(2), '9999999.9');
+              await tester.pumpAndSettle();
+              // Offered but not chosen, because it is far ahead. So a new schedule is offered as well.
+              expect(find.byType(TickRow), findsNWidgets(2));
+            }
+            if (at == '/care/expense?vehicle=l') {
+              await tapVisible(tester, find.byType(DropdownButton<ExpenseCategory>));
+              await tapVisible(
+                tester,
+                find.text(language == 'en' ? 'Registration and tax' : 'Registrasi dan pajak').last,
+              );
+              await tapVisible(tester, find.byType(TickRow));
+              expect(tester.widget<TickRow>(find.byType(TickRow)).value, isTrue);
             }
             // A choice adds a message to the Add sheet.
             if (at == '/add') await tapVisible(tester, find.byType(ActionRow).last);

@@ -2804,4 +2804,109 @@ class StringsId extends Strings {
 
   @override
   String get careStaleAfter => 'Tandai angka odometer lama setelah (hari)';
+
+  @override
+  String get careCompletes => 'Menyelesaikan';
+
+  @override
+  String careThen(String when) {
+    return 'Berikutnya $when';
+  }
+
+  @override
+  String get careCloses => 'Menutup pengingat ini';
+
+  @override
+  String get careAwaitsHere => 'Jarak mulai dihitung setelah Anda mengisi angka odometer.';
+
+  @override
+  String get careTakenHint => 'Sudah diselesaikan catatan lain';
+
+  @override
+  String careTaken(String title) {
+    return '$title sudah diselesaikan catatan lain. Catatan ini tidak memajukannya lagi.';
+  }
+
+  @override
+  String get careTakenTag => 'Pengingat sudah selesai';
+
+  @override
+  String get careVanished => 'Pengingat yang diselesaikannya sudah dihapus.';
+
+  @override
+  String careCompleted(String titles) {
+    return 'Menyelesaikan $titles';
+  }
+
+  @override
+  String careEarlier(String date, String titles) {
+    return 'Ini terjadi pada $date. Menyimpannya juga menyelesaikan $titles.';
+  }
+
+  @override
+  String careEarlierMoves(String date, String title, String when) {
+    return 'Ini terjadi pada $date. Menyimpannya juga memindahkan $title ke $when.';
+  }
+
+  @override
+  String careCorrects(String titles) {
+    return 'Menyimpan ini juga mengubah jadwal berikutnya untuk $titles, kecuali jika sudah Anda pindahkan.';
+  }
+
+  @override
+  String get careConfirmSave => 'Konfirmasi dan simpan';
+
+  @override
+  String get careReopens => 'Pengingat yang diselesaikannya terbuka lagi, kecuali jika jadwalnya sudah Anda ubah.';
+
+  @override
+  String get careLogWork => 'Catat pekerjaan ini';
+
+  @override
+  String get careLogPayment => 'Catat pembayaran ini';
+
+  @override
+  String get careAddReading => 'Tambah angka terakhir';
+
+  @override
+  String get careAddReadingHint => 'Membuka catatan yang memerlukannya';
+
+  @override
+  String get careProvisional => 'Anda dapat mengubah pengingat ini setelah catatan sebelumnya tersinkron.';
+
+  @override
+  String get careKind => 'Apa jenisnya?';
+
+  @override
+  String get careWork => 'Pekerjaan';
+
+  @override
+  String get carePayment => 'Pembayaran';
+
+  @override
+  String careUsualAmount(String currency) {
+    return 'Jumlah biasanya (opsional) ($currency)';
+  }
+
+  @override
+  String get careUsual => 'Jumlah biasanya';
+
+  @override
+  String get careUsualHint => 'Mengisi formulir pengeluaran. Hanya pembayaran tersimpan yang dihitung.';
+
+  @override
+  String get careRenewals => 'Perpanjangan tetap pada tanggalnya, meski Anda membayar lebih awal.';
+
+  @override
+  String careFromPayment(String date) {
+    return 'Dari pembayaran $date';
+  }
+
+  @override
+  String careReopensNamed(String titles) {
+    return 'Menyimpan ini membuka lagi $titles, kecuali jika jadwalnya sudah Anda ubah.';
+  }
+
+  @override
+  String get careDueDateHint => 'Kosongkan agar tetap di Rencana.';
 }

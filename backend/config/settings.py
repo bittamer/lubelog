@@ -207,6 +207,7 @@ SPECTACULAR_SETTINGS = {
         "GarageRole": "apps.garages.models.Role",
         "SessionMethod": "apps.accounts.models.SessionMethod",
         "RepeatPeriod": "apps.care.recurrence.Period",
+        "CompletionOutcome": "apps.care.models.Outcome",
         "StatsPeriod": "apps.analytics.periods.StatsPeriod",
         "DistanceProblem": "apps.records.distance.DistanceProblem",
         "HealthStatus": "config.health.HealthStatus",

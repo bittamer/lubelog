@@ -111,6 +111,7 @@ class RecordSheet extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(record.notes, style: sans(15, color: signal.ink)),
             ),
+          if (record.completes case final completes?) ..._completion(completes, strings, signal),
           if (note?.tags?.isNotEmpty ?? false) Text(note!.tags!.join(', '), style: sans(14, color: signal.muted)),
           if (note?.relatedId != null) ...[
             const SizedBox(height: Space.sm),
@@ -148,6 +149,30 @@ class RecordSheet extends ConsumerWidget {
       },
     );
   }
+}
+
+/// What came of the reminders the record completes.
+List<Widget> _completion(Completed completes, Strings strings, Signal signal) {
+  String? named(CompletionOutcome outcome) {
+    final titles = [
+      for (final row in completes.reminders)
+        if (row.outcome == outcome) row.title,
+    ];
+    return titles.isEmpty ? null : titles.join(', ');
+  }
+
+  return [
+    if (named(CompletionOutcome.completed) case final titles?)
+      Text(strings.careCompleted(titles), style: sans(15, color: signal.ink)),
+    for (final note in [
+      if (named(CompletionOutcome.alreadyDone) case final titles?) strings.careTaken(titles),
+      if (named(CompletionOutcome.gone) != null) strings.careVanished,
+    ])
+      Padding(
+        padding: const EdgeInsets.only(top: Space.sm),
+        child: Notice(note, tone: NoticeTone.information),
+      ),
+  ];
 }
 
 class _Actions extends ConsumerStatefulWidget {
@@ -303,7 +328,7 @@ class _ActionsState extends ConsumerState<_Actions> {
                     Routes.record(record.clientId),
                   ),
           ),
-        if (_confirm == null && record.visit != null && vehicle != null && !refused)
+        if (_confirm == null && (record.visit ?? record.expense) != null && vehicle != null && !refused)
           ActionButton(
             label: s.careFromRecord,
             style: ActionStyle.outlined,
@@ -326,7 +351,14 @@ class _ActionsState extends ConsumerState<_Actions> {
         ] else if (sending)
           Notice(s.recordSending, tone: NoticeTone.information)
         else if (_confirm case final original?) ...[
-          Notice(s.removeRecordAsk, tone: NoticeTone.warning),
+          Notice(
+            [
+              s.removeRecordAsk,
+              if (original.completes?.reminders.any((row) => row.outcome == CompletionOutcome.completed) ?? false)
+                s.careReopens,
+            ].join(' '),
+            tone: NoticeTone.warning,
+          ),
           ActionButton(
             label: s.deletePermanently,
             style: ActionStyle.danger,

@@ -3,6 +3,7 @@
 import 'distance_request.dart';
 import 'due_odometer_request.dart';
 import 'last_done_request.dart';
+import 'payment_request.dart';
 import 'repeat_request.dart';
 
 /// Everything an owner writes. What is left out is cleared.
@@ -22,6 +23,9 @@ class ReminderDetailsRequest {
 
     /// The same by distance: 100 km, or a tenth of the interval and at most 500 km.
     this.warnDistance,
+
+    /// For something to pay instead of work to do.
+    this.payment,
     this.additionalProperties = const {},
   });
 
@@ -50,6 +54,11 @@ class ReminderDetailsRequest {
               ? null
               : DistanceRequest.fromJson(json["warn_distance"] as Map<String, Object?>)
         : null,
+    payment: json.containsKey("payment")
+        ? json["payment"] == null
+              ? null
+              : PaymentRequest.fromJson(json["payment"] as Map<String, Object?>)
+        : null,
     additionalProperties: {
       for (final entry in json.entries)
         if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
@@ -75,6 +84,9 @@ class ReminderDetailsRequest {
   /// The same by distance: 100 km, or a tenth of the interval and at most 500 km.
   final DistanceRequest? warnDistance;
 
+  /// For something to pay instead of work to do.
+  final PaymentRequest? payment;
+
   static const _knownKeys = <String>{
     "title",
     "notes",
@@ -84,6 +96,7 @@ class ReminderDetailsRequest {
     "last_done",
     "warn_days",
     "warn_distance",
+    "payment",
   };
 
   final Map<String, Object?> additionalProperties;
@@ -99,5 +112,6 @@ class ReminderDetailsRequest {
     if (this.lastDone != null) "last_done": this.lastDone?.toJson(),
     if (this.warnDays != null) "warn_days": this.warnDays,
     if (this.warnDistance != null) "warn_distance": this.warnDistance?.toJson(),
+    if (this.payment != null) "payment": this.payment?.toJson(),
   };
 }

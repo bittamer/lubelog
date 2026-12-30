@@ -16,7 +16,7 @@ Allow new records, receipts, edits to unsent entries and maintenance completion 
 | Photos | A copy of at most 640 pixels for each active vehicle, and for others once shown |
 | Records of active vehicles | All, refreshed at launch, resume, reconnection, after writes and once a minute while active |
 | Records of an archived vehicle | None until somebody opens its history, taps its row in History, opens All vehicles on Home or includes it in Stats → Costs, then all |
-| Reminders, schedules and planned work | All that is not done, for active vehicles, paused schedules too. Their status follows this device's date and readings. Changes need the server |
+| Reminders, schedules and planned work | All that is not done, for active vehicles, paused schedules too. Their status follows this device's date and readings. Visits and payments that wait here complete them at once. Other changes need the server |
 | Record counts by vehicle and month | All, with the time they were counted |
 | Language, units, appearance, age of a stale reading, last used vehicle | Per account in this browser |
 
@@ -53,9 +53,9 @@ Try the server on save, launch, resume, reconnection, periodically while active 
 
 The device picks up changes one page at a time. An interrupted transfer resumes from the last page saved with its [cursor](adr/0021-garage-changes.md). Failed attempts wait five seconds, then twice as long each time up to five minutes. Returning to the app or coming online tries again immediately.
 
-On cursor expiry, keep the old history visible until all replacement pages and counts arrive. [Replace history in one commit](adr/0026-history-replacement.md). An interrupted rebuild retries from the beginning. Saved drafts, queued and refused records, and pending file references and bytes survive either outcome. When Care arrives, preserve unsent completions and verify that retry cannot advance an occurrence twice.
+On cursor expiry, keep the old history visible until all replacement pages and counts arrive. [Replace history in one commit](adr/0026-history-replacement.md). An interrupted rebuild retries from the beginning. Saved drafts, queued and refused records, and pending file references and bytes survive either outcome. A visit or payment that completes a reminder keeps doing so through all of this, because Care [derives](adr/0038-completion-by-record.md) what is left from the records on the device.
 
-The server recognizes a repeated submission and returns its existing result. Apply retry protection to files and reminder completion too. One occurrence can advance its schedule only once. Accept other valid records and explain if the occurrence was already completed.
+The server recognizes a repeated submission and returns its existing result. Apply retry protection to files and reminder completion too. One occurrence can advance its schedule only once. Other valid records are accepted, and History says that the reminder was already completed.
 
 ## Quiet status and conflict resolution
 

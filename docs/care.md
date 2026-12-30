@@ -1,6 +1,6 @@
 # Care and notifications
 
-**Built so far:** one-off reminders, planned work, recurring schedules and [cues on Home](#on-home), with the groups, warnings, snoozing, pausing, rescheduling, stale readings and completion of one-offs without a record described below. [ADR 36](adr/0036-reminders.md) and [ADR 37](adr/0037-maintenance-schedules.md) explain the model. Completion through a record, which moves a schedule on, comes with [#38](https://github.com/bittamer/lubelog/issues/38) and alerts with [#40](https://github.com/bittamer/lubelog/issues/40). Until then a snooze only marks a reminder, moves it below the others in its group and quiets its cue on Home, and an owner moves a schedule on with **Reschedule**.
+Care supports one-off reminders, planned work, recurring maintenance and payments, and [cues on Home](#on-home). Completing work through a visit or expense advances its schedule. Snoozing moves an item below others in its group and hides its Home cue. [ADR 36](adr/0036-reminders.md), [ADR 37](adr/0037-maintenance-schedules.md) and [ADR 38](adr/0038-completion-by-record.md) explain the model. Alerts follow in [#40](https://github.com/bittamer/lubelog/issues/40).
 
 ## Schedules
 
@@ -10,7 +10,19 @@ Under **Add reminder**, choose **Repeats**. **From last time** counts from the l
 
 Support date, distance or whichever comes first. Default maintenance to the actual completion date and reading. Offer fixed targets in additional settings and default calendar renewals such as registration and insurance to fixed dates. For a 5,000 km interval due at 20,000 km, work performed at 19,500 km moves the target to 24,500 km under actual completion or 25,000 km under fixed recurrence.
 
-When maintenance lacks a reading, accept the work and advance the calendar. Leave the distance baseline pending until supplied. Never silently substitute an older reading. Care marks such a schedule **Needs last reading** and keeps it under Upcoming unless its date is near. Follow the [record creation rules](record-creation.md) for linked completion and backdated records.
+When maintenance lacks a reading, accept the work and advance the calendar. Leave the distance baseline pending until supplied. Never silently substitute an older reading. Care marks such a schedule **Needs last reading** and keeps it under Upcoming unless its date is near. **Add last reading** on it opens the entry that lacks one. Saving the reading there supplies the distance and moves nothing else.
+
+## Payments
+
+Under **Add reminder**, choose **Payment** for insurance, tax or anything else to pay. Its category, label and usual amount fill in the expense form later and can all be changed there. **Schedule next time** on a past expense starts from what was paid. Insurance and registration keep their dates by default, so paying early still leads to the same day next period. **More settings** can count from the payment instead. A reminder never counts as spending. Only a saved expense does.
+
+## Completion
+
+**Log this work** or **Log this payment** opens the form with what the reminder says. Coming back to it later goes on with the same draft. The form lists what the entry **Completes** with the next date and distance. It also offers reminders whose title matches the work, or whose category and label match the payment, and chooses one by itself if it is the only match and the entry is from today. A payment or service that keeps fixed dates is not chosen while its last period still runs, so everyday parking never pays for a parking space months ahead. A form started with **Repeat** chooses none. One visit can complete several.
+
+An entry from an earlier day, or a correction that would move a schedule, first asks for confirmation. After a correction the next date and distance follow the record unless their owner has changed them since. Undoing or deleting the entry opens the reminder again, unless its schedule has changed since.
+
+This works offline. Care shows the next occurrence at once, marked **Not synced yet**, and another entry can complete that one too. Snoozing, rescheduling and the other actions wait for the sync. If something else had completed the reminder by then, the entry stays in History with a note, and the schedule moves only once.
 
 ## Status and readings
 
@@ -33,7 +45,7 @@ Group due soon, due and overdue items under Needs attention. Later scheduled ite
 
 Create a reminder from Care or from a note in History, which fills in its text and vehicle. A date, an odometer reading or both make it due. Without a reading to measure from, a distance alone stays in Upcoming and asks for one. Archived vehicles have no place in Care, and restoring one brings its reminders back.
 
-Complete opens a prefilled maintenance or expense form. Ordinary one-offs can be marked done without a record. Snooze suppresses notifications temporarily. Reschedule changes the target. Support editing, pausing recurring schedules and deleting reminders or schedules. Pausing keeps the date and distance, even when they pass. Editing how often work repeats leaves the next target alone.
+[Completing](#completion) opens a prefilled maintenance or expense form. Ordinary one-offs can be marked done without a record. Snooze suppresses notifications temporarily. Reschedule changes the target. Support editing, pausing recurring schedules and deleting reminders or schedules. Pausing keeps the date and distance, even when they pass. Editing how often work repeats leaves the next target alone.
 
 ## On Home
 

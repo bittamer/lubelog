@@ -1,8 +1,10 @@
 from decimal import Decimal
 from typing import Any
 
-from drf_spectacular.utils import extend_schema_serializer
+from drf_spectacular.utils import extend_schema_field, extend_schema_serializer
 from rest_framework import serializers
+
+from apps.care.completion import CompletedSerializer, completed_by
 
 from .charging import ChargingSerializer
 from .distance import DistanceProblem
@@ -84,6 +86,9 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
         allow_null=True,
         help_text="Present for any record with an odometer reading.",
     )
+    completes = serializers.SerializerMethodField(
+        help_text="The reminders this visit or payment names, and what came of each."
+    )
 
     class Meta:
         model = Record
@@ -108,8 +113,14 @@ class RecordSerializer(serializers.ModelSerializer[Record]):
             "charging",
             "expense",
             "note",
+            "completes",
         )
         read_only_fields = fields
+
+    @extend_schema_field(CompletedSerializer(allow_null=True))
+    def get_completes(self, record: Record) -> dict[str, Any] | None:
+        completed = completed_by(record)
+        return None if completed is None else dict(CompletedSerializer(completed).data)
 
 
 @extend_schema_serializer(component_name="Timeline")

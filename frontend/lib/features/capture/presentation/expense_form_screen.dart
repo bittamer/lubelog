@@ -23,6 +23,8 @@ import '../../../core/storage/local_store.dart';
 import '../../attachments/domain/attachments.dart';
 import '../../attachments/presentation/add_files.dart';
 import '../../attachments/presentation/file_row.dart';
+import '../../care/domain/recurrence.dart';
+import '../../care/presentation/completion_fields.dart';
 import '../../garage/data/garage_repository.dart';
 import '../../history/domain/corrections.dart';
 import '../../history/domain/timeline.dart';
@@ -34,6 +36,7 @@ import '../../vehicles/presentation/vehicle_art.dart';
 import '../../vehicles/presentation/vehicles_state.dart';
 import '../domain/expense.dart';
 import 'capture_draft.dart';
+import 'category_field.dart';
 import 'saved_notice.dart';
 import 'target_vehicle.dart';
 
@@ -97,6 +100,7 @@ class ExpenseFormScreen extends ConsumerWidget {
       type: RecordType.expense,
       currency: garage.currency,
       target: state.uri.queryParameters['vehicle'],
+      resumed: state.uri.queryParameters.containsKey('resumed'),
       builder: form,
     );
   }
@@ -129,6 +133,9 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
   String? _problem;
   Contradiction? _warning;
   Timer? _settling;
+
+  /// The reminders this payment completes.
+  late final _completion = CompletionDraft(capture: widget.capture, edit: widget.edit);
 
   DateTime _now() => ref.read(clockProvider)();
   void _close() => closeForm(context, widget.state, beneathSheet(widget.state));
@@ -201,7 +208,21 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
       widget.capture?.put('at', _draft.at.toUtc().toIso8601String());
       _warning = null;
       _problem = null;
+      _completion.asked = null;
     });
+  }
+
+  /// What the form says about this payment, for the reminders it can complete.
+  CompletingEntry _completing() {
+    final formats = _draft.formats, value = formats.read(_draft.reading.text), unit = formats.units.distance;
+    final sound = value != null && value.scale <= 1 && value <= Formats.largestReading;
+    return CompletingEntry(
+      vehicleId: _vehicle.id,
+      at: _draft.at,
+      payment: Expense(category: _draft.category, label: _draft.label.text.trim()),
+      mark: sound ? Mark(value, unit, _draft.at.toUtc()) : null,
+      reading: sound ? Observation(id: _draft.id, at: _draft.at.toUtc(), value: value, unit: unit) : null,
+    );
   }
 
   Future<void> _save() async {
@@ -235,7 +256,18 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
         });
       }
     }
+    final completing = _completing(), completes = _completion.read(ref, completing);
+    final question = _completion.question(completing, completes, _now(), strings, formats);
+    if (question != null && question != _completion.asked) {
+      _settling = Timer(kDoubleTapTimeout, () {});
+      return setState(() {
+        _problem = null;
+        _completion.asked = question;
+      });
+    }
+    _completion.asked = question;
     final entry = NewExpense(
+      completes: CompletionDraft.result(completing, completes),
       clientId: draft.id,
       garageId: widget.garage.id,
       vehicleId: _vehicle.id,
@@ -322,10 +354,17 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
                   : s.readingAbove(formats.travelled(warning.neighbour.km), formats.moment(warning.neighbour.at)),
               tone: NoticeTone.warning,
             ),
-          if (warning != null || problem != null) const SizedBox(height: Space.sm),
+          if (problem == null)
+            if (_completion.asked case final question?) ...[
+              if (warning != null) const SizedBox(height: Space.sm),
+              Notice(question, tone: NoticeTone.warning),
+            ],
+          if (warning != null || problem != null || _completion.asked != null) const SizedBox(height: Space.sm),
           ActionButton(
             label: draft.busy
                 ? s.saving
+                : _completion.asked != null
+                ? s.careConfirmSave
                 : warning == null
                 ? widget.edit != null
                       ? s.saveChanges
@@ -397,42 +436,35 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
           ),
         ],
         gap,
-        Text(s.expenseCategory, style: sans(15, color: signal.ink)),
-        const SizedBox(height: 6),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: signal.panel,
-            borderRadius: Radii.control,
-            border: Border.all(color: signal.muted),
-          ),
-          child: DropdownButton<ExpenseCategory>(
-            isExpanded: true,
-            value: draft.category,
-            itemHeight: null,
-            underline: const SizedBox.shrink(),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            dropdownColor: signal.panel,
-            style: sans(17, color: signal.ink),
-            items: [
-              for (final category in ExpenseCategory.values)
-                DropdownMenuItem(value: category, child: Text(category.nameIn(s))),
-            ],
-            onChanged: (category) => setState(() {
-              draft.category = category!;
-              widget.capture?.put('category', draft.category.name);
-            }),
-          ),
+        CategoryField(
+          draft.category,
+          onChanged: (category) => setState(() {
+            draft.category = category;
+            _completion.asked = null;
+            widget.capture?.put('category', category.name);
+          }),
         ),
         gap,
         LabelledField(label: s.expenseLabel, controller: draft.label),
         gap,
         DateField(label: s.dateAndTime, value: formats.moment(draft.at), onPressed: _pickTime),
         gap,
+        if (available)
+          CompletionFields(
+            _completion,
+            entry: _completing,
+            typing: [draft.label, draft.reading],
+            enabled: !draft.busy,
+            onChanged: () => setState(() {}),
+          ),
         LabelledField(
           label: '${s.expenseReading} · ${formats.distanceUnit}',
           controller: draft.reading,
           keyboard: number,
-          onChanged: () => setState(() => _warning = null),
+          onChanged: () => setState(() {
+            _warning = null;
+            _completion.asked = null;
+          }),
         ),
         gap,
         LabelledField(

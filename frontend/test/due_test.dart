@@ -5,6 +5,7 @@ import 'package:decimal/decimal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:odometrix/core/api/generated/odometrix_api.dart' show RepeatPeriod;
 import 'package:odometrix/core/l10n/units.dart';
+import 'package:odometrix/features/care/domain/completion.dart';
 import 'package:odometrix/features/care/domain/due.dart';
 import 'package:odometrix/features/care/domain/recurrence.dart';
 import 'package:odometrix/features/history/domain/vehicle_distance.dart';
@@ -45,7 +46,44 @@ Rule? _rule(_Json? data) {
   );
 }
 
+CalendarDate? _day(Object? iso) => iso == null ? null : CalendarDate.parse(iso as String);
+
 void main() {
+  final completed = jsonDecode(File('../fixtures/calculations/completion_next.json').readAsStringSync()) as _Json;
+
+  test('every device names the next occurrence as the server does', () {
+    final ids = completed['ids']! as _Json;
+    expect(ids, hasLength(2));
+    ids.forEach((reminder, next) => expect(followingId(reminder), next));
+  });
+
+  group('what a finished occurrence leaves:', () {
+    for (final example in _cases('completion_next')) {
+      test(example['name']! as String, () {
+        final rows = [
+          for (final (index, row) in (example['readings']! as List<Object?>).cast<_Json>().indexed)
+            {...row, 'id': '$index'},
+        ];
+        final done = example['done']! as _Json, target = example['target']! as _Json;
+        final read = done['reading'] as int?, next = example['next']! as _Json;
+        final found = following(
+          _rule(example['rule']! as _Json)!,
+          target: _day(target['date']),
+          mark: _mark(target['odometer']),
+          anchor: _day(example['anchor']),
+          doneOn: _day(done['on'])!,
+          done: read == null ? null : _mark({...rows[read], 'set_at': rows[read]['at']}),
+          readingId: '$read',
+          distance: VehicleDistance.measure([for (final row in rows) observed(row)]),
+        );
+        expect(
+          (found.date?.iso, found.mark == null ? null : (found.mark!.value, found.mark!.unit), found.anchor?.iso),
+          (next['date'], _distance(next['odometer']), next['anchor']),
+        );
+      });
+    }
+  });
+
   final due = _cases('reminder_due'), next = _cases('schedule_next');
   test('there are some', () => expect([due.length > 40, next.length > 20], [true, true]));
 

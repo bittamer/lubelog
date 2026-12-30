@@ -6,11 +6,15 @@ from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.records.models import ReadingUnit
+from apps.records.expenses import ExactDecimal
+from apps.records.models import ExpenseCategory, ReadingUnit
 from apps.records.serializers import LARGEST_READING
 
 from .models import Reminder, Schedule
 from .recurrence import Period
+
+# Paying these early changes nothing about when they run out.
+RENEWALS = (ExpenseCategory.INSURANCE, ExpenseCategory.REGISTRATION_TAX)
 
 
 class DueOdometerSerializer(serializers.Serializer[Any]):
@@ -75,9 +79,9 @@ class RepeatSerializer(serializers.Serializer[Any]):
     period = serializers.ChoiceField(choices=Period.choices, allow_null=True, default=None)
     distance = IntervalDistanceSerializer(allow_null=True, default=None)
     fixed = serializers.BooleanField(
-        default=False,
+        required=False,
         help_text="Count the next one from when this one was due, as renewals do. Otherwise from "
-        "when the work was done.",
+        "when the work was done. Left out, it is true for insurance and registration payments.",
     )
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
@@ -129,6 +133,37 @@ class LastDoneSerializer(serializers.Serializer[Any]):
         return attrs
 
 
+class PaymentSerializer(serializers.Serializer[Any]):
+    """What the expense form starts with. Nothing here counts as spending."""
+
+    category = serializers.ChoiceField(choices=ExpenseCategory.choices)
+    label = serializers.CharField(  # type: ignore[assignment]
+        max_length=80, allow_blank=True, default=""
+    )
+    total_amount = ExactDecimal(
+        max_digits=17, decimal_places=3, min_value=Decimal(0), allow_null=True, default=None
+    )
+    currency = serializers.CharField(
+        max_length=3, allow_blank=True, default="", help_text="The garage's, with an amount only."
+    )
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        if (attrs["total_amount"] is not None) != bool(attrs["currency"]):
+            raise serializers.ValidationError(
+                {"currency": ["Supply the currency only with an amount."]}
+            )
+        return attrs
+
+
+class SavedPaymentSerializer(serializers.Serializer[Any]):
+    category = serializers.ChoiceField(choices=ExpenseCategory.choices, source="payment_category")
+    label = serializers.CharField(source="payment_label")  # type: ignore[assignment]
+    total_amount = serializers.DecimalField(
+        max_digits=17, decimal_places=3, source="payment_amount", allow_null=True
+    )
+    currency = serializers.CharField(source="payment_currency")
+
+
 class ReminderSerializer(serializers.ModelSerializer[Reminder]):
     garage_id = serializers.UUIDField(read_only=True)
     vehicle_id = serializers.UUIDField(read_only=True)
@@ -145,6 +180,9 @@ class ReminderSerializer(serializers.ModelSerializer[Reminder]):
         read_only=True, allow_null=True, help_text="Null follows the automatic warning."
     )
     warn_distance = SavedWarnDistanceSerializer(read_only=True, allow_null=True)
+    payment = SavedPaymentSerializer(
+        read_only=True, allow_null=True, help_text="Null for work, which a visit completes."
+    )
     snoozed_until = serializers.DateField(
         read_only=True,
         allow_null=True,
@@ -168,6 +206,7 @@ class ReminderSerializer(serializers.ModelSerializer[Reminder]):
             "repeat",
             "warn_days",
             "warn_distance",
+            "payment",
             "snoozed_until",
             "completed_at",
             "version",
@@ -207,9 +246,14 @@ class ReminderDetailsSerializer(serializers.Serializer[Any]):
         default=None,
         help_text="The same by distance: 100 km, or a tenth of the interval and at most 500 km.",
     )
+    payment = PaymentSerializer(
+        allow_null=True, default=None, help_text="For something to pay instead of work to do."
+    )
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        repeat, last_done = attrs["repeat"], attrs["last_done"]
+        repeat, last_done, payment = attrs["repeat"], attrs["last_done"], attrs["payment"]
+        if repeat is not None:
+            repeat.setdefault("fixed", payment is not None and payment["category"] in RENEWALS)
         by_date, by_distance = attrs["due_date"] is not None, attrs["due_odometer"] is not None
         if last_done is not None and (repeat is None or by_date or by_distance):
             raise serializers.ValidationError(

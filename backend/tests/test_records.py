@@ -125,6 +125,7 @@ def test_a_reading_is_one_record_with_its_details(
             "meter_change": "none",
             "meter_end_value": None,
         },
+        "completes": None,
     }
     assert (record.author, record.garage, record.vehicle) == (sari, garage, vehicle)
     assert record.client_id == UUID(body["client_id"])
@@ -503,11 +504,11 @@ def test_the_timeline_takes_the_same_queries_however_long(
     django_assert_num_queries: Callable[[int], Any],
 ) -> None:
     save(garage, sari, vehicle)
-    with django_assert_num_queries(5):  # Session, tracked session, account, garage and records.
+    with django_assert_num_queries(6):  # Session twice, account, garage, records, completions.
         mine.get(timeline(garage))
     for _ in range(5):
         save(garage, sari, vehicle)
-    with django_assert_num_queries(5):
+    with django_assert_num_queries(6):
         mine.get(timeline(garage))
 
 

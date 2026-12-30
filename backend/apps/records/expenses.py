@@ -11,10 +11,17 @@ from rest_framework import serializers, status
 from rest_framework.exceptions import APIException, NotFound
 
 from apps.accounts.models import User
+from apps.care.completion import (
+    COMPLETES_HELP,
+    CompletesSerializer,
+    check_day,
+    complete,
+    says_the_same,
+)
 from apps.garages.models import Garage
 
 from .models import ExpenseCategory, ExpenseDetail, ReadingDetail, ReadingUnit, Record, RecordType
-from .services import VehicleArchived, _saved_before, require_writer
+from .services import SubmissionConflict, VehicleArchived, _saved_before, require_writer
 
 
 class ExpenseSerializer(serializers.Serializer[Any]):
@@ -45,6 +52,11 @@ class NewExpenseSerializer(serializers.Serializer[Any]):
     expense = ExpenseSerializer()
     reading = ExpenseReadingSerializer(required=False, allow_null=True)
     notes = serializers.CharField(max_length=5000, required=False, allow_blank=True)
+    completes = CompletesSerializer(required=False, allow_null=True, help_text=COMPLETES_HELP)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        check_day(attrs)
+        return attrs
 
 
 class CurrencyMismatch(APIException):
@@ -66,6 +78,7 @@ def create_expense(
     expense: dict[str, str],
     reading: dict[str, Any] | None = None,
     notes: str = "",
+    completes: dict[str, Any] | None = None,
 ) -> tuple[Record, bool]:
     require_writer(garage.pk, actor)
     garage = Garage.objects.select_for_update(no_key=True).get(pk=garage.pk)
@@ -81,7 +94,14 @@ def create_expense(
     if reading:
         unit = ReadingUnit(reading["entered_unit"])
         reading = {**reading, "odometer_km": unit.to_km(reading["entered_value"])}
-    if saved := _saved_before(garage, client_id, common, reading, expense):
+
+    def saved_before() -> Record | None:
+        saved = _saved_before(garage, client_id, common, reading, expense)
+        if saved and not says_the_same(saved, completes):
+            raise SubmissionConflict
+        return saved
+
+    if saved := saved_before():
         return saved, False
     if vehicle is None:
         raise NotFound
@@ -99,10 +119,11 @@ def create_expense(
             )
     except IntegrityError:
         # A nonmonetary record on another vehicle can race us for this client_id.
-        if saved := _saved_before(garage, client_id, common, reading, expense):
+        if saved := saved_before():
             return saved, False
         raise
     ExpenseDetail.objects.create(record=record, **expense)
     if reading:
         ReadingDetail.objects.create(record=record, **reading)
+    complete(record, completes)
     return record, True

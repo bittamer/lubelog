@@ -24,6 +24,8 @@ import '../../../core/storage/local_store.dart';
 import '../../attachments/domain/attachments.dart';
 import '../../attachments/presentation/add_files.dart';
 import '../../attachments/presentation/file_row.dart';
+import '../../care/domain/recurrence.dart';
+import '../../care/presentation/completion_fields.dart';
 import '../../garage/data/garage_repository.dart';
 import '../../history/domain/corrections.dart';
 import '../../history/domain/related_record.dart';
@@ -100,6 +102,7 @@ class ReadingFormScreen extends ConsumerWidget {
         type: type,
         currency: garage.currency,
         target: state.uri.queryParameters['vehicle'],
+        resumed: state.uri.queryParameters.containsKey('resumed'),
         builder: form,
       );
     }
@@ -213,6 +216,9 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
 
   /// Whether to go on to a schedule for this work once the visit is saved.
   late bool _scheduleNext = widget.capture?.values['schedule'] == true;
+
+  /// The reminders this visit completes.
+  late final _completion = CompletionDraft(capture: widget.capture, edit: widget.edit);
 
   /// Where the page that shows a file finds the ones that are only in this form.
   late final Map<String, NewFile> _shown = ref.read(unsavedFilesProvider);
@@ -335,11 +341,14 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     if (vehicle == null) return;
     if (_valueProblem != null || _endProblem != null || _timeProblem != null) return;
     final amounts = _fuel?.amounts(formats);
+    final completing = visit == null ? null : _completing(vehicle.id);
+    final completes = completing == null ? const <CompletionChoice>[] : _completion.read(ref, completing);
     final entry = NewRecord(
       note: widget.note ? Note(tags: labels, relatedId: _related) : null,
       charging: session?.detail,
       fuel: _fuel?.detail(formats, amounts!),
       maintenance: visit?.detail(formats),
+      completes: completing == null ? null : CompletionDraft.result(completing, completes),
       description: visit?.work.text.trim() ?? '',
       totalAmount: visit == null ? session?.total ?? amounts?.total : formats.read(visit.total.text),
       currency: amounts?.total == null ? session?.currency ?? visit?.amountCurrency ?? '' : _currency!,
@@ -357,6 +366,14 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     if (value != null && _contradiction == null) {
       final found = distanceForEdit(ref, vehicle.id, widget.edit).contradiction(_observe(entry));
       if (found != null) return _warn(found);
+    }
+    if (completing != null) {
+      final question = _completion.question(completing, completes, _now(), Strings.of(context), formats);
+      if (question != null && question != _completion.asked) {
+        _settling = Timer(kDoubleTapTimeout, () {});
+        return setState(() => _completion.asked = question);
+      }
+      _completion.asked = question;
     }
     setState(() => _busy = true);
     widget.capture?.saving = true;
@@ -393,7 +410,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     }
     // It is in storage. Nothing below may claim otherwise.
     rememberVehicle(account, vehicle.id);
-    final next = created && visit != null && _scheduleNext;
+    final next = created && visit != null && _scheduleNext && !completes.any((one) => one.chosen && one.next != null);
     if (messenger.mounted) {
       confirmSaved(messenger, account, savedAs, created ? entry : null, fileIds);
     }
@@ -403,6 +420,19 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
     // In place of this form, so that Back leads to the page before it.
     final address = Routes.newReminder(beneathSheet(widget.state), visit: savedAs, logged: true);
     Router.neglect(context, () => context.go(address, extra: widget.state.extra));
+  }
+
+  /// What the form says about this visit, for the reminders it can complete.
+  CompletingEntry _completing(String vehicleId) {
+    final value = _formats.read(_value.text), unit = _formats.units.distance;
+    final sound = value != null && value.scale <= 1 && value <= Formats.largestReading;
+    return CompletingEntry(
+      vehicleId: vehicleId,
+      at: _at,
+      tasks: _visit!.tasks,
+      mark: sound ? Mark(value, unit, _at.toUtc()) : null,
+      reading: sound ? Observation(id: _clientId, at: _at.toUtc(), value: value, unit: unit) : null,
+    );
   }
 
   static Observation _observe(NewRecord reading) => Observation(
@@ -424,8 +454,13 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
 
   /// A changed entry answers for itself again.
   void _edited() {
+    _forgetQuestion();
     if (_valueProblem == null && _endProblem == null && _contradiction == null) return;
     setState(() => _valueProblem = _endProblem = _contradiction = null);
+  }
+
+  void _forgetQuestion() {
+    if (_completion.asked != null) setState(() => _completion.asked = null);
   }
 
   void _choose(MeterChange change, Vehicle? vehicle) => setState(() {
@@ -492,6 +527,7 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       widget.capture?.put('at', _at.toUtc().toIso8601String());
       _timeProblem = _at.isAfter(_now()) ? (strings, _) => strings.inFuture : null;
       _contradiction = null;
+      _completion.asked = null;
     });
   }
 
@@ -585,10 +621,16 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
       action: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (message != null) ...[Notice(message, tone: NoticeTone.problem), const SizedBox(height: 10)],
+          if (message != null)
+            Notice(message, tone: NoticeTone.problem)
+          else if (_completion.asked case final question?)
+            Notice(question, tone: NoticeTone.warning),
+          if (message != null || _completion.asked != null) const SizedBox(height: 10),
           ActionButton(
             label: _busy
                 ? strings.saving
+                : _completion.asked != null
+                ? strings.careConfirmSave
                 : _contradiction == null
                 ? saveLabel
                 : strings.saveAnyway,
@@ -704,6 +746,31 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
           onPressed: _pickTime,
         ),
         gap,
+        if (visit != null && vehicle != null)
+          CompletionFields(
+            _completion,
+            entry: () => _completing(vehicle.id),
+            typing: [...visit.typing, _value],
+            enabled: !_busy,
+            onChanged: () => setState(() {}),
+            // A schedule that goes on needs no new one.
+            otherwise: widget.edit != null
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: Space.lg),
+                    child: TickRow(
+                      label: strings.careVisitNext,
+                      hint: strings.careVisitNextHint,
+                      value: _scheduleNext,
+                      onChanged: _busy
+                          ? null
+                          : (on) => setState(() {
+                              _scheduleNext = on;
+                              widget.capture?.put('schedule', on);
+                            }),
+                    ),
+                  ),
+          ),
         if (widget.note) ...[
           LabelledField(label: strings.visitTags, controller: _tags),
           gap,
@@ -800,21 +867,6 @@ class _ReadingFormState extends ConsumerState<_ReadingForm> {
             ],
           ),
           AddFiles(onPicked: _busy ? null : _attach),
-        ],
-        if (visit != null && widget.edit == null) ...[
-          const SizedBox(height: Space.sm),
-          TickRow(
-            label: strings.careVisitNext,
-            hint: strings.careVisitNextHint,
-            value: _scheduleNext,
-            onChanged: _busy
-                ? null
-                : (on) => setState(() {
-                    _scheduleNext = on;
-                    widget.capture?.put('schedule', on);
-                  }),
-          ),
-          const SizedBox(height: Space.sm),
         ],
         if (visit != null)
           ...visit.extra(

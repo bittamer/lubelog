@@ -111,7 +111,7 @@ class RecordsClient {
     return models.Timeline.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Supply one complete creation payload under its original type. A stale version returns 409.
+  /// Supply one complete creation payload under its original type. A stale version returns 409. The next occurrence of a schedule that this record completed follows a changed date or reading, unless its owner has moved it since.
   Future<models.TimelineRecord> replaceRecord({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -161,7 +161,7 @@ class RecordsClient {
     return models.TimelineRecord.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Remove this version and its files. A stale version returns 409. Repeating the same removal as a writer returns 204.
+  /// Remove this version and its files. A stale version returns 409. A reminder it completed opens again unless its schedule has changed since. Repeating the same removal as a writer returns 204.
   Future<void> deleteRecord({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -247,7 +247,7 @@ class RecordsClient {
     return models.TimelineRecord.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Record a payment in garage currency. Exact retries return 200. Changed content, an archived vehicle or a currency mismatch return 409.
+  /// Record a payment in garage currency. Exact retries return 200. Changed content, an archived vehicle or a currency mismatch return 409. With completes it also closes reminders and moves their schedules on, in one transaction.
   Future<models.TimelineRecord> createExpense({
     Map<String, Object?> extra = const {
       "openapi.security": [
@@ -335,7 +335,7 @@ class RecordsClient {
     return models.TimelineRecord.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// One visit. Only total_amount contributes to spending. Retrying the same client_id returns 200. Different content or an archived vehicle gets 409.
+  /// One visit. Only total_amount contributes to spending. Retrying the same client_id returns 200. Different content or an archived vehicle gets 409. With completes it also closes reminders and moves their schedules on, in one transaction. A reminder that is already done leaves the visit valid, and the answer says so.
   Future<models.TimelineRecord> createMaintenance({
     Map<String, Object?> extra = const {
       "openapi.security": [

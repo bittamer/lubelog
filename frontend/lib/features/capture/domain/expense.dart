@@ -47,3 +47,18 @@ List<Expense> frequentExpenses(Iterable<LocalRecord> records, String vehicle) {
   }
   return ranked;
 }
+
+/// The last payment on this vehicle for the same thing. One the server refused may never have
+/// happened.
+LocalRecord? lastPaymentFor(ExpenseCategory category, String label, String vehicle, Iterable<LocalRecord> records) {
+  final wanted = label.trim().toLowerCase();
+  return records
+      .where(
+        (record) =>
+            record.vehicleId == vehicle &&
+            record.syncStatus != SyncStatus.failed &&
+            record.expense?.category == category &&
+            record.expense?.label.trim().toLowerCase() == wanted,
+      )
+      .firstOrNull;
+}

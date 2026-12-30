@@ -1,6 +1,6 @@
 # Undo a new entry against its original version
 
-The brief save notice belongs to the account that made the entry. It carries the submitted values, the actual client ID returned by storage and the IDs of its files. Editing a record never offers this action.
+The brief save notice belongs to the account that made the entry. It carries the submitted values, the actual client ID returned by storage and the IDs of its files. Editing a record never offers this action. If the entry [completed a reminder](0038-completion-by-record.md), its removal opens that one again.
 
 Compare the unsent entry and its files inside the SQLite transaction that competes with the first send. If Undo wins, remove the rows together and reclaim the bytes after commit. Otherwise the server may already have accepted the record. Recover a missing server ID by repeating the same creation request. Only remove version 1 through the [authorized deletion endpoint](0028-record-corrections.md). A writer can repeat the exact DELETE against its tombstone after losing the answer. Another version, a 404 or a network error cannot confirm removal.
 

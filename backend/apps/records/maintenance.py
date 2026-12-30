@@ -9,6 +9,13 @@ from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 
 from apps.accounts.models import User
+from apps.care.completion import (
+    COMPLETES_HELP,
+    CompletesSerializer,
+    check_day,
+    complete,
+    says_the_same,
+)
 from apps.garages.models import Garage
 
 from .models import (
@@ -71,8 +78,10 @@ class NewMaintenanceSerializer(serializers.Serializer[Any]):
     )
     reading = VisitReadingSerializer(required=False, allow_null=True)
     maintenance = MaintenanceSerializer()
+    completes = CompletesSerializer(required=False, allow_null=True, help_text=COMPLETES_HELP)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        check_day(attrs)
         has_money = attrs["total_amount"] is not None or any(
             item["amount"] is not None for item in attrs["maintenance"]["items"]
         )
@@ -91,6 +100,7 @@ def create_maintenance(
     client_id: UUID,
     maintenance: dict[str, Any],
     reading: dict[str, Any] | None = None,
+    completes: dict[str, Any] | None = None,
     **common: Any,
 ) -> tuple[Record, bool]:
     require_writer(garage.pk, actor)
@@ -112,6 +122,7 @@ def create_maintenance(
             != MaintenanceSerializer(maintenance).data
             or (VisitReadingSerializer(saved.reading).data if hasattr(saved, "reading") else None)
             != (VisitReadingSerializer(reading).data if reading else None)
+            or not says_the_same(saved, completes)
         ):
             raise SubmissionConflict
         return saved, False
@@ -148,4 +159,5 @@ def create_maintenance(
     if reading:
         km = ReadingUnit(reading["entered_unit"]).to_km(reading["entered_value"])
         ReadingDetail.objects.create(record=record, odometer_km=km, **reading)
+    complete(record, completes)
     return record, True

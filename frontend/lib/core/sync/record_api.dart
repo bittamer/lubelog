@@ -61,6 +61,13 @@ class RecordApi {
     final fuel = record.fuel;
     final expense = record.expense;
     final note = record.note;
+    final completes = switch (record.completes) {
+      final named? => CompletesRequest(
+        doneOn: named.doneOn,
+        reminderIds: [for (final row in named.reminders) row.reminderId],
+      ),
+      null => null,
+    };
     final (path, data) = switch (RecordType.fromJson(record.recordType)) {
       RecordType.note => (
         'notes',
@@ -88,6 +95,7 @@ class RecordApi {
           notes: record.notes,
           totalAmount: record.totalAmount,
           currency: record.currency,
+          completes: completes,
           maintenance: MaintenanceRequest.fromJson(jsonDecode(record.maintenanceJson!) as Map<String, Object?>),
           reading: record.enteredValue == null
               ? null
@@ -141,6 +149,7 @@ class RecordApi {
           occurredAt: record.occurredAt,
           totalAmount: record.totalAmount!,
           currency: record.currency,
+          completes: completes,
           expense: ExpenseRequest(category: expense!.category, label: expense.label),
           reading: record.enteredValue == null
               ? null
@@ -167,12 +176,17 @@ class RecordApi {
     };
     final TimelineRecord answer;
     if (correction) {
-      answer = await _api.records.replaceRecord(
-        garageId: record.garageId,
-        recordId: record.serverId!,
-        version: record.version!,
-        body: CorrectionRequest.fromJson({record.recordType: data}),
+      // The generated call leaves out nulls. Here a null takes back what the record completed, and
+      // leaving it out would keep it.
+      final completing = record.maintenanceJson != null || record.expenseJson != null;
+      final response = await _dio.put<Map<String, Object?>>(
+        '/api/v1/garages/${record.garageId}/records/${record.serverId}/',
+        queryParameters: {'version': record.version},
+        data: {
+          record.recordType: {...data, if (completing && completes == null) 'completes': null},
+        },
       );
+      answer = TimelineRecord.fromJson(response.data!);
       if (answer.id != record.serverId || answer.version != record.version! + 1) {
         throw const ApiFailure(ApiFailure.unreachable);
       }
@@ -202,6 +216,7 @@ class RecordApi {
         (answer.maintenance == null) != (record.maintenanceJson == null) ||
         (answer.reading == null) != (record.enteredValue == null) ||
         (answer.expense == null) != (expense == null) ||
+        !sameCompletion(answer.completes, record.completes) ||
         answer.currency != record.currency ||
         (answer.totalAmount == null ? null : Decimal.parse(answer.totalAmount!)) !=
             (record.totalAmount == null ? null : Decimal.parse(record.totalAmount!)) ||
