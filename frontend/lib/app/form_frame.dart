@@ -7,11 +7,19 @@ import 'sheet.dart';
 
 /// A form on the full screen, without the bar. The save action stays in reach below it.
 class FormFrame extends StatelessWidget {
-  const FormFrame({super.key, required this.title, required this.onClose, required this.children, this.action});
+  const FormFrame({
+    super.key,
+    required this.title,
+    required this.onClose,
+    required this.children,
+    this.action,
+    this.keepNoticeVisible = false,
+  });
   final String title;
   final VoidCallback onClose;
   final List<Widget> children;
   final Widget? action;
+  final bool keepNoticeVisible;
 
   static Widget _column(Widget child) => Center(
     heightFactor: 1,
@@ -21,7 +29,26 @@ class FormFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final signal = Signal.of(context);
+    final footer = action == null
+        ? null
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              color: signal.nav,
+              border: Border(top: BorderSide(color: signal.line)),
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(Space.lg, 10, Space.lg, Space.md + MediaQuery.paddingOf(context).bottom),
+              child: _column(action!),
+            ),
+          );
+    // Keep Undo above the save action when continuing straight into another form.
     return Scaffold(
+      bottomNavigationBar: keepNoticeVisible && footer != null
+          ? Padding(
+              padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+              child: footer,
+            )
+          : null,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -54,18 +81,7 @@ class FormFrame extends StatelessWidget {
                 child: _column(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
               ),
             ),
-            // Stays above the keyboard, so saving never needs a scroll.
-            if (action case final action?)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: signal.nav,
-                  border: Border(top: BorderSide(color: signal.line)),
-                ),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(Space.lg, 10, Space.lg, Space.md + MediaQuery.paddingOf(context).bottom),
-                  child: _column(action),
-                ),
-              ),
+            if (footer != null && !keepNoticeVisible) footer,
           ],
         ),
       ),

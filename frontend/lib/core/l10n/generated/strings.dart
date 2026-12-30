@@ -4660,6 +4660,372 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'Your reminders aren’t on this device yet. They load once you’re connected.'**
   String get careNotHere;
+
+  /// No description provided for @careHowOften.
+  ///
+  /// In en, this message translates to:
+  /// **'How often?'**
+  String get careHowOften;
+
+  /// No description provided for @careOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get careOnce;
+
+  /// No description provided for @careRepeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats'**
+  String get careRepeats;
+
+  /// No description provided for @careByTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat by time (optional)'**
+  String get careByTime;
+
+  /// No description provided for @careByDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat by distance (optional) ({unit})'**
+  String careByDistance(String unit);
+
+  /// No description provided for @carePeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit of time'**
+  String get carePeriod;
+
+  /// No description provided for @careUnitDays.
+  ///
+  /// In en, this message translates to:
+  /// **'days'**
+  String get careUnitDays;
+
+  /// No description provided for @careUnitWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'weeks'**
+  String get careUnitWeeks;
+
+  /// No description provided for @careUnitMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'months'**
+  String get careUnitMonths;
+
+  /// No description provided for @careUnitYears.
+  ///
+  /// In en, this message translates to:
+  /// **'years'**
+  String get careUnitYears;
+
+  /// No description provided for @careRepeatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'With both, whichever comes first counts.'**
+  String get careRepeatHint;
+
+  /// No description provided for @careRepeatMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Say how often it repeats, by time or by distance.'**
+  String get careRepeatMissing;
+
+  /// No description provided for @careWholeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number from {least} to 999.'**
+  String careWholeNumber(int least);
+
+  /// No description provided for @careNextWhen.
+  ///
+  /// In en, this message translates to:
+  /// **'When is it next due?'**
+  String get careNextWhen;
+
+  /// No description provided for @careFromLast.
+  ///
+  /// In en, this message translates to:
+  /// **'From last time'**
+  String get careFromLast;
+
+  /// No description provided for @careKnown.
+  ///
+  /// In en, this message translates to:
+  /// **'I know when'**
+  String get careKnown;
+
+  /// No description provided for @careLastDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Last done'**
+  String get careLastDone;
+
+  /// No description provided for @careLastMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Say when it was last done.'**
+  String get careLastMissing;
+
+  /// No description provided for @careLastOdometer.
+  ///
+  /// In en, this message translates to:
+  /// **'Odometer then (optional) ({unit})'**
+  String careLastOdometer(String unit);
+
+  /// No description provided for @careFromVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'From your visit on {date}'**
+  String careFromVisit(String date);
+
+  /// No description provided for @careNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due'**
+  String get careNext;
+
+  /// No description provided for @careNextDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due date (optional)'**
+  String get careNextDate;
+
+  /// No description provided for @careNextOdometer.
+  ///
+  /// In en, this message translates to:
+  /// **'Next due at odometer (optional) ({unit})'**
+  String careNextOdometer(String unit);
+
+  /// No description provided for @careNextMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the next date or odometer reading.'**
+  String get careNextMissing;
+
+  /// No description provided for @careAwaits.
+  ///
+  /// In en, this message translates to:
+  /// **'The distance counts once you add the odometer reading from last time.'**
+  String get careAwaits;
+
+  /// No description provided for @careAwaitsTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs last reading'**
+  String get careAwaitsTag;
+
+  /// No description provided for @careMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More settings'**
+  String get careMore;
+
+  /// No description provided for @careMoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Counting and warnings'**
+  String get careMoreHint;
+
+  /// No description provided for @careWarnMoreHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When to warn you'**
+  String get careWarnMoreHint;
+
+  /// No description provided for @careBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Count the next one from'**
+  String get careBasis;
+
+  /// No description provided for @careBasisDone.
+  ///
+  /// In en, this message translates to:
+  /// **'When it’s done'**
+  String get careBasisDone;
+
+  /// No description provided for @careBasisDue.
+  ///
+  /// In en, this message translates to:
+  /// **'When it was due'**
+  String get careBasisDue;
+
+  /// No description provided for @careBasisHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When it was due suits renewals such as insurance.'**
+  String get careBasisHint;
+
+  /// No description provided for @careWarnDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn before the date (days)'**
+  String get careWarnDays;
+
+  /// No description provided for @careWarnDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Warn before the distance ({unit})'**
+  String careWarnDistance(String unit);
+
+  /// No description provided for @careWarnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty for automatic: {ahead} before.'**
+  String careWarnHint(String ahead);
+
+  /// No description provided for @careDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String careDays(int count);
+
+  /// No description provided for @careBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String careBoth(String first, String second);
+
+  /// No description provided for @careWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Warning'**
+  String get careWarning;
+
+  /// No description provided for @careAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'{ahead} before'**
+  String careAhead(String ahead);
+
+  /// No description provided for @careEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Every {interval}'**
+  String careEvery(String interval);
+
+  /// No description provided for @careEveryDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{day} other{{count} days}}'**
+  String careEveryDay(int count);
+
+  /// No description provided for @careEveryWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{week} other{{count} weeks}}'**
+  String careEveryWeek(int count);
+
+  /// No description provided for @careEveryMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{month} other{{count} months}}'**
+  String careEveryMonth(int count);
+
+  /// No description provided for @careEveryYear.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{year} other{{count} years}}'**
+  String careEveryYear(int count);
+
+  /// No description provided for @careCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts from'**
+  String get careCounts;
+
+  /// No description provided for @carePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get carePause;
+
+  /// No description provided for @carePauseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops warnings until you resume'**
+  String get carePauseHint;
+
+  /// No description provided for @carePaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get carePaused;
+
+  /// No description provided for @careResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get careResume;
+
+  /// No description provided for @careReadingOld.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Reading 1 day old} other{Reading {count} days old}}'**
+  String careReadingOld(int count);
+
+  /// No description provided for @careReadingOldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The last reading is {count} days old, so less distance may be left.'**
+  String careReadingOldNote(int count);
+
+  /// No description provided for @careUpdateReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Update odometer'**
+  String get careUpdateReading;
+
+  /// No description provided for @careUpdateReadingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows how much distance is really left'**
+  String get careUpdateReadingHint;
+
+  /// No description provided for @careDeleteSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete schedule'**
+  String get careDeleteSchedule;
+
+  /// No description provided for @careDeleteScheduleAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this schedule for good? Past visits stay in History.'**
+  String get careDeleteScheduleAsk;
+
+  /// No description provided for @careFromRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule next time'**
+  String get careFromRecord;
+
+  /// No description provided for @careVisitNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule the next one'**
+  String get careVisitNext;
+
+  /// No description provided for @careVisitNextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens after you save this visit'**
+  String get careVisitNextHint;
+
+  /// No description provided for @careVisitLogged.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit saved. Now choose when it’s due again.'**
+  String get careVisitLogged;
+
+  /// No description provided for @careStaleAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Flag old odometer readings after (days)'**
+  String get careStaleAfter;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

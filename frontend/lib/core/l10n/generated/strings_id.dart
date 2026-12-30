@@ -2566,4 +2566,227 @@ class StringsId extends Strings {
 
   @override
   String get careNotHere => 'Pengingat Anda belum ada di perangkat ini. Pengingat dimuat setelah Anda tersambung.';
+
+  @override
+  String get careHowOften => 'Seberapa sering?';
+
+  @override
+  String get careOnce => 'Sekali';
+
+  @override
+  String get careRepeats => 'Berulang';
+
+  @override
+  String get careByTime => 'Ulangi menurut waktu (opsional)';
+
+  @override
+  String careByDistance(String unit) {
+    return 'Ulangi menurut jarak (opsional) ($unit)';
+  }
+
+  @override
+  String get carePeriod => 'Satuan waktu';
+
+  @override
+  String get careUnitDays => 'hari';
+
+  @override
+  String get careUnitWeeks => 'minggu';
+
+  @override
+  String get careUnitMonths => 'bulan';
+
+  @override
+  String get careUnitYears => 'tahun';
+
+  @override
+  String get careRepeatHint => 'Jika keduanya diisi, yang lebih dulu tercapai yang berlaku.';
+
+  @override
+  String get careRepeatMissing => 'Isi seberapa sering berulang, menurut waktu atau jarak.';
+
+  @override
+  String careWholeNumber(int least) {
+    return 'Masukkan bilangan bulat dari $least sampai 999.';
+  }
+
+  @override
+  String get careNextWhen => 'Kapan jatuh tempo berikutnya?';
+
+  @override
+  String get careFromLast => 'Dari terakhir';
+
+  @override
+  String get careKnown => 'Saya tahu';
+
+  @override
+  String get careLastDone => 'Terakhir dikerjakan';
+
+  @override
+  String get careLastMissing => 'Isi kapan terakhir dikerjakan.';
+
+  @override
+  String careLastOdometer(String unit) {
+    return 'Odometer saat itu (opsional) ($unit)';
+  }
+
+  @override
+  String careFromVisit(String date) {
+    return 'Dari kunjungan $date';
+  }
+
+  @override
+  String get careNext => 'Berikutnya';
+
+  @override
+  String get careNextDate => 'Tanggal berikutnya (opsional)';
+
+  @override
+  String careNextOdometer(String unit) {
+    return 'Odometer berikutnya (opsional) ($unit)';
+  }
+
+  @override
+  String get careNextMissing => 'Isi tanggal atau angka odometer berikutnya.';
+
+  @override
+  String get careAwaits => 'Jarak mulai dihitung setelah Anda mengisi angka odometer saat terakhir dikerjakan.';
+
+  @override
+  String get careAwaitsTag => 'Perlu angka terakhir';
+
+  @override
+  String get careMore => 'Pengaturan lain';
+
+  @override
+  String get careMoreHint => 'Perhitungan dan peringatan';
+
+  @override
+  String get careWarnMoreHint => 'Kapan Anda diperingatkan';
+
+  @override
+  String get careBasis => 'Hitung berikutnya dari';
+
+  @override
+  String get careBasisDone => 'Saat selesai';
+
+  @override
+  String get careBasisDue => 'Tenggatnya';
+
+  @override
+  String get careBasisHint => 'Tenggat cocok untuk perpanjangan seperti asuransi.';
+
+  @override
+  String get careWarnDays => 'Peringatkan sebelum tanggal (hari)';
+
+  @override
+  String careWarnDistance(String unit) {
+    return 'Peringatkan sebelum jarak ($unit)';
+  }
+
+  @override
+  String careWarnHint(String ahead) {
+    return 'Kosongkan untuk otomatis: $ahead sebelumnya.';
+  }
+
+  @override
+  String careDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hari');
+    return '$_temp0';
+  }
+
+  @override
+  String careBoth(String first, String second) {
+    return '$first dan $second';
+  }
+
+  @override
+  String get careWarning => 'Peringatan';
+
+  @override
+  String careAhead(String ahead) {
+    return '$ahead sebelumnya';
+  }
+
+  @override
+  String careEvery(String interval) {
+    return 'Setiap $interval';
+  }
+
+  @override
+  String careEveryDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count hari', one: 'hari');
+    return '$_temp0';
+  }
+
+  @override
+  String careEveryWeek(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count minggu', one: 'minggu');
+    return '$_temp0';
+  }
+
+  @override
+  String careEveryMonth(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count bulan', one: 'bulan');
+    return '$_temp0';
+  }
+
+  @override
+  String careEveryYear(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count tahun', one: 'tahun');
+    return '$_temp0';
+  }
+
+  @override
+  String get careCounts => 'Dihitung dari';
+
+  @override
+  String get carePause => 'Jeda';
+
+  @override
+  String get carePauseHint => 'Menghentikan peringatan sampai Anda melanjutkan';
+
+  @override
+  String get carePaused => 'Dijeda';
+
+  @override
+  String get careResume => 'Lanjutkan';
+
+  @override
+  String careReadingOld(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: 'Angka $count hari lalu');
+    return '$_temp0';
+  }
+
+  @override
+  String careReadingOldNote(int count) {
+    return 'Angka odometer terakhir sudah $count hari, jadi sisa jarak mungkin lebih sedikit.';
+  }
+
+  @override
+  String get careUpdateReading => 'Perbarui odometer';
+
+  @override
+  String get careUpdateReadingHint => 'Menampilkan sisa jarak sebenarnya';
+
+  @override
+  String get careDeleteSchedule => 'Hapus jadwal';
+
+  @override
+  String get careDeleteScheduleAsk => 'Hapus jadwal ini untuk selamanya? Kunjungan sebelumnya tetap ada di Riwayat.';
+
+  @override
+  String get careFromRecord => 'Jadwalkan berikutnya';
+
+  @override
+  String get careVisitNext => 'Jadwalkan berikutnya';
+
+  @override
+  String get careVisitNextHint => 'Terbuka setelah kunjungan ini disimpan';
+
+  @override
+  String get careVisitLogged => 'Kunjungan tersimpan. Pilih kapan jatuh tempo berikutnya.';
+
+  @override
+  String get careStaleAfter => 'Tandai angka odometer lama setelah (hari)';
 }

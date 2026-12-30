@@ -178,7 +178,16 @@ class AuthController extends Notifier<AuthState> {
   Future<bool> _clear(String accountId, {PendingWork? discard}) async {
     _arm(null);
     OfflineAccess.forget();
-    for (final key in ['vehicle', 'language', 'theme', 'distance', 'volume', 'stats_period', 'dashboard_metrics']) {
+    for (final key in [
+      'vehicle',
+      'language',
+      'theme',
+      'distance',
+      'volume',
+      'stale_after',
+      'stats_period',
+      'dashboard_metrics',
+    ]) {
       forgetPreference(own(accountId, key));
     }
     final held = ref.listen(attachmentStoreProvider(accountId), (_, _) {});

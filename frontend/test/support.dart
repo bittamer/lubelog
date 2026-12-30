@@ -24,7 +24,7 @@ import 'package:odometrix/app/installation.dart';
 import 'package:odometrix/app/platform/page_memory.dart' as page;
 import 'package:odometrix/app/platform/pdf_memory.dart' as pdf;
 import 'package:odometrix/app/sheet.dart';
-import 'package:odometrix/core/api/generated/odometrix_api.dart' show OdometrixApi;
+import 'package:odometrix/core/api/generated/odometrix_api.dart' show OdometrixApi, SavedRepeat;
 import 'package:odometrix/core/api/transport.dart';
 import 'package:odometrix/core/clock.dart';
 import 'package:odometrix/core/l10n/units.dart';
@@ -35,6 +35,8 @@ import 'package:odometrix/core/sync/attachment_api.dart';
 import 'package:odometrix/core/sync/record_api.dart';
 import 'package:odometrix/core/sync/sync_engine.dart';
 import 'package:odometrix/features/auth/presentation/auth_controller.dart';
+import 'package:odometrix/features/care/domain/recurrence.dart';
+import 'package:odometrix/features/statistics/domain/stats_period.dart' show CalendarDate;
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 /// A vehicle as the server answers it, with only what every vehicle has unless [more] says otherwise.
@@ -127,6 +129,13 @@ Map<String, Object?> reminder(
   String setAt = '2026-12-15T00:00:00Z',
   String? snoozed,
   String notes = '',
+  int? every,
+  String period = 'month',
+  String? far,
+  bool fixed = false,
+  String? paused,
+  int? warnDays,
+  String? warnKm,
 }) => {
   'id': id,
   'garage_id': '3f0c4dfc-0f5e-4a56-9d5c-5b1a5b1f0002',
@@ -136,6 +145,18 @@ Map<String, Object?> reminder(
   'notes': notes,
   'due_date': date,
   'due_odometer': km == null ? null : {'entered_value': km, 'entered_unit': 'km', 'odometer_km': km, 'set_at': setAt},
+  'repeat': every == null && far == null
+      ? null
+      : {
+          'every': every,
+          'period': every == null ? null : period,
+          'distance': far == null ? null : {'entered_value': far, 'entered_unit': 'km'},
+          'fixed': fixed,
+          'anchor_date': date,
+          'paused_at': paused,
+        },
+  'warn_days': warnDays,
+  'warn_distance': warnKm == null ? null : {'entered_value': warnKm, 'entered_unit': 'km'},
   'snoozed_until': snoozed,
   'completed_at': null,
   'version': 1,
@@ -749,6 +770,54 @@ class FakeServer implements HttpClientAdapter {
       },
       _ => null,
     };
+    // What is left out is cleared, and a schedule counts from the last time if that was sent.
+    Map<String, Object?> written(Map<String, Object?>? before) {
+      final repeat = body['repeat'] as Map<String, Object?>?, last = body['last_done'] as Map<String, Object?>?;
+      final old = before?['repeat'] as Map<String, Object?>?;
+      final values = {
+        'title': body['title'],
+        'notes': body['notes'],
+        'due_date': body['due_date'],
+        'due_odometer': due(before),
+        'warn_days': body['warn_days'],
+        'warn_distance': body['warn_distance'],
+        'repeat': repeat == null
+            ? null
+            : {
+                'every': null,
+                'period': null,
+                'distance': null,
+                ...repeat,
+                'anchor_date': last?['date'] ?? body['due_date'],
+                'paused_at': old?['paused_at'],
+              },
+      };
+      if (last == null) return values;
+      final rule = Rule.saved(SavedRepeat.fromJson(values['repeat']! as Map<String, Object?>))!;
+      final read = last['odometer'] as Map<String, Object?>?, at = DateTime.parse(last['at']! as String);
+      final mark = rule.nextMark(
+        read == null
+            ? null
+            : Mark(
+                Decimal.parse(read['entered_value']! as String),
+                DistanceUnit.values.byName(read['entered_unit']! as String),
+                at,
+              ),
+      );
+      return {
+        ...values,
+        'due_date': rule.nextDate(CalendarDate.parse(last['date']! as String))?.iso,
+        'due_odometer': mark == null
+            ? null
+            : {
+                'entered_value': '${mark.value}',
+                'entered_unit': mark.unit.name,
+                'odometer_km': '${mark.unit.toKm(mark.value).round(scale: 1)}',
+                'set_at': last['at'],
+              },
+      };
+    }
+
     if (parts.isEmpty && options.method == 'GET') {
       final active = {
         for (final entry in vehicles)
@@ -764,7 +833,12 @@ class FakeServer implements HttpClientAdapter {
     if (parts.isEmpty) {
       final known = reminders.where((row) => row['client_id'] == body['client_id']).firstOrNull;
       if (known != null) return known['title'] == body['title'] ? _json(200, known) : _error(409, 'conflict');
-      final added = {...reminder('new-${reminders.length + 1}', ''), ...body, 'due_odometer': due(null)};
+      bodies['reminder'] = body;
+      final added = {
+        ...reminder('new-${reminders.length + 1}', '', vehicle: body['vehicle_id']! as String),
+        ...written(null),
+        'client_id': body['client_id'],
+      };
       reminders = [...reminders, added];
       return _json(201, added);
     }
@@ -779,11 +853,20 @@ class FakeServer implements HttpClientAdapter {
 
     switch ((options.method, parts.skip(1).firstOrNull)) {
       case ('PUT', _):
-        final moved = {...body, 'due_odometer': due(row)};
-        final same = body['due_date'] == row['due_date'] && '${moved['due_odometer']}' == '${row['due_odometer']}';
+        bodies['reminder'] = body;
+        final moved = written(row);
+        final same = moved['due_date'] == row['due_date'] && '${moved['due_odometer']}' == '${row['due_odometer']}';
         return change({...moved, if (!same) 'snoozed_until': null});
       case ('POST', 'snooze'):
         return change({'snoozed_until': body['until']});
+      case ('POST', 'pause'):
+        final repeat = row['repeat'] as Map<String, Object?>?;
+        if (repeat == null) return _error(400, 'invalid');
+        return change({
+          'repeat': {...repeat, 'paused_at': body['paused'] == true ? '2026-12-29T07:05:00Z' : null},
+        });
+      case ('POST', 'complete') when row['repeat'] != null:
+        return _error(400, 'invalid');
     }
     reminders = [...reminders]..removeAt(at);
     if (options.method == 'DELETE') return _json(204, null);

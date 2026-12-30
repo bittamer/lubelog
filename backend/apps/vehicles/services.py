@@ -102,6 +102,7 @@ def delete_vehicle(vehicle: Vehicle, *, actor: User, request: HttpRequest) -> No
         photo = current.photo.name
         remove_attachments_of(current)
         current.reminders.all().delete()
+        current.schedules.all().delete()
         current.records.all().delete()
         current.delete()
         _delete_after_commit(current, photo)

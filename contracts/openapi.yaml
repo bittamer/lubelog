@@ -1745,8 +1745,9 @@ paths:
     post:
       operationId: create_reminder
       description: Add a reminder due on a date, at an odometer reading or at whichever
-        comes first. With neither it is planned work. Repeating a request returns
-        the same reminder with 200 instead of 201. Viewers cannot add reminders.
+        comes first. With neither it is planned work. With repeat it is the next occurrence
+        of a schedule, due as given or counted from last_done. Repeating a request
+        returns the same reminder with 200 instead of 201. Viewers cannot add reminders.
       parameters:
       - in: path
         name: garage_id
@@ -1811,8 +1812,10 @@ paths:
     put:
       operationId: replace_reminder
       description: Replace everything an owner writes. A different date or distance
-        also ends a snooze. Send the version you saw. A newer one gets 409 with stale_reminder,
-        an archived vehicle 409 with vehicle_archived. Viewers cannot change reminders.
+        also ends a snooze. Changing how it repeats leaves the next date and distance
+        as sent, and leaving repeat out makes it happen once. Send the version you
+        saw. A newer one gets 409 with stale_reminder, an archived vehicle 409 with
+        vehicle_archived. Viewers cannot change reminders.
       parameters:
       - in: path
         name: garage_id
@@ -1944,7 +1947,8 @@ paths:
     post:
       operationId: complete_reminder
       description: Mark a reminder done. No record is created, so history and spending
-        stay unchanged. Repeating this returns the same answer. Send the version you
+        stay unchanged. Repeating work gets 400, because it needs its next date or
+        distance. Sending this again returns the same answer. Send the version you
         saw. A newer one gets 409 with stale_reminder, an archived vehicle 409 with
         vehicle_archived. Viewers cannot change reminders.
       parameters:
@@ -1968,6 +1972,79 @@ paths:
         required: true
       tags:
       - care
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+  /api/v1/garages/{garage_id}/reminders/{reminder_id}/pause/:
+    post:
+      operationId: pause_reminder
+      description: Stop a schedule from warning anybody, or resume it. The next date
+        and distance stay as they are, even if they pass meanwhile. Only repeating
+        work can pause. Send the version you saw. A newer one gets 409 with stale_reminder,
+        an archived vehicle 409 with vehicle_archived. Viewers cannot change reminders.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: reminder_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: version
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      tags:
+      - care
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PauseRequest'
+        required: true
       security:
       - sessionCookie: []
       responses:
@@ -3318,6 +3395,18 @@ components:
       - problem
       - trip_km
       - vehicle_id
+    DistanceRequest:
+      type: object
+      properties:
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        entered_unit:
+          $ref: '#/components/schemas/ReadingUnit'
+      required:
+      - entered_unit
+      - entered_value
     DueOdometerRequest:
       type: object
       description: What the odometer should show when the work is due.
@@ -3646,6 +3735,41 @@ components:
       - attachment_max_mb
       - default_language
       - offline_days
+    IntervalDistanceRequest:
+      type: object
+      properties:
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+        entered_unit:
+          $ref: '#/components/schemas/ReadingUnit'
+      required:
+      - entered_unit
+      - entered_value
+    LastDoneRequest:
+      type: object
+      description: When the work was last done. The next date and distance follow
+        from it.
+      properties:
+        date:
+          type: string
+          format: date
+          description: The owner's calendar day.
+        at:
+          type: string
+          format: date-time
+          description: The moment. After a replacement it tells which odometer the
+            reading means.
+        odometer:
+          oneOf:
+          - $ref: '#/components/schemas/DistanceRequest'
+          - type: 'null'
+          description: Leave it out if nobody noted it. The distance then waits, and
+            no older reading takes its place.
+      required:
+      - at
+      - date
     LinkedReadingRequest:
       type: object
       properties:
@@ -4193,6 +4317,29 @@ components:
           oneOf:
           - $ref: '#/components/schemas/DueOdometerRequest'
           - type: 'null'
+        repeat:
+          oneOf:
+          - $ref: '#/components/schemas/RepeatRequest'
+          - type: 'null'
+        last_done:
+          oneOf:
+          - $ref: '#/components/schemas/LastDoneRequest'
+          - type: 'null'
+          description: Only for repeating work, in place of due_date and due_odometer.
+        warn_days:
+          type:
+          - integer
+          - 'null'
+          maximum: 999
+          minimum: 0
+          description: 'How many days ahead it is due soon. Null leaves that to the
+            rules: seven days, or a tenth of the interval and at most 30 days.'
+        warn_distance:
+          oneOf:
+          - $ref: '#/components/schemas/DistanceRequest'
+          - type: 'null'
+          description: 'The same by distance: 100 km, or a tenth of the interval and
+            at most 500 km.'
         client_id:
           type: string
           format: uuid
@@ -4449,6 +4596,14 @@ components:
           - 'null'
           maximum: 2147483647
           minimum: 0
+    PauseRequest:
+      type: object
+      properties:
+        paused:
+          type: boolean
+          description: False resumes it with the same date and distance.
+      required:
+      - paused
     PhotoUploadRequest:
       type: object
       properties:
@@ -4600,6 +4755,21 @@ components:
           oneOf:
           - $ref: '#/components/schemas/SavedDueOdometer'
           - type: 'null'
+        repeat:
+          oneOf:
+          - $ref: '#/components/schemas/SavedRepeat'
+          - type: 'null'
+          description: Null for something to do once. With a distance here and none
+            due, the distance waits for a reading.
+        warn_days:
+          type:
+          - integer
+          - 'null'
+          description: Null follows the automatic warning.
+        warn_distance:
+          oneOf:
+          - $ref: '#/components/schemas/SavedWarnDistance'
+          - type: 'null'
         snoozed_until:
           type:
           - string
@@ -4630,11 +4800,14 @@ components:
       - garage_id
       - id
       - notes
+      - repeat
       - snoozed_until
       - title
       - updated_at
       - vehicle_id
       - version
+      - warn_days
+      - warn_distance
     ReminderDetailsRequest:
       type: object
       description: Everything an owner writes. What is left out is cleared.
@@ -4656,6 +4829,29 @@ components:
           oneOf:
           - $ref: '#/components/schemas/DueOdometerRequest'
           - type: 'null'
+        repeat:
+          oneOf:
+          - $ref: '#/components/schemas/RepeatRequest'
+          - type: 'null'
+        last_done:
+          oneOf:
+          - $ref: '#/components/schemas/LastDoneRequest'
+          - type: 'null'
+          description: Only for repeating work, in place of due_date and due_odometer.
+        warn_days:
+          type:
+          - integer
+          - 'null'
+          maximum: 999
+          minimum: 0
+          description: 'How many days ahead it is due soon. Null leaves that to the
+            rules: seven days, or a tenth of the interval and at most 30 days.'
+        warn_distance:
+          oneOf:
+          - $ref: '#/components/schemas/DistanceRequest'
+          - type: 'null'
+          description: 'The same by distance: 100 km, or a tenth of the interval and
+            at most 500 km.'
       required:
       - title
     ReminderList:
@@ -4668,6 +4864,43 @@ components:
           description: Oldest first.
       required:
       - reminders
+    RepeatPeriod:
+      enum:
+      - day
+      - week
+      - month
+      - year
+      type: string
+      description: |-
+        * `day` - Day
+        * `week` - Week
+        * `month` - Month
+        * `year` - Year
+    RepeatRequest:
+      type: object
+      description: 'How often it repeats: by time, by distance or by whichever comes
+        first.'
+      properties:
+        every:
+          type:
+          - integer
+          - 'null'
+          maximum: 999
+          minimum: 1
+          description: How many periods.
+        period:
+          oneOf:
+          - $ref: '#/components/schemas/RepeatPeriod'
+          - $ref: '#/components/schemas/NullEnum'
+        distance:
+          oneOf:
+          - $ref: '#/components/schemas/IntervalDistanceRequest'
+          - type: 'null'
+        fixed:
+          type: boolean
+          default: false
+          description: Count the next one from when this one was due, as renewals
+            do. Otherwise from when the work was done.
     SavedDueOdometer:
       type: object
       properties:
@@ -4692,6 +4925,68 @@ components:
       - entered_value
       - odometer_km
       - set_at
+    SavedIntervalDistance:
+      type: object
+      properties:
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          description: Exactly what was entered.
+        entered_unit:
+          $ref: '#/components/schemas/ReadingUnit'
+      required:
+      - entered_unit
+      - entered_value
+    SavedRepeat:
+      type: object
+      properties:
+        every:
+          type:
+          - integer
+          - 'null'
+        period:
+          oneOf:
+          - $ref: '#/components/schemas/RepeatPeriod'
+          - $ref: '#/components/schemas/NullEnum'
+        distance:
+          oneOf:
+          - $ref: '#/components/schemas/SavedIntervalDistance'
+          - type: 'null'
+        fixed:
+          type: boolean
+        anchor_date:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Where the dates of a fixed schedule are counted from.
+        paused_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Since when it warns nobody. Null while it is running.
+      required:
+      - anchor_date
+      - distance
+      - every
+      - fixed
+      - paused_at
+      - period
+    SavedWarnDistance:
+      type: object
+      properties:
+        entered_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,1})?$
+          description: Exactly what was entered.
+        entered_unit:
+          $ref: '#/components/schemas/ReadingUnit'
+      required:
+      - entered_unit
+      - entered_value
     SecretConfig:
       type: object
       properties:

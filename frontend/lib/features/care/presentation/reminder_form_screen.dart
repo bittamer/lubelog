@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,22 +17,48 @@ import '../../../core/l10n/formats.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/l10n/units.dart';
 import '../../../core/storage/local_database.dart';
+import '../../capture/domain/maintenance.dart';
+import '../../capture/presentation/maintenance_fields.dart';
 import '../../capture/presentation/target_vehicle.dart';
 import '../../history/domain/timeline.dart';
+import '../../sync/domain/sync_controller.dart';
 import '../../vehicles/domain/vehicle_choice.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../../vehicles/presentation/vehicle_art.dart';
 import '../../vehicles/presentation/vehicles_state.dart';
 import '../domain/reminders.dart';
+import 'repeat_fields.dart';
 
-/// Adds a reminder, from a note if the address names one, or changes the one the address names.
-class ReminderFormScreen extends ConsumerWidget {
+/// Adds a reminder or a schedule, from a note or a visit if the address names one, or changes the one the address names.
+class ReminderFormScreen extends ConsumerStatefulWidget {
   const ReminderFormScreen({super.key, required this.state});
   final GoRouterState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(accountIdProvider) == null) return ColoredBox(color: Signal.of(context).surface);
+  ConsumerState<ReminderFormScreen> createState() => _ReminderFormScreenState();
+}
+
+class _ReminderFormScreenState extends ConsumerState<ReminderFormScreen> {
+  GoRouterState get state => widget.state;
+  String? _seenVisit;
+
+  @override
+  void initState() {
+    super.initState();
+    // Opened by its address, the form is alone. No page underneath has fetched the visits that say
+    // when the work was last done.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || openedFrom(state) != null) return;
+      if (ref.read(accountIdProvider) case final account?) unawaited(ref.read(syncProvider(account).notifier).sync());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final account = ref.watch(accountIdProvider);
+    if (account == null) return ColoredBox(color: Signal.of(context).surface);
+    // The page underneath is asleep, and with it everything only it uses.
+    ref.watch(syncProvider(account).select((_) => null));
     final s = Strings.of(context);
     final query = state.uri.queryParameters;
     final active = ref.watch(vehiclesProvider);
@@ -70,18 +95,33 @@ class ReminderFormScreen extends ConsumerWidget {
         ],
       ]);
     }
-    final noteId = query['note'];
-    if (noteId != null && timeline.isLoading) {
+    final noteId = query['note'], visitId = query['visit'], logged = query['logged'] != null;
+    final visit = timeline.value
+        ?.where((record) => record.clientId == visitId && record.maintenanceJson != null)
+        .firstOrNull;
+    if (visit != null) _seenVisit = visitId;
+    // A visit saved a moment ago can take another one to arrive here, and an older one a sync.
+    final awaited =
+        visitId != null &&
+        visit == null &&
+        _seenVisit != visitId &&
+        (logged || !ref.watch(historyCompleteProvider(null)));
+    if ((noteId ?? visitId) != null && timeline.isLoading || awaited) {
       return _frame(context, s.careReminder, [
         Text(s.openingRecords, style: sans(15, color: Signal.of(context).muted)),
       ]);
     }
+    if (visitId != null && visit == null) {
+      return _frame(context, s.careReminder, [Notice(s.recordGone, tone: NoticeTone.information)]);
+    }
     final note = timeline.value?.where((record) => record.clientId == noteId && record.noteJson != null).firstOrNull;
     final chosen = ref.watch(chosenVehicleProvider);
-    final fixed = active.where((vehicle) => vehicle.id == note?.vehicleId).firstOrNull ?? chosen;
+    final fixed = active.where((vehicle) => vehicle.id == (note ?? visit)?.vehicleId).firstOrNull ?? chosen;
     return _ReminderForm(
       state: state,
       note: note,
+      visit: visit,
+      logged: logged,
       vehicle: fixed ?? lastUsedVehicle(ref.watch(accountIdProvider), active)!,
       canPick: fixed == null && active.length > 1,
     );
@@ -117,6 +157,8 @@ class _ReminderForm extends ConsumerStatefulWidget {
     required this.vehicle,
     this.item,
     this.note,
+    this.visit,
+    this.logged = false,
     this.onlyDue = false,
     this.canPick = false,
   });
@@ -127,7 +169,10 @@ class _ReminderForm extends ConsumerStatefulWidget {
   final CareItem? item;
 
   /// Where a new one starts from.
-  final LocalRecord? note;
+  final LocalRecord? note, visit;
+
+  /// Whether [visit] was saved a moment ago, on the way here.
+  final bool logged;
   final bool onlyDue, canPick;
 
   @override
@@ -139,31 +184,27 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
 
   /// Kept for another try, so a lost answer never leaves two.
   final _clientId = const Uuid().v4();
-  final _title = TextEditingController(), _odometer = TextEditingController(), _notes = TextEditingController();
-  late final Formats _formats;
+  final _title = TextEditingController(), _notes = TextEditingController();
+  late final Formats _formats = ref.read(formatsProvider);
+  late final _odometer = DistanceInput(_formats);
+  late final _repeat = RepeatDraft(_formats, before: widget.item?.reminder, visit: widget.visit);
   late Vehicle _vehicle = widget.vehicle;
   String? _date;
   bool _picking = false, _busy = false;
-  String? _titleProblem, _odometerProblem, _notesProblem, _problem;
+  String? _titleProblem, _notesProblem, _problem;
 
   @override
   void initState() {
     super.initState();
-    // A confirmation from the last save would cover this one's save button.
+    // Keep Undo for a visit that led directly to this form.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ScaffoldMessenger.of(context).removeCurrentSnackBar();
+      if (mounted && !widget.logged) ScaffoldMessenger.of(context).removeCurrentSnackBar();
     });
-    final mine = ref.read(formatsProvider), before = widget.item?.reminder, due = before?.dueOdometer;
-    // The number stays in the unit it was entered in, so saving it again changes nothing.
-    _formats = Formats(
-      mine.language,
-      Units(
-        distance: due == null ? mine.units.distance : DistanceUnit.values.byName(due.enteredUnit.value),
-        volume: mine.units.volume,
-      ),
-    );
+    final before = widget.item?.reminder;
     _date = before?.dueDate;
-    if (due != null) _odometer.text = _formats.write(Decimal.parse(due.enteredValue));
+    if (before?.dueOdometer case final due?) {
+      _odometer.fill(due.enteredValue, DistanceUnit.values.byName(due.enteredUnit.value));
+    }
     if (before != null) {
       _title.text = before.title;
       _notes.text = before.notes;
@@ -171,14 +212,21 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
       final first = note.notes.trim().split('\n').first.trim();
       _title.text = String.fromCharCodes(first.runes.take(_longestTitle));
       if (note.notes.trim() != _title.text) _notes.text = note.notes.trim();
+    } else if (widget.visit case final visit?) {
+      _title.text = visit.description;
     }
+    _suggest();
+    ref.listenManual(timelineProvider, (_, _) {
+      if (mounted) setState(_suggest);
+    });
   }
 
   @override
   void dispose() {
-    for (final field in [_title, _odometer, _notes]) {
-      field.dispose();
-    }
+    _title.dispose();
+    _notes.dispose();
+    _odometer.dispose();
+    _repeat.dispose();
     super.dispose();
   }
 
@@ -186,6 +234,25 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
     final item = widget.item;
     closeForm(context, widget.state, item == null ? beneathSheet(widget.state) : Routes.reminder(item.reminder.id));
   }
+
+  void _suggest() =>
+      _repeat.suggest(_title.text, _vehicle.id, ref.read(timelineProvider).value ?? const <LocalRecord>[]);
+
+  Future<void> _pickLast() async {
+    final now = ref.read(clockProvider)();
+    final day = await showDatePicker(
+      context: context,
+      initialDate: _repeat.lastDay == null ? now : DateTime.parse(_repeat.lastDay!),
+      firstDate: DateTime(1885),
+      lastDate: now,
+    );
+    if (day != null && mounted) setState(() => _repeat.chooseLast(day));
+  }
+
+  /// The next date and distance that count: both for work done once, and for a schedule only what it
+  /// repeats by.
+  bool get _byDate => !_repeat.on || !_repeat.fromLast && _repeat.byTime;
+  bool get _byDistance => !_repeat.on || !_repeat.fromLast && _repeat.byDistance;
 
   Future<void> _pickDate() async {
     final now = ref.read(clockProvider)();
@@ -195,15 +262,22 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
       firstDate: DateTime(1885),
       lastDate: DateTime(now.year + 100),
     );
-    if (day != null && mounted) setState(() => _date = isoDay(day));
+    if (day == null || !mounted) return;
+    setState(() {
+      _date = isoDay(day);
+      _repeat.nextProblem = null;
+    });
   }
 
   Future<void> _save() async {
     final account = ref.read(accountIdProvider);
     if (_busy || account == null) return;
     final s = Strings.of(context);
-    final title = _title.text.trim(), notes = _notes.text.trim(), typed = _odometer.text.trim();
-    final value = typed.isEmpty ? null : _formats.read(typed);
+    final title = _title.text.trim(), notes = _notes.text.trim();
+    // One that still waits for its reading can go on waiting.
+    final waits = _repeat.byDistance && (widget.item?.awaitsReading ?? false);
+    final hasNext = waits || _byDate && _date != null || _byDistance && !_odometer.isEmpty;
+    var sound = true;
     setState(() {
       _problem = null;
       _titleProblem = title.isEmpty
@@ -212,27 +286,29 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
           ? s.careTitleLong
           : null;
       _notesProblem = notes.runes.length > _longestNotes ? s.expenseNoteInvalid : null;
-      _odometerProblem = typed.isEmpty
-          ? null
-          : value == null || value.scale > 1
-          ? s.numberInvalid(_formats.write(Decimal.parse('18742.5')))
-          : value > Formats.largestReading
-          ? s.readingTooLarge(_formats.write(Formats.largestReading))
-          : null;
+      sound = _repeat.check(s, hasNext: hasNext);
+      if (_byDistance && !_odometer.check(s)) sound = false;
     });
-    if ((_titleProblem ?? _notesProblem ?? _odometerProblem) != null) return;
-    final due = value == null
-        ? null
-        : DueOdometerRequest(enteredValue: '$value', enteredUnit: ReadingUnit.fromJson(_formats.units.distance.name));
+    if (!sound || (_titleProblem ?? _notesProblem) != null) return;
+    final due = _byDistance ? _odometer.request : null, date = _byDate ? _date : null;
+    final details = ReminderDetailsRequest(
+      title: title,
+      notes: notes,
+      dueDate: date,
+      dueOdometer: due == null
+          ? null
+          : DueOdometerRequest(enteredValue: due.enteredValue, enteredUnit: due.enteredUnit),
+      repeat: _repeat.request,
+      lastDone: _repeat.lastDone(ref.read(clockProvider)()),
+      warnDays: _repeat.warnDaysValue,
+      warnDistance: _repeat.warnDistance.request,
+    );
     final reminders = ref.read(remindersProvider(account).notifier);
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _busy = true);
     try {
       if (widget.item case final item?) {
-        await reminders.edit(
-          item.reminder,
-          ReminderDetailsRequest(title: title, notes: notes, dueDate: _date, dueOdometer: due),
-        );
+        await reminders.edit(item.reminder, details);
       } else {
         await reminders.create(
           _vehicle.garageId,
@@ -241,8 +317,12 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
             vehicleId: _vehicle.id,
             title: title,
             notes: notes,
-            dueDate: _date,
-            dueOdometer: due,
+            dueDate: details.dueDate,
+            dueOdometer: details.dueOdometer,
+            repeat: details.repeat,
+            lastDone: details.lastDone,
+            warnDays: details.warnDays,
+            warnDistance: details.warnDistance,
           ),
         );
         rememberVehicle(account, _vehicle.id);
@@ -268,6 +348,28 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
   Widget build(BuildContext context) {
     final s = Strings.of(context), signal = Signal.of(context), item = widget.item;
     const gap = SizedBox(height: Space.lg);
+    final repeats = _repeat.on;
+    final date = DateField(
+      label: repeats ? s.careNextDate : s.careDueDate,
+      value: _date == null ? null : _formats.date(_date!),
+      onPressed: _pickDate,
+      onClear: () => setState(() => _date = null),
+    );
+    final odometer = LabelledField(
+      label: repeats ? s.careNextOdometer(_odometer.unit) : s.careDueOdometer(_odometer.unit),
+      controller: _odometer.text,
+      keyboard: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: widget.onlyDue ? TextInputAction.done : TextInputAction.next,
+      onChanged: () => setState(() => _odometer.problem = _repeat.nextProblem = null),
+      onSubmitted: widget.onlyDue ? _save : null,
+      problem: _odometer.problem,
+    );
+    // From a visit with several tasks, its owner says which one repeats.
+    final tasks = item != null || widget.note != null
+        ? const <String>[]
+        : widget.visit == null
+        ? visitSuggestions(_vehicle, ref.watch(timelineProvider).value ?? const [], s).toList()
+        : visitTasks(widget.visit!).toList();
     return FormFrame(
       title: item == null
           ? s.careReminder
@@ -277,7 +379,9 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
           ? s.careSchedule
           : s.careReschedule,
       onClose: _close,
+      keepNoticeVisible: widget.logged,
       action: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_problem case final problem?) ...[
@@ -295,6 +399,10 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
         ],
       ),
       children: [
+        if (widget.logged) ...[
+          Notice(s.careVisitLogged, tone: NoticeTone.information),
+          const SizedBox(height: Space.md),
+        ],
         TargetVehicle(
           _vehicle,
           open: widget.canPick ? _picking : null,
@@ -309,6 +417,8 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
               onPressed: () => setState(() {
                 _vehicle = other;
                 _picking = false;
+                _repeat.changeVehicle();
+                _suggest();
               }),
             ),
         gap,
@@ -317,31 +427,45 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
             item!.reminder.title,
             style: sans(17, weight: FontWeight.w600, color: signal.ink),
           )
-        else
+        else ...[
           LabelledField(
             label: s.careTitle,
             controller: _title,
             capitalization: TextCapitalization.sentences,
             problem: _titleProblem,
+            onChanged: () => setState(() {
+              _titleProblem = null;
+              _suggest();
+            }),
           ),
+          if (tasks.length > 1)
+            TaskChoices(
+              tasks,
+              onChosen: (task) => setState(() {
+                _title.text = task;
+                _titleProblem = null;
+                _suggest();
+              }),
+            ),
+          if (tasks.length > 1) const SizedBox(height: Space.sm) else gap,
+          ..._repeat.rhythm(context, setState),
+        ],
         gap,
-        DateField(
-          label: s.careDueDate,
-          value: _date == null ? null : _formats.date(_date!),
-          onPressed: _pickDate,
-          onClear: () => setState(() => _date = null),
-        ),
-        gap,
-        LabelledField(
-          label: s.careDueOdometer(_formats.distanceUnit),
-          controller: _odometer,
-          keyboard: const TextInputType.numberWithOptions(decimal: true),
-          textInputAction: widget.onlyDue ? TextInputAction.done : TextInputAction.next,
-          onSubmitted: widget.onlyDue ? _save : null,
-          problem: _odometerProblem,
-        ),
-        const SizedBox(height: 10),
-        Text(s.careDueHint, style: sans(14, color: signal.muted)),
+        if (repeats)
+          ..._repeat.next(
+            context,
+            setState,
+            known: [if (_repeat.byTime) date, if (_repeat.byDistance) odometer],
+            pickLast: _pickLast,
+            now: ref.watch(clockProvider)(),
+          )
+        else ...[
+          date,
+          gap,
+          odometer,
+          const SizedBox(height: 10),
+          Text(s.careDueHint, style: sans(14, color: signal.muted)),
+        ],
         if (!widget.onlyDue) ...[
           gap,
           LabelledField(
@@ -351,6 +475,8 @@ class _ReminderFormState extends ConsumerState<_ReminderForm> {
             capitalization: TextCapitalization.sentences,
             problem: _notesProblem,
           ),
+          const SizedBox(height: Space.xl),
+          ..._repeat.more(context, setState),
         ],
       ],
     );

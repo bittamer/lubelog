@@ -16,9 +16,9 @@ Allow new records, receipts, edits to unsent entries and maintenance completion 
 | Photos | A copy of at most 640 pixels for each active vehicle, and for others once shown |
 | Records of active vehicles | All, refreshed at launch, resume, reconnection, after writes and once a minute while active |
 | Records of an archived vehicle | None until somebody opens its history, taps its row in History, opens All vehicles on Home or includes it in Stats → Costs, then all |
-| Reminders and planned work | All that is not done, for active vehicles. Their status follows this device's date and readings. Changes need the server |
+| Reminders, schedules and planned work | All that is not done, for active vehicles, paused schedules too. Their status follows this device's date and readings. Changes need the server |
 | Record counts by vehicle and month | All, with the time they were counted |
-| Language, units, appearance, last used vehicle | Per account in this browser |
+| Language, units, appearance, age of a stale reading, last used vehicle | Per account in this browser |
 
 History marks a month as partial when the counts name records the device lacks. If nothing was ever counted, it says that months may be partial. A garage or history that never arrived is reported as not on this device, never as empty.
 

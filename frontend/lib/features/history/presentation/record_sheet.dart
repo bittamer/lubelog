@@ -303,6 +303,18 @@ class _ActionsState extends ConsumerState<_Actions> {
                     Routes.record(record.clientId),
                   ),
           ),
+        if (_confirm == null && record.visit != null && vehicle != null && !refused)
+          ActionButton(
+            label: s.careFromRecord,
+            style: ActionStyle.outlined,
+            onPressed: _busy
+                ? null
+                : () => openForm(
+                    context,
+                    Routes.newReminder(Routes.history, visit: record.clientId),
+                    Routes.record(record.clientId),
+                  ),
+          ),
         if (refused) ...[
           Notice(s.syncRefusedHelp, tone: NoticeTone.problem),
           ActionButton(

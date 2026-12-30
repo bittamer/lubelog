@@ -353,6 +353,58 @@ void main() {
       });
     }
 
+    // The part of docs/design/care.html about schedules.
+    for (final (name, at, size, language) in const [
+      ('schedules', '/care', Size(412, 844), 'en'),
+      ('schedules-id-280', '/care', Size(280, 1000), 'id'),
+      ('schedule', '/care/reminder?reminder=1', Size(412, 844), 'en'),
+      ('schedule-stale-id-280', '/care/reminder?reminder=2', Size(280, 1000), 'id'),
+      ('schedule-paused', '/care/reminder?reminder=4', Size(412, 844), 'en'),
+      ('schedule-edit', '/care/edit?reminder=1', Size(412, 1500), 'en'),
+      ('schedule-visit', '/history/new-reminder?visit=3', Size(412, 1300), 'en'),
+      ('schedule-visit-id-280', '/history/new-reminder?visit=3&logged=1', Size(280, 1500), 'id'),
+      ('schedule-visit-wide', '/history/new-reminder?visit=3', Size(1180, 1200), 'en'),
+    ]) {
+      testWidgets('$name, ${theme.name}', (tester) async {
+        final server = FakeServer(
+          signedIn: true,
+          vehicles: [avanza, xsr],
+          records: [
+            readingRecord('1', at: local(12, 14, 8, 20), value: '18742.0'),
+            readingRecord('2', vehicle: 'a', at: local(11, 14, 8, 20), value: '48612.0'),
+            {
+              ...readingRecord('3', at: local(12, 14, 8, 20), value: '19500.0'),
+              'record_type': 'maintenance',
+              'description': language == 'en' ? 'Oil change' : 'Ganti oli mesin',
+              'maintenance': {'category': 'service', 'workshop': '', 'tags': <String>[], 'items': <Object>[]},
+            },
+          ].skip(name.startsWith('schedule-visit') ? 1 : 0).take(2).toList(),
+        );
+        server.reminders = [
+          reminder('1', 'Oil change', date: '2027-01-15', km: '18800.0', every: 12, far: '5000.0', warnDays: 14),
+          reminder('2', 'Rotate tires', vehicle: 'a', km: '50000.0', far: '10000.0'),
+          reminder('3', 'Coolant', date: '2028-06-01', every: 2, period: 'year', far: '40000.0'),
+          reminder(
+            '4',
+            'Pay insurance',
+            vehicle: 'a',
+            date: '2026-12-22',
+            every: 1,
+            period: 'year',
+            fixed: true,
+            paused: '2026-12-20T00:00:00Z',
+          ),
+        ];
+        await launch(tester, server, at: at, size: size, saved: {'language': language, 'theme': theme.name}, now: _now);
+        if (at.contains('visit=')) {
+          await tester.enterText(find.byType(TextField).at(1), '6');
+          await tester.enterText(find.byType(TextField).at(2), language == 'en' ? '5,000' : '5.000');
+          await tapVisible(tester, find.byType(Disclosure));
+        }
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/$name-${theme.name}.png'));
+      });
+    }
+
     // Compare these with docs/design/attachments.html.
     for (final (name, size, language) in const [
       ('files-form', Size(412, 1010), 'en'),

@@ -52,11 +52,11 @@ class ReminderSheet extends ConsumerWidget {
           Row(
             spacing: Space.md,
             children: [
-              StatusLamp(due.status),
+              StatusLamp(due.status, paused: item.paused),
               Expanded(
                 child: Text(
-                  dueText(due, s, f),
-                  style: sans(15, weight: FontWeight.w600, color: due.status.ink(signal)),
+                  careStatus(item, s, f),
+                  style: sans(15, weight: FontWeight.w600, color: careInk(item, signal)),
                 ),
               ),
             ],
@@ -72,8 +72,13 @@ class ReminderSheet extends ConsumerWidget {
           FactPanel(
             facts: {
               s.fieldVehicle: vehicle.name,
+              if (reminder.repeat case final repeat?) ...{
+                s.careRepeats: repeatText(repeat, s, f),
+                s.careCounts: repeat.fixed ? s.careBasisDue : s.careBasisDone,
+              },
               if (reminder.dueDate case final date?) s.visitDate: f.date(date),
               s.odometer: ?odometer,
+              if (ownWarning(reminder, s, f) case final ahead?) s.careWarning: s.careAhead(ahead),
               if (odometer != null && latest != null)
                 s.careLastReading:
                     '${f.odometerText(latest.odometer(f)!)} · ${f.date(isoDay(latest.occurredAt.toLocal()))}',
@@ -83,6 +88,11 @@ class ReminderSheet extends ConsumerWidget {
             const SizedBox(height: Space.sm),
             Text(s.careNeedsReading, style: sans(14, color: signal.muted)),
           ],
+          if (item.awaitsReading) ...[
+            const SizedBox(height: Space.sm),
+            Text(s.careAwaits, style: sans(14, color: signal.muted)),
+          ],
+          if (due.stale) ...[const SizedBox(height: Space.sm), Caution(s.careReadingOldNote(due.readingDays!))],
           if (due.atMost) ...[const SizedBox(height: Space.sm), Caution(s.distanceUnknown)],
           if (reminder.notes.isNotEmpty) ...[
             const SizedBox(height: Space.md),
@@ -137,8 +147,9 @@ class _ActionsState extends ConsumerState<_Actions> {
         ..clearSnackBars()
         ..showSnackBar(SnackBar(content: Text(leaving)));
     }
-    if (!mounted) return;
+    // A sync can have taken the reminder, and these buttons with it, before the answer came.
     if (problem == null && leaving != null) return close();
+    if (!mounted) return;
     setState(() {
       _busy = false;
       _problem = problem;
@@ -163,11 +174,20 @@ class _ActionsState extends ConsumerState<_Actions> {
     openForm(context, Routes.editReminder(id, due: due), Routes.reminder(id));
   }
 
+  /// The odometer form over Care. Closing it comes back here.
+  void _read() {
+    final CareItem(:reminder, :vehicle) = widget.item;
+    openForm(context, '${Routes.reading(Routes.care)}?vehicle=${vehicle.id}', Routes.reminder(reminder.id));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context), f = ref.watch(formatsProvider);
-    final CareItem(:reminder, :due, :snoozed) = widget.item;
-    final planned = due.status == DueStatus.planned;
+    final CareItem(:reminder, :due, :snoozed, :paused) = widget.item;
+    final planned = due.status == DueStatus.planned, repeats = reminder.repeat != null;
+    final unread = reminder.dueOdometer != null && due.km == null;
+    // Nothing would come back after a snooze without a date or a distance.
+    final canSnooze = !paused && (reminder.dueDate != null || reminder.dueOdometer != null);
     final today = ref.watch(clockProvider)();
     DateTime inDays(int days) => DateTime(today.year, today.month, today.day + days);
     ActionButton cancel() =>
@@ -181,9 +201,23 @@ class _ActionsState extends ConsumerState<_Actions> {
         ],
         ...switch (_asking) {
           _Asking.nothing => [
-            ActionButton(label: s.careFinish, onPressed: () => _ask(.done)),
-            const SizedBox(height: 14),
-            if (!planned)
+            // Closing one occurrence of a schedule would need the next one.
+            if (paused)
+              ActionButton(
+                label: _busy ? s.saving : s.careResume,
+                onPressed: _busy ? null : () => _run((r) => r.pause(reminder, paused: false)),
+              )
+            else if (!repeats)
+              ActionButton(label: s.careFinish, onPressed: () => _ask(.done)),
+            if (paused || !repeats) const SizedBox(height: 14),
+            if (due.stale || unread)
+              ActionRow(
+                leading: SignalIcons.odometer,
+                title: s.careUpdateReading,
+                subtitle: s.careUpdateReadingHint,
+                onPressed: _read,
+              ),
+            if (canSnooze)
               ActionRow(
                 leading: SignalIcons.clock,
                 title: s.careSnooze,
@@ -196,9 +230,20 @@ class _ActionsState extends ConsumerState<_Actions> {
               subtitle: s.careRescheduleHint,
               onPressed: () => _edit(due: true),
             ),
+            if (repeats && !paused)
+              ActionRow(
+                leading: SignalIcons.pause,
+                title: s.carePause,
+                subtitle: s.carePauseHint,
+                onPressed: () => _run((r) => r.pause(reminder, paused: true)),
+              ),
             ActionRow(leading: SignalIcons.edit, title: s.edit, subtitle: s.careEditHint, onPressed: _edit),
             const SizedBox(height: 6),
-            ActionButton(label: s.careDelete, style: ActionStyle.dangerOutlined, onPressed: () => _ask(.delete)),
+            ActionButton(
+              label: repeats ? s.careDeleteSchedule : s.careDelete,
+              style: ActionStyle.dangerOutlined,
+              onPressed: () => _ask(.delete),
+            ),
           ],
           _Asking.done => [
             Notice(s.careFinishAsk, tone: NoticeTone.warning),
@@ -211,10 +256,14 @@ class _ActionsState extends ConsumerState<_Actions> {
             cancel(),
           ],
           _Asking.delete => [
-            Notice(s.careDeleteAsk, tone: NoticeTone.warning),
+            Notice(repeats ? s.careDeleteScheduleAsk : s.careDeleteAsk, tone: NoticeTone.warning),
             const SizedBox(height: 14),
             ActionButton(
-              label: _busy ? s.removing : s.careDelete,
+              label: _busy
+                  ? s.removing
+                  : repeats
+                  ? s.careDeleteSchedule
+                  : s.careDelete,
               style: ActionStyle.danger,
               onPressed: _busy ? null : () => _run((r) => r.delete(reminder), leaving: s.entryRemoved),
             ),

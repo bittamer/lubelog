@@ -219,8 +219,26 @@ One task described within a maintenance visit, with an optional amount. Its amou
 **Maintenance schedule**:
 A recurring rule for when work is due, based on elapsed time, distance traveled or the first threshold reached.
 
+**Actual completion**:
+Counting the next target of a schedule from the day and reading of the work itself. Early work brings the next target forward.
+
+**Fixed recurrence**:
+Counting the next target of a schedule from the last target, whenever the work was done. It suits renewals.
+_Avoid_: Recurring date
+
+**Pending distance**:
+The distance of a schedule while nobody has noted the reading it counts from. It raises no warning and no other reading replaces it.
+
+**Pause**:
+To stop a schedule from warning until its owner resumes it. The next date and distance stay.
+_Avoid_: Snooze, archive
+
 **Reminder occurrence**:
 One instance of work or payment becoming due under a schedule. Several records can refer to the same occurrence, but it can be completed only once.
+
+**Stale reading**:
+A last odometer reading too old to tell reliably how much distance is left. Dates are unaffected.
+_Avoid_: Stale edit
 
 **Vehicle distance**:
 The cumulative distance a vehicle has traveled across odometer replacements and rollovers. It is a minimum while a discontinuity is unresolved.

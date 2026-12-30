@@ -21,6 +21,38 @@ class _Task {
   }
 }
 
+/// Kinds of work to pick from instead of typing.
+class TaskChoices extends StatelessWidget {
+  const TaskChoices(this.tasks, {super.key, required this.onChosen});
+  final List<String> tasks;
+  final ValueChanged<String> onChosen;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final task in tasks)
+            // A long description may not push the next one out of reach.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+              child: TextButton(
+                onPressed: () => onChosen(task),
+                child: Text(
+                  task,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: sans(15, color: Signal.of(context).action),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// The visit fields share the form's vehicle, timestamp, reading, notes and files.
 class VisitDraft {
   VisitDraft(this.currency);
@@ -126,25 +158,17 @@ class VisitDraft {
       ),
       _gap,
       LabelledField(label: s.visitWork, controller: work, capitalization: TextCapitalization.sentences),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final task in suggestions)
-              TextButton(
-                onPressed: () => update(() {
-                  if (work.text.trim().isEmpty) {
-                    work.text = task;
-                  } else if (work.text.trim() != task && !_tasks.any((row) => row.description.text.trim() == task)) {
-                    _addTask(task, '');
-                    _saveTasks();
-                    open = true;
-                  }
-                }),
-                child: Text(task, style: sans(15, color: signal.action)),
-              ),
-          ],
-        ),
+      TaskChoices(
+        suggestions,
+        onChosen: (task) => update(() {
+          if (work.text.trim().isEmpty) {
+            work.text = task;
+          } else if (work.text.trim() != task && !_tasks.any((row) => row.description.text.trim() == task)) {
+            _addTask(task, '');
+            _saveTasks();
+            open = true;
+          }
+        }),
       ),
       LabelledField(label: s.inUnit(s.visitTotal, currency), controller: total, keyboard: _numeric),
       const SizedBox(height: 4),
