@@ -44,10 +44,14 @@ bool _included(Vehicle vehicle, DateSpan? span, DateTime at) {
   return vehicle.archivedAt == null || !at.isAfter(vehicle.archivedAt!);
 }
 
-final chargingReportsProvider = Provider.autoDispose<List<ChargingReport>>((ref) {
+final chargingReportsProvider = Provider.autoDispose(
+  (ref) => ref.watch(chargingForProvider(ref.watch(statsPeriodProvider))),
+);
+
+final chargingForProvider = Provider.autoDispose.family<List<ChargingReport>, PeriodSelection>((ref, selection) {
   final vehicles = {for (final v in ref.watch(statsVehiclesProvider)) v.id: v};
-  final span = ref.watch(statsPeriodProvider).resolve(CalendarDate.fromDateTime(ref.watch(clockProvider)().toLocal()));
-  final distance = ref.watch(periodDistanceProvider);
+  final span = selection.resolve(CalendarDate.fromDateTime(ref.watch(clockProvider)().toLocal()));
+  final distance = ref.watch(distanceForProvider(selection));
   final incomplete = ref.watch(statsHistoryIncompleteProvider);
   final records = ref.watch(timelineProvider).value ?? const <LocalRecord>[];
   final byVehicle = <String, List<LocalRecord>>{};

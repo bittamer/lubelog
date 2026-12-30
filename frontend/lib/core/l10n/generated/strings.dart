@@ -911,6 +911,42 @@ abstract class Strings {
   /// **'No odometer reading yet'**
   String get noOdometer;
 
+  /// No description provided for @recentActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activity'**
+  String get recentActivity;
+
+  /// No description provided for @homeMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'Home metrics'**
+  String get homeMetrics;
+
+  /// No description provided for @recordedRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded cost/{unit}'**
+  String recordedRate(String unit);
+
+  /// No description provided for @homeReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a new odometer reading to measure distance this month.'**
+  String get homeReading;
+
+  /// No description provided for @homePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes changes waiting to sync.'**
+  String get homePending;
+
+  /// No description provided for @monthlySpend.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly spending'**
+  String get monthlySpend;
+
   /// No description provided for @vehicleEmptyTitle.
   ///
   /// In en, this message translates to:

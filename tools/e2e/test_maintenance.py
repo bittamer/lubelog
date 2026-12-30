@@ -1,10 +1,11 @@
 """A basic visit under the capture time budget on a phone-sized browser."""
 
+import re
 import sys
 import time
 
 import pytest
-from phone import eventually, pending, said
+from phone import HOME, ORIGIN, eventually, pending, said
 from playwright.sync_api import expect
 from test_capture import KEPT, NewOwner, records
 from test_vehicles import add_through_api
@@ -21,10 +22,9 @@ def test_maintenance_oil_change(
     expect(said(page, "No odometer reading yet")).to_be_visible(timeout=15_000)
     started = time.monotonic()
     phone.button("Add").click()
-    page.get_by_role("button", name="Maintenance").click()
+    page.get_by_role("button", name="Maintenance Service, repair or upgrade").click()
     phone.button("Oil change").click()
-    page.get_by_role("textbox", name="Total").click()
-    page.keyboard.type("125000", delay=60)
+    phone.enter("Total (IDR)", "125000")
     phone.button("Save visit").click()
     expect(page.get_by_role("group", name="Saved").first).to_be_visible()
     elapsed = round((time.monotonic() - started) * 1000)
@@ -39,12 +39,24 @@ def test_maintenance_oil_change(
     assert visit["reading"] is None
 
     if theme == "light":
+        expect(page).to_have_url(HOME)
+        expect(said(page, "No odometer reading yet")).to_be_visible()
+        expect(said(page, "Nothing logged yet")).to_have_count(0)
+        spending = page.get_by_role("button", name="Recorded spending")
+        expect(spending).to_have_accessible_name(re.compile("125,000"))
+        spending.click()
+        expect(page).to_have_url(ORIGIN + "/stats")
+        expect(said(page, "This month").first).to_be_visible()
+        expect(said(page, "125,000").first).to_be_visible()
+        page.go_back()
+        expect(page).to_have_url(HOME)
+        expect(spending).to_be_visible()
         return
     # A second, free visit with a reading survives an offline restart.
     eventually(lambda: all(name in page.evaluate(KEPT) for name in ("sqlite3.", "drift_worker.")))
     phone.context.set_offline(True)
     phone.button("Add").click()
-    page.get_by_role("button", name="Maintenance").click()
+    page.get_by_role("button", name="Maintenance Service, repair or upgrade").click()
     phone.button("Chain service").click()
     phone.enter("Total (IDR)", "0")
     phone.enter("Odometer (optional) (km)", "18742")

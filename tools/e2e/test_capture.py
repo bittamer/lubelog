@@ -60,7 +60,7 @@ def records(phone: Phone) -> list[dict[str, Any]]:
 
 def open_form(phone: Phone) -> None:
     phone.button("Add").click()
-    phone.page.get_by_role("button", name="Odometer").click()
+    phone.page.get_by_role("button", name="Odometer A reading on its own").click()
     expect(phone.page.get_by_role("heading", name="Odometer reading")).to_be_visible()
 
 
@@ -91,7 +91,7 @@ def test_a_reading_is_saved_within_five_seconds(
     page = phone.page
     started = time.monotonic()
     phone.button("Add").click()
-    page.get_by_role("button", name="Odometer").click()
+    page.get_by_role("button", name="Odometer A reading on its own").click()
     type_reading(phone, "18742.5")
     phone.button("Save reading").click()
     expect(page.get_by_role("group", name="Saved").first).to_be_visible()
@@ -205,8 +205,13 @@ def test_full_storage_confirms_nothing_and_keeps_the_form(rider: NewOwner, rende
     devtools.send("Storage.overrideQuotaForOrigin", {"origin": ORIGIN, "quotaSize": 1})
     for _ in range(2):
         phone.button("Save reading").click()
+        # Flutter can still expose the previous failure until the next semantics update.
+        page.evaluate(
+            "() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))"
+        )
         expect(phone.button("Saving…")).to_have_count(0, timeout=15_000)
         expect(said(page, "Not saved.").first).to_be_visible()
+        expect(phone.button("Save reading")).to_be_enabled(timeout=15_000)
     expect(page.get_by_role("group", name="Saved on this device", exact=True)).to_have_count(0)
     expect(page.get_by_role("textbox", name="Reading")).to_have_value("18742")
     expect(page.get_by_role("textbox", name="Note (optional)")).to_have_value(note)

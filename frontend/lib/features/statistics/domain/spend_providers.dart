@@ -1,6 +1,8 @@
+import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/preferences.dart';
+import '../../../core/api/generated/odometrix_api.dart' show Vehicle;
 import '../../../core/clock.dart';
 import '../../../core/storage/attachment_store.dart';
 import '../../../core/storage/local_database.dart';
@@ -36,7 +38,19 @@ final spendArchiveProvider = FutureProvider.autoDispose.family<bool, String>((re
   }
 });
 
-final spendProvider = Provider.autoDispose((ref) {
+typedef SpendData = ({
+  SpendReport report,
+  Map<String, Vehicle> vehicles,
+  String currency,
+  bool partial,
+  List<String> missing,
+  Decimal? km,
+  bool estimated,
+});
+
+final spendProvider = Provider.autoDispose((ref) => ref.watch(spendForProvider(ref.watch(statsPeriodProvider))));
+
+final spendForProvider = Provider.autoDispose.family<SpendData, PeriodSelection>((ref, selection) {
   final account = ref.watch(accountIdProvider);
   final currency = account == null ? '' : ref.watch(personalGarageProvider(account)).value?.currency ?? '';
   final vehicles = {for (final v in ref.watch(statsVehiclesProvider)) v.id: v};
@@ -52,12 +66,10 @@ final spendProvider = Provider.autoDispose((ref) {
       missing.isNotEmpty ||
       !ref.watch(vehicleListProvider).hasValue ||
       ref.watch(historySummaryProvider).value == null;
-  final selected = ref
-      .watch(statsPeriodProvider)
-      .resolve(CalendarDate.fromDateTime(ref.watch(clockProvider)().toLocal()));
+  final selected = selection.resolve(CalendarDate.fromDateTime(ref.watch(clockProvider)().toLocal()));
   final records = ref.watch(timelineProvider).value ?? const <LocalRecord>[];
   final report = SpendReport(records, vehicles, currency, selected);
-  final distance = ref.watch(periodDistanceProvider);
+  final distance = ref.watch(distanceForProvider(selection));
   final covered =
       !partial &&
       !report.otherCurrency &&

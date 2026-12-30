@@ -6,6 +6,14 @@ Default to the current month. Label headline totals “Recorded spending” and 
 
 On a vehicle, prioritize overdue work, then the closest maintenance threshold. Show time or distance remaining and open Care on tap. Without a schedule, show the odometer and monthly distance without an artificial maximum. Include current odometer, monthly spending, distance, energy efficiency, total cost per distance, upcoming work and recent activity.
 
+### Individual vehicle
+
+Home uses the same local calculations as Stats, from the first of this month through today. Tap the distance dial, a recorded amount, a rate or an efficiency value to inspect that month in the corresponding Stats tab. This leaves the account’s saved Stats period unchanged. Distance shows its covered dates when they differ from the month so far. The dial has no progress scale without a maintenance schedule.
+
+A single visit is enough to populate Recent activity, even without a price or reading. Open any of the three latest entries to see the original record. When at least two of the last six months have recorded payments, expand a month under Monthly spending to inspect its payments. A missing month contributes no bar. Pending changes and partial history are labelled.
+
+Home metrics lets the owner hide spending, cost per distance, efficiency or the trend. This browser stores hidden choices under the account’s `dashboard_metrics` preference and clears them at sign-out. The dashboard adds no API fields.
+
 ## Stats
 
 Use Costs, Energy, Distance and Maintenance tabs. Show spending trends and breakdowns, efficiency and unit prices, usage and reading history, and maintenance frequency, cost and intervals. Support individual vehicles and meaningful garage comparisons.

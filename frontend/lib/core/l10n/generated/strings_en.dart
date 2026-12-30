@@ -446,6 +446,26 @@ class StringsEn extends Strings {
   String get noOdometer => 'No odometer reading yet';
 
   @override
+  String get recentActivity => 'Recent activity';
+
+  @override
+  String get homeMetrics => 'Home metrics';
+
+  @override
+  String recordedRate(String unit) {
+    return 'Recorded cost/$unit';
+  }
+
+  @override
+  String get homeReading => 'Add a new odometer reading to measure distance this month.';
+
+  @override
+  String get homePending => 'Includes changes waiting to sync.';
+
+  @override
+  String get monthlySpend => 'Monthly spending';
+
+  @override
   String get vehicleEmptyTitle => 'Nothing logged yet';
 
   @override
