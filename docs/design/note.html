@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odometrix · Vehicle note</title>
+<style>
+@font-face{font-family:Barlow;src:url(../../frontend/assets/fonts/Barlow-Medium.ttf)}
+@font-face{font-family:Gauge;src:url(../../frontend/assets/fonts/BarlowCondensed-SemiBold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#404040;display:flex;flex-wrap:wrap;justify-content:center;gap:18px;font:15px Barlow}
+section{--panel:#212121;--line:#343434;--orange:#ff7433;--on:#1c0a02;--muted:#aaa8a5;background:#161616;color:#f5f4f2;
+width:min(100%,320px);height:min(820px,96dvh);display:flex;flex-direction:column;border-radius:18px;overflow:hidden}
+.light{--panel:white;--line:#d0d4d7;--orange:#c04405;--on:white;--muted:#565c61;background:#eef0f1;color:#141618}
+header,footer{padding:14px 18px;background:var(--panel)}
+header,div{display:flex;align-items:center;justify-content:space-between}
+header{font:26px Gauge;border-bottom:1px solid var(--line)}
+main{padding:18px;overflow:auto;flex:1}
+div,input,select,button{border-radius:10px;background:var(--panel);border:1px solid var(--line);font:inherit;color:inherit;padding:12px;min-height:48px}
+label{display:block;margin:17px 0 6px}
+input,select,footer button{width:100%}
+small{color:var(--muted);font-size:14px}
+textarea{width:100%;font:inherit;color:inherit;background:var(--panel);padding:12px;border-radius:10px;border:2px solid var(--orange)}
+button{cursor:pointer}button.selected{color:var(--orange);border-color:currentColor}
+footer{border-top:1px solid var(--line)}footer button{background:var(--orange);color:var(--on);font-size:17px}
+</style>
+<template>
+<header>Note <span>×</span></header>
+<main>
+<div><span>XSR 155<br><small>Motorcycle · Combustion</small></span>⌄</div>
+<label>Observation</label><textarea rows="3">Front brake squeaks after rain.</textarea>
+<label>Odometer (km, optional)</label><input inputmode="decimal" value="18742">
+<label>Date and time</label><div>30 Dec 2026, 09:45 <span>▦</span></div>
+<label>Tags (comma separated)</label><input value="brakes, rain">
+<label>Related record (optional)</label><select><option>Brake check · 30 Dec 2026</option></select>
+<label>Files (optional)</label><button>Add files</button>
+</main>
+<footer><button>Save note</button></footer>
+</template>
+<section></section><section class="light"></section>
+<script>for(const phone of document.querySelectorAll('section'))phone.append(document.querySelector('template').content.cloneNode(true))</script>
+</html>

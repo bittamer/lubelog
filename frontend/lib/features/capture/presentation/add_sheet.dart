@@ -47,8 +47,6 @@ class AddSheet extends ConsumerStatefulWidget {
 }
 
 class _AddSheetState extends ConsumerState<AddSheet> {
-  RecordKind? _asked;
-
   /// Picked in this sheet. The page underneath keeps its own choice.
   String? _picked;
   bool _picking = false;
@@ -61,9 +59,8 @@ class _AddSheetState extends ConsumerState<AddSheet> {
       RecordKind.fuel => Routes.fuel(beneath),
       RecordKind.charging => Routes.charging(beneath),
       RecordKind.expense => Routes.expense(beneath),
-      _ => null,
+      RecordKind.note => Routes.note(beneath),
     };
-    if (path == null) return setState(() => _asked = kind);
     // The form starts with the vehicle this sheet shows, and takes its place in the history.
     rememberVehicle(ref.read(accountIdProvider), target.id);
     Router.neglect(
@@ -84,7 +81,6 @@ class _AddSheetState extends ConsumerState<AddSheet> {
     setState(() {
       _picked = vehicle.id;
       _picking = false;
-      _asked = null;
     });
   }
 
@@ -131,11 +127,6 @@ class _AddSheetState extends ConsumerState<AddSheet> {
                 onPressed: () => _pick(vehicle),
               )
           else ...[
-            if (_asked case final kind?)
-              Padding(
-                padding: const EdgeInsets.only(bottom: Space.md),
-                child: Notice(strings.captureLater(kind.describe(strings).$1), tone: NoticeTone.information),
-              ),
             for (final kind in RecordKind.values)
               if (_applies(kind, target))
                 ActionRow(

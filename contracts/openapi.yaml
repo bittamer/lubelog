@@ -1068,6 +1068,71 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/records/notes/:
+    post:
+      operationId: create_note
+      description: Save an observation with optional mileage, tags and a related record
+        on the same vehicle. Exact retries return 200.
+      parameters:
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - records
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewNoteRequest'
+        required: true
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineRecord'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimelineRecord'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/garages/{garage_id}/records/readings/:
     post:
       operationId: create_reading
@@ -2781,6 +2846,33 @@ components:
       - maintenance
       - occurred_at
       - vehicle_id
+    NewNoteRequest:
+      type: object
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        vehicle_id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        notes:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        note:
+          $ref: '#/components/schemas/NoteRequest'
+        reading:
+          oneOf:
+          - $ref: '#/components/schemas/VisitReadingRequest'
+          - type: 'null'
+      required:
+      - client_id
+      - notes
+      - occurred_at
+      - vehicle_id
     NewReadingRequest:
       type: object
       properties:
@@ -2916,6 +3008,33 @@ components:
       - name
       - powertrain
       - vehicle_class
+    Note:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+        related_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+    NoteRequest:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+        related_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
     NullEnum:
       type: 'null'
     OidcAuthorization:
@@ -3151,6 +3270,7 @@ components:
       - fuel
       - charging
       - expense
+      - note
       type: string
       description: |-
         * `reading` - Reading
@@ -3158,6 +3278,7 @@ components:
         * `fuel` - Fuel
         * `charging` - Charging
         * `expense` - Expense
+        * `note` - Note
     RecoveryRequest:
       type: object
       properties:
@@ -3416,6 +3537,10 @@ components:
           oneOf:
           - $ref: '#/components/schemas/Expense'
           - type: 'null'
+        note:
+          oneOf:
+          - $ref: '#/components/schemas/Note'
+          - type: 'null'
       required:
       - author_id
       - charging
@@ -3428,6 +3553,7 @@ components:
       - garage_id
       - id
       - maintenance
+      - note
       - notes
       - occurred_at
       - reading

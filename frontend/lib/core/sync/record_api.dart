@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:decimal/decimal.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/platform/page.dart';
@@ -51,7 +52,24 @@ class RecordApi {
   Future<TimelineRecord> sendRecord(LocalRecord record) => ApiFailure.guard(() async {
     final fuel = record.fuel;
     final expense = record.expense;
+    final note = record.note;
     final (path, data) = switch (RecordType.fromJson(record.recordType)) {
+      RecordType.note => (
+        'notes',
+        NewNoteRequest(
+          clientId: record.clientId,
+          vehicleId: record.vehicleId,
+          occurredAt: record.occurredAt,
+          notes: record.notes,
+          note: NoteRequest(tags: note!.tags, relatedId: note.relatedId),
+          reading: record.enteredValue == null
+              ? null
+              : VisitReadingRequest(
+                  enteredValue: record.enteredValue!,
+                  enteredUnit: ReadingUnit.fromJson(record.enteredUnit!.name),
+                ),
+        ).toJson(),
+      ),
       RecordType.maintenance => (
         'maintenance',
         NewMaintenanceRequest(
@@ -148,6 +166,16 @@ class RecordApi {
         answer.garageId != record.garageId ||
         answer.vehicleId != record.vehicleId ||
         answer.recordType.value != record.recordType ||
+        (answer.note == null) != (note == null) ||
+        (note != null &&
+            (answer.notes != record.notes ||
+                answer.note?.relatedId != note.relatedId ||
+                !listEquals(answer.note?.tags ?? const [], note.tags ?? const []) ||
+                answer.occurredAt != record.occurredAt ||
+                answer.reading?.enteredUnit.value != record.enteredUnit?.name ||
+                (answer.reading != null &&
+                    record.enteredValue != null &&
+                    Decimal.parse(answer.reading!.enteredValue) != Decimal.parse(record.enteredValue!)))) ||
         (answer.fuel == null) != (record.fuelJson == null) ||
         (answer.charging == null) != (record.chargingJson == null) ||
         (answer.maintenance == null) != (record.maintenanceJson == null) ||

@@ -375,3 +375,36 @@ def test_a_replacement_and_a_rollover_keep_the_vehicle_distance(rider: NewOwner)
     found = distance(phone)
     assert (found["distance_km"], found["complete"]) == ("148740.0", True)
     assert [row["trip_km"] for row in found["readings"]] == [None, "88.0", "99688.0", "352.0"]
+
+
+def test_offline_note_keeps_its_reading_and_tags(rider: NewOwner) -> None:
+    phone = rider()
+    page = phone.page
+    eventually(lambda: "drift_worker." in page.evaluate(KEPT))
+    phone.context.set_offline(True)
+    phone.button("Add").click()
+    page.get_by_role("button", name="Note").click()
+    phone.enter("Observation", "Front brake squeaks")
+    phone.enter("Odometer (optional) (km)", "1250.5")
+    phone.enter("Tags (comma separated)", "rain, brakes")
+    phone.button("Save note").click()
+    expect(said(page, "Saved on this device").first).to_be_visible()
+    phone.button("History").click()
+    expect(said(page, "Front brake squeaks").first).to_be_visible()
+    page.reload()
+    phone.ready()
+    expect(said(page, "Front brake squeaks").first).to_be_visible()
+    assert not records(phone)
+    phone.context.set_offline(False)
+    eventually(lambda: len(records(phone)) == 1)
+    expect(said(page, "Pending")).to_have_count(0, timeout=15_000)
+    [saved] = records(phone)
+    assert saved["record_type"] == "note"
+    assert saved["notes"] == "Front brake squeaks"
+    assert saved["note"]["tags"] == ["rain", "brakes"]
+    assert saved["reading"]["entered_value"] == "1250.5"
+    phone.console[:] = [
+        message
+        for message in phone.console
+        if "net::ERR_INTERNET_DISCONNECTED" not in message or "/api/v1/" not in message
+    ]

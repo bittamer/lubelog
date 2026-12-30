@@ -26,6 +26,7 @@ class RecordType(models.TextChoices):
     FUEL = "fuel"
     CHARGING = "charging"
     EXPENSE = "expense"
+    NOTE = "note"
 
 
 class ReadingUnit(models.TextChoices):
@@ -170,6 +171,19 @@ class ReadingDetail(models.Model):
 
     def __str__(self) -> str:
         return f"{self.entered_value} {self.entered_unit}"
+
+
+class NoteDetail(models.Model):
+    record = models.OneToOneField(
+        Record, primary_key=True, on_delete=models.CASCADE, related_name="note"
+    )
+    tags = models.JSONField(default=list, blank=True)
+    related = models.ForeignKey(
+        Record, null=True, blank=True, on_delete=models.SET_NULL, related_name="referring_notes"
+    )
+
+    def __str__(self) -> str:
+        return f"Note {self.record_id}"
 
 
 class VisitCategory(models.TextChoices):

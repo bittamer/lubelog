@@ -152,19 +152,6 @@ void main() {
     expect((browser.address, browser.left), ('/care', false));
   });
 
-  testWidgets('choosing what to add says it cannot be logged yet', (tester) async {
-    final semantics = tester.ensureSemantics();
-    await launch(tester, FakeServer(signedIn: true, vehicles: [outlander]));
-    await go(tester, 'Add');
-    for (final kind in ['Note']) {
-      await tapVisible(tester, destination(kind));
-      final message = find.textContaining('$kind can’t be logged yet');
-      expect(message, findsOneWidget);
-      expect(tester.getSemantics(message).flagsCollection.isLiveRegion, isTrue);
-    }
-    semantics.dispose();
-  });
-
   testWidgets('the selector and Add are honest about an empty garage', (tester) async {
     await launch(tester, FakeServer(signedIn: true));
     await go(tester, 'All vehicles');

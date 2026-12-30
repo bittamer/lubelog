@@ -42,6 +42,7 @@ class NewRecord {
     this.end,
     this.notes = '',
     this.expense,
+    this.note,
     this.totalAmount,
     this.currency = '',
   }) : occurredAt = DateTime.fromMillisecondsSinceEpoch(occurredAt.millisecondsSinceEpoch, isUtc: true);
@@ -59,12 +60,15 @@ class NewRecord {
   String? get maintenanceJson => maintenance == null ? null : jsonEncode(maintenance);
   final MeterChange change;
   final Expense? expense;
-  RecordType get type => switch ((maintenance, expense, fuel, charging)) {
-    (null, null, null, null) => RecordType.reading,
-    (Maintenance(), null, null, null) => RecordType.maintenance,
-    (null, Expense(), null, null) => RecordType.expense,
-    (null, null, Fuel(), null) => RecordType.fuel,
-    (null, null, null, Charging()) => RecordType.charging,
+  final Note? note;
+  String? get noteJson => note == null ? null : jsonEncode(note);
+  RecordType get type => switch ((maintenance, expense, fuel, charging, note)) {
+    (null, null, null, null, null) => RecordType.reading,
+    (Maintenance(), null, null, null, null) => RecordType.maintenance,
+    (null, Expense(), null, null, null) => RecordType.expense,
+    (null, null, Fuel(), null, null) => RecordType.fuel,
+    (null, null, null, Charging(), null) => RecordType.charging,
+    (null, null, null, null, Note()) => RecordType.note,
     _ => throw StateError('One record cannot contain multiple detail types.'),
   };
   String? get expenseJson => expense == null ? null : jsonEncode(expense!.toJson());
@@ -81,6 +85,7 @@ class NewRecord {
       record.enteredUnit == unit &&
       record.meterChange == change &&
       record.meterEnd == end?.toString() &&
+      record.noteJson == noteJson &&
       record.expenseJson == expenseJson &&
       record.currency == currency &&
       (record.totalAmount == null ? null : Decimal.parse(record.totalAmount!)) == totalAmount &&
@@ -116,6 +121,10 @@ class NewExpense extends NewRecord {
     super.km,
     super.notes,
   });
+}
+
+extension NoteRecord on LocalRecord {
+  Note? get note => noteJson == null ? null : Note.fromJson(jsonDecode(noteJson!) as Map<String, Object?>);
 }
 
 extension ExpenseRecord on LocalRecord {
@@ -462,6 +471,7 @@ class LocalStore {
             currency: Value(entry.currency),
             fuelJson: Value(entry.fuelJson),
             chargingJson: Value(entry.chargingJson),
+            noteJson: Value(entry.noteJson),
             expenseJson: Value(entry.expenseJson),
             description: Value(entry.description),
             maintenanceJson: Value(entry.maintenanceJson),
@@ -625,6 +635,7 @@ class LocalStore {
     maintenanceJson: record.maintenance == null ? null : jsonEncode(record.maintenance),
     fuelJson: record.fuel == null ? null : jsonEncode(record.fuel!.toJson()),
     chargingJson: record.charging == null ? null : jsonEncode(record.charging!.toJson()),
+    noteJson: record.note == null ? null : jsonEncode(record.note),
     expenseJson: record.expense == null ? null : jsonEncode(record.expense!.toJson()),
     currency: record.currency,
     authorId: record.authorId,

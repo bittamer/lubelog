@@ -16,7 +16,15 @@ from apps.accounts.models import User
 from apps.garages.models import Garage, GarageMembership, Role
 from apps.vehicles.models import Powertrain
 
-from .models import FuelDetail, MeterChange, ReadingDetail, ReadingUnit, Record, RecordType
+from .models import (
+    FuelDetail,
+    MeterChange,
+    NoteDetail,
+    ReadingDetail,
+    ReadingUnit,
+    Record,
+    RecordType,
+)
 
 
 class SubmissionConflict(APIException):
@@ -109,6 +117,34 @@ def create_fuel(
     return _create(garage, actor, client_id, common, reading, fuel)
 
 
+@transaction.atomic
+def create_note(
+    garage: Garage,
+    *,
+    actor: User,
+    vehicle_id: UUID,
+    client_id: UUID,
+    occurred_at: datetime,
+    notes: str,
+    note: dict[str, Any] | None = None,
+    reading: dict[str, Any] | None = None,
+) -> tuple[Record, bool]:
+    require_writer(garage.pk, actor)
+    common = dict(
+        vehicle_id=vehicle_id,
+        record_type=RecordType.NOTE.value,
+        occurred_at=occurred_at,
+        notes=notes,
+    )
+    if reading:
+        reading = {
+            **reading,
+            "odometer_km": ReadingUnit(reading["entered_unit"]).to_km(reading["entered_value"]),
+        }
+    detail = {"tags": [], "related_id": None, **(note or {})}
+    return _create(garage, actor, client_id, common, reading, None, note=detail)
+
+
 def _create(
     garage: Garage,
     actor: User,
@@ -116,11 +152,12 @@ def _create(
     common: dict[str, Any],
     details: dict[str, Any] | None,
     fuel: dict[str, Any] | None,
+    note: dict[str, Any] | None = None,
 ) -> tuple[Record, bool]:
     vehicle_id = common["vehicle_id"]
 
     def saved_before() -> Record | None:
-        return _saved_before(garage, client_id, common, details, fuel=fuel)
+        return _saved_before(garage, client_id, common, details, fuel=fuel, note=note)
 
     # Whoever archives the vehicle takes this lock too. A repeated request waits here until the
     # first one is done.
@@ -133,6 +170,16 @@ def _create(
         raise NotFound
     if vehicle.is_archived:
         raise VehicleArchived
+    if (
+        note
+        and note["related_id"] is not None
+        and (
+            not garage.records.select_for_update()
+            .filter(pk=note["related_id"], vehicle_id=vehicle_id, deleted_at=None)
+            .exists()
+        )
+    ):
+        raise ValidationError({"related_id": ["Choose a record on this vehicle."]})
     if fuel is not None and vehicle.powertrain == Powertrain.BATTERY_ELECTRIC:
         raise ValidationError("This vehicle does not take fuel.")
     if common.get("total_amount") is not None:
@@ -146,6 +193,8 @@ def _create(
             record = Record.objects.create(
                 garage=garage, author=actor, client_id=client_id, **common
             )
+            if note is not None:
+                NoteDetail.objects.create(record=record, **note)
             if details is not None:
                 ReadingDetail.objects.create(record=record, **details)
             if fuel is not None:
@@ -184,10 +233,11 @@ def _saved_before(
     details: dict[str, Any] | None,
     expense: dict[str, str] | None = None,
     fuel: dict[str, Any] | None = None,
+    note: dict[str, Any] | None = None,
 ) -> Record | None:
     """The record this client_id already made. Refuses one that says something else."""
     record = (
-        garage.records.select_related("reading", "fuel", "expense")
+        garage.records.select_related("reading", "fuel", "expense", "note")
         .filter(client_id=client_id)
         .first()
     )
@@ -198,6 +248,7 @@ def _saved_before(
         (getattr(record, "reading", None), details),
         (getattr(record, "fuel", None), fuel),
         (getattr(record, "expense", None), expense),
+        (getattr(record, "note", None), note),
     ):
         if (saved is None) != (submitted is None):
             raise SubmissionConflict

@@ -157,9 +157,25 @@ class StringsId extends Strings {
   String get noteHint => 'Apa pun yang perlu diingat';
 
   @override
-  String captureLater(String kind) {
-    return '$kind belum bisa dicatat. Fitur ini hadir di versi berikutnya.';
-  }
+  String get observationText => 'Pengamatan';
+
+  @override
+  String get saveNote => 'Simpan catatan';
+
+  @override
+  String get noteMissing => 'Tulis pengamatan.';
+
+  @override
+  String get noteLength => 'Batasi pengamatan hingga 5000 karakter dan setiap tag hingga 100 karakter.';
+
+  @override
+  String get relatedOptional => 'Catatan terkait (opsional)';
+
+  @override
+  String get noLink => 'Tanpa tautan';
+
+  @override
+  String get relatedRecord => 'Catatan terkait';
 
   @override
   String get chooseVehicle => 'Pilih kendaraan';
