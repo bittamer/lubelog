@@ -12,10 +12,10 @@ from apps.legacy.sources import Source
 
 class Command(LegacyCommand):
     help = (
-        "Add the vehicles of a LubeLogger installation to their owners' garages, all of them or "
-        "none. Takes the choices of preview_legacy and refuses while something is undecided. "
-        "Never changes the source. Repeating it adds nothing twice. Records, files and reminders "
-        "are not imported yet."
+        "Add the vehicles of a LubeLogger installation to their owners' garages, with their "
+        "records, files and photos. All of it or nothing. Takes the choices of preview_legacy and "
+        "refuses while something is undecided. Never changes the source. Repeating it adds only "
+        "what is missing. Reminders and planned work are not imported yet."
     )
 
     def work(self, source: Source, media: Media, choices: Choices, options: Any) -> None:
@@ -32,9 +32,12 @@ class Command(LegacyCommand):
             self.stdout.write(text)
             return
         self.stdout.write(report.import_as_text(result))
-        count = len(result.added)
-        self.stdout.write(
-            self.style.SUCCESS(
-                f"{count} {'vehicle was' if count == 1 else 'vehicles were'} imported."
-            )
-        )
+        plans = result.preview.vehicles
+        done = {
+            "vehicles": len(result.added),
+            "records": sum(len(plan.pending) for plan in plans),
+            "files": sum(len(plan.files) for plan in plans),
+            "photos": sum(plan.photo is not None for plan in plans),
+        }
+        summary = ", ".join(f"{name} {count}" for name, count in done.items())
+        self.stdout.write(self.style.SUCCESS(f"Imported: {summary}."))

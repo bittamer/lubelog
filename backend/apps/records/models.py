@@ -73,8 +73,9 @@ class Record(models.Model):
     )
     currency = models.CharField(max_length=3, blank=True)
 
+    # Null for an imported record if its source does not tell whose it was.
     author = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="records"
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="records"
     )
     # Chosen by the device that saved it first, so sending it again adds nothing.
     client_id = models.UUIDField(editable=False)

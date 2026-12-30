@@ -26,4 +26,4 @@ LubeLogger notes nobody as the author of a vehicle or record. If everybody with 
 
 ## Consequences
 
-Importing records and reminders can find their vehicle and author in `ImportedVehicle`. They have to add their own guard against repeats. Until then the report says how many records and files, including photos of vehicles, are still only in the source.
+[Records and files](0046-import-records-with-their-files.md) find their vehicle and author in `ImportedVehicle`, and reminders can too. Until those are imported, the report says how many are still only in the source.

@@ -69,7 +69,11 @@ class NewNoteSerializer(serializers.Serializer[Any]):
 class RecordSerializer(serializers.ModelSerializer[Record]):
     garage_id = serializers.UUIDField(read_only=True)
     vehicle_id = serializers.UUIDField(read_only=True)
-    author_id = serializers.UUIDField(read_only=True)
+    author_id = serializers.UUIDField(
+        read_only=True,
+        allow_null=True,
+        help_text="Null for an imported record if nobody knows who wrote it.",
+    )
     client_id = serializers.UUIDField(
         read_only=True, help_text="Chosen by the device that saved the record first."
     )

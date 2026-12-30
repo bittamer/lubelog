@@ -9,13 +9,20 @@ from typing import Any
 from uuid import UUID
 
 from apps.garages.models import Garage
+from apps.records.models import tenths
 
 from .importing import Import
 from .media import FileState
-from .preview import Preview, UnsupportedField, VehiclePlan
+from .preview import Finding, Preview, UnsupportedField, VehiclePlan
+from .records import TYPES
 from .rules import Destination, Outcome
 
 FORMAT = 1
+# What import_legacy covers. Reminders and planned work follow.
+_IMPORTED = {
+    "vehicles", "gasrecords", "servicerecords", "collisionrecords", "upgraderecords",
+    "taxrecords", "odometerrecords", "notes",
+}  # fmt: skip
 _JOINERS = "\u200c\u200d"  # Some scripts and emoji need them.
 _SHOWN = 20  # Files listed for people. The JSON has them all.
 
@@ -127,6 +134,11 @@ def as_json(preview: Preview) -> dict[str, Any]:
                 ],
                 "source_records": dict(plan.source),
                 "records": dict(plan.records),
+                "to_add": {
+                    "records": dict(plan.adding),
+                    "files": len(plan.files),
+                    "photo": plan.photo is not None,
+                },
                 "spending": f"{plan.spending.normalize():f}",
                 "first_date": _iso(plan.first),
                 "last_date": _iso(plan.last),
@@ -177,17 +189,22 @@ def as_json(preview: Preview) -> dict[str, Any]:
 
 
 def import_as_json(result: Import) -> dict[str, Any]:
-    """The preview it followed, and which vehicle here each legacy one is now."""
+    """The preview it followed, and what became of each legacy vehicle and its records."""
     return as_json(result.preview) | {
         "imported": [
             {
                 "id": plan.id,
                 "vehicle_id": str(_here(result, plan)),
                 "added": plan.id in result.added,
+                "records": _reconciled(plan),
+                "files_added": len(plan.files),
+                "photo_added": plan.photo is not None,
+                "distance_km": _km(result, plan),
+                "distance_complete": result.distances[plan.id].complete,
             }
             for plan in result.preview.vehicles
         ],
-        # Whatever this version does not import yet, so that nobody takes it for done.
+        # Whatever is still only in the source, so that nobody takes it for done.
         "not_imported": dict(_waiting(result.preview)),
     }
 
@@ -210,9 +227,33 @@ def _here(result: Import, plan: VehiclePlan) -> UUID:
     return result.added[plan.id].pk
 
 
+def _reconciled(plan: VehiclePlan) -> dict[str, dict[str, int]]:
+    """For each kind, how many the source has and what became of them. The parts add up."""
+    return {
+        str(kind): {
+            "source": plan.records[kind],
+            "added": plan.adding[kind],
+            "already_here": plan.records[kind] - plan.adding[kind] - plan.removed[kind],
+            "removed_here": plan.removed[kind],
+        }
+        for kind in TYPES
+        if plan.records[kind]
+    }
+
+
+def _km(result: Import, plan: VehiclePlan) -> str | None:
+    distance = result.distances[plan.id].distance_km
+    return None if distance is None else str(tenths(distance))
+
+
 def _waiting(preview: Preview) -> Iterator[tuple[str, int]]:
-    yield "records", sum(sum(p.records.values()) for p in preview.vehicles)
-    yield "files", sum(preview.files.values())
+    """What has a counterpart that is not imported yet, and what only the archive will keep."""
+    records = preview.unassigned.copy()
+    for plan in preview.vehicles:
+        records.update(plan.records)
+    for kind in (Destination.REMINDER, Destination.PLANNED_WORK, Destination.ARCHIVE):
+        yield str(kind), records[kind]
+    yield "files", len(preview.file_problems) + preview.files_left
 
 
 def _import_lines(result: Import) -> Iterator[str]:
@@ -227,22 +268,32 @@ def _import_lines(result: Import) -> Iterator[str]:
         if plan.id in result.added:
             yield from _details(plan)
             yield f"     Author: {f'“{plan.author}”' if plan.author else 'unknown'}"
+        yield f"     Added: {_adding(plan)}"
+        if here := len(plan.entries) - len(plan.pending):
+            removed = plan.removed.total()
+            since = f", {removed} of them removed since" if removed else ""
+            yield f"     Imported before: {here}{since}"
+        if (km := _km(result, plan)) is not None:
+            least = "" if result.distances[plan.id].complete else "at least "
+            yield f"     Distance by its readings: {least}{km} km"
 
     yield from _heading("Fields without a counterpart")
-    fields = [found for found in preview.unsupported if found.table == "vehicles"]
-    yield from _unsupported(fields)
+    yield from _unsupported([found for found in preview.unsupported if found.table in _IMPORTED])
+
+    yield from _heading("Files")
+    yield from _files(preview)
 
     yield from _heading("Check in the app")
     for finding in preview.findings:
-        if finding.table == "vehicles":
-            yield f"  {finding.message}{_records(finding.records)}"
+        if finding.table in _IMPORTED or not finding.table:
+            yield _finding(finding)
 
     yield from _heading("Not imported")
     waiting = dict(_waiting(preview))
-    yield (
-        f"  {waiting['records']} records and {waiting['files']} files, including photos of "
-        "vehicles, are still only in the source. Keep it."
-    )
+    files = waiting.pop("files")
+    kept = {Destination(kind): count for kind, count in waiting.items()}
+    yield f"  Records: {_amounts(kept) or 'none'}. Files: {files}."
+    yield "  They are still only in the source. Keep it."
 
 
 def _lines(preview: Preview) -> Iterator[str]:
@@ -286,6 +337,25 @@ def _lines(preview: Preview) -> Iterator[str]:
     yield from _unsupported(preview.unsupported)
 
     yield from _heading("Files")
+    yield from _files(preview)
+
+    yield from _heading("Check before an import")
+    yield "  The source names no currency and no unit of distance or fuel."
+    yield "  The source does not tell cars from motorcycles."
+    for finding in preview.findings:
+        yield _finding(finding)
+
+    yield from _heading("Left behind")
+    for name, count in preview.excluded.items():
+        yield f"  {_EXCLUDED[name]}: {count}"
+
+    if preview.problems:
+        yield from _heading("Decide first")
+        for undecided in preview.problems:
+            yield f"  {undecided.message}"
+
+
+def _files(preview: Preview) -> Iterator[str]:
     total = sum(preview.files.values())
     yield f"  {preview.files[FileState.READY]} of {total} attachments can be carried over."
     for problem in preview.file_problems[:_SHOWN]:
@@ -299,21 +369,19 @@ def _lines(preview: Preview) -> Iterator[str]:
     if preview.unreferenced_files:
         yield f"  Files that belong to no record: {preview.unreferenced_files}."
 
-    yield from _heading("Check before an import")
-    yield "  The source names no currency and no unit of distance or fuel."
-    yield "  The source does not tell cars from motorcycles."
-    for finding in preview.findings:
-        where = f"{_TABLES.get(finding.table, finding.table)}: " if finding.table else ""
-        yield f"  {where}{finding.message}{_records(finding.records)}"
 
-    yield from _heading("Left behind")
-    for name, count in preview.excluded.items():
-        yield f"  {_EXCLUDED[name]}: {count}"
+def _finding(finding: Finding) -> str:
+    where = f"{_TABLES.get(finding.table, finding.table)}: " if finding.table else ""
+    return f"  {where}{finding.message}{_records(finding.records)}"
 
-    if preview.problems:
-        yield from _heading("Decide first")
-        for undecided in preview.problems:
-            yield f"  {undecided.message}"
+
+def _adding(plan: VehiclePlan) -> str:
+    parts = [_amounts(plan.adding)] if plan.pending else []
+    if plan.files:
+        parts.append(f"files {len(plan.files)}")
+    if plan.photo:
+        parts.append("a photo")
+    return ", ".join(parts) or "nothing"
 
 
 def _vehicle(plan: VehiclePlan) -> Iterator[str]:
@@ -321,7 +389,7 @@ def _vehicle(plan: VehiclePlan) -> Iterator[str]:
     owner = f"“{plan.account.username}”" if plan.account else "not decided"
     yield f"  {plan.id}. {plan.name}{archived}. Owner: {owner}"
     if plan.imported:
-        yield "     Imported before. An import leaves it as it is."
+        yield f"     Imported before and left as it is. An import would add: {_adding(plan)}"
     else:
         yield from _details(plan)
     yield f"     {_amounts(plan.records) or 'no records'}"

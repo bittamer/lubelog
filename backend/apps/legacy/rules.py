@@ -10,7 +10,7 @@ from enum import StrEnum
 from typing import Any
 
 from apps.care.models import Reminder
-from apps.records.models import Record
+from apps.records.models import ExpenseDetail, Record
 from apps.vehicles.models import Vehicle
 
 from .sources import Document
@@ -123,7 +123,7 @@ _REASONS = {
     "DateCreated": "Planned work has no date.",
     "DateModified": "Planned work has no date.",
     "EquipmentRecordId": "Equipment is not tracked.",
-    "HasOdometerAdjustment": "Stored readings already include it, so the meter shows another one.",
+    "HasOdometerAdjustment": "Stored readings include it. --meter-replaced can take it out again.",
     "IsDiesel": "A powertrain is combustion, whatever the fuel.",
     "IsRecurring": "The payment itself is imported. How it repeats is not.",
     "RequisitionHistory": "Stock is not tracked. Its cost is already part of the total.",
@@ -158,7 +158,7 @@ def _holds_something(name: str, value: Any) -> bool:
     return value is not None and value != _DEFAULTS.get(name) and (bool(value) or name in _DEFAULTS)
 
 
-def _limit(model: type[Record | Reminder | Vehicle], name: str) -> int:
+def _limit(model: type[ExpenseDetail | Record | Reminder | Vehicle], name: str) -> int:
     longest: int = getattr(model._meta.get_field(name), "max_length")  # noqa: B009
     return longest
 
@@ -170,3 +170,5 @@ VEHICLE_LIMITS = {
     "LicensePlate": _limit(Vehicle, "license_plate"),
 }
 DESCRIPTION_LIMIT = min(_limit(Record, "description"), _limit(Reminder, "title"))
+EXPENSE_LABEL_LIMIT = _limit(ExpenseDetail, "label")
+TAG_LIMIT = 100

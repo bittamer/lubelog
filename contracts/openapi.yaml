@@ -3376,8 +3376,11 @@ components:
           type: integer
           description: Bytes in the stored file.
         author_id:
-          type: string
+          type:
+          - string
+          - 'null'
           format: uuid
+          description: Null for an imported file if nobody knows who added it.
         created_at:
           type: string
           format: date-time
@@ -5971,8 +5974,11 @@ components:
           type: string
           description: Empty without any amount, including work items.
         author_id:
-          type: string
+          type:
+          - string
+          - 'null'
           format: uuid
+          description: Null for an imported record if nobody knows who wrote it.
         version:
           type: integer
         created_at:

@@ -38,19 +38,23 @@ It reports:
 
 If a direct grant names a missing user or several source users share a username, omit the ambiguous `--user` mapping and choose the owner with `--vehicle`. The author stays unknown. A household grant counts as access but makes nobody an owner. The report names everybody who would lose access, because garages are personal in 1.0. The command fails while something is undecided, and the import refuses then too.
 
-The source names no currency, no units and no vehicle class, and it can hold purchase and sale days in the format of the old server. These need a decision as well:
+The source names no currency, no units and no vehicle class. It can hold purchase and sale days in the format of the old server, and readings that no longer say what the meter showed. These need a decision as well:
 
 | Open in the source | Decided with |
 | --- | --- |
 | Whether each vehicle is a car or a motorcycle | `--class` |
 | A purchase or sale day that is not written as year, month and day, or a sale before the purchase | `--purchased` and `--sold`, with a day or `unknown` |
-| The currency of purchase and sale prices | `--currency`, which has to be the one of each garage that receives a price |
+| The currency of prices and costs | `--currency`, which has to be the one of each garage that receives an amount |
+| The unit of readings, and of fuel | `--distance-unit` with `km` or `mi`, and `--fuel-unit` with `litre` or `gallon` for US gallons |
+| Since when LubeLogger adjusted the readings of a vehicle | `--meter-replaced`, with the first day of the new odometer or `unknown` |
 
 A finished plan goes to the archive, so that no completion is invented. How a tax repeats goes there as well, while the payment itself becomes an expense.
 
-## Import vehicles
+## Import
 
-`import_legacy` takes the same options and adds each vehicle to the personal garage of its owner, or changes nothing at all. [ADR 44](adr/0044-import-vehicles-once.md) explains the rules. [Records, their files and vehicle photos](https://github.com/bittamer/lubelog/issues/43) and [reminders](https://github.com/bittamer/lubelog/issues/44) are not imported yet, and the report says how many wait in the source.
+`import_legacy` takes the same options and adds each vehicle to the personal garage of its owner, with its records, files and photo, or changes nothing at all. [ADR 44](adr/0044-import-vehicles-once.md) explains the rules for vehicles and [ADR 46](adr/0046-import-records-with-their-files.md) those for records. [Reminders and planned work](https://github.com/bittamer/lubelog/issues/44) are not imported yet, and the report says how many wait in the source.
+
+### Vehicles
 
 | In LubeLogger | Here |
 | --- | --- |
@@ -61,9 +65,31 @@ A finished plan goes to the archive, so that no completion is invented. How a ta
 | Electric | Battery electric. Everything else becomes combustion, and an owner corrects a hybrid in the app. |
 | The one account that everybody with direct access is mapped to | The author, kept for the records. Unknown if several accounts shared the vehicle. |
 
-The report lists every value that changed. It never repeats a price. Before the import counts as done, it reads each vehicle back and compares it with the plan.
+| Photo | The same photo without its metadata, if it is a JPEG, PNG or WebP |
 
-Repeating an import with the same choices adds only what is missing, also from the other database format. It never touches a vehicle that is already here. Name a second legacy installation with `--installation`, because both count their vehicles from 1.
+### Records
+
+| In LubeLogger | Here |
+| --- | --- |
+| Gas | A fill-up, or a charging session for an electric vehicle. Volume and total are kept, and the unit price follows from them. |
+| Service, repair, upgrade | One visit of that category with its total. Prices listed in its notes become work items if they add up to that total. |
+| Tax | An expense for registration and tax, labelled with its description. “Insurance” and the like get their own category. |
+| Odometer | A reading |
+| Note | A note with title and text, dated at the import because the source keeps no date |
+| Attachments | The original PDF, or the photo without its metadata |
+| Any day | Noon in the zone of `--time-zone`, in the order of the readings |
+| A cost, reading or quantity of 0 | Unknown. An expense keeps the 0. |
+| Battery levels of 20 to 80 percent | Unknown, because the form filled them in |
+| Where a session was charged | Home, workplace or public if a tag says so, otherwise other |
+| Stock used in a visit | Archive only. Its cost is already in the total. |
+
+These records go to the archive alone: those without a date, refunds and other amounts below zero among taxes, readings in engine hours, and what is higher than the app can store.
+
+### What the report says
+
+The report lists every value that changed. It never repeats an amount. Before the import counts as done, it reads each vehicle, record and file back and compares them with the plan. For each vehicle it then shows how many records of each kind the source has, how many were added, were here already or were removed here since, and the distance its readings add up to. Missing and unusable files are listed with their records.
+
+Repeating an import with the same choices adds only what is missing, also from the other database format. It never touches a vehicle, record or file that is already here, and brings back nothing that its owner removed. If a missing receipt turns up, put it in place and run the import again. What was changed or moved in LubeLogger after the first import is not followed, so stop logging there before you import. Name a second legacy installation with `--installation`, because both count their vehicles from 1.
 
 ## Reconcile
 

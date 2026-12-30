@@ -55,6 +55,7 @@ class Attachment(models.Model):
     size = models.PositiveIntegerField(default=0)
     # Of the upload, before a photo was encoded again. Tells a repeat from a different file.
     upload_sha256 = models.CharField(max_length=64, blank=True, editable=False)
+    # Null for an imported file if nobody knows who added it.
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, on_delete=models.PROTECT, related_name="attachments"
     )
@@ -73,7 +74,6 @@ class Attachment(models.Model):
                 condition=Q(
                     removed_at__isnull=True,
                     vehicle__isnull=False,
-                    author__isnull=False,
                     kind__in=("image", "pdf"),
                     size__gt=0,
                 )
