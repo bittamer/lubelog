@@ -244,14 +244,25 @@ docker compose run --rm --no-deps --volume "$PWD/lubelogger/data:/legacy:ro" wor
 docker compose exec db dropdb --username odometrix legacy
 ```
 
-Then decide who owns what, and run it again until it stops asking. Each account must have signed in once, so that it has a garage.
+Then decide what it asks, and run it again until nothing is left. Each account must have signed in once, so that it has a garage.
 
 ```sh
   --user sari=sari.w budi=budi   # legacy username=account here
   --vehicle 1=sari.w             # for a vehicle that several people or nobody can open
+  --class 1=car 2=motorcycle     # the source does not say
+  --purchased 3=2022-08-17       # a day in the old server's format, or 3=unknown. --sold works alike
+  --currency IDR                 # of all prices, and of the garages
 ```
 
-`--json` prints the whole report for scripts. It names people, vehicles and files, so treat it as private. The command exits with an error while a vehicle has no owner.
+`--json` prints the whole report for scripts. It names people, vehicles and files, so treat it as private. The command exits with an error while something is undecided.
+
+### Import the vehicles
+
+Make a [backup](#back-up-the-installation) first. Then run the same command with the same options and `import_legacy` in place of `preview_legacy`. For PostgreSQL, do so before dropping the `legacy` database. It adds all vehicles or none, and never changes the source. [Migration](migration.md#import-vehicles) says what becomes of each value.
+
+If it was interrupted or you are not sure that it finished, run it again. Vehicles that are already here stay as they are. For a second LubeLogger installation add `--installation` with a name, and keep that name when you repeat it.
+
+Keep the source. Records, files and reminders are not imported yet.
 
 ## Stop or start over
 

@@ -4,10 +4,15 @@ anything from an account besides its name.
 
 import unicodedata
 from collections.abc import Iterator, Sequence
+from datetime import date
 from typing import Any
+from uuid import UUID
 
+from apps.garages.models import Garage
+
+from .importing import Import
 from .media import FileState
-from .preview import Preview, VehiclePlan
+from .preview import Preview, UnsupportedField, VehiclePlan
 from .rules import Destination, Outcome
 
 FORMAT = 1
@@ -52,6 +57,16 @@ _STATES = {
     FileState.OUTSIDE: "points outside the media directory",
     FileState.LINK: "is a web address. Nothing is downloaded",
 }
+_FIELDS = {
+    "Make": "Make",
+    "Model": "Model",
+    "LicensePlate": "License plate",
+    "Year": "Year",
+    "PurchaseDate": "Purchase date",
+    "PurchasePrice": "Purchase price",
+    "SoldDate": "Sale date",
+    "SoldPrice": "Sale price",
+}
 _EXCLUDED = {
     "passwords": "Passwords",
     "tokens": "Tokens",
@@ -81,7 +96,7 @@ def as_json(preview: Preview) -> dict[str, Any]:
                 "name": garage.name,
                 "currency": garage.currency,
                 "vehicles_now": now,
-                "vehicles_added": sum(plan.garage == garage for plan in preview.vehicles),
+                "vehicles_added": _added(preview, garage),
             }
             for garage, now in preview.garages.items()
         ],
@@ -95,11 +110,26 @@ def as_json(preview: Preview) -> dict[str, Any]:
                 "garage": str(plan.garage.pk) if plan.garage else None,
                 "chosen": plan.chosen,
                 "without_access_afterwards": plan.losing,
+                "author": plan.author.username if plan.author else None,
+                "imported_before": str(plan.imported.pk) if plan.imported else None,
+                "vehicle_class": plan.fields["vehicle_class"],
+                "powertrain": plan.fields["powertrain"],
+                "purchased_at": _iso(plan.fields["purchased_at"]),
+                "sold_at": _iso(plan.fields["sold_at"]),
+                "conversions": [
+                    {
+                        "field": change.field,
+                        "before": change.before,
+                        "after": change.after,
+                        "reason": change.reason,
+                    }
+                    for change in plan.conversions
+                ],
                 "source_records": dict(plan.source),
                 "records": dict(plan.records),
                 "spending": f"{plan.spending.normalize():f}",
-                "first_date": plan.first.isoformat() if plan.first else None,
-                "last_date": plan.last.isoformat() if plan.last else None,
+                "first_date": _iso(plan.first),
+                "last_date": _iso(plan.last),
             }
             for plan in preview.vehicles
         ],
@@ -146,13 +176,80 @@ def as_json(preview: Preview) -> dict[str, Any]:
     }
 
 
+def import_as_json(result: Import) -> dict[str, Any]:
+    """The preview it followed, and which vehicle here each legacy one is now."""
+    return as_json(result.preview) | {
+        "imported": [
+            {
+                "id": plan.id,
+                "vehicle_id": str(_here(result, plan)),
+                "added": plan.id in result.added,
+            }
+            for plan in result.preview.vehicles
+        ],
+        # Whatever this version does not import yet, so that nobody takes it for done.
+        "not_imported": dict(_waiting(result.preview)),
+    }
+
+
 def as_text(preview: Preview) -> str:
-    return "\n".join(_printable(line) for line in _lines(preview)) + "\n"
+    return _joined(_lines(preview))
+
+
+def import_as_text(result: Import) -> str:
+    return _joined(_import_lines(result))
+
+
+def _joined(lines: Iterator[str]) -> str:
+    return "\n".join(printable(line) for line in lines) + "\n"
+
+
+def _here(result: Import, plan: VehiclePlan) -> UUID:
+    if plan.imported:
+        return plan.imported.pk
+    return result.added[plan.id].pk
+
+
+def _waiting(preview: Preview) -> Iterator[tuple[str, int]]:
+    yield "records", sum(sum(p.records.values()) for p in preview.vehicles)
+    yield "files", sum(preview.files.values())
+
+
+def _import_lines(result: Import) -> Iterator[str]:
+    preview = result.preview
+    yield f"Import from a LubeLogger installation on {_kind(preview)}. The source is unchanged."
+
+    yield from _heading("Vehicles")
+    for plan in preview.vehicles:
+        done = "added to" if plan.id in result.added else "already in, left as it is in"
+        archived = ", archived" if plan.archived else ""
+        yield f"  {plan.id}. {plan.name}{archived}: {done} the garage of “{plan.account}”"
+        if plan.id in result.added:
+            yield from _details(plan)
+            yield f"     Author: {f'“{plan.author}”' if plan.author else 'unknown'}"
+
+    yield from _heading("Fields without a counterpart")
+    fields = [found for found in preview.unsupported if found.table == "vehicles"]
+    yield from _unsupported(fields)
+
+    yield from _heading("Check in the app")
+    for finding in preview.findings:
+        if finding.table == "vehicles":
+            yield f"  {finding.message}{_records(finding.records)}"
+
+    yield from _heading("Not imported")
+    waiting = dict(_waiting(preview))
+    yield (
+        f"  {waiting['records']} records and {waiting['files']} files, including photos of "
+        "vehicles, are still only in the source. Keep it."
+    )
 
 
 def _lines(preview: Preview) -> Iterator[str]:
-    kind = "LiteDB" if preview.source.kind == "litedb" else "PostgreSQL"
-    yield f"Preview of a LubeLogger installation on {kind}. Nothing was imported or changed."
+    yield (
+        f"Preview of a LubeLogger installation on {_kind(preview)}. "
+        "Nothing was imported or changed."
+    )
 
     yield from _heading("People")
     for person in preview.people:
@@ -163,7 +260,7 @@ def _lines(preview: Preview) -> Iterator[str]:
 
     yield from _heading("Garages")
     for garage, now in preview.garages.items():
-        added = sum(plan.garage == garage for plan in preview.vehicles)
+        added = _added(preview, garage)
         owner = next(
             p.account.username for p in preview.vehicles if p.garage == garage and p.account
         )
@@ -186,14 +283,7 @@ def _lines(preview: Preview) -> Iterator[str]:
             yield f"  {_TABLES[table]:<26}{count:>7}"
 
     yield from _heading("Fields without a counterpart")
-    for found in preview.unsupported:
-        where = f"{_TABLES[found.table]}, {found.name}"
-        yield (
-            f"  {where} ({len(found.records)}, {_OUTCOMES[found.rule.outcome]}): "
-            f"{found.rule.reason}"
-        )
-    if not preview.unsupported:
-        yield "  None."
+    yield from _unsupported(preview.unsupported)
 
     yield from _heading("Files")
     total = sum(preview.files.values())
@@ -230,12 +320,60 @@ def _vehicle(plan: VehiclePlan) -> Iterator[str]:
     archived = ", archived" if plan.archived else ""
     owner = f"“{plan.account.username}”" if plan.account else "not decided"
     yield f"  {plan.id}. {plan.name}{archived}. Owner: {owner}"
+    if plan.imported:
+        yield "     Imported before. An import leaves it as it is."
+    else:
+        yield from _details(plan)
     yield f"     {_amounts(plan.records) or 'no records'}"
     if plan.first and plan.last:
         yield f"     {plan.first} to {plan.last}, {plan.spending.normalize():,f} spent"
     if plan.losing:
         names = ", ".join(f"“{name}”" for name in plan.losing)
         yield f"     Can open it now and is not mapped to its owner: {names}"
+
+
+def _details(plan: VehiclePlan) -> Iterator[str]:
+    """What is stored and what was converted. Prices are not repeated."""
+    fields = plan.fields
+    parts = [
+        str(getattr(fields["vehicle_class"], "label", "Class not decided")),
+        str(fields["powertrain"].label).lower(),
+    ]
+    for verb, day, price in (
+        ("bought", "purchased_at", "purchase_price"),
+        ("sold", "sold_at", "sale_price"),
+    ):
+        if fields[day] or fields[price] is not None:
+            when = f" {fields[day]}" if fields[day] else ", day unknown"
+            parts.append(f"{verb}{when}{'' if fields[price] is None else ' with a price'}")
+    yield f"     {', '.join(parts)}"
+    for change in plan.conversions:
+        before = f" “{change.before}”" if change.before else ""
+        after = f"becomes {change.after}" if change.after else "stays empty"
+        yield f"     {_FIELDS[change.field]}{before} {after}. {change.reason}"
+
+
+def _unsupported(fields: list[UnsupportedField]) -> Iterator[str]:
+    for found in fields:
+        where = f"{_TABLES[found.table]}, {found.name}"
+        yield (
+            f"  {where} ({len(found.records)}, {_OUTCOMES[found.rule.outcome]}): "
+            f"{found.rule.reason}"
+        )
+    if not fields:
+        yield "  None."
+
+
+def _kind(preview: Preview) -> str:
+    return "LiteDB" if preview.source.kind == "litedb" else "PostgreSQL"
+
+
+def _added(preview: Preview, garage: Garage) -> int:
+    return sum(plan.garage == garage and not plan.imported for plan in preview.vehicles)
+
+
+def _iso(day: date | None) -> str | None:
+    return day.isoformat() if day else None
 
 
 def _heading(title: str) -> Sequence[str]:
@@ -262,7 +400,7 @@ def _counts(preview: Preview) -> list[tuple[str, int]]:
     )
 
 
-def _printable(line: str) -> str:
+def printable(line: str) -> str:
     """Names come from the source, and a terminal would act on control characters in them."""
     return "".join(
         "�" if unicodedata.category(c) in ("Cc", "Cf") and c not in _JOINERS else c for c in line

@@ -15,8 +15,11 @@ from django.db import connection, transaction
 
 from apps.accounts.models import User
 from apps.garages.models import Garage
+from apps.vehicles.models import VehicleClass
 
+from .details import Conversion, Details, convert, day_of
 from .media import FOLDERS, FileState, Media
+from .models import ImportedVehicle, fingerprint
 from .rules import (
     DESCRIPTION_LIMIT,
     VEHICLE_LIMITS,
@@ -30,6 +33,8 @@ from .sources import BY_VEHICLE, Document, Person, Source
 # LubeLogger's own totals count these. Stock is left out, as its cost is already in a visit.
 COSTED = ("gasrecords", "servicerecords", "collisionrecords", "upgraderecords", "taxrecords")
 _NO_PHOTO = "/defaults/"  # Pictures the legacy application ships.
+INSTALLATION = "lubelogger"  # Unless the operator names it. Few people have two.
+_DATES = {"PurchaseDate": ("bought", "purchased"), "SoldDate": ("sold", "sold")}  # And options.
 
 
 class ChoiceError(Exception):
@@ -38,10 +43,15 @@ class ChoiceError(Exception):
 
 @dataclass(frozen=True)
 class Choices:
-    """What the operator decided: accounts by legacy username, and accounts by vehicle."""
+    """What the operator decided: accounts by legacy username, and the rest by vehicle."""
 
     people: Mapping[str, str] = field(default_factory=dict)
     vehicles: Mapping[int, str] = field(default_factory=dict)
+    classes: Mapping[int, VehicleClass] = field(default_factory=dict)
+    purchased: Mapping[int, date | None] = field(default_factory=dict)  # None means unknown.
+    sold: Mapping[int, date | None] = field(default_factory=dict)
+    currency: str | None = None  # Of every price in the source.
+    installation: str = INSTALLATION
 
 
 @dataclass(frozen=True)
@@ -93,6 +103,10 @@ class VehiclePlan:
     name: str
     archived: bool
     access: list[str]  # Everybody who can open it now, households included.
+    fields: dict[str, Any]  # What an import stores.
+    conversions: list[Conversion]
+    author: User | None = None  # Whose it was there, if the source and the choices tell.
+    imported: ImportedVehicle | None = None  # By an earlier run, which leaves nothing to do.
     account: User | None = None
     garage: Garage | None = None
     chosen: bool = False  # By the operator, rather than by the only access there is.
@@ -141,19 +155,33 @@ def build(source: Source, media: Media, choices: Choices) -> Preview:
         with connection.cursor() as cursor:
             # PostgreSQL itself refuses any write from here on.
             cursor.execute("SET TRANSACTION READ ONLY")
-        return _Builder(source, media, choices).run()
+        return inspect(source, media, choices)
+
+
+def inspect(source: Source, media: Media, choices: Choices, *, lock: bool = False) -> Preview:
+    """The same inside the caller's transaction. A lock keeps the garages as they are until then."""
+    return _Builder(source, media, choices, lock=lock).run()
 
 
 class _Builder:
-    def __init__(self, source: Source, media: Media, choices: Choices) -> None:
+    def __init__(
+        self, source: Source, media: Media, choices: Choices, *, lock: bool = False
+    ) -> None:
         self.source = source
         self.media = media
         self.choices = choices
+        self.lock = lock
         self.vehicles = {int(v["Id"]): v for v in source.documents["vehicles"]}
         self.fields: dict[tuple[str, str], UnsupportedField] = {}
         self.findings: dict[tuple[str, str], Finding] = {}
         self.problems: list[Problem] = []
         self.accounts: dict[str, tuple[User, Garage]] = {}
+        self.imported = {
+            origin.legacy_id: origin
+            for origin in ImportedVehicle.objects.filter(
+                installation=choices.installation, legacy_id__in=self.vehicles
+            ).select_related("vehicle__garage")
+        }
 
     def run(self) -> Preview:
         people = self._people()
@@ -176,6 +204,7 @@ class _Builder:
             if table != "reminderrecords" and (day := record.get("Date")):  # Those lie ahead.
                 plan.first = min(plan.first or day, day)
                 plan.last = max(plan.last or day, day)
+        self._check_currency(list(vehicles.values()))
         files, file_problems = self._files()
         self._check_source()
         order = ("vehicles", *BY_VEHICLE)
@@ -198,11 +227,20 @@ class _Builder:
     # Owners
 
     def _people(self) -> dict[int, User]:
-        by_name = {person.username: person for person in self.source.people}
+        by_name = {}
+        for person in self.source.people:
+            name = person.username
+            if name in by_name and name in self.choices.people:
+                raise ChoiceError(
+                    f"Several source users are named “{name}”. Omit that --user mapping and "
+                    "choose each owner with --vehicle."
+                )
+            by_name[name] = person
         for name in self.choices.people:
             if name not in by_name:
                 raise ChoiceError(f"The source has no user “{name}”.")
-        for number in self.choices.vehicles:
+        chosen = self.choices
+        for number in [*chosen.vehicles, *chosen.classes, *chosen.purchased, *chosen.sold]:
             if number not in self.vehicles:
                 raise ChoiceError(f"The source has no vehicle {number}.")
         return {
@@ -219,7 +257,8 @@ class _Builder:
                 raise ChoiceError(f"No Odometrix account is named “{username}”.")
             if user.expires_at or not user.can_sign_in:
                 raise ChoiceError(f"“{user.username}” is temporary or turned off.")
-            garage = Garage.objects.filter(personal_owner=user).first()
+            garages = Garage.objects.select_for_update() if self.lock else Garage.objects.all()
+            garage = garages.filter(personal_owner=user).first()
             if garage is None:
                 raise ChoiceError(
                     f"“{user.username}” has no garage yet. It appears at the first sign-in."
@@ -230,7 +269,9 @@ class _Builder:
     def _vehicle(self, number: int, people: dict[int, User]) -> VehiclePlan:
         vehicle = self.vehicles[number]
         named = {person.id: person for person in self.source.people}
-        direct = [named[u] for u, v in self.source.access if v == number and u in named]
+        grants = [u for u, v in self.source.access if v == number]
+        direct = [named[u] for u in grants if u in named]
+        missing_user = len(direct) != len(grants)
         ids = {person.id for person in direct}
         shared = [
             named[child]
@@ -238,19 +279,30 @@ class _Builder:
             if parent in ids and child in named and child not in ids
         ]
         everybody = list(dict.fromkeys([*direct, *shared]))
-        name = f"{vehicle.get('Make') or ''} {vehicle.get('Model') or ''}".strip()
+        details = convert(vehicle, self._days(number))
         plan = VehiclePlan(
             id=number,
-            name=name or f"Vehicle {number}",
-            archived=bool(vehicle.get("SoldDate")),
+            name=details.name,
+            archived=details.archived,
             access=[person.username for person in everybody],
+            fields=details.fields | {"vehicle_class": self.choices.classes.get(number)},
+            conversions=details.conversions,
+            imported=self.imported.get(number),
         )
         label = f"“{plan.name}” (vehicle {number})"
         option = f"--vehicle {number}=ACCOUNT"
         owners = {people[person.id] for person in direct if person.id in people}
+        if not missing_user and len(owners) == 1 and all(person.id in people for person in direct):
+            plan.author = next(iter(owners))
         if number in self.choices.vehicles:
             plan.account = self._account(self.choices.vehicles[number])[0]
             plan.chosen = True
+        elif missing_user:
+            self._ask(
+                "ambiguous_owner",
+                f"A user with access to {label} is missing from the source. Choose with {option}.",
+                number,
+            )
         elif not direct:
             self._ask("no_owner", f"Nobody owns {label}. Choose with {option}.", number)
         elif len(direct) == 1 and not owners:
@@ -260,8 +312,8 @@ class _Builder:
                 f"{label} belongs to “{person}”. Say who that is with --user {person}=ACCOUNT.",
                 number,
             )
-        elif len(owners) == 1 and all(person.id in people for person in direct):
-            plan.account = owners.pop()
+        elif plan.author:
+            plan.account = plan.author
         else:
             who = " and ".join(f"“{person.username}”" for person in direct)
             self._ask(
@@ -270,11 +322,92 @@ class _Builder:
         if plan.account:
             plan.garage = self._account(plan.account.username)[1]
             plan.losing = [p.username for p in everybody if people.get(p.id) != plan.account]
-        self._check_vehicle(vehicle)
+        if plan.imported:
+            self._check_imported(plan, plan.imported, label)
+        else:
+            self._check_details(plan, details, label)
+        self._check_vehicle(vehicle, plan)
         return plan
 
-    def _ask(self, code: str, message: str, vehicle: int) -> None:
+    def _ask(self, code: str, message: str, vehicle: int | None = None) -> None:
         self.problems.append(Problem(code, message, vehicle))
+
+    # Details
+
+    def _days(self, number: int) -> dict[str, date | None]:
+        days = {}
+        chosen = {"PurchaseDate": self.choices.purchased, "SoldDate": self.choices.sold}
+        for name, by_vehicle in chosen.items():
+            if number in by_vehicle:
+                verb, option = _DATES[name]
+                if not str(self.vehicles[number].get(name) or "").strip():
+                    raise ChoiceError(
+                        f"The source does not say that vehicle {number} was {verb}, so --{option} "
+                        "has no date to replace. Add it in the app after the import."
+                    )
+                days[name] = by_vehicle[number]
+        return days
+
+    def _check_details(self, plan: VehiclePlan, details: Details, label: str) -> None:
+        if plan.fields["vehicle_class"] is None:
+            options = " or ".join(f"--class {plan.id}={kind}" for kind in VehicleClass.values)
+            self._ask("no_class", f"What kind of vehicle is {label}? Say {options}.", plan.id)
+        for name in details.unclear:
+            verb, option = _DATES[name]
+            self._ask(
+                "unclear_date",
+                f"{label} was {verb} on “{self.vehicles[plan.id][name]}”. Say which day that is "
+                f"with --{option} {plan.id}=YYYY-MM-DD, or {plan.id}=unknown.",
+                plan.id,
+            )
+        if details.sold_too_early:
+            self._ask(
+                "sold_before_purchase",
+                f"{label} was sold before it was bought. Correct a date with --purchased or "
+                f"--sold {plan.id}=YYYY-MM-DD, or {plan.id}=unknown.",
+                plan.id,
+            )
+
+    def _check_imported(self, plan: VehiclePlan, origin: ImportedVehicle, label: str) -> None:
+        now = f"“{origin.vehicle.name}”"
+        if origin.fingerprint != fingerprint(self.vehicles[plan.id]):
+            self._ask(
+                "other_vehicle",
+                f"Vehicle {plan.id} was imported before and is {now} here, but the source now "
+                f"calls it “{plan.name}” or gives it another year or plate. If this is another "
+                "installation, name it with --installation. Otherwise undo that change in the "
+                "copy, or delete the vehicle here to import it again.",
+                plan.id,
+            )
+        elif plan.garage and plan.garage.pk != origin.vehicle.garage_id:
+            self._ask(
+                "imported_elsewhere",
+                f"{label} was imported before, into another garage than that of "
+                f"“{plan.account}”. An import moves no vehicles.",
+                plan.id,
+            )
+
+    def _check_currency(self, plans: list[VehiclePlan]) -> None:
+        """An import converts no amounts, so prices and garages have to share a currency."""
+        priced = [
+            plan
+            for plan in plans
+            if not plan.imported
+            and any(plan.fields[name] is not None for name in ("purchase_price", "sale_price"))
+        ]
+        currency = self.choices.currency
+        if priced and currency is None:
+            message = "The source names no currency. Say which one its prices are in with "
+            self._ask("no_currency", f"{message}--currency CODE.")
+            return
+        for garage in {plan.garage: None for plan in priced if plan.garage}:
+            if garage.currency != currency:
+                self._ask(
+                    "other_currency",
+                    f"The prices are in {currency}, but the garage “{garage.name}” of "
+                    f"“{garage.personal_owner}” uses {garage.currency}. Its owner has to change "
+                    "the currency first. Amounts are never converted.",
+                )
 
     # Contents
 
@@ -283,10 +416,16 @@ class _Builder:
             for record in self.source.documents[table]:
                 yield table, record
 
-    def _check_vehicle(self, vehicle: Document) -> None:
+    def _check_vehicle(self, vehicle: Document, plan: VehiclePlan) -> None:
         self._fields("vehicles", vehicle, None)
-        for name in ("PurchaseDate", "SoldDate"):
-            if vehicle.get(name) and not _is_day(vehicle[name]):
+        if not vehicle.get("IsElectric"):
+            message = "They count as combustion. The source does not tell hybrids apart."
+            self._note("assumed_powertrain", "vehicles", vehicle, message)
+        if plan.account and not plan.author:
+            message = "The source does not say whose they were, so no author is noted."
+            self._note("no_author", "vehicles", vehicle, message)
+        for name in _DATES:
+            if str(vehicle.get(name) or "").strip() and not day_of(vehicle[name]):
                 self._note(
                     "unclear_date", "vehicles", vehicle,
                     "A purchase or sale date is written in the format of the old server, which "
@@ -373,11 +512,3 @@ class _Builder:
         for table, record in self._records():
             for file in record.get("Files") or []:
                 yield table, record, file.get("Name") or "", file.get("Location") or ""
-
-
-def _is_day(value: Any) -> bool:
-    try:
-        date.fromisoformat(str(value)[:10])
-    except ValueError:
-        return False
-    return True
