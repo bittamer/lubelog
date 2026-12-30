@@ -206,6 +206,9 @@ An unscheduled reminder for work the owner intends to perform.
 **Maintenance task**:
 A named kind of work such as an oil change. A single visit can cover several tasks, and the same task can recur across visits.
 
+**Maintenance interval**:
+The elapsed calendar days and, when measured, distance between two consecutive recorded visits for the same task on one vehicle.
+
 **Work item**:
 One task described within a maintenance visit, with an optional amount. Its amount never adds to the visit total.
 

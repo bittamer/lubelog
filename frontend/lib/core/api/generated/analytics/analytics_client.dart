@@ -4,6 +4,8 @@ import 'package:dio/dio.dart' show Dio, Options, ResponseType, CancelToken;
 
 import 'models/distance_analytics.dart' as models show DistanceAnalytics;
 import 'models/get_distance_analytics_period.dart' as models show GetDistanceAnalyticsPeriod;
+import 'models/get_maintenance_analytics_period.dart' as models show GetMaintenanceAnalyticsPeriod;
+import 'models/maintenance_analytics.dart' as models show MaintenanceAnalytics;
 
 class AnalyticsClient {
   AnalyticsClient(this._transport);
@@ -80,5 +82,81 @@ class AnalyticsClient {
       cancelToken: cancelToken,
     );
     return models.DistanceAnalytics.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Whole invoices, intervals and usage since the last matching visit.
+  Future<models.MaintenanceAnalytics> getMaintenanceAnalytics({
+    Map<String, Object?> extra = const {
+      "openapi.security": [
+        {"sessionCookie": []},
+      ],
+      "openapi.securitySchemes": {
+        "sessionCookie": {
+          "type": "apiKey",
+          "name": "odx_session",
+          "in": "cookie",
+          "description": "Named __Host-odx_session over HTTPS. Writes also need the session's csrf_token in the X-CSRFToken header.",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// Exclude archived vehicles when inspecting all vehicles.
+    bool? activeOnly,
+
+    /// Inclusive end date (YYYY-MM-DD). Required when period is custom.
+    String? end,
+    required String garageId,
+
+    /// Preset period, or custom with start and end.
+    ///
+    /// * `this_month` - This Month
+    /// * `last_month` - Last Month
+    /// * `last_3_months` - Last 3 Months
+    /// * `last_6_months` - Last 6 Months
+    /// * `last_12_months` - Last 12 Months
+    /// * `this_year` - This Year
+    /// * `all_time` - All Time
+    /// * `custom` - Custom
+    models.GetMaintenanceAnalyticsPeriod? period,
+
+    /// Inclusive start date (YYYY-MM-DD). Required when period is custom.
+    String? start,
+
+    /// Exact task, description or tag, ignoring case.
+    String? task,
+
+    /// IANA time zone for calendar dates and buckets, such as Asia/Jakarta.
+    String? timeZone,
+
+    /// Limit to one vehicle in this garage.
+    String? vehicleId,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(garageId))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/api/v1/garages/" + Uri.encodeComponent(garageId) + "/analytics/maintenance/",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (activeOnly != null) "active_only": activeOnly,
+        if (end != null) "end": end,
+        if (period != null) "period": period.toJson(),
+        if (start != null) "start": start,
+        if (task != null) "task": task,
+        if (timeZone != null) "time_zone": timeZone,
+        if (vehicleId != null) "vehicle_id": vehicleId,
+      },
+      cancelToken: cancelToken,
+    );
+    return models.MaintenanceAnalytics.fromJson(response.data as Map<String, Object?>);
   }
 }

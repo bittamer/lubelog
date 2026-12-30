@@ -1404,6 +1404,62 @@ class StringsEn extends Strings {
   String get recordGone => 'This record isn’t on this device.';
 
   @override
+  String get maintenanceAll => 'All tasks';
+
+  @override
+  String get maintenanceEmpty => 'Service frequency';
+
+  @override
+  String get maintenanceNoVisits => 'No matching visits on this device for this period.';
+
+  @override
+  String get maintenanceInvoices => 'Recorded invoice totals';
+
+  @override
+  String get maintenanceWhole => 'Includes the entire invoice for each matching visit.';
+
+  @override
+  String maintenanceVisits(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count visits', one: '1 visit');
+    return '$_temp0';
+  }
+
+  @override
+  String maintenanceUnknown(int count) {
+    return 'Missing totals · $count';
+  }
+
+  @override
+  String maintenanceSince(Object date) {
+    return 'Last visit on $date';
+  }
+
+  @override
+  String maintenanceElapsed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count days', one: '1 day');
+    return '$_temp0';
+  }
+
+  @override
+  String maintenanceThrough(Object date, Object value) {
+    return '$value through $date';
+  }
+
+  @override
+  String maintenancePrevious(Object interval) {
+    return 'Since previous visit · $interval';
+  }
+
+  @override
+  String get maintenanceFrequency => 'Visits';
+
+  @override
+  String get maintenanceTrend => 'Visits and spending';
+
+  @override
+  String get maintenanceHistory => 'Matching visits';
+
+  @override
   String get visitService => 'Service';
 
   @override

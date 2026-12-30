@@ -14,6 +14,14 @@ Default to the last six months and remember the preferred range per account unde
 
 Include archived vehicles for their ownership periods (`purchased_at` through `sold_at`, or `archived_at` when `sold_at` is unset) in historical spending and distance. Offer an active-only filter in All vehicles mode. Exclude archived vehicles from active lists and reminders. Offline, use complete timestamped historical aggregates when available. Otherwise label partial results explicitly. Period distance parity between Python and Dart is verified by `fixtures/calculations/period_distance.json` ([ADR 33](adr/0033-period-distance-analytics.md)).
 
+### Maintenance
+
+Choose a task from visit descriptions, tags and work items. Matching ignores case and surrounding spaces. Each matching visit contributes its entire recorded invoice once, even when several labels match. Unknown totals count toward frequency and are identified separately. Switch between visit counts and recorded spending, tap a bar to narrow the visit list, then tap a visit to open its record. The headline and vehicle comparisons retain the full selected period.
+
+Intervals compare consecutive matching visits on the same vehicle. A previous visit before the selected start can establish an interval without adding to spending. Days since the last matching visit run to the earliest of today, the period end and the end of ownership. Distance runs only to the latest counted reading by then, with its date shown. Both endpoints need counted readings on the same continuous segment. Missing readings and unresolved meter changes leave distance unknown. Partial offline history suppresses intervals and shows a notice. The local calculation includes pending saves and skips rejected records.
+
+`GET /api/v1/garages/{garage}/analytics/maintenance/` accepts the Distance filters plus optional `task`. It returns available labels, visit counts, missing totals, recorded spending in the garage currency, adaptive buckets, per-vehicle summaries and source client IDs. Both implementations exercise [the same irregular history](../fixtures/calculations/maintenance_stats.json).
+
 ## Calculation rules
 
 - Count each saved total once. Energy covers fuel and charging. Running costs add service, repairs and upgrades. Total costs add standalone expenses including taxes. Exclude vehicle purchases and sales throughout.
