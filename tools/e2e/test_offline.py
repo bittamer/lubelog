@@ -8,7 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from phone import HOME, ORIGIN, SIGN_IN, NewPhone, Phone, add_account, eventually, said
+from phone import HOME, ORIGIN, SIGN_IN, NewPhone, Phone, add_account, eventually, pending, said
 from playwright.sync_api import expect
 from test_capture import KEPT, drums, log, records
 from test_vehicles import add_through_api, garage_id, photo, row
@@ -150,11 +150,11 @@ def test_a_reading_after_an_offline_start_arrives_once(new_owner: NewOwner) -> N
     # Synced and still empty, so it may say so.
     expect(said(phone.page, "No odometer reading yet")).to_be_visible()
     log(phone, "18900")
-    expect(said(phone.page, "Pending").first).to_be_visible()
+    expect(pending(phone.page).first).to_be_visible()
     reload_offline(phone)
     expect(drums(phone, "18,900")).to_be_visible()
     phone.context.set_offline(False)
-    expect(said(phone.page, "Pending")).to_have_count(0, timeout=20_000)
+    expect(pending(phone.page)).to_have_count(0, timeout=20_000)
     assert [record["reading"]["entered_value"] for record in records(phone)] == ["18900.0"]
     phone.console.clear()
 

@@ -643,38 +643,40 @@ class _HistoryControls extends StatelessWidget {
               ),
             ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 6,
-            children: [
-              SignalIcon(
-                SignalIcons.filter,
-                size: 18,
-                color: filtersOpen || panelCount > 0 ? signal.action : signal.ink,
-              ),
-              Flexible(
-                child: Text(strings.filters, style: sans(14, weight: FontWeight.w600, height: 1.2)),
-              ),
-              if (panelCount > 0)
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: signal.action,
-                    borderRadius: const BorderRadius.all(Radius.circular(12)),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    child: Text(
-                      '$panelCount',
-                      style: sans(12, weight: FontWeight.w600, height: 1.1, color: signal.onAction),
+          child: ExcludeSemantics(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                SignalIcon(
+                  SignalIcons.filter,
+                  size: 18,
+                  color: filtersOpen || panelCount > 0 ? signal.action : signal.ink,
+                ),
+                Flexible(
+                  child: Text(strings.filters, style: sans(14, weight: FontWeight.w600, height: 1.2)),
+                ),
+                if (panelCount > 0)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: signal.action,
+                      borderRadius: const BorderRadius.all(Radius.circular(12)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      child: Text(
+                        '$panelCount',
+                        style: sans(12, weight: FontWeight.w600, height: 1.1, color: signal.onAction),
+                      ),
                     ),
                   ),
+                SignalIcon(
+                  filtersOpen ? SignalIcons.up : SignalIcons.down,
+                  size: 16,
+                  color: filtersOpen || panelCount > 0 ? signal.action : signal.muted,
                 ),
-              SignalIcon(
-                filtersOpen ? SignalIcons.up : SignalIcons.down,
-                size: 16,
-                color: filtersOpen || panelCount > 0 ? signal.action : signal.muted,
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

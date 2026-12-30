@@ -4,7 +4,7 @@ import sys
 import time
 
 import pytest
-from phone import eventually, said
+from phone import eventually, pending, said
 from playwright.sync_api import expect
 from test_capture import KEPT, NewOwner, records
 from test_vehicles import add_through_api
@@ -55,7 +55,7 @@ def test_maintenance_oil_change(
     page.reload()
     phone.ready()
     expect(said(page, "Chain service").first).to_be_visible()
-    expect(said(page, "Pending").first).to_be_visible()
+    expect(pending(page).first).to_be_visible()
     assert len(records(phone)) == 1
     phone.context.set_offline(False)
     eventually(lambda: len(records(phone)) == 2)

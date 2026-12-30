@@ -1,5 +1,6 @@
 """Search, filters, monthly totals, detail round-trip and wide table on History."""
 
+import re
 from uuid import uuid4
 
 import pytest
@@ -13,6 +14,7 @@ def _post_record(phone: Phone, garage_id: str, endpoint: str, payload: dict[str,
     response = phone.context.request.post(
         f"{ORIGIN}/api/v1/garages/{garage_id}/records/{endpoint}/",
         data=payload,
+        headers={"X-CSRFToken": phone.fetch("/api/v1/auth/session/")["csrf_token"]},
     )
     assert response.status == 201, f"{endpoint} failed: {response.status} {response.text()}"
 
@@ -88,7 +90,7 @@ def test_history_search_filters_and_detail_roundtrip(new_owner: NewOwner, theme:
 
     # Go offline and exercise client-side search, filters, empty-filter state and detail round-trip.
     phone.context.set_offline(True)
-    phone.enter("Search history", "tensioning")
+    phone.enter(re.compile("^Search history"), "tensioning")
     expect(said(page, "Oil change").first).to_be_visible()
     expect(said(page, "Trans-Java")).to_have_count(0)
 
@@ -100,9 +102,9 @@ def test_history_search_filters_and_detail_roundtrip(new_owner: NewOwner, theme:
     expect(said(page, "Trans-Java")).to_have_count(0)
 
     # Empty-filter state is distinct from an empty garage.
-    phone.enter("Search history", "no-such-workshop-xyz")
-    expect(said(page, "No matching records").first).to_be_visible()
-    expect(said(page, "Nothing logged yet")).to_have_count(0)
+    phone.enter(re.compile("^Search history"), "no-such-workshop-xyz")
+    expect(page.get_by_role("group", name=re.compile("^No matching records"))).to_be_visible()
+    expect(page.get_by_role("group", name=re.compile("^Nothing logged yet"))).to_have_count(0)
     phone.button("Clear filters").first.click()
     expect(said(page, "Trans-Java").first).to_be_visible()
 
@@ -112,7 +114,7 @@ def test_history_search_filters_and_detail_roundtrip(new_owner: NewOwner, theme:
     expect(said(page, "Oil change").first).to_be_visible()
     expect(said(page, "Trans-Java")).to_have_count(0)
     phone.shot(f"history-phone-{theme}")
-    phone.console.clear()
+    phone.context.set_offline(False)
 
 
 def test_history_wide_table_layout(new_owner: NewOwner) -> None:
@@ -137,7 +139,7 @@ def test_history_wide_table_layout(new_owner: NewOwner) -> None:
 
     phone.open("/history")
     page = phone.page
-    expect(said(page, "Recorded amount").first).to_be_visible(timeout=15_000)
-    expect(said(page, "Vehicle").first).to_be_visible()
+    header = page.get_by_role("group", name=re.compile("Date Vehicle .*Recorded amount"))
+    expect(header).to_be_visible(timeout=15_000)
     expect(said(page, "Trans-Java").first).to_be_visible()
     phone.shot("history-wide-dark")

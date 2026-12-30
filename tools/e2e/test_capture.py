@@ -8,7 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 import pytest
-from phone import HOME, ORIGIN, Phone, eventually, said
+from phone import HOME, ORIGIN, Phone, eventually, pending, said
 from playwright.sync_api import Route, expect
 from test_vehicles import add_through_api, garage_id, vehicles
 
@@ -110,7 +110,7 @@ def test_a_reading_is_saved_within_five_seconds(
         "meter_change": "none",
         "meter_end_value": None,
     }
-    expect(said(page, "Pending")).to_have_count(0)
+    expect(pending(page)).to_have_count(0)
     phone.shot(f"reading-saved{renderer[1:]}")
     assert any(
         name.startswith("drift_db/") and size > 0 for name, size in page.evaluate(STORED).items()
@@ -129,18 +129,18 @@ def test_an_offline_reading_survives_a_reload_and_arrives_once(rider: NewOwner) 
     expect(page.get_by_role("group", name="Saved on this device", exact=True).first).to_be_visible()
     expect(page).to_have_url(HOME)
     expect(drums(phone, "18,742")).to_be_visible()
-    expect(said(page, "Pending").first).to_be_visible()
+    expect(pending(page).first).to_be_visible()
     phone.shot("reading-offline-home")
     phone.button("History").click()
     expect(said(page, "18,742\u00a0km").first).to_be_visible()
-    expect(said(page, "Pending").first).to_be_visible()
+    expect(pending(page).first).to_be_visible()
     phone.shot("reading-offline-history")
     assert records(phone) == []
 
     page.reload()
     phone.ready()
     expect(said(page, "18,742\u00a0km").first).to_be_visible()
-    expect(said(page, "Pending").first).to_be_visible()
+    expect(pending(page).first).to_be_visible()
     stored = page.evaluate(STORED)
     assert any(name.startswith("drift_db/") and size > 0 for name, size in stored.items()), stored
 
@@ -148,7 +148,7 @@ def test_an_offline_reading_survives_a_reload_and_arrives_once(rider: NewOwner) 
     page.route(READINGS, lambda route: route.abort())
     phone.context.set_offline(False)
     expect(said(page, "18,742\u00a0km").first).to_be_visible()
-    expect(said(page, "Pending").first).to_be_visible()
+    expect(pending(page).first).to_be_visible()
     phone.button("Home").click()
     expect(drums(phone, "18,742")).to_be_visible()
     assert records(phone) == []
@@ -159,7 +159,7 @@ def test_an_offline_reading_survives_a_reload_and_arrives_once(rider: NewOwner) 
     phone.button("Sync now").click()
     expect(said(page, "Everything is synced").first).to_be_visible()
     phone.button("Close").last.click()
-    expect(said(page, "Pending")).to_have_count(0)
+    expect(pending(page)).to_have_count(0)
     expect(page.get_by_role("button", name="Sync:")).to_have_count(0)
     assert [record["reading"]["entered_value"] for record in records(phone)] == ["18742.0"]
     phone.console.clear()  # The failed requests are this test's own doing.
@@ -181,10 +181,10 @@ def test_a_lost_answer_is_retried_without_a_second_record(rider: NewOwner) -> No
     page.route(READINGS, lose_the_first_answer)
     log(phone, "18742")
     eventually(lambda: len(records(phone)) == 1)
-    expect(said(page, "Pending").first).to_be_visible()
+    expect(pending(page).first).to_be_visible()
     [first] = records(phone)
     # Nobody touches the phone. The app tries again by itself.
-    expect(said(page, "Pending")).to_have_count(0, timeout=20_000)
+    expect(pending(page)).to_have_count(0, timeout=20_000)
     assert [status for _, status in sent] == [201, 200]
     assert {client_id for client_id, _ in sent} == {first["client_id"]}
     assert records(phone) == [first]
@@ -396,7 +396,7 @@ def test_offline_note_keeps_its_reading_and_tags(rider: NewOwner) -> None:
     assert not records(phone)
     phone.context.set_offline(False)
     eventually(lambda: len(records(phone)) == 1)
-    expect(said(page, "Pending")).to_have_count(0, timeout=15_000)
+    expect(pending(page)).to_have_count(0, timeout=15_000)
     [saved] = records(phone)
     assert saved["record_type"] == "note"
     assert saved["notes"] == "Front brake squeaks"

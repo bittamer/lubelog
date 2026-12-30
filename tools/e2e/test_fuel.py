@@ -4,7 +4,7 @@ import sys
 import time
 
 import pytest
-from phone import eventually, said
+from phone import eventually, pending, said
 from playwright.sync_api import Route, expect
 from test_capture import KEPT, NewOwner, records
 from test_vehicles import add_through_api
@@ -37,11 +37,11 @@ def test_fuel(new_owner: NewOwner, theme: str, capfd: pytest.CaptureFixture[str]
     page.reload()
     phone.ready()
     expect(said(page, "250,000").first).to_be_visible(timeout=15_000)
-    expect(said(page, "Pending").first).to_be_visible()
+    expect(pending(page).first).to_be_visible()
     assert not records(phone)
     phone.context.set_offline(False)
     eventually(lambda: len(records(phone)) == 1)
-    expect(said(page, "Pending")).to_have_count(0, timeout=15_000)
+    expect(pending(page)).to_have_count(0, timeout=15_000)
     [saved] = records(phone)
     assert saved["record_type"] == "fuel"
     assert saved["total_amount"] == "250000.000"
@@ -70,8 +70,8 @@ def test_fuel(new_owner: NewOwner, theme: str, capfd: pytest.CaptureFixture[str]
         page.route("**/api/v1/garages/*/records/fuel/", interrupt)
         phone.enter("Volume (L)", "3.125")
         phone.button("Save fuel").click()
-        expect(said(page, "Pending").first).to_be_visible()
-        expect(said(page, "Pending")).to_have_count(0, timeout=20_000)
+        expect(pending(page).first).to_be_visible()
+        expect(pending(page)).to_have_count(0, timeout=20_000)
         [volume, original] = records(phone)
         assert original == saved
         assert volume["fuel"]["volume"] == "3.125000"

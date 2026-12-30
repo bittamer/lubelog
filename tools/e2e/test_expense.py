@@ -6,7 +6,7 @@ import time
 from decimal import Decimal
 
 import pytest
-from phone import Phone, eventually, said
+from phone import Phone, eventually, pending, said
 from playwright.sync_api import Route, expect
 from test_capture import KEPT, NewOwner, records
 from test_vehicles import add_through_api
@@ -67,7 +67,7 @@ def test_expense_offline_retry(new_owner: NewOwner) -> None:
     page.reload()
     phone.ready()
     expect(said(page, "Station").first).to_be_visible()
-    expect(said(page, "Pending").first).to_be_visible()
+    expect(pending(page).first).to_be_visible()
     phone.shot("expense-offline")
     sent: list[tuple[str, int]] = []
 
@@ -81,7 +81,7 @@ def test_expense_offline_retry(new_owner: NewOwner) -> None:
 
     page.route(EXPENSES, lose_first_answer)
     phone.context.set_offline(False)
-    expect(said(page, "Pending")).to_have_count(0, timeout=30_000)
+    expect(pending(page)).to_have_count(0, timeout=30_000)
     [payment] = records(phone)
     assert sent == [(payment["client_id"], 201), (payment["client_id"], 200)]
     assert payment["expense"]["label"] == "Station"

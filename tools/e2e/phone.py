@@ -61,7 +61,7 @@ class Phone:
         # Flutter paints a canvas. This hidden button turns on the tree assistive tools use.
         page.locator("flt-semantics-placeholder").dispatch_event("click")
 
-    def enter(self, label: str, text: str) -> None:
+    def enter(self, label: str | re.Pattern[str], text: str) -> None:
         """Replace what a field holds. On a busy computer, keys pressed while Flutter still opens
         its text input get lost, so look at what arrived."""
         box = self.page.get_by_role("textbox", name=label, exact=True)
@@ -136,9 +136,14 @@ def make_proof_old(username: str) -> None:
     compose("exec", "-T", "web", "python", "manage.py", "shell", "-c", script)
 
 
-def said(page: Page, text: str) -> Locator:
+def said(page: Page, text: str | re.Pattern[str]) -> Locator:
     """A message on the screen, apart from the copy Flutter announces to screen readers."""
     return page.locator("flt-semantics-host").get_by_text(text)
+
+
+def pending(page: Page) -> Locator:
+    """Match the status without also matching the monthly Recorded spending heading."""
+    return said(page, re.compile(r"\bPending\b"))
 
 
 def status(phone: Phone, path: str) -> int:

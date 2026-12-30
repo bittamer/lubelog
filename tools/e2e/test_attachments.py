@@ -7,7 +7,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from phone import ORIGIN, PASSWORD, Phone, compose, eventually, said, status
+from phone import ORIGIN, PASSWORD, Phone, compose, eventually, pending, said, status
 from playwright.sync_api import Locator, Page, Route, expect
 from test_capture import KEPT, STORED, drums, open_form, records, type_reading
 from test_vehicles import add_through_api, garage_id
@@ -186,7 +186,7 @@ def test_a_receipt_and_a_pdf_travel_with_their_reading(rider: NewOwner, renderer
     phone.button("History").click()
     page.get_by_role("button", name=re.compile("2 files")).click()
     expect(page.get_by_role("heading", name="Odometer reading")).to_be_visible()
-    expect(said(page, "Pending")).to_have_count(0)
+    expect(pending(page)).to_have_count(0)
     phone.shot(f"files-record{renderer[1:]}")
     file_row(phone, "invoice.pdf").click()
     expect(said(page, "Page 1 of 2")).to_be_visible()
@@ -265,7 +265,7 @@ def test_an_interrupted_upload_is_finished_after_a_restart_with_one_file(rider: 
     )
     phone.open("/history")
     eventually(lambda: len(attached(phone)) == 2)
-    expect(said(page, "Pending")).to_have_count(0, timeout=15_000)
+    expect(pending(page)).to_have_count(0, timeout=15_000)
     expect(page.get_by_role("button", name=re.compile("^Sync:"))).to_have_count(0)
     assert sent[0] in {url for url, _ in again}, "sent again under the same ID"
     assert {answer for _, answer in again} == {200}
