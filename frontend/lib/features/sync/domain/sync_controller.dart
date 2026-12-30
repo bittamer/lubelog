@@ -66,6 +66,15 @@ class SyncController extends Notifier<SyncState> {
     return SyncState(problem: confirmed ? null : SyncProblem.unreachable);
   }
 
+  Future<void> undo(NewRecord entry, String id, Set<String> files) async {
+    if (_left) throw const ApiFailure(ApiFailure.notAuthenticated);
+    try {
+      await _engine.undo(entry, id, files);
+    } finally {
+      if (!_left) unawaited(sync(pull: false));
+    }
+  }
+
   /// Always exchange changes. With [pull], refresh profiles even without a vehicle change.
   /// Queue requests during a pass so nothing saved meanwhile is left out.
   Future<void> sync({bool pull = true, bool refusedToo = false}) async {

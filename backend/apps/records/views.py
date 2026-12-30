@@ -296,7 +296,10 @@ class RecordView(APIView):
         operation_id="delete_record",
         tags=["records"],
         parameters=[ExpectedVersionSerializer],
-        description="Remove this version and its files. A stale version returns 409.",
+        description=(
+            "Remove this version and its files. A stale version returns 409. "
+            "Repeating the same removal as a writer returns 204."
+        ),
         responses={204: None, **_errors(400, 401, 403, 404, 409)},
     )
     def delete(self, request: Request, garage_id: UUID, record_id: UUID) -> Response:

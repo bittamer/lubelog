@@ -1,6 +1,7 @@
 import '../api/api_failure.dart';
 import '../api/generated/odometrix_api.dart';
 import '../storage/attachment_store.dart';
+import '../storage/local_database.dart';
 import '../storage/local_store.dart';
 import 'attachment_api.dart';
 import 'record_api.dart';
@@ -28,6 +29,31 @@ class SyncEngine {
 
   /// This device no longer has the bytes it should send.
   static const fileMissing = 'file_missing';
+
+  /// Only a capture which beat the first send can be undone offline. Otherwise
+  /// recover the server ID with the same idempotent submission, never a new ID.
+  Future<void> undo(NewRecord entry, String id, Set<String> files) async {
+    var record = await _attachments.beginUndo(entry, id, files);
+    if (record == null) return;
+    if (record.syncStatus != SyncStatus.synced) {
+      await _store.accept(await _api.sendRecord(record));
+      record = await _attachments.beginUndo(entry, id, files);
+      if (record == null || record.syncStatus != SyncStatus.synced) throw const RecordChanged();
+    }
+    try {
+      await _api.remove(record);
+    } on ApiFailure catch (failure) {
+      if (failure.code != ApiFailure.unreachable) {
+        if (refusals.contains(failure.code) || failure.code == 'stale_record') {
+          await _attachments.refuseUndo(record);
+        }
+        rethrow;
+      }
+      // One identical retry can confirm a lost 204. A 404 alone proves nothing.
+      await _api.remove(record);
+    }
+    if (!await _attachments.dropRecord(record, undoFiles: files)) throw const RecordChanged();
+  }
 
   /// Send what waits here, records before the files that belong to them. A refused one does not
   /// hold up the others. Throws at the first failure that would meet every one, and leaves the

@@ -1955,6 +1955,24 @@ abstract class Strings {
   /// **'This browser can’t store records safely, so nothing can be saved here. Free some space, update the browser or leave private browsing, then try again.'**
   String get storageUnavailable;
 
+  /// No description provided for @undoSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoSave;
+
+  /// No description provided for @entryRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry removed'**
+  String get entryRemoved;
+
+  /// No description provided for @undoUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t confirm removal. Check History after syncing.'**
+  String get undoUnconfirmed;
+
   /// No description provided for @savedHere.
   ///
   /// In en, this message translates to:

@@ -161,7 +161,7 @@ class RecordsClient {
     return models.TimelineRecord.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Remove this version and its files. A stale version returns 409.
+  /// Remove this version and its files. A stale version returns 409. Repeating the same removal as a writer returns 204.
   Future<void> deleteRecord({
     Map<String, Object?> extra = const {
       "openapi.security": [

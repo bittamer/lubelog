@@ -875,6 +875,7 @@ paths:
     delete:
       operationId: delete_record
       description: Remove this version and its files. A stale version returns 409.
+        Repeating the same removal as a writer returns 204.
       parameters:
       - in: path
         name: garage_id

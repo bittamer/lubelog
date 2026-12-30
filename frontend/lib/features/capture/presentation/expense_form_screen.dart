@@ -249,6 +249,8 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
     final account = widget.account;
     final sync = ref.read(syncProvider(account).notifier);
     final messenger = ScaffoldMessenger.of(context);
+    final created = widget.edit == null;
+    final fileIds = {for (final file in draft.files) file.clientId};
     final store = ref.read(attachmentStoreProvider(account));
     setState(() {
       draft.busy = true;
@@ -272,8 +274,10 @@ class _ExpenseFormState extends ConsumerState<_ExpenseForm> {
     }
     if (widget.edit == null) _pending.remove((account, entry.vehicleId));
     rememberVehicle(account, entry.vehicleId);
-    if (messenger.mounted) confirmSaved(messenger, id);
-    if (widget.edit == null) unawaited(sync.sync(pull: false));
+    if (messenger.mounted) {
+      confirmSaved(messenger, account, id, created ? entry : null, fileIds);
+    }
+    if (created) unawaited(sync.sync(pull: false));
     if (mounted) _close();
   }
 

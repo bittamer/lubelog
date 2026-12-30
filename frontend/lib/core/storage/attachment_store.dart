@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -445,6 +446,20 @@ class AttachmentStore {
     final applied = await _store.applyPages(pages, previous, summary, (database, page) async {
       final answer = page.files;
       final garageId = page.garageId;
+      for (final id in page.removedRecords) {
+        final key = 'undo:$garageId:$id';
+        final marker = await (database.select(
+          database.localMeta,
+        )..where((row) => row.name.equals(key))).getSingleOrNull();
+        if (marker == null) continue;
+        if (marker.value.isNotEmpty) {
+          // The DELETE may have committed without a response. Only the files
+          // selected at capture were included in the owner's Undo.
+          final ids = (jsonDecode(marker.value) as List<Object?>).cast<String>().toSet();
+          gone.addAll(await _removeFiles(database, garageId, id, ids));
+        }
+        await database.delete(database.localMeta).delete(marker);
+      }
       final ids = [...answer.removed, for (final file in answer.attachments) file.clientId];
       if (ids.isEmpty) return;
       final rows = await (database.select(
@@ -457,7 +472,9 @@ class AttachmentStore {
         await _delete(database, row);
         if (row.file case final file?) gone.add(file);
       }
+      final undone = await LocalStore.undone(database, garageId);
       for (final attachment in answer.attachments) {
+        if (undone.contains(attachment.recordClientId)) continue;
         final before = known[attachment.clientId];
         if (_removed.contains(attachment.clientId)) continue;
         if (before == null) {
@@ -505,9 +522,66 @@ class AttachmentStore {
     await _forget([?file]);
   }
 
+  /// Compare against the capture inside the same transaction that competes
+  /// with beginAttempt. Null means the unsent record was cancelled locally.
+  Future<LocalRecord?> beginUndo(NewRecord entry, String id, Set<String> files) async {
+    final gone = <String>[];
+    final result = await _store.write((database) async {
+      final garage = entry.garageId;
+      final current = await (database.select(
+        database.localRecords,
+      )..where((r) => r.garageId.equals(garage) & r.clientId.equals(id))).getSingleOrNull();
+      if (current == null ||
+          (current.syncStatus == SyncStatus.synced ? current.version != 1 : !entry.matches(current))) {
+        return (false, current);
+      }
+      final rows = await _of(database, garage, id).get();
+      if (rows.any((row) => !files.contains(row.clientId))) return (false, current);
+      if (current.syncStatus == SyncStatus.synced) {
+        if (rows.any((row) => row.syncStatus != SyncStatus.synced)) {
+          await database
+              .into(database.localMeta)
+              .insertOnConflictUpdate(
+                LocalMetaCompanion.insert(name: 'undo:$garage:$id', value: jsonEncode(files.toList())),
+              );
+        }
+        return (true, current);
+      }
+      if (current.attempts > 0) return (true, current);
+      gone.addAll(await _removeFiles(database, garage, id, files));
+      await database.delete(database.localRecords).delete(current);
+      return (true, null);
+    });
+    if (!result.$1) throw const RecordChanged();
+    await _forget(gone);
+    return result.$2;
+  }
+
+  /// A definite refusal leaves the owner in charge of every pending receipt.
+  /// Do not clear another tab's guard for an acknowledged deletion.
+  Future<void> refuseUndo(LocalRecord record) => _store.write((database) async {
+    final key = 'undo:${record.garageId}:${record.clientId}';
+    await (database.delete(database.localMeta)..where((row) => row.name.equals(key) & row.value.equals('').not())).go();
+  });
+
+  static Future<List<String>> _removeFiles(
+    LocalDatabase database,
+    String garage,
+    String id,
+    Set<String> pending,
+  ) async {
+    final gone = <String>[];
+    for (final row in await _of(database, garage, id).get()) {
+      if (row.syncStatus != SyncStatus.synced && !pending.contains(row.clientId)) continue;
+      await _delete(database, row);
+      if (row.file case final name?) gone.add(name);
+    }
+    return gone;
+  }
+
   /// A local deletion must win the race with beginAttempt. A server deletion
   /// can reclaim confirmed copies, never a file another tab has just queued.
-  Future<bool> dropRecord(LocalRecord original) async {
+  Future<bool> dropRecord(LocalRecord original, {Set<String>? undoFiles}) async {
     final gone = await _store.write((database) async {
       final record = database.delete(database.localRecords)
         ..where((r) => r.garageId.equals(original.garageId) & r.clientId.equals(original.clientId));
@@ -517,20 +591,15 @@ class AttachmentStore {
       final unsent = original.syncStatus != SyncStatus.synced;
       if (unsent && (current != original || original.attempts != 0)) return null;
       if (!unsent && current != null && current.serverId != original.serverId) return null;
-      final rows =
-          await (database.select(database.localAttachments)..where(
-                (file) => file.garageId.equals(original.garageId) & file.recordClientId.equals(original.clientId),
-              ))
-              .get();
-      for (final row in rows) {
-        if (!unsent && row.syncStatus != SyncStatus.synced) continue;
-        await _delete(database, row);
+      final garage = original.garageId, id = original.clientId;
+      if (undoFiles != null && current != null) {
+        await database
+            .into(database.localMeta)
+            .insertOnConflictUpdate(LocalMetaCompanion.insert(name: 'undo:$garage:$id', value: ''));
       }
+      final pending = unsent ? {for (final row in await _of(database, garage, id).get()) row.clientId} : undoFiles;
       await record.go();
-      return [
-        for (final row in rows)
-          if (unsent || row.syncStatus == SyncStatus.synced) ?row.file,
-      ];
+      return _removeFiles(database, garage, id, pending ?? const {});
     });
     if (gone == null) return false;
     await _forget(gone);
@@ -551,4 +620,8 @@ class AttachmentStore {
     });
     await _forget(files);
   }
+}
+
+class RecordChanged implements Exception {
+  const RecordChanged();
 }

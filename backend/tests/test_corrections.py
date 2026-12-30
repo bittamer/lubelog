@@ -57,6 +57,8 @@ def test_change_and_remove(browser: Browser, sari: User) -> None:
     assert browser.get(f"{changes}?cursor={cursor}").json()["records"] == [updated]
     assert browser.delete(current).status_code == 409
     assert browser.delete(path + "?version=2").status_code == 204
+    garage.memberships.filter(user=other).update(role=Role.VIEWER)
+    assert viewer.delete(path + "?version=2").status_code == 403
     assert browser.get(f"{changes}?cursor={cursor}").json()["removed_records"] == [
         body["client_id"]
     ]
@@ -160,6 +162,12 @@ def test_receipt_survives_edit_then_leaves_with_record(browser: Browser, sari: U
     changes = f"garages/{garage.pk}/changes/"
     cursor = browser.get(changes).json()["cursor"]
     assert browser.delete(path + "?version=2").status_code == 204
+    # The first reply was lost. Only that exact deletion can be confirmed again.
+    assert browser.delete(path + "?version=2").status_code == 204
+    assert browser.delete(path + "?version=1").status_code == 404
+    assert browser.post(readings(garage), body).status_code == 409
+    assert upload(browser, vehicle, receipt, record_client_id=body["client_id"]).status_code == 410
+    assert upload(browser, vehicle, uuid4(), record_client_id=body["client_id"]).status_code == 404
     assert content(browser, garage, receipt).status_code == 404
     page = browser.get(f"{changes}?cursor={cursor}").json()
     assert page["files"]["removed"] == [str(receipt)]
@@ -185,3 +193,36 @@ def test_identity_and_archive_guard(browser: Browser, sari: User) -> None:
     assert replace(browser, url, {"reading": body}).status_code == 409
     assert browser.delete(url).status_code == 409
     assert browser.get(timeline(garage)).json()["records"] == [saved]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_undo_racing_receipt(browser: Browser, sari: User) -> None:
+    garage = ensure_personal_garage(sari)
+    vehicle = add_vehicle(garage, "XSR")
+    browser.login()
+    body = reading(vehicle)
+    saved = browser.post(readings(garage), body).json()
+    path = f"{timeline(garage)}{saved['id']}/?version=1"
+    receipt = uuid4()
+    ready = Barrier(2)
+
+    def send() -> int:
+        try:
+            device = Browser()
+            device.login()
+            ready.wait(5)
+            response = upload(device, vehicle, receipt, record_client_id=body["client_id"])
+            return int(response.status_code)
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(1) as workers:
+        reply = workers.submit(send)
+        ready.wait(5)
+        assert browser.delete(path).status_code == 204
+        assert reply.result() in (200, 404)
+    assert content(browser, garage, receipt).status_code == 404
+    assert browser.post(readings(garage), body).status_code == 409
+    retry = upload(browser, vehicle, receipt, record_client_id=body["client_id"])
+    assert retry.status_code in (404, 410)
+    assert browser.get(timeline(garage)).json()["records"] == []

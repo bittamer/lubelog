@@ -1038,6 +1038,15 @@ class StringsEn extends Strings {
       'This browser can’t store records safely, so nothing can be saved here. Free some space, update the browser or leave private browsing, then try again.';
 
   @override
+  String get undoSave => 'Undo';
+
+  @override
+  String get entryRemoved => 'Entry removed';
+
+  @override
+  String get undoUnconfirmed => 'Couldn’t confirm removal. Check History after syncing.';
+
+  @override
   String get savedHere => 'Saved on this device';
 
   @override
