@@ -24,6 +24,10 @@ Include archived vehicles for their ownership periods (`purchased_at` through `s
 - For plug-in hybrids show separate inputs and combined energy cost per distance. Avoid attributing all distance to either source. Report charging energy and consumption separately. Flag incomplete data. Compare efficiency only across compatible vehicles. Compare expenditure, energy cost per distance, total cost per distance, distance and maintenance spending across powertrains.
 - Make metrics traceable to the contributing records. Defer generated commentary.
 
+### Fuel in Energy
+
+Select a vehicle or use All vehicles to see separate fuel results for the selected period. Expand an economy result to inspect its full-tank intervals, or an average unit price to see priced purchases. Select a fill to open the original record. Economy uses intervals ending in the period. Unit prices use purchases made in the period, even when no odometer reading is available. See [fuel intervals](adr/0035-fuel-intervals.md) for mixed grades, missing data and unit conversions.
+
 ## Export
 
 Provide CSV for underlying records and filtered datasets plus a simple printable vehicle history. Defer customizable reports and elaborate PDF dashboards.

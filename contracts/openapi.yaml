@@ -593,6 +593,113 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
           description: ''
+  /api/v1/garages/{garage_id}/analytics/fuel/:
+    get:
+      operationId: get_fuel_analytics
+      description: Exact decimal totals per vehicle for intervals ending in the period
+        and priced purchases by grade. Divide after aggregation.
+      parameters:
+      - in: query
+        name: active_only
+        schema:
+          type: boolean
+          default: false
+        description: Exclude archived vehicles when inspecting all vehicles.
+      - in: query
+        name: end
+        schema:
+          type:
+          - string
+          - 'null'
+          format: date
+        description: Inclusive end date (YYYY-MM-DD). Required when period is custom.
+      - in: path
+        name: garage_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: period
+        schema:
+          enum:
+          - this_month
+          - last_month
+          - last_3_months
+          - last_6_months
+          - last_12_months
+          - this_year
+          - all_time
+          - custom
+          type: string
+          default: last_6_months
+          minLength: 1
+        description: |-
+          Preset period, or custom with start and end.
+
+          * `this_month` - This Month
+          * `last_month` - Last Month
+          * `last_3_months` - Last 3 Months
+          * `last_6_months` - Last 6 Months
+          * `last_12_months` - Last 12 Months
+          * `this_year` - This Year
+          * `all_time` - All Time
+          * `custom` - Custom
+      - in: query
+        name: start
+        schema:
+          type:
+          - string
+          - 'null'
+          format: date
+        description: Inclusive start date (YYYY-MM-DD). Required when period is custom.
+      - in: query
+        name: time_zone
+        schema:
+          type: string
+          minLength: 1
+          default: UTC
+          maxLength: 64
+        description: IANA time zone for calendar dates and buckets, such as Asia/Jakarta.
+      - in: query
+        name: vehicle_id
+        schema:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        description: Limit to one vehicle in this garage.
+      tags:
+      - analytics
+      security:
+      - sessionCookie: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FuelReport'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+          description: ''
   /api/v1/garages/{garage_id}/attachments/:
     get:
       operationId: list_attachments
@@ -2819,6 +2926,80 @@ components:
           $ref: '#/components/schemas/CalculatedEnum'
       required:
       - unit
+    FuelInterval:
+      type: object
+      properties:
+        grade:
+          type:
+          - string
+          - 'null'
+          description: Null for mixed grades, empty for unnamed.
+        distance_km:
+          type: string
+        litres:
+          type: string
+        client_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Opening boundary first, then purchases included in litres.
+      required:
+      - client_ids
+      - distance_km
+      - grade
+      - litres
+    FuelPrice:
+      type: object
+      properties:
+        grade:
+          type: string
+        currency:
+          type: string
+        amount:
+          type: string
+          description: Sum of pump price times entered volume for priced fills.
+        litres:
+          type: string
+        client_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - amount
+      - client_ids
+      - currency
+      - grade
+      - litres
+    FuelReport:
+      type: object
+      properties:
+        vehicle_id:
+          type: string
+          format: uuid
+        distance_km:
+          type:
+          - string
+          - 'null'
+        litres:
+          type:
+          - string
+          - 'null'
+        intervals:
+          type: array
+          items:
+            $ref: '#/components/schemas/FuelInterval'
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/FuelPrice'
+      required:
+      - distance_km
+      - intervals
+      - litres
+      - prices
+      - vehicle_id
     FuelRequest:
       type: object
       properties:

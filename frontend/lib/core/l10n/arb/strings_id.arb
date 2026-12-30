@@ -662,5 +662,15 @@
   "statsDiscontinuityOnly": "Penurunan atau penggantian odometer yang belum selesai mencakup rentang ini, sehingga jarak tidak ditebak.",
   "statsCostsPlaceholder": "Tren pengeluaran, biaya per jarak, dan rincian kategori akan tampil di sini.",
   "statsEnergyPlaceholder": "Konsumsi bahan bakar, efisiensi pengisian daya, dan tren harga satuan akan tampil di sini.",
-  "statsMaintenancePlaceholder": "Frekuensi servis, biaya perawatan, dan interval akan tampil di sini."
+  "statsMaintenancePlaceholder": "Frekuensi servis, biaya perawatan, dan interval akan tampil di sini.",
+  "statsFuelEconomy": "Konsumsi bahan bakar",
+  "statsFuelPeriod": "Tangki penuh terakhir pada tiap interval dalam periode ini",
+  "statsFuelSparse": "Diperlukan dua tangki penuh dengan bacaan odometer dan volume pengisian yang diketahui di antaranya.",
+  "statsFuelPrice": "Harga satuan rata-rata",
+  "statsFuelMixed": "Campuran jenis BBM",
+  "statsFuelUnnamed": "Jenis BBM tidak dicatat",
+  "statsFuelOpening": "Tangki awal · volume tidak dihitung",
+  "statsFuelClosing": "Tangki akhir",
+  "statsFuelAll": "Semua jenis BBM",
+  "statsFuelHybrid": "Hibrida plug-in juga bisa menggunakan listrik sehingga jarak per satuan BBM tidak tersedia."
 }

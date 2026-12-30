@@ -252,4 +252,7 @@ Energy cost plus the cost of maintenance, including repairs and upgrades.
 Running cost plus standalone vehicle expenses for the period. Vehicle purchase and sale amounts are excluded.
 
 **Full-tank interval**:
-The distance and fuel recorded between two full tanks with no missed fill-up. Fuel includes partial fills and the closing fill.
+The distance and fuel recorded between two full tanks with no missed fill-up. Fuel includes partial fills and the closing fill. The opening tank contributes its reading only. Stats assigns the interval to the closing date.
+
+**Mixed grades**:
+A full-tank interval whose counted purchases have different fuel grades. Its distance cannot be assigned to any single grade.

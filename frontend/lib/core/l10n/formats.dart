@@ -106,6 +106,11 @@ class Formats {
     return rate == null ? null : '${_money(rate, currency)}/$distanceUnit';
   }
 
+  String? fuelUnitPrice(Decimal amount, String currency, Decimal litres) {
+    final rate = _rate(amount.toRational(), _volume(litres));
+    return rate == null ? null : '${_money(rate, currency)}/$volumeUnit';
+  }
+
   String? fuelEfficiency(Decimal km, Decimal litres) =>
       _efficiency(_rate(_distance(km), _volume(litres)), '$distanceUnit/$volumeUnit');
 

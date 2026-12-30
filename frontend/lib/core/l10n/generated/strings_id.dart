@@ -2234,4 +2234,36 @@ class StringsId extends Strings {
 
   @override
   String get statsMaintenancePlaceholder => 'Frekuensi servis, biaya perawatan, dan interval akan tampil di sini.';
+
+  @override
+  String get statsFuelEconomy => 'Konsumsi bahan bakar';
+
+  @override
+  String get statsFuelPeriod => 'Tangki penuh terakhir pada tiap interval dalam periode ini';
+
+  @override
+  String get statsFuelSparse =>
+      'Diperlukan dua tangki penuh dengan bacaan odometer dan volume pengisian yang diketahui di antaranya.';
+
+  @override
+  String get statsFuelPrice => 'Harga satuan rata-rata';
+
+  @override
+  String get statsFuelMixed => 'Campuran jenis BBM';
+
+  @override
+  String get statsFuelUnnamed => 'Jenis BBM tidak dicatat';
+
+  @override
+  String get statsFuelOpening => 'Tangki awal · volume tidak dihitung';
+
+  @override
+  String get statsFuelClosing => 'Tangki akhir';
+
+  @override
+  String get statsFuelAll => 'Semua jenis BBM';
+
+  @override
+  String get statsFuelHybrid =>
+      'Hibrida plug-in juga bisa menggunakan listrik sehingga jarak per satuan BBM tidak tersedia.';
 }
