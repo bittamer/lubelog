@@ -198,8 +198,7 @@ def test_full_storage_confirms_nothing_and_keeps_the_form(rider: NewOwner, rende
     open_form(phone)
     type_reading(phone, "18742")
     note = "Before the Bandung trip"
-    page.get_by_role("textbox", name="Note (optional)").click()
-    page.keyboard.type(note)
+    phone.enter("Note (optional)", note)
 
     # The browser itself refuses to store another byte.
     devtools = phone.context.new_cdp_session(page)

@@ -167,6 +167,9 @@ An attachment of the vehicle itself, such as its registration or insurance.
 **Pending file**:
 An attachment that is safe on the device that added it but not yet confirmed by the server. That device has the only copy.
 
+**Pending export**:
+A private download of one account’s unconfirmed records, files, drafts and proposed edits on this device. Downloading it leaves the work in place.
+
 **Cached copy**:
 A file on a device that the server has too. It can be deleted whenever room is needed.
 

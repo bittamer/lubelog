@@ -192,7 +192,16 @@ class _ActionsState extends ConsumerState<_Actions> {
         return;
       }
       if (mounted && ref.read(accountIdProvider) == account) {
-        openForm(context, '${path(Routes.history)}?vehicle=${row.vehicleId}', Routes.record(row.clientId));
+        // Replace the source sheet so it cannot cover Undo after the new save.
+        final destination = '${path(Routes.history)}?vehicle=${row.vehicleId}';
+        final fromHistory = openedInApp(GoRouterState.of(context));
+        Router.neglect(context, () {
+          if (fromHistory) {
+            openForm(context, destination, Routes.history);
+          } else {
+            context.go(destination);
+          }
+        });
       }
     } on Object {
       if (mounted) setState(() => _error = strings.draftFailed);

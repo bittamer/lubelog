@@ -892,6 +892,7 @@ Future<ProviderContainer> launch(
   Map<String, String> saved = const {},
   FakeStorage? storage,
   DateTime? now,
+  DateTime Function()? clock,
   bool? storageKept,
   int? cacheBudget,
   bool camera = true,
@@ -931,6 +932,7 @@ Future<ProviderContainer> launch(
       openFilesProvider.overrideWithValue(kept.openFiles),
       if (cacheBudget != null) cacheBudgetProvider.overrideWithValue(cacheBudget),
       if (now != null) clockProvider.overrideWithValue(() => now),
+      if (clock != null) clockProvider.overrideWithValue(clock),
     ],
   );
   addTearDown(container.dispose);

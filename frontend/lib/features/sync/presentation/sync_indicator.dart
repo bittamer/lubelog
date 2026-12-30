@@ -4,9 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/design/icons.dart';
 import '../../../app/design/signal.dart';
 import '../../../core/l10n/generated/strings.dart';
-import '../../../core/storage/local_database.dart';
-import '../../attachments/domain/attachments.dart';
-import '../../history/domain/timeline.dart';
+import '../../../core/storage/local_store.dart';
 import '../../vehicles/domain/vehicles.dart';
 import '../domain/sync_controller.dart';
 
@@ -14,13 +12,13 @@ import '../domain/sync_controller.dart';
 typedef SyncSignal = ({int waiting, int refused, bool unreachable, bool storage, bool syncing});
 
 /// Records and files the server has not confirmed.
-final syncCountsProvider = Provider.autoDispose<({int waiting, int refused})>((ref) {
-  int count(SyncStatus status) => [
-    ...?ref.watch(timelineProvider).value?.map((record) => record.syncStatus),
-    ...?ref.watch(attachmentsProvider).value?.map((file) => file.syncStatus),
-  ].where((other) => other == status).length;
-  return (waiting: count(SyncStatus.pending), refused: count(SyncStatus.failed));
+final syncCountsProvider = StreamProvider.autoDispose<SyncCounts>((ref) {
+  final account = ref.watch(accountIdProvider);
+  if (account == null) return const Stream.empty();
+  return ref.watch(localStoreProvider(account)).watchSyncCounts();
 });
+
+const noCounts = (waiting: 0, refused: 0, files: 0, cached: 0);
 
 /// Null while there is nothing to say. That includes a record on its way out for the first time, so
 /// an ordinary save online shows nothing.
@@ -28,9 +26,9 @@ final syncSignalProvider = Provider.autoDispose<SyncSignal?>((ref) {
   final account = ref.watch(accountIdProvider);
   if (account == null) return null;
   final state = ref.watch(syncProvider(account));
-  final counts = ref.watch(syncCountsProvider);
+  final counts = ref.watch(syncCountsProvider).value ?? noCounts;
   final late = counts.waiting > 0 && !state.syncing;
-  if (state.problem == null && counts.refused == 0 && !late) return null;
+  if (state.problem == null && counts.refused == 0 && !late && !state.slow) return null;
   return (
     waiting: counts.waiting,
     refused: counts.refused,
@@ -63,7 +61,9 @@ class SyncIndicator extends StatelessWidget {
           ? strings.syncLabel(count)
           : signal.unreachable
           ? strings.syncLabelOffline
-          : strings.syncLabelStorage,
+          : signal.storage
+          ? strings.syncLabelStorage
+          : strings.syncing,
       child: TextButton(
         onPressed: onPressed,
         style: ButtonStyle(

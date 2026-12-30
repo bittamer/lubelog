@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/appearance.dart';
 import '../../../app/design/controls.dart';
+import '../../../app/design/fact_panel.dart';
 import '../../../app/design/icons.dart';
 import '../../../app/design/page_body.dart';
 import '../../../app/design/signal.dart';
@@ -16,8 +17,12 @@ import '../../../core/api/api_failure.dart';
 import '../../../core/api/generated/odometrix_api.dart';
 import '../../../core/l10n/generated/strings.dart';
 import '../../../core/l10n/units.dart';
+import '../../../core/storage/attachment_store.dart';
+import '../../../core/storage/local_store.dart';
 import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../sync/domain/sync_controller.dart';
+import '../../vehicles/domain/vehicles.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -71,6 +76,11 @@ class SettingsScreen extends ConsumerWidget {
         Text(strings.exampleNote, style: sans(13, color: Signal.of(context).muted)),
         const SizedBox(height: 26),
         ActionRow(
+          title: strings.syncStorageTitle,
+          trailing: SignalIcons.right,
+          onPressed: () => openSheet(context, Sheet.sync, Routes.settings),
+        ),
+        ActionRow(
           title: strings.sessions,
           subtitle: strings.sessionsHint,
           trailing: SignalIcons.right,
@@ -91,7 +101,12 @@ class SettingsScreen extends ConsumerWidget {
         ),
         SizedBox(height: 1, child: ColoredBox(color: Signal.of(context).line)),
         const SizedBox(height: Space.xl),
-        _SignOut(provider: auth is SignedIn && auth.throughProvider ? auth.options.provider : null),
+        if (auth is SignedIn)
+          _SignOut(
+            key: ValueKey(auth.user.id),
+            account: auth.user.id,
+            provider: auth.throughProvider ? auth.options.provider : null,
+          ),
       ],
     );
   }
@@ -167,7 +182,8 @@ class _Examples extends ConsumerWidget {
 }
 
 class _SignOut extends ConsumerStatefulWidget {
-  const _SignOut({required this.provider});
+  const _SignOut({super.key, required this.provider, required this.account});
+  final String account;
 
   /// The identity provider that opened this session, if one did.
   final String? provider;
@@ -177,50 +193,110 @@ class _SignOut extends ConsumerStatefulWidget {
 }
 
 class _SignOutState extends ConsumerState<_SignOut> {
-  bool _busy = false;
-  bool _failed = false;
+  bool _busy = false, _provider = false, _confirm = false;
+  PendingWork? _work;
+  String? _problem, _message;
 
-  Future<void> _signOut({bool includeProvider = false}) async {
+  bool get _active => mounted && ref.read(accountIdProvider) == widget.account;
+
+  Future<void> _run(Future<void> Function() action, {bool exporting = false}) async {
+    final strings = Strings.of(context);
     setState(() {
       _busy = true;
-      _failed = false;
+      _problem = _message = null;
     });
     try {
-      await ref.read(authControllerProvider.notifier).signOut(includeProvider: includeProvider);
+      await action();
     } on ApiFailure {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _failed = true;
-      });
+      _problem = strings.signOutFailed;
+    } on Object {
+      _problem = exporting ? strings.exportFailed : strings.syncStorage;
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
+
+  Future<void> _leave({bool sync = false, PendingWork? discard}) => _run(() async {
+    if (sync) await ref.read(syncProvider(widget.account).notifier).sync(refusedToo: true);
+    if (!_active) return;
+    _work = await ref.read(authControllerProvider.notifier).signOut(includeProvider: _provider, discard: discard);
+    _confirm = false;
+    if (mounted && _active && sync) {
+      _problem = switch (ref.read(syncProvider(widget.account)).problem) {
+        SyncProblem.unreachable => Strings.of(context).syncOffline,
+        SyncProblem.storage => Strings.of(context).syncStorage,
+        null => null,
+      };
+    }
+  });
+
+  Future<void> _export() => _run(() async {
+    final work = await ref.read(localStoreProvider(widget.account)).pendingWork();
+    if (!_active) return;
+    _work = work.isEmpty ? null : work;
+    if (work.isEmpty) return;
+    final bytes = await ref.read(attachmentStoreProvider(widget.account)).exportWork(work);
+    if (!mounted || !_active) return;
+    saveCopy('odometrix-pending.json', bytes, 'application/json');
+    _message = Strings.of(context).exportCheck;
+  }, exporting: true);
 
   @override
   Widget build(BuildContext context) {
     final strings = Strings.of(context);
+    const gap = SizedBox(height: Space.md);
+    Widget button(String label, VoidCallback action, [ActionStyle style = ActionStyle.outlined]) =>
+        ActionButton(label: label, style: style, onPressed: _busy ? null : action);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_failed)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.lg),
-            child: Notice(strings.signOutFailed, tone: NoticeTone.problem),
+        if (_problem case final problem?) ...[Notice(problem, tone: NoticeTone.problem), gap],
+        if (_message case final message?) ...[Notice(message, tone: NoticeTone.information), gap],
+        if (_work case final work?) ...[
+          Notice(_confirm ? strings.discardWarning : strings.pendingWarning, tone: NoticeTone.warning),
+          gap,
+          FactPanel(
+            facts: {
+              strings.pendingRecords: '${work.records.length}',
+              strings.pendingFiles: '${work.files.length}',
+              strings.pendingDrafts: '${work.drafts.length}',
+            },
           ),
-        ActionButton(
-          label: _busy ? strings.signingOut : strings.signOut,
-          style: ActionStyle.outlined,
-          onPressed: _busy ? null : _signOut,
-        ),
-        if (widget.provider case final provider?) ...[
-          const SizedBox(height: Space.md),
-          ActionButton(
-            label: strings.signOutProvider(provider),
-            style: ActionStyle.outlined,
-            onPressed: _busy ? null : () => _signOut(includeProvider: true),
+          gap,
+          if (_confirm)
+            button(strings.confirmDiscardSignOut, () => _leave(discard: work), ActionStyle.danger)
+          else ...[
+            if (work.records.isNotEmpty || work.files.isNotEmpty) ...[
+              button(strings.syncSignOut, () => _leave(sync: true), ActionStyle.filled),
+              gap,
+            ],
+            button(strings.exportPending, _export),
+            gap,
+            button(strings.discardSignOut, () => setState(() => _confirm = true), ActionStyle.dangerOutlined),
+          ],
+          gap,
+          button(
+            strings.cancel,
+            () => setState(() {
+              _work = null;
+              _confirm = false;
+              _message = _problem = null;
+            }),
           ),
-          const SizedBox(height: Space.md),
-          Text(strings.signOutProviderHelp(provider), style: sans(14, color: Signal.of(context).muted)),
+        ] else ...[
+          button(_busy ? strings.signingOut : strings.signOut, () {
+            _provider = false;
+            _leave();
+          }),
+          if (widget.provider case final provider?) ...[
+            gap,
+            button(strings.signOutProvider(provider), () {
+              _provider = true;
+              _leave();
+            }),
+            gap,
+            Text(strings.signOutProviderHelp(provider), style: sans(14, color: Signal.of(context).muted)),
+          ],
         ],
       ],
     );

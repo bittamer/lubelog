@@ -231,16 +231,58 @@ class AttachmentStore {
     return name;
   }
 
+  /// Pending bytes must outlive the commit that deletes their references.
+  Future<bool> clearCopies({PendingWork? discard}) async {
+    final cleared = await _store.clearCopies(discard: discard, removeCopy: _files.delete);
+    if (cleared && discard != null) {
+      for (final row in discard.files) {
+        if (row.file case final name?) await _files.delete(name);
+      }
+    }
+    return cleared;
+  }
+
+  /// A portable snapshot. Never report a successful export with a missing original.
+  Future<Uint8List> exportWork(PendingWork work) async {
+    final files = <Map<String, Object?>>[];
+    for (final row in work.files) {
+      final bytes = await read(row);
+      if (bytes == null || bytes.length != row.size) throw StateError('Missing attachment');
+      files.add({...row.toJson()..remove('file'), 'base64': base64Encode(bytes)});
+    }
+    return utf8.encode(
+      jsonEncode({
+        'format': 'odometrix-pending-v1',
+        'records': work.records,
+        'files': files,
+        'drafts': {for (final row in work.drafts) row.name: row.value},
+      }),
+    );
+  }
+
   /// Try [save] again when copies the server also has could be cleared out of its way.
   Future<T> _withRoom<T>(Future<T> Function() save) async {
-    try {
-      return await save();
-    } on StorageUnavailable {
-      rethrow;
-    } on Object catch (error, trace) {
-      if (!await _clearCopies()) Error.throwWithStackTrace(error, trace);
+    final reclaim = [_clearCopies, _store.evictPhotos, _store.evictHistory].iterator;
+    while (true) {
+      try {
+        return await save();
+      } on StorageUnavailable {
+        rethrow;
+      } on Object catch (error, trace) {
+        // A database write can fail as an I/O error when OPFS runs out of room.
+        // Never erase history for a validation error or another programming failure.
+        final pressure = RegExp(
+          'QuotaExceededError|disk (I/O error|is full)|database or disk is full',
+          caseSensitive: false,
+        ).hasMatch(error.toString());
+        while (true) {
+          if (!pressure || !reclaim.moveNext()) {
+            Error.throwWithStackTrace(error, trace);
+          }
+          if (await reclaim.current()) break;
+        }
+      }
     }
-    return save();
   }
 
   static Selectable<LocalAttachment> _copies(LocalDatabase database) => database.select(database.localAttachments)

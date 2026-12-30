@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 // Marked experimental, and the only way to see the worker's own error. pubspec.yaml pins this version.
 // ignore: experimental_member_use
 import 'package:drift/remote.dart' show DriftRemoteException;
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqlite3/common.dart' show SqlError, SqliteException;
 import 'package:uuid/uuid.dart';
@@ -183,6 +184,23 @@ final localStoreProvider = Provider.autoDispose.family<LocalStore, String>((ref,
   ref.onDispose(store.close);
   return store;
 });
+
+typedef SyncCounts = ({int waiting, int refused, int files, int cached});
+
+/// An account-wide snapshot, including refused entries and files blocked by a waiting record.
+class PendingWork {
+  const PendingWork(this.records, this.files, this.drafts);
+  final List<LocalRecord> records;
+  final List<LocalAttachment> files;
+  final List<LocalMetaData> drafts;
+
+  bool get isEmpty => records.isEmpty && files.isEmpty && drafts.isEmpty;
+
+  bool matches(PendingWork other) =>
+      setEquals(records.toSet(), other.records.toSet()) &&
+      setEquals(files.toSet(), other.files.toSet()) &&
+      setEquals(drafts.toSet(), other.drafts.toSet());
+}
 
 /// Owns the connection. A change either reaches storage or throws, and after any failed one the
 /// connection is replaced, because SQLite may still hold in memory what storage never got.
@@ -405,9 +423,33 @@ class LocalStore {
     }),
   );
 
-  /// Incomplete form values belong to this account and never enter the submission queue.
-  Future<void> saveDraft(String garageId, String id, Map<String, Object?> values) =>
-      write((database) => _setMeta(database, 'draft:$garageId:$id', jsonEncode(values)));
+  // Coalesce input while SQLite is busy. Keep at most one waiting snapshot per
+  // form, including when every keystroke would otherwise rewrite a large receipt.
+  final _draftWrites = <String, Future<void>>{};
+  final _latest = <String, Map<String, Object?>>{};
+
+  Future<void> saveDraft(String garageId, String id, Map<String, Object?> values) {
+    final name = 'draft:$garageId:$id';
+    _latest[name] = values;
+    return _draftWrites[name] ??= _flushDraft(name);
+  }
+
+  Future<void> _flushDraft(String name) async {
+    try {
+      while (_latest.containsKey(name)) {
+        await write((db) => _setMeta(db, name, jsonEncode(_latest.remove(name)!)));
+      }
+    } finally {
+      _latest.remove(name);
+      _draftWrites.remove(name);
+    }
+  }
+
+  Future<void> _finishDraft(String name) async {
+    // A failed autosave is reported in the form. The explicit save can still succeed.
+    final pending = _draftWrites[name];
+    if (pending != null) await _quietly(() => pending);
+  }
 
   /// Repeat must not overwrite a draft, even when another tab has just created one.
   Future<bool> startDraft(String garageId, String id, Map<String, Object?> values) => write((database) async {
@@ -417,28 +459,97 @@ class LocalStore {
     return true;
   });
 
-  Future<Map<String, Object?>?> draft(String garageId, String id) => read((database) async {
-    final body = await _meta(database, 'draft:$garageId:$id').getSingleOrNull();
-    return body == null ? null : jsonDecode(body) as Map<String, Object?>;
-  });
+  Future<Map<String, Object?>?> draft(String garageId, String id) async {
+    await _finishDraft('draft:$garageId:$id');
+    return read((database) async {
+      final body = await _meta(database, 'draft:$garageId:$id').getSingleOrNull();
+      return body == null ? null : jsonDecode(body) as Map<String, Object?>;
+    });
+  }
 
-  Future<void> discardDraft(String garageId, String id) => write((database) async {
-    await (database.delete(database.localMeta)..where((row) => row.name.equals('draft:$garageId:$id'))).go();
-  });
+  Future<void> discardDraft(String garageId, String id) async {
+    await _finishDraft('draft:$garageId:$id');
+    await write((database) async {
+      await (database.delete(database.localMeta)..where((row) => row.name.equals('draft:$garageId:$id'))).go();
+    });
+  }
 
-  /// Remove everything the server has too. Drafts and unconfirmed records stay.
-  Future<void> clearCopies() => _quietly(
-    () => write((database) async {
-      await (database.delete(
-        database.localRecords,
-      )..where((row) => row.syncStatus.equalsValue(SyncStatus.synced))).go();
-      await database.delete(database.localPhotos).go();
-      await (database.delete(
-            database.localMeta,
-          )..where((row) => (row.name.like('draft:%') | row.name.like('correction:%') | row.name.like('undo:%')).not()))
-          .go();
-    }),
+  /// Counts must still work after clearing the garage and reopening offline.
+  Stream<SyncCounts> watchSyncCounts() => watch(
+    (db) => db
+        .customSelect(
+          '''
+    SELECT count(*) FILTER (WHERE sync_status = 'pending') AS waiting,
+           count(*) FILTER (WHERE sync_status = 'failed') AS refused,
+           count(file_size) FILTER (WHERE sync_status != 'synced') AS files,
+           coalesce(sum(file_size) FILTER (WHERE sync_status = 'synced'), 0) AS cached
+    FROM (SELECT sync_status, NULL AS file_size FROM local_records WHERE sync_status != 'synced'
+          UNION ALL SELECT sync_status, file_size FROM local_attachments)
+    ''',
+          readsFrom: {db.localRecords, db.localAttachments},
+        )
+        .watchSingle()
+        .map(
+          (row) => (
+            waiting: row.read<int>('waiting'),
+            refused: row.read<int>('refused'),
+            files: row.read<int>('files'),
+            cached: row.read<int>('cached'),
+          ),
+        ),
   );
+
+  /// Free SQLite pages for a pending save before sacrificing offline history.
+  Future<bool> evictPhotos() => write((db) async => await db.delete(db.localPhotos).go() > 0);
+
+  Future<bool> evictHistory() => write((db) async {
+    final count = await (db.delete(db.localRecords)..where((r) => r.syncStatus.equalsValue(SyncStatus.synced))).go();
+    if (count == 0) return false;
+    await (db.delete(db.localMeta)..where((r) => r.name.like('cursor:%') | r.name.isIn([_lastSynced, _summary]))).go();
+    return true;
+  });
+
+  // Only known server copies may be reclaimed. New local work survives by default.
+  static Expression<bool> _replaceable($LocalMetaTable row) =>
+      row.name.isIn([_garage, _vehicles, _summary, _lastVehicle, _lastSynced]) | row.name.like('cursor:%');
+
+  static Future<PendingWork> _pending(LocalDatabase db) async => PendingWork(
+    await (db.select(db.localRecords)..where((r) => r.syncStatus.equalsValue(SyncStatus.synced).not())).get(),
+    await (db.select(db.localAttachments)..where((r) => r.syncStatus.equalsValue(SyncStatus.synced).not())).get(),
+    // Undo guards protect against late replies. They are not drafts or exportable work.
+    await (db.select(db.localMeta)..where((r) => _replaceable(r).not() & r.name.like('undo:%').not())).get(),
+  );
+
+  Future<PendingWork> pendingWork() async {
+    await Future.wait(_draftWrites.values.toList());
+    return read((db) => db.transaction(() => _pending(db)));
+  }
+
+  /// Reset the cursor with the history. Recheck explicit discard consent in this transaction,
+  /// so work saved while the owner was deciding or the server was answering always survives.
+  Future<bool> clearCopies({PendingWork? discard, Future<void> Function(String)? removeCopy}) => write((db) async {
+    final erase = discard != null && discard.matches(await _pending(db));
+    final copies = db.select(db.localAttachments)
+      ..where((row) => row.syncStatus.equalsValue(SyncStatus.synced) & row.file.isNotNull());
+    for (final copy in await copies.get()) {
+      // Even if commit fails, a missing confirmed copy can always be fetched again.
+      if (removeCopy == null) throw StateError('Clear attachment copies through AttachmentStore.');
+      await removeCopy(copy.file!);
+    }
+    final files = db.delete(db.localAttachments);
+    final records = db.delete(db.localRecords);
+    final meta = db.delete(db.localMeta);
+    if (!erase) {
+      files.where((row) => row.syncStatus.equalsValue(SyncStatus.synced));
+      records.where((row) => row.syncStatus.equalsValue(SyncStatus.synced));
+      meta.where(_replaceable);
+    }
+    await files.go();
+    await records.go();
+    await meta.go();
+    await db.delete(db.localPhotos).go();
+    return discard == null || erase;
+  });
 
   Future<T?> _copy<T>(String name, T? Function(Map<String, Object?> body) read) => _quietly(() async {
     final body = await _meta(await _ready(), name).getSingleOrNull();
@@ -482,6 +593,7 @@ class LocalStore {
     Future<void> Function(LocalDatabase database, String clientId)? alongside,
     Future<bool> Function(LocalDatabase database, String clientId)? complete,
   }) async {
+    if (draftId != null) await _finishDraft('draft:${entry.garageId}:$draftId');
     try {
       return await write((database) async {
         final clientId = await _add(database, entry);

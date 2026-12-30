@@ -1,5 +1,6 @@
 """Parking on a sparse vehicle, including a lost acknowledgement after an offline restart."""
 
+import json
 import sys
 import time
 from decimal import Decimal
@@ -97,14 +98,27 @@ def test_repeat_expense_then_undo(new_owner: NewOwner, capfd: pytest.CaptureFixt
     phone.enter("Custom label (optional)", "Station")
     page.go_back()
     expect(phone.button("Add")).to_be_visible()
+    phone.button("Settings").click()
+    phone.button("Sign out").click()
+    with page.expect_download() as download:
+        phone.button("Export unsynced work").click()
+    payload = json.loads(download.value.path().read_bytes())
+    [draft] = payload["drafts"].values()
+    assert json.loads(draft)["label"] == "Station"
+    assert payload["records"] == []
+    phone.button("Cancel").click()
+    page.go_back()
+    expect(phone.button("Add")).to_be_visible()
     page.reload()
     phone.ready()
     phone.button("Add").click()
     page.get_by_role("button", name="Expense").click()
-    expect(page.get_by_role("textbox", name="Amount (IDR)")).to_have_value("5000")
+    expect(said(page, "These are your unsaved changes").first).to_be_visible()
     phone.button("Save expense").click()
     eventually(lambda: len(records(phone)) == 1)
     [original] = records(phone)
+    assert original["total_amount"] == "5000.000"
+    assert original["expense"]["label"] == "Station"
     phone.button("History").click()
     said(page, "Station").first.click()
     expect(phone.button("Repeat")).to_be_visible()

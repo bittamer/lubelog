@@ -182,6 +182,85 @@ void main() {
     expect(find.text('2 active'), findsOneWidget);
   });
 
+  testWidgets('the configured deadline locks an open app on resume and preserves work', (tester) async {
+    var now = _now;
+    final server = _garage()
+      ..offlineSeconds = 60
+      ..recordsReachable = false;
+    final storage = FakeStorage();
+    await saveOffline(storage, '18900');
+    await launch(tester, server, storage: storage, clock: () => now);
+    server.reachable = false;
+    now = now.add(const Duration(minutes: 1));
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(find.textContaining('its copy of your garage is locked'), findsOneWidget);
+    expect(storage.rows().single['client_id'], 'mine');
+    server
+      ..reachable = true
+      ..recordsReachable = true;
+    await tapVisible(tester, button('Try again'));
+    expect(server.records.where((r) => r['client_id'] == 'mine'), hasLength(1));
+  });
+
+  testWidgets('an exchange is quiet until slow and silent again after success', (tester) async {
+    final server = _garage();
+    await launch(tester, server);
+    server.gate = Completer();
+    await tester.pump(SyncController.pollInterval);
+    expect(indicator, findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(indicator, findsOneWidget);
+    server.gate!.complete();
+    server.gate = null;
+    await settle(tester);
+    expect(indicator, findsNothing);
+  });
+
+  testWidgets('clear then restart offline still counts work without a garage copy', (tester) async {
+    final server = _garage()..recordsReachable = false;
+    final storage = FakeStorage();
+    await saveOffline(storage, '18900');
+    await launch(tester, server, storage: storage, at: '/sync', now: _now);
+    await tapVisible(tester, button('Clear cached data'));
+    server.reachable = false;
+    await reopen(tester, server, storage);
+    expect(find.descendant(of: indicator, matching: find.text('1')), findsOneWidget);
+    expect(storage.rows().single['client_id'], 'mine');
+  });
+
+  testWidgets('a draft alone warns before provider logout and exports without signing out', (tester) async {
+    final server = FakeServer(signedIn: true, mode: 'oidc', method: 'oidc');
+    final storage = FakeStorage();
+    final container = await launch(tester, server, storage: storage, at: '/settings');
+    final account = server.user['id']! as String;
+    final store = container.read(localStoreProvider(account));
+    await tester.runAsync(() => store.saveDraft('garage', 'fuel', {'amount': '4.'}));
+    await tapVisible(tester, button('Sign out of Pocket ID too'));
+    expect(button('Sync and sign out'), findsNothing);
+    await tapVisible(tester, button('Export unsynced work'));
+    expect(utf8.decode(page.savedCopies.values.single), contains('draft:garage:fuel'));
+    expect(server.signedIn, isTrue);
+    expect(page.visitedPages, isEmpty);
+    await tapVisible(tester, button('Discard and sign out'));
+    await tapVisible(tester, button('Delete local work and sign out'));
+    expect(page.visitedPages.single, contains('provider-logout'));
+    expect(storage.rows('local_meta'), isEmpty);
+  });
+
+  testWidgets('an incomplete cleanup still ends access and warns on sign-in', (tester) async {
+    final storage = FakeStorage();
+    final server = _garage();
+    await launch(tester, server, storage: storage, at: '/settings');
+    storage.full = true;
+    await tapVisible(tester, button('Sign out'));
+    expect(server.signedIn, isFalse);
+    expect(find.textContaining('some data may remain'), findsOneWidget);
+    expect(page.savedPreferences.containsKey('account'), isFalse);
+  });
+
   testWidgets('what opens the copy later holds no secret', (tester) async {
     await visited(tester);
     final account = jsonDecode(page.savedPreferences['account']!) as Map<String, Object?>;
@@ -195,6 +274,23 @@ void main() {
       'can_use_provider',
     });
     expect('${page.savedPreferences}', isNot(contains('token-')));
+  });
+
+  testWidgets('an unreachable shared session locks on resume without deleting a pending record', (tester) async {
+    final storage = FakeStorage();
+    final server = _garage()
+      ..sharedDevice = true
+      ..recordsReachable = false;
+    await saveOffline(storage, '18900');
+    await launch(tester, server, storage: storage);
+    server.reachable = false;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
+    expect(find.byType(HomeScreen), findsNothing);
+    expect(storage.rows().single['client_id'], 'mine');
+    expect(page.savedPreferences.containsKey('account'), isFalse);
   });
 
   testWidgets('a shared device keeps no way in and leaves no copies', (tester) async {
@@ -216,7 +312,7 @@ void main() {
     expect(find.byType(HomeScreen), findsNothing);
   });
 
-  testWidgets('signing out clears the copies and keeps what never reached the server', (tester) async {
+  testWidgets('logout offers export and cancel, expiry keeps refused work for the same account', (tester) async {
     final server = _garage(), storage = FakeStorage();
     await saveOffline(storage, '18900');
     server.refusals['POST readings'] = (
@@ -227,10 +323,18 @@ void main() {
     expect(storage.rows(), hasLength(3));
     await openSettings(tester);
     await tapVisible(tester, find.text('Sign out'));
+    expect(server.signedIn, isTrue);
+    await tapVisible(tester, button('Export unsynced work'));
+    expect(utf8.decode(page.savedCopies.values.single), contains('18900'));
+    await tapVisible(tester, button('Cancel'));
+    expect(server.signedIn, isTrue);
+    server.signedIn = false;
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await settle(tester);
     expect(find.byType(SignInScreen), findsOneWidget);
-    expect(storage.rows().map((row) => row['client_id']), ['mine']);
-    expect(storage.rows('local_photos'), isEmpty);
-    expect(storage.rows('local_meta'), isEmpty);
+    expect(storage.rows().map((row) => row['client_id']), contains('mine'));
     server.reachable = false;
     await reopen(tester, server, storage);
     expect(find.byType(HomeScreen), findsNothing);
@@ -243,6 +347,62 @@ void main() {
     await tapVisible(tester, button('History'));
     expect(find.text('Not accepted'), findsOneWidget);
     expect(find.text('18,742\u00a0km'), findsOneWidget);
+  });
+
+  for (final theme in [ThemeMode.dark, ThemeMode.light]) {
+    testWidgets('on a narrow phone only confirmed discard clears work after logout, ${theme.name}', (tester) async {
+      final server = _garage()..recordsReachable = false;
+      final storage = FakeStorage();
+      await saveOffline(storage, '18900');
+      await launch(tester, server, storage: storage, at: '/settings', theme: theme, size: const Size(280, 640));
+      await tapVisible(tester, button('Sign out'));
+      await tapVisible(tester, button('Discard and sign out'));
+      expect(storage.rows(), isNotEmpty);
+      server.reachable = false;
+      await tapVisible(tester, button('Delete local work and sign out'));
+      expect(storage.rows(), isNotEmpty);
+      expect(server.signedIn, isTrue);
+      server.reachable = true;
+      await tapVisible(tester, button('Delete local work and sign out'));
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(storage.rows(), isEmpty);
+      expect(storage.rows('local_meta'), isEmpty);
+      expect(storage.rows('local_photos'), isEmpty);
+      expect(page.savedPreferences.containsKey('account'), isFalse);
+    });
+  }
+
+  testWidgets('sync before signing out retries a refused record and leaves no private copies', (tester) async {
+    final server = _garage(), storage = FakeStorage();
+    await saveOffline(storage, '18900');
+    server.refusals['POST readings'] = (
+      409,
+      {'code': 'vehicle_archived', 'detail': '', 'field_errors': <String, Object?>{}},
+    );
+    await launch(tester, server, storage: storage, at: '/settings');
+    await tapVisible(tester, button('Sign out'));
+    server.refusals.clear();
+    await tapVisible(tester, button('Sync and sign out'));
+    expect(server.records.where((r) => r['client_id'] == 'mine'), hasLength(1));
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(storage.rows(), isEmpty);
+    expect(storage.rows('local_meta'), isEmpty);
+    expect(storage.rows('local_photos'), isEmpty);
+  });
+
+  testWidgets('quiet settings opens sync, reports a failed clear and recovers on retry', (tester) async {
+    final storage = FakeStorage();
+    await launch(tester, _garage(), storage: storage, at: '/settings');
+    expect(indicator, findsNothing);
+    await tapVisible(tester, find.text('Sync and storage'));
+    storage.full = true;
+    await tapVisible(tester, button('Clear cached data'));
+    expect(find.textContaining('Couldn’t clear'), findsOneWidget);
+    storage.full = false;
+    await tapVisible(tester, button('Clear cached data'));
+    expect(storage.rows(), isEmpty);
+    await tapVisible(tester, button('Sync now'));
+    expect(storage.rows(), hasLength(2));
   });
 
   testWidgets('another account that opens this browser offline sees only its own copies', (tester) async {
