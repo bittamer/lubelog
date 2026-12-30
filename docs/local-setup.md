@@ -176,6 +176,39 @@ docker compose run --rm --no-deps --env ODX_DB_NAME=rehearsal worker \
 docker compose exec db dropdb --username odometrix rehearsal
 ```
 
+## Preview a move from LubeLogger
+
+`preview_legacy` shows what an import from LubeLogger would do. It imports nothing and changes neither installation. [Migration](migration.md#preview) explains the report. Work on a copy of LubeLogger's `data` directory, or stop LubeLogger first. The files must be readable by other users, because the container runs as its own.
+
+With LiteDB, the copy holds everything. Include `cartracker-log.db` if there is one, because it can hold the latest records.
+
+```sh
+docker compose run --rm --no-deps --volume "$PWD/lubelogger/data:/legacy:ro" worker \
+  python manage.py preview_legacy --litedb /legacy/cartracker.db --media /legacy
+```
+
+LiteDB stores days as moments in UTC. If the old server ran in another time zone, add `--time-zone Asia/Jakarta` or whichever it was. The report warns if dates are not at midnight.
+
+With PostgreSQL, make a dump with `pg_dump --no-owner --no-privileges` and load it into a database beside Odometrix. The worker has no route to other servers. The dump holds password hashes and tokens, so drop the database afterwards.
+
+```sh
+docker compose exec db createdb --username odometrix legacy
+docker compose exec -T db psql --username odometrix --dbname legacy < lubelogger.sql
+docker compose run --rm --no-deps --volume "$PWD/lubelogger/data:/legacy:ro" worker sh -c \
+  'ODX_LEGACY_DATABASE="host=db dbname=legacy user=odometrix password=$ODX_DB_PASSWORD" \
+  python manage.py preview_legacy --postgres --media /legacy'
+docker compose exec db dropdb --username odometrix legacy
+```
+
+Then decide who owns what, and run it again until it stops asking. Each account must have signed in once, so that it has a garage.
+
+```sh
+  --user sari=sari.w budi=budi   # legacy username=account here
+  --vehicle 1=sari.w             # for a vehicle that several people or nobody can open
+```
+
+`--json` prints the whole report for scripts. It names people, vehicles and files, so treat it as private. The command exits with an error while a vehicle has no owner.
+
 ## Stop or start over
 
 ```sh

@@ -1,0 +1,383 @@
+"""Work out what an import would do, without doing any of it.
+
+The preview reads the source, the media directory and this installation, and writes to none of
+them. It names what an operator still has to decide. An import must refuse while anything is left.
+"""
+
+from collections import Counter
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+from django.db import connection, transaction
+
+from apps.accounts.models import User
+from apps.garages.models import Garage
+
+from .media import FOLDERS, FileState, Media
+from .rules import (
+    DESCRIPTION_LIMIT,
+    VEHICLE_LIMITS,
+    Destination,
+    Unsupported,
+    destination,
+    unsupported,
+)
+from .sources import BY_VEHICLE, Document, Person, Source
+
+# LubeLogger's own totals count these. Stock is left out, as its cost is already in a visit.
+COSTED = ("gasrecords", "servicerecords", "collisionrecords", "upgraderecords", "taxrecords")
+_NO_PHOTO = "/defaults/"  # Pictures the legacy application ships.
+
+
+class ChoiceError(Exception):
+    """The operator named somebody or something that is not there. The message says who."""
+
+
+@dataclass(frozen=True)
+class Choices:
+    """What the operator decided: accounts by legacy username, and accounts by vehicle."""
+
+    people: Mapping[str, str] = field(default_factory=dict)
+    vehicles: Mapping[int, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Problem:
+    """Something to decide before an import."""
+
+    code: str
+    message: str
+    vehicle: int | None = None
+
+
+@dataclass
+class Finding:
+    """Something an import cannot carry over exactly. It stops nothing."""
+
+    code: str
+    table: str
+    message: str
+    records: list[int] = field(default_factory=list)
+
+
+@dataclass
+class UnsupportedField:
+    table: str
+    name: str
+    rule: Unsupported
+    records: list[int] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class FileProblem:
+    table: str
+    record: int
+    vehicle: int
+    name: str
+    location: str
+    state: FileState
+
+
+@dataclass
+class PersonPlan:
+    person: Person
+    account: User | None = None
+
+
+@dataclass
+class VehiclePlan:
+    id: int
+    name: str
+    archived: bool
+    access: list[str]  # Everybody who can open it now, households included.
+    account: User | None = None
+    garage: Garage | None = None
+    chosen: bool = False  # By the operator, rather than by the only access there is.
+    losing: list[str] = field(default_factory=list)
+    source: Counter[str] = field(default_factory=Counter)
+    records: Counter[Destination] = field(default_factory=Counter)
+    spending: Decimal = Decimal(0)
+    first: date | None = None
+    last: date | None = None
+
+
+@dataclass
+class Preview:
+    source: Source
+    people: list[PersonPlan]
+    vehicles: list[VehiclePlan]
+    garages: dict[Garage, int]  # With the vehicles each one holds already.
+    unassigned: Counter[Destination]  # Records of no vehicle, such as shop supplies.
+    unsupported: list[UnsupportedField]
+    findings: list[Finding]
+    files: Counter[FileState]
+    file_problems: list[FileProblem]
+    unreferenced_files: int
+    problems: list[Problem]
+
+    @property
+    def ready(self) -> bool:
+        return not self.problems
+
+    @property
+    def excluded(self) -> dict[str, int]:
+        """What never leaves the source, as numbers alone."""
+        counts = self.source.counts
+        return {
+            "passwords": counts["userrecords"],
+            "tokens": counts["tokenrecords"],
+            "api_keys": counts["apikeyrecords"],
+            "administrator_grants": sum(p.administrator for p in self.source.people),
+            "household_grants": counts["userhouseholdrecords"],
+            "preferences": counts["userconfigrecords"],
+        }
+
+
+def build(source: Source, media: Media, choices: Choices) -> Preview:
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            # PostgreSQL itself refuses any write from here on.
+            cursor.execute("SET TRANSACTION READ ONLY")
+        return _Builder(source, media, choices).run()
+
+
+class _Builder:
+    def __init__(self, source: Source, media: Media, choices: Choices) -> None:
+        self.source = source
+        self.media = media
+        self.choices = choices
+        self.vehicles = {int(v["Id"]): v for v in source.documents["vehicles"]}
+        self.fields: dict[tuple[str, str], UnsupportedField] = {}
+        self.findings: dict[tuple[str, str], Finding] = {}
+        self.problems: list[Problem] = []
+        self.accounts: dict[str, tuple[User, Garage]] = {}
+
+    def run(self) -> Preview:
+        people = self._people()
+        vehicles = {number: self._vehicle(number, people) for number in self.vehicles}
+        unassigned: Counter[Destination] = Counter()
+        for table, record in self._records():
+            plan = vehicles.get(record["VehicleId"])
+            target = destination(table, record, self.vehicles.get(record["VehicleId"]))
+            self._check_record(table, record, target)
+            if plan is None:
+                unassigned[target] += 1
+                if record["VehicleId"]:
+                    message = "Their vehicle no longer exists. They are archived."
+                    self._note("no_vehicle", table, record, message)
+                continue
+            plan.source[table] += 1
+            plan.records[target] += 1
+            if table in COSTED:
+                plan.spending += record.get("Cost") or 0
+            if table != "reminderrecords" and (day := record.get("Date")):  # Those lie ahead.
+                plan.first = min(plan.first or day, day)
+                plan.last = max(plan.last or day, day)
+        files, file_problems = self._files()
+        self._check_source()
+        order = ("vehicles", *BY_VEHICLE)
+        chosen = {plan.garage for plan in vehicles.values() if plan.garage}
+        return Preview(
+            source=self.source,
+            people=[PersonPlan(p, people.get(p.id)) for p in self.source.people],
+            vehicles=list(vehicles.values()),
+            garages={g: g.vehicles.count() for g in sorted(chosen, key=lambda g: str(g.pk))},
+            unassigned=unassigned,
+            # PostgreSQL keeps the fields of a document in an order of its own.
+            unsupported=sorted(self.fields.values(), key=lambda f: (order.index(f.table), f.name)),
+            findings=list(self.findings.values()),
+            files=files,
+            file_problems=file_problems,
+            unreferenced_files=self.media.unreferenced(),
+            problems=self.problems,
+        )
+
+    # Owners
+
+    def _people(self) -> dict[int, User]:
+        by_name = {person.username: person for person in self.source.people}
+        for name in self.choices.people:
+            if name not in by_name:
+                raise ChoiceError(f"The source has no user “{name}”.")
+        for number in self.choices.vehicles:
+            if number not in self.vehicles:
+                raise ChoiceError(f"The source has no vehicle {number}.")
+        return {
+            by_name[name].id: self._account(username)[0]
+            for name, username in self.choices.people.items()
+        }
+
+    def _account(self, username: str) -> tuple[User, Garage]:
+        """An account that can own vehicles, and its personal garage."""
+        key = username.casefold()
+        if key not in self.accounts:
+            user = User.objects.filter(username__iexact=username).first()
+            if user is None:
+                raise ChoiceError(f"No Odometrix account is named “{username}”.")
+            if user.expires_at or not user.can_sign_in:
+                raise ChoiceError(f"“{user.username}” is temporary or turned off.")
+            garage = Garage.objects.filter(personal_owner=user).first()
+            if garage is None:
+                raise ChoiceError(
+                    f"“{user.username}” has no garage yet. It appears at the first sign-in."
+                )
+            self.accounts[key] = user, garage
+        return self.accounts[key]
+
+    def _vehicle(self, number: int, people: dict[int, User]) -> VehiclePlan:
+        vehicle = self.vehicles[number]
+        named = {person.id: person for person in self.source.people}
+        direct = [named[u] for u, v in self.source.access if v == number and u in named]
+        ids = {person.id for person in direct}
+        shared = [
+            named[child]
+            for parent, child in self.source.households
+            if parent in ids and child in named and child not in ids
+        ]
+        everybody = list(dict.fromkeys([*direct, *shared]))
+        name = f"{vehicle.get('Make') or ''} {vehicle.get('Model') or ''}".strip()
+        plan = VehiclePlan(
+            id=number,
+            name=name or f"Vehicle {number}",
+            archived=bool(vehicle.get("SoldDate")),
+            access=[person.username for person in everybody],
+        )
+        label = f"“{plan.name}” (vehicle {number})"
+        option = f"--vehicle {number}=ACCOUNT"
+        owners = {people[person.id] for person in direct if person.id in people}
+        if number in self.choices.vehicles:
+            plan.account = self._account(self.choices.vehicles[number])[0]
+            plan.chosen = True
+        elif not direct:
+            self._ask("no_owner", f"Nobody owns {label}. Choose with {option}.", number)
+        elif len(direct) == 1 and not owners:
+            person = direct[0].username
+            self._ask(
+                "unmapped_person",
+                f"{label} belongs to “{person}”. Say who that is with --user {person}=ACCOUNT.",
+                number,
+            )
+        elif len(owners) == 1 and all(person.id in people for person in direct):
+            plan.account = owners.pop()
+        else:
+            who = " and ".join(f"“{person.username}”" for person in direct)
+            self._ask(
+                "ambiguous_owner", f"{who} share {label}. Choose its owner with {option}.", number
+            )
+        if plan.account:
+            plan.garage = self._account(plan.account.username)[1]
+            plan.losing = [p.username for p in everybody if people.get(p.id) != plan.account]
+        self._check_vehicle(vehicle)
+        return plan
+
+    def _ask(self, code: str, message: str, vehicle: int) -> None:
+        self.problems.append(Problem(code, message, vehicle))
+
+    # Contents
+
+    def _records(self) -> Iterator[tuple[str, Document]]:
+        for table in BY_VEHICLE:
+            for record in self.source.documents[table]:
+                yield table, record
+
+    def _check_vehicle(self, vehicle: Document) -> None:
+        self._fields("vehicles", vehicle, None)
+        for name in ("PurchaseDate", "SoldDate"):
+            if vehicle.get(name) and not _is_day(vehicle[name]):
+                self._note(
+                    "unclear_date", "vehicles", vehicle,
+                    "A purchase or sale date is written in the format of the old server, which "
+                    "the source does not name.",
+                )  # fmt: skip
+        if any(len(vehicle.get(name) or "") > most for name, most in VEHICLE_LIMITS.items()):
+            self._too_long("vehicles", vehicle)
+
+    def _check_record(self, table: str, record: Document, target: Destination) -> None:
+        self._fields(table, record, target)
+        if target is Destination.ARCHIVE:
+            return
+        if "Date" in record and not record["Date"]:
+            self._note("no_date", table, record, "They have no date.")
+        if target is Destination.NOTE:
+            self._note("no_date", table, record, "The source keeps no date for notes.")
+        if target not in (Destination.REMINDER, Destination.PLANNED_WORK):
+            if record.get("Mileage") == 0:
+                message = "A reading of 0 usually means that nobody noted one."
+                self._note("no_reading", table, record, message)
+            if record.get("Cost") == 0:
+                message = "A cost of 0 can mean free or unknown."
+                self._note("no_cost", table, record, message)
+            if record.get("Gallons") == 0:
+                self._note("no_quantity", table, record, "They have no quantity.")
+        if any((record.get(name) or 0) < 0 for name in ("Mileage", "Cost", "Gallons")):
+            message = "A value below zero cannot be stored."
+            self._note("below_zero", table, record, message)
+        if len(record.get("Description") or "") > DESCRIPTION_LIMIT:
+            self._too_long(table, record)
+
+    def _check_source(self) -> None:
+        nothing: Document = {}
+        if self.source.shifted:
+            self._note(
+                "not_midnight", "", nothing,
+                f"{self.source.shifted} dates are not at midnight, so days can be off by one. "
+                "For LiteDB, pass the time zone of the old server with --time-zone.",
+            )  # fmt: skip
+        for table in self.source.unknown:
+            self._note("unknown_table", table, nothing, "An unknown table. It is not read.")
+
+    def _too_long(self, table: str, record: Document) -> None:
+        self._note("too_long", table, record, "A text is longer than the app stores.")
+
+    def _fields(self, table: str, record: Document, target: Destination | None) -> None:
+        for name, rule in unsupported(record, target):
+            found = self.fields.setdefault((table, name), UnsupportedField(table, name, rule))
+            found.records.append(record["Id"])
+
+    def _note(self, code: str, table: str, record: Document, message: str) -> None:
+        found = self.findings.setdefault((code, table), Finding(code, table, message))
+        if "Id" in record and found.records[-1:] != [record["Id"]]:  # Once for each record.
+            found.records.append(record["Id"])
+
+    # Files
+
+    def _files(self) -> tuple[Counter[FileState], list[FileProblem]]:
+        states: Counter[FileState] = Counter()
+        problems = []
+        for table, record, name, location in self._references():
+            state = self.media.state(location)
+            states[state] += 1
+            if state is not FileState.READY:
+                vehicle = record["Id"] if table == "vehicles" else record["VehicleId"]
+                # An address can hold a password or a signature.
+                shown = "" if state is FileState.LINK else location
+                problems.append(
+                    FileProblem(table, record["Id"], vehicle, name or "Unnamed", shown, state)
+                )
+        if states and not any((self.media.root / folder).is_dir() for folder in FOLDERS):
+            self._note(
+                "no_media", "", {},
+                "The media directory holds neither images/ nor documents/. Is it the right one?",
+            )  # fmt: skip
+        return states, problems
+
+    def _references(self) -> Iterator[tuple[str, Document, str, str]]:
+        for vehicle in self.vehicles.values():
+            for name, title in (("ImageLocation", "Photo"), ("MapLocation", "Map")):
+                location = vehicle.get(name) or ""
+                if location and not location.startswith(_NO_PHOTO):
+                    yield "vehicles", vehicle, title, location
+        for table, record in self._records():
+            for file in record.get("Files") or []:
+                yield table, record, file.get("Name") or "", file.get("Location") or ""
+
+
+def _is_day(value: Any) -> bool:
+    try:
+        date.fromisoformat(str(value)[:10])
+    except ValueError:
+        return False
+    return True

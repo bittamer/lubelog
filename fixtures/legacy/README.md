@@ -32,6 +32,8 @@ Each source has the same records in both formats the legacy application supports
 | `credentials` | Password hashes, a token, an API key and an administrator flag. An import must leave them behind. |
 | `unsupported` | Inventory, equipment and an inspection. |
 
+`backend/tests/test_legacy_preview.py` holds what a [preview](../../docs/migration.md#preview) must say about them.
+
 The two formats differ in three ways. LiteDB stores empty strings as null, enums by name and dates in UTC. PostgreSQL keeps empty strings, enum numbers and dates without a zone.
 
 ## Change them
