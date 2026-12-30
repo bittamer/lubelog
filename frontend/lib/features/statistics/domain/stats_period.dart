@@ -248,3 +248,12 @@ class PeriodCalendar {
 }
 
 enum _CalendarMode { utc, local, offset }
+
+/// Match elapsed local dates, clipping the comparison to the shorter month.
+DateSpan previousElapsedMonth(CalendarDate today) {
+  final last = CalendarDate(today.year, today.month, 1).addDays(-1);
+  return DateSpan(
+    CalendarDate(last.year, last.month, 1),
+    CalendarDate(last.year, last.month, today.day.clamp(1, last.day)),
+  );
+}

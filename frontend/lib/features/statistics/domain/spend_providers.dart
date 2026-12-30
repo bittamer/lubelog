@@ -13,6 +13,7 @@ import '../../../core/sync/sync_engine.dart';
 import '../../garage/data/garage_repository.dart';
 import '../../history/domain/timeline.dart';
 import '../../vehicles/domain/vehicles.dart';
+import 'period_distance.dart';
 import 'spend.dart';
 import 'stats_period.dart';
 import 'stats_providers.dart';
@@ -51,9 +52,38 @@ typedef SpendData = ({
 final spendProvider = Provider.autoDispose((ref) => ref.watch(spendForProvider(ref.watch(statsPeriodProvider))));
 
 final spendForProvider = Provider.autoDispose.family<SpendData, PeriodSelection>((ref, selection) {
+  return spendFor(
+    ref,
+    selection,
+    ref.watch(statsVehiclesProvider),
+    ref.watch(distanceForProvider(selection)),
+    incomplete: ref.watch(statsHistoryIncompleteProvider),
+  );
+});
+
+// Home always includes the whole ownership history, independent of Stats filters.
+final overviewProvider = Provider.autoDispose.family<({SpendData spend, PeriodDistance distance}), PeriodSelection>((
+  ref,
+  selection,
+) {
+  final vehicles = ref.watch(vehicleListProvider).value ?? const <Vehicle>[];
+  final distance = distanceFor(ref, selection, vehicles);
+  return (
+    distance: distance,
+    spend: spendFor(ref, selection, vehicles, distance, incomplete: !ref.watch(historyCompleteProvider(null))),
+  );
+});
+
+SpendData spendFor(
+  Ref ref,
+  PeriodSelection selection,
+  Iterable<Vehicle> scope,
+  PeriodDistance distance, {
+  required bool incomplete,
+}) {
   final account = ref.watch(accountIdProvider);
   final currency = account == null ? '' : ref.watch(personalGarageProvider(account)).value?.currency ?? '';
-  final vehicles = {for (final v in ref.watch(statsVehiclesProvider)) v.id: v};
+  final vehicles = {for (final v in scope) v.id: v};
   final gaps = ref.watch(historyGapsProvider);
   final missing = <String>[];
   for (final v in vehicles.values) {
@@ -62,14 +92,14 @@ final spendForProvider = Provider.autoDispose.family<SpendData, PeriodSelection>
     if (refresh.value != true || gaps.any((g) => g.vehicleId == v.id)) missing.add(v.name);
   }
   final partial =
-      ref.watch(statsHistoryIncompleteProvider) ||
+      incomplete ||
       missing.isNotEmpty ||
       !ref.watch(vehicleListProvider).hasValue ||
       ref.watch(historySummaryProvider).value == null;
   final selected = selection.resolve(CalendarDate.fromDateTime(ref.watch(clockProvider)().toLocal()));
   final records = ref.watch(timelineProvider).value ?? const <LocalRecord>[];
   final report = SpendReport(records, vehicles, currency, selected);
-  final distance = ref.watch(distanceForProvider(selection));
+
   final covered =
       !partial &&
       !report.otherCurrency &&
@@ -86,4 +116,4 @@ final spendForProvider = Provider.autoDispose.family<SpendData, PeriodSelection>
     km: covered ? distance.distanceKm : null,
     estimated: distance.estimated,
   );
-});
+}

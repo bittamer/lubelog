@@ -56,15 +56,8 @@ def vehicles(phone: Phone) -> list[dict[str, Any]]:
     return found
 
 
-def write(phone: Phone, label: str, value: str) -> None:
-    box = phone.page.get_by_role("textbox", name=label)
-    box.click()
-    phone.page.keyboard.press("ControlOrMeta+a")
-    phone.page.keyboard.type(value, delay=10)
-
-
 def fill_form(phone: Phone, name: str, vehicle_class: str, powertrain: str) -> None:
-    write(phone, "Name", name)
+    phone.enter(re.compile("^Name"), name)
     phone.button(vehicle_class).click()
     phone.button(powertrain).click()
 
@@ -273,7 +266,7 @@ def test_details_survive_and_back_keeps_a_draft(new_owner: NewOwner) -> None:
     phone.open(f"/vehicles/{vehicle}")
     phone.button("Edit").click()
     page.get_by_role("button", name=re.compile("^Ownership")).click()
-    write(phone, "Purchase price (IDR)", "251,900,000")
+    phone.enter("Purchase price (IDR)", "251,900,000")
     page.go_back()
     at(phone, f"/vehicles/{vehicle}")
     phone.button("Edit").click()

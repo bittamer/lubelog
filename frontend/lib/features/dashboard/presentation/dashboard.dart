@@ -37,9 +37,10 @@ void inspectMonth(BuildContext context, WidgetRef ref, StatsTab tab) {
   context.go(Routes.stats);
 }
 
-/// An ungraduated rim. Without a maintenance threshold there is no maximum.
+/// Only the calendar has a known maximum. Leave the distance rim ungraduated.
 class DashboardDial extends StatelessWidget {
-  const DashboardDial({super.key, required this.child});
+  const DashboardDial({super.key, required this.child, this.calendar});
+  final CalendarDate? calendar;
   final Widget child;
   @override
   Widget build(BuildContext context) => Center(
@@ -49,7 +50,7 @@ class DashboardDial extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 360),
         child: AspectRatio(
           aspectRatio: 340 / 246,
-          child: CustomPaint(painter: _Rim(Signal.of(context)), child: child),
+          child: CustomPaint(painter: _Rim(Signal.of(context), calendar), child: child),
         ),
       ),
     ),
@@ -57,7 +58,8 @@ class DashboardDial extends StatelessWidget {
 }
 
 class _Rim extends CustomPainter {
-  const _Rim(this.signal);
+  const _Rim(this.signal, this.calendar);
+  final CalendarDate? calendar;
   final Signal signal;
   @override
   void paint(Canvas canvas, Size size) {
@@ -68,6 +70,24 @@ class _Rim extends CustomPainter {
       ..color = signal.edge
       ..strokeWidth = 6;
     canvas.drawArc(Rect.fromCircle(center: Offset.zero, radius: radius), -math.pi, math.pi, false, paint);
+    if (calendar case final today?) {
+      final days = CalendarDate.daysInMonth(today.year, today.month);
+      paint.color = signal.accent;
+      canvas.drawArc(
+        Rect.fromCircle(center: Offset.zero, radius: radius),
+        -math.pi,
+        math.pi * today.day / days,
+        false,
+        paint,
+      );
+      paint.strokeWidth = 2;
+      for (var day = 0; day <= days; day++) {
+        paint.color = day <= today.day ? signal.accent : signal.tick;
+        canvas.drawLine(Offset(-radius + 6, 0), Offset(-radius + (day % 5 == 0 ? 15 : 10), 0), paint);
+        canvas.rotate(math.pi / days);
+      }
+      return;
+    }
     paint.strokeWidth = 2;
     for (var i = 0; i <= 48; i++) {
       final major = i % 6 == 0;
@@ -78,7 +98,7 @@ class _Rim extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Rim oldDelegate) => signal != oldDelegate.signal;
+  bool shouldRepaint(_Rim oldDelegate) => signal != oldDelegate.signal || calendar != oldDelegate.calendar;
 }
 
 class DistanceFace extends ConsumerWidget {
@@ -260,7 +280,8 @@ class DashboardMetric extends StatelessWidget {
 }
 
 class SpendingTrend extends ConsumerWidget {
-  const SpendingTrend({super.key, required this.report, required this.currency});
+  const SpendingTrend({super.key, required this.report, required this.currency, this.names = const {}});
+  final Map<String, String> names;
   final SpendReport report;
   final String currency;
   @override
@@ -280,7 +301,7 @@ class SpendingTrend extends ConsumerWidget {
             group: entry.value,
             amount: f.money(entry.value.amount, currency),
             fraction: peak == 0 ? 0 : entry.value.amount.toDouble() / peak,
-            vehicleName: (id) => null,
+            vehicleName: (id) => names[id],
           ),
       ],
     );
@@ -372,6 +393,43 @@ class _MetricSettingsState extends ConsumerState<MetricSettings> {
               onChanged: (v) => ref.read(hiddenMetricsProvider.notifier).show(m, v),
             ),
       ],
+    );
+  }
+}
+
+class CalendarFace extends StatelessWidget {
+  const CalendarFace({super.key, required this.today, required this.amount, required this.onPressed});
+  final CalendarDate today;
+  final String? amount;
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context), signal = Signal.of(context);
+    final days = CalendarDate.daysInMonth(today.year, today.month);
+    return DashboardDial(
+      calendar: today,
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+        child: FractionallySizedBox(
+          widthFactor: .72,
+          heightFactor: .76,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(s.recordedSpending, style: sans(15, color: signal.ink)),
+                  Text(amount ?? '—', style: reading(38, color: signal.ink)),
+                  Text('${s.calendarProgress} · ${today.day}/$days', style: sans(14, color: signal.muted)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

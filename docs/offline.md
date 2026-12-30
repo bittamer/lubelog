@@ -15,7 +15,7 @@ Allow new records, receipts, edits to unsent entries and maintenance completion 
 | Garage, vehicle profiles | All of them, archived ones too |
 | Photos | A copy of at most 640 pixels for each active vehicle, and for others once shown |
 | Records of active vehicles | All, refreshed at launch, resume, reconnection, after writes and once a minute while active |
-| Records of an archived vehicle | None until somebody opens its history, taps its row in History or includes it in Stats → Costs, then all |
+| Records of an archived vehicle | None until somebody opens its history, taps its row in History, opens All vehicles on Home or includes it in Stats → Costs, then all |
 | Record counts by vehicle and month | All, with the time they were counted |
 | Language, units, appearance, last used vehicle | Per account in this browser |
 
