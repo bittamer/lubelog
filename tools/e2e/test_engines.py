@@ -1,5 +1,5 @@
 """One owner in another browser engine, while the server really goes away. Alone on its server:
-ODX_BROWSER=firefox tools/e2e.sh --no-build -n 0 tools/e2e/test_engines.py"""
+ODX_BROWSER=firefox tools/e2e.sh --no-build -n 0 -k outlive_an_outage"""
 
 import os
 import re

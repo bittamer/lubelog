@@ -9,7 +9,7 @@ What was tested before 1.0.0, what still needs a person, and how to roll out and
 | `tools/check-backend.sh` | 1535 tests, lint and types pass |
 | `tools/check-frontend.sh` | 1082 tests, goldens, analysis and translations pass |
 | `tools/api.sh --check` | Schema and Dart client match Django |
-| `tools/e2e.sh` | 112 browser tests pass. A backup, a refused damaged one and a restore follow, with 46 private files unchanged |
+| `tools/e2e.sh` | 112 browser tests pass with the Chromium that Playwright pins. A backup, a refused damaged one and a restore follow, with 46 private files unchanged |
 | `tools/pocket-id.sh` | 13 tests pass against Pocket ID 3.5.0 |
 | `tools/rehearse-replication.sh` | A second installation came back from the destination alone |
 | `tools/rehearse-upgrade.sh` | From the version before this release to this one and back. Refused checks, a lost destination, a broken migration and an upgrade all end as they should |
@@ -49,11 +49,11 @@ Chromium 161 at phone size, from Add to the confirmed save, while other work kep
 One owner keeps a reading and a receipt while the server is stopped, at 393, 834 and 1280 pixels:
 
 ```sh
-ODX_BROWSER=firefox tools/e2e.sh --no-build -n 0 tools/e2e/test_engines.py
-ODX_BROWSER=webkit tools/e2e.sh --no-build -n 0 tools/e2e/test_engines.py
+ODX_BROWSER=firefox tools/e2e.sh --no-build -n 0 -k outlive_an_outage
+ODX_BROWSER=webkit tools/e2e.sh --no-build -n 0 -k outlive_an_outage
 ```
 
-An offline launch took 0.7 to 1.0 s in Firefox and 0.9 to 1.7 s in WebKit. Playwright's WebKit on Linux shares its engine with Safari, but not its storage limits, keyboard, camera or installation. In a private window it has no private file system, and the app refuses to save there and says so.
+An offline launch took 0.5 to 1.8 s in Firefox and 0.9 to 4.2 s in WebKit, the slowest while two other suites ran. Playwright's WebKit on Linux shares its engine with Safari, but not its storage limits, keyboard, camera or installation. In a private window it has no private file system, and the app refuses to save there and says so.
 
 ## Open
 
