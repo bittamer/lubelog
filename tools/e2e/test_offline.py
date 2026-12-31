@@ -74,7 +74,7 @@ def blueness(phone: Phone) -> int:
 # Safari and Firefox run the second one, compiled to JavaScript instead of WebAssembly.
 @pytest.mark.parametrize("renderer", ["", "?renderer=canvaskit"])
 def test_the_garage_reopens_without_the_server(new_owner: NewOwner, renderer: str) -> None:
-    phone = new_owner()
+    phone = new_owner(intercepts=True)
     page = phone.page
     page.goto("about:blank")  # An open app could fetch Vario's records before it is archived.
     avanza = add_through_api(phone, "Avanza", "car", "combustion")
@@ -165,7 +165,7 @@ def test_a_reading_after_an_offline_start_arrives_once(new_owner: NewOwner) -> N
 
 
 def test_a_garage_that_never_arrived_is_not_called_empty(new_phone: NewPhone) -> None:
-    phone = new_phone("light")
+    phone = new_phone("light", intercepts=True)
     page = phone.page
     phone.username = f"rider-{uuid4().hex[:8]}"
     add_account(phone.username)
@@ -189,7 +189,7 @@ def test_a_garage_that_never_arrived_is_not_called_empty(new_phone: NewPhone) ->
 
 
 def test_a_server_that_hangs_does_not_hold_up_the_garage(new_owner: NewOwner) -> None:
-    phone = new_owner()
+    phone = new_owner(intercepts=True)
     page = phone.page
     add_through_api(phone, "XSR 155", "motorcycle", "combustion")
     phone.open("/")

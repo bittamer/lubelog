@@ -14,8 +14,8 @@ from test_vehicles import add_through_api
 EXPENSES = "**/api/v1/garages/*/records/expenses/"
 
 
-def motorcycle(new_owner: NewOwner) -> Phone:
-    phone = new_owner()
+def motorcycle(new_owner: NewOwner, **options: object) -> Phone:
+    phone = new_owner(**options)
     add_through_api(phone, "Vario 160", "motorcycle", "combustion")
     phone.open("/")
     expect(said(phone.page, "No odometer reading yet")).to_be_visible(timeout=15_000)
@@ -52,7 +52,7 @@ def test_expense_parking_in_ten_seconds(
 
 
 def test_expense_offline_retry(new_owner: NewOwner) -> None:
-    phone = motorcycle(new_owner)
+    phone = motorcycle(new_owner, intercepts=True)
     page = phone.page
     eventually(lambda: "skwasm.wasm" in page.evaluate(KEPT))
     phone.context.set_offline(True)

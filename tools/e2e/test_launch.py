@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import pytest
-from phone import HOME, ORIGIN, PASSWORD, SIGN_IN, NewPhone, Phone, said, status
+from phone import HOME, ORIGIN, PASSWORD, SIGN_IN, NewPhone, Phone, eventually, said, status
 from playwright.sync_api import expect
 
 
@@ -121,7 +121,7 @@ def test_a_chosen_theme_survives_a_reload_from_the_first_paint(new_phone: NewPho
     phone.open("/")
     phone.button("Light").click()
     body = "getComputedStyle(document.body).backgroundColor"
-    phone.page.wait_for_function(f"{body} === 'rgb(238, 240, 241)'")
+    eventually(lambda: phone.page.evaluate(body) == "rgb(238, 240, 241)")
     phone.page.route("**/flutter_bootstrap.js*", lambda route: route.abort())
     phone.console.clear()
     phone.page.reload()

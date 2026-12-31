@@ -119,7 +119,7 @@ def test_a_reading_is_saved_within_five_seconds(
 
 
 def test_an_offline_reading_survives_a_reload_and_arrives_once(rider: NewOwner) -> None:
-    phone = rider()
+    phone = rider(intercepts=True)
     page = phone.page
     needed = ("sqlite3.", "drift_worker.", "main.dart", "skwasm.wasm")
     eventually(lambda: all(name in page.evaluate(KEPT) for name in needed))
@@ -166,7 +166,7 @@ def test_an_offline_reading_survives_a_reload_and_arrives_once(rider: NewOwner) 
 
 
 def test_a_lost_answer_is_retried_without_a_second_record(rider: NewOwner) -> None:
-    phone = rider()
+    phone = rider(intercepts=True)
     page = phone.page
     sent: list[tuple[str, int]] = []
 

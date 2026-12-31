@@ -19,11 +19,12 @@ from apps.garages.models import Garage, Role
 from apps.garages.services import ensure_personal_garage
 from apps.records.maintenance import NewMaintenanceSerializer, create_maintenance
 from apps.records.models import Record
+from apps.sync.models import Change
 from apps.vehicles.models import Vehicle
 from apps.vehicles.services import set_archived
 
 from .conftest import PASSWORD, Browser
-from .test_care import act, care, one
+from .test_care import act, care, one, reminder
 from .test_corrections import replace
 from .test_records import add_vehicle, at_once, reading, readings, timeline
 from .test_schedules import FAR, YEARLY, details, km, schedule
@@ -451,6 +452,51 @@ def test_a_device_completes_the_next_one_before_it_has_seen_it(
     assert Schedule.objects.get().occurrences.count() == 3
     assert mine.delete(f"garages/{garage.pk}/vehicles/{xsr.pk}/").status_code == 204
     assert not Completion.objects.exists()
+
+
+def test_a_device_with_an_expired_cursor_completes_once_and_gets_all_of_care_back(
+    mine: Browser, garage: Garage, xsr: Vehicle
+) -> None:
+    oil = mine.post(care(garage), known(xsr)).json()
+    paused = mine.post(care(garage), known(xsr, title="Chain service")).json()
+    assert act(mine, garage, paused, "pause", {"paused": True}).status_code == 200
+    once = mine.post(care(garage), reminder(xsr, title="Brake pads")).json()
+    unscheduled = reminder(xsr, title="Compare tires", due_date=None, due_odometer=None)
+    plan = mine.post(care(garage), unscheduled).json()
+    changes = f"garages/{garage.pk}/changes/"
+    old = mine.get(changes).json()["cursor"]
+    # A restored database continues with positions the device has never seen.
+    Change.objects.filter(garage=garage).delete()
+    for model in (Vehicle, Reminder):
+        for row in model.objects.filter(garage=garage):
+            row.save()
+
+    # The device sends first, and the first answer gets lost.
+    logged = visit(xsr, oil, reading=km("19500"))
+    assert [log(mine, garage, logged).status_code for _ in range(2)] == [201, 200]
+    assert mine.get(f"{changes}?cursor={old}").json()["code"] == "cursor_expired"
+    records: list[str] = []
+    cursor, changed = "", False
+    while True:
+        page = mine.get(f"{changes}?limit=2{cursor}").json()
+        records += [row["client_id"] for row in page["records"]]
+        changed |= page["reminders_changed"]
+        cursor = f"&cursor={page['cursor']}"
+        if not page["more"]:
+            break
+    assert (set(records), changed) == ({logged["client_id"]}, True)
+    rows = {row["title"]: row for row in listed(mine, garage)}
+    assert set(rows) == {"Oil change", "Chain service", "Brake pads", "Compare tires"}
+    assert (rows["Oil change"]["id"], number(rows["Oil change"])) == (
+        str(following_id(UUID(oil["id"]))),
+        "24500.0",
+    )
+    assert rows["Chain service"]["repeat"]["paused_at"]
+    assert (rows["Brake pads"]["id"], rows["Compare tires"]["id"]) == (once["id"], plan["id"])
+    # A third attempt, long after the replay, still changes nothing.
+    assert log(mine, garage, logged).status_code == 200
+    assert Completion.objects.count() == 1
+    assert {row["title"]: row for row in listed(mine, garage)} == rows
 
 
 def test_pausing_and_marking_done_go_along(mine: Browser, garage: Garage, xsr: Vehicle) -> None:

@@ -79,6 +79,8 @@ class InstalledApp(Phone):
             has_touch=True,
             color_scheme="dark",
         )
+        # Matches nothing, and keeps interception on. See new_phone in tools/e2e/conftest.py.
+        self.context.route(re.compile("^nothing:"), lambda route: route.abort())
         self.answers, self.errors = [], []
         self.context.on("request", self.on_request)
         self.context.on("response", self._note)
