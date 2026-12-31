@@ -15,6 +15,7 @@ import 'package:odometrix/features/care/presentation/completion_fields.dart';
 import 'package:odometrix/features/care/presentation/reminder_sheet.dart';
 import 'package:odometrix/features/history/domain/vehicle_distance.dart';
 import 'package:odometrix/features/history/presentation/record_row.dart';
+import 'package:odometrix/features/sync/domain/sync_controller.dart';
 
 import 'care_test.dart' show button, field, inSheet, shown;
 import 'support.dart';
@@ -167,6 +168,80 @@ void main() {
       'On track · 365 days left · 5,000${_nbsp}km left',
       '24,500${_nbsp}km or Dec 29, 2027',
     ]);
+  });
+
+  testWidgets('an expired cursor brings all of Care back and sends offline work once', (tester) async {
+    final chain = reminder(_chain, 'Chain service', km: '21000.0', far: '1000.0', paused: '2026-12-20T07:05:00Z');
+    final brakes = reminder('brakes', 'Brake pads', date: '2027-01-02');
+    final wash = reminder('wash', 'Compare tire prices');
+    final server = garage([oil(), chain, brakes, wash]), storage = FakeStorage();
+    final first = await launch(tester, server, at: '/care', storage: storage, now: _now);
+    expect(server.cursors, [null]);
+    server.reachable = false;
+    await tapVisible(tester, find.text('Oil change'));
+    await tapVisible(tester, inSheet('Log this work'));
+    await tester.enterText(field('Odometer (optional) (km)'), '19500');
+    await tapVisible(tester, button('Save visit'));
+    expect(find.text('Not synced yet'), findsOneWidget);
+
+    // The server was restored meanwhile: it knows no position of this device. Another phone has
+    // since renamed the plan and dropped the brake pads.
+    server
+      ..reminders = [oil(), chain, reminder('wash', 'Order tires')]
+      ..changePages[null] = {'cursor': 'middle', 'more': true, 'records': <Map<String, Object?>>[]}
+      ..changePages['middle'] = {'cursor': 'rebuilt'}
+      ..changePages['rebuilt'] = {'cursor': 'rebuilt'}
+      ..lostAnswers.add('POST maintenance')
+      ..reachable = true;
+    final account = _saved;
+    await tester.pumpWidget(const SizedBox());
+    first.dispose();
+    final second = await launch(tester, server, at: '/care', storage: storage, saved: account, now: _now);
+    for (final online in [...page.onlineListeners]) {
+      online();
+    }
+    await settle(tester);
+
+    expect(server.readings, hasLength(2), reason: 'the first answer was lost');
+    expect(server.readings.first, server.readings.last);
+    expect(server.records, hasLength(2));
+    expect(server.cursors.take(4), [null, 'page-1', null, 'middle']);
+    expect(server.reminders.where((row) => row['title'] == 'Oil change').single['id'], followingId(_oil));
+    void restored() {
+      expect(find.text('Not synced yet'), findsNothing);
+      expect(find.text('24,500${_nbsp}km'), findsOneWidget);
+      expect(find.text('Chain service'), findsOneWidget);
+      expect(find.text('Order tires'), findsOneWidget);
+      expect(find.text('Compare tire prices'), findsNothing);
+      expect(find.text('Brake pads'), findsNothing);
+    }
+
+    restored();
+    // All of it is on the device, and another start sends nothing again.
+    server.reachable = false;
+    final again = _saved;
+    await tester.pumpWidget(const SizedBox());
+    second.dispose();
+    await launch(tester, server, at: '/care', storage: storage, saved: again, now: _now);
+    restored();
+    expect(server.readings, hasLength(2));
+  });
+
+  testWidgets('a poll that starts over asks for vehicles and reminders whatever the journal says', (tester) async {
+    final server = garage([oil()]);
+    await launch(tester, server, at: '/care', now: _now);
+    expect(find.text('Oil change'), findsOneWidget);
+    // Restored to a moment before the schedule. Nothing in the journal mentions it.
+    server
+      ..reminders = []
+      ..changePages[null] = {'cursor': 'rebuilt', 'vehicles_changed': false, 'reminders_changed': false}
+      ..changePages['rebuilt'] = {'cursor': 'rebuilt'}
+      ..requests.clear();
+    await tester.pump(SyncController.pollInterval);
+    await settle(tester);
+    expect(server.cursors, [null, 'page-1', null]);
+    expect(server.requests.where((request) => request.endsWith('/vehicles/')), hasLength(1));
+    expect(find.text('Oil change'), findsNothing);
   });
 
   testWidgets('a synced visit without a reading is corrected after a question', (tester) async {

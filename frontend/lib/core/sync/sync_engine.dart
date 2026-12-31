@@ -138,8 +138,11 @@ class SyncEngine {
           replaceable.removeAll(page.records.map((record) => record.clientId));
         } while (pages.last.more);
       }
-      if (pages.any((page) => page.vehiclesChanged)) await refreshVehicles?.call();
-      if (pages.any((page) => page.remindersChanged)) await refreshReminders?.call();
+      // Starting over may lead to another branch of the database, whose journal says nothing of what
+      // it lacks. Only asking again removes that here.
+      final all = replaceable != null;
+      if (all || pages.any((page) => page.vehiclesChanged)) await refreshVehicles?.call();
+      if (all || pages.any((page) => page.remindersChanged)) await refreshReminders?.call();
       final page = pages.last;
       final summary = !page.more && page.cursor != previous ? await _api.summary(garageId) : null;
       if (!await _attachments.applyPages(pages, previous, summary, obsolete: replaceable)) {
