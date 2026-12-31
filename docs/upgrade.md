@@ -104,7 +104,7 @@ tools/rehearse-upgrade.sh --destination deploy/backup.env .s3_secrets # with the
 
 Four installations run side by side. One is refused for every kind of reason, one loses its destination during the recovery point, one meets a migration that breaks halfway, and one is upgraded and used. The last two then go back with the previous image and the copy from the destination, after their own archives were deleted. The next version always gets two migrations that exist only in the rehearsal, so that there is something to migrate.
 
-With `--destination` it works under new prefixes that begin with `odometrix-rehearsal-` and empties them at the end, as [the rehearsal of copies](local-setup.md#rehearse-with-the-real-destination) does, and leaves out the outage. It never touches a running installation. It needs about 1.5 GB of memory and prints neither the destination nor the key.
+With `--destination` it works under new prefixes that begin with `odometrix-rehearsal-` and empties them at the end, as [the rehearsal of copies](local-setup.md#rehearse-with-the-real-destination) does, and leaves out the outage. It never touches a running installation. It needs about 1.5 GB of memory and prints neither the destination nor the key. Set `ODX_PARTS=2` to run two at a time, for instance when Docker has no addresses left for more networks.
 
 ### Rehearse installed apps
 

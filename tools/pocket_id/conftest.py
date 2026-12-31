@@ -51,6 +51,9 @@ class Person:
         box = self.page.get_by_role("textbox", name=label, exact=True)
         for _ in range(3):
             box.click()
+            # Until then keys reach the field before it.
+            expect(box).to_be_focused()
+            self.page.wait_for_timeout(100)
             self.page.keyboard.press("ControlOrMeta+a")
             self.page.keyboard.type(text, delay=15)
             if box.input_value() == text:

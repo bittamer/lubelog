@@ -10,7 +10,8 @@
 #   tools/rehearse-upgrade.sh [--from <image>] [--to <image>] [--destination <backup.env> <credentials>]
 # Both versions come from this checkout unless they name local images. The next version gets
 # migrations of its own in any case. Images are never pulled or pushed. --destination works as in
-# tools/rehearse-replication.sh, but then no outage is rehearsed.
+# tools/rehearse-replication.sh, but then no outage is rehearsed. ODX_PARTS says how many run at once
+# (4). Each needs three Docker networks, and Docker has room for about thirty.
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")/.."
@@ -79,14 +80,17 @@ DOCKERFILE
   options=() parts=(refusals broken upgraded)
   if [ -n "$destination" ]; then options=(--destination "$destination" "$credentials"); else parts+=(outage); fi
   declare -A running
-  for part in "${parts[@]}"; do
-    tools/rehearse-upgrade.sh "${options[@]}" --part "$part" "$images" >"$logs/$part" 2>&1 & running[$part]=$!
-  done
   failed=0
-  for part in "${parts[@]}"; do
-    if wait "${running[$part]}"; then said=passed; else said=FAILED failed=1; fi
-    cat "$logs/$part"
-    echo "== $part $said after $SECONDS seconds"
+  for ((at = 0; at < ${#parts[@]}; at += ${ODX_PARTS:-4})); do
+    batch=("${parts[@]:at:${ODX_PARTS:-4}}")
+    for part in "${batch[@]}"; do
+      tools/rehearse-upgrade.sh "${options[@]}" --part "$part" "$images" >"$logs/$part" 2>&1 & running[$part]=$!
+    done
+    for part in "${batch[@]}"; do
+      if wait "${running[$part]}"; then said=passed; else said=FAILED failed=1; fi
+      cat "$logs/$part"
+      echo "== $part $said after $SECONDS seconds"
+    done
   done
   exit "$failed"
 fi

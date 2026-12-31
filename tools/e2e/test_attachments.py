@@ -212,7 +212,7 @@ def test_a_receipt_and_a_pdf_travel_with_their_reading(rider: NewOwner, renderer
 
 
 def test_an_interrupted_upload_is_finished_after_a_restart_with_one_file(rider: NewOwner) -> None:
-    phone = rider()
+    phone = rider(intercepts=True)
     page = phone.page
     needed = ("sqlite3.", "drift_worker.", "main.dart", "skwasm.wasm", "pdf.js", "pdf.worker.js")
     eventually(lambda: all(name in page.evaluate(KEPT) for name in needed))
@@ -324,7 +324,7 @@ def test_documents_of_a_vehicle_go_one_by_one_and_all_with_the_vehicle(rider: Ne
 def test_full_storage_keeps_the_form_its_files_and_earlier_work(
     rider: NewOwner, renderer: str
 ) -> None:
-    phone = rider(path=f"/{renderer}")
+    phone = rider(path=f"/{renderer}", intercepts=True)
     page = phone.page
     # Something that waits here and must survive.
     page.route(UPLOADS, lambda route: route.abort())
@@ -409,8 +409,8 @@ def test_files_are_private(rider: NewOwner, new_owner: NewOwner) -> None:
 
     page.reload()
     phone.ready()
+    phone.refusals_expected = True  # A poll may still be under way.
     phone.sign_out()
-    phone.refusals_expected = True
     assert status(phone, f"{one}content/") == 401
     shown = "url => fetch(url).then(answer => answer.status)"
     assert page.evaluate(shown, f"{one}content/") == 401, "no copy in the browser's cache either"

@@ -2,11 +2,16 @@
 
 A self-hosted vehicle tracker for car and motorcycle owners. Record activity offline, understand costs and efficiency, and keep up with maintenance.
 
-Under construction. So far you can run the app locally, create an administrator, sign in with a password or Pocket ID, manage your sessions and vehicles, administer accounts and installation settings, install the app and move around it in English or Indonesian, and back up and restore the database. Records come next.
+- **Log** fuel, charging, maintenance, expenses, readings and notes with their receipts, also without a connection.
+- **Understand** spending, efficiency and distance, and trace each figure back to its records.
+- **Maintain** each vehicle with reminders, repeating schedules and yearly payments.
+- **Keep** your data. Import from LubeLogger, export CSV, and back up and restore the whole installation.
+
+Install it from the browser on a phone, in English or Indonesian. Every account has a garage of its own, opened with a password or Pocket ID.
 
 ## Run it
 
-Follow the [local setup guide](docs/local-setup.md). It covers Docker Compose, the first administrator, sign-in modes, backups and the local checks.
+Follow the [local setup guide](docs/local-setup.md). It covers Docker Compose, the first administrator, sign-in modes, backups and the local checks. The [1.0 release notes](docs/release-1.0.md) say what was tested, what was not, and how to roll out and go back.
 
 ## Design guide
 

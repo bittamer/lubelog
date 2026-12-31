@@ -12,7 +12,7 @@ from test_vehicles import add_through_api
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_fuel(new_owner: NewOwner, theme: str, capfd: pytest.CaptureFixture[str]) -> None:
-    phone = new_owner(theme, width=360)
+    phone = new_owner(theme, width=360, intercepts=True)
     add_through_api(phone, "XSR 155", "motorcycle", "combustion")
     phone.open("/")
     page = phone.page

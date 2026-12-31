@@ -19,6 +19,16 @@ HOME = re.compile(re.escape(ORIGIN) + r"/$")
 SIGN_IN = re.compile(re.escape(ORIGIN) + r"/sign-in$")
 # Chromium logs every 401 and 403 as a console error. Only deliberate refusals may appear.
 REFUSAL = re.compile(r"Failed to load resource: .*status of 40[13]")
+# Chromium is retiring this event, and a script that Django ships for its forms still listens to it.
+UNLOAD = re.compile(
+    r"^Permissions policy violation: unload is not allowed .*/admin/RelatedObjectLookups\.js$"
+)
+
+# What Firefox says about the renderer's own questions to WebGL and about scrolling text fields.
+FIREFOX = re.compile(
+    r"^\[JavaScript Warning: \"(WEBGL_debug_renderer_info|WebGL warning: getParameter"
+    r"|This site appears to use a scroll-linked)"
+)
 
 
 @dataclass
@@ -36,9 +46,12 @@ class Phone:
             text = getattr(message, "text", "")
             if getattr(message, "type", "") not in {"error", "warning"}:
                 return
+            address = (getattr(message, "location", None) or {}).get("url", "")
+            said = f"{text} {address}".rstrip()
+            if UNLOAD.search(said) or FIREFOX.search(said):
+                return
             if not (self.refusals_expected and REFUSAL.search(text)):
-                address = (getattr(message, "location", None) or {}).get("url", "")
-                self.console.append(f"{text} {address}".rstrip())
+                self.console.append(said)
 
         page.on("console", on_console)
         page.on("pageerror", lambda error: self.console.append(f"{error}\n{error.stack}"))
@@ -67,6 +80,9 @@ class Phone:
         box = self.page.get_by_role("textbox", name=label, exact=True)
         for _ in range(3):
             box.click()
+            # Until then keys reach the field before it.
+            expect(box).to_be_focused()
+            self.page.wait_for_timeout(100)
             self.page.keyboard.press("ControlOrMeta+a")
             self.page.keyboard.type(text, delay=15)
             if box.input_value() == text:

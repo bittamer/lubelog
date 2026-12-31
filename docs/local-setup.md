@@ -392,4 +392,4 @@ The web build downloads SQLite, Drift's worker and PDF.js once and checks them a
 
 The browser test uses the image `odometrix:local`. To test two checkouts at once, give one another name with `ODX_IMAGE=odometrix:mine tools/e2e.sh`. This also works for `tools/rehearse-replication.sh`.
 
-The browser test needs Chromium. Run `uv run --project backend --group e2e playwright install chromium` once, or set `CHROMIUM_PATH`.
+The browser test needs Chromium. Run `uv run --project backend --group e2e playwright install chromium` once, or set `CHROMIUM_PATH`. `ODX_BROWSER=firefox` or `webkit` with `-n 0 tools/e2e/test_engines.py` runs [one story in another engine](release-1.0.md#other-browsers), which stops and starts the web container.

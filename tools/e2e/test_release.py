@@ -3,6 +3,7 @@ cleared copies and imported garages, each with a phone that goes offline in betw
 
 import re
 import shutil
+import sys
 import time
 from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -393,7 +394,10 @@ def test_seven_years_of_five_vehicles_add_up_alike_on_both_sides(
             compared += 1
     assert compared > 50
     with capfd.disabled():
-        print(f"\n548 records: online in {first:.1f}s, offline in {again:.1f}s, {compared} figures")
+        print(
+            f"\n548 records: online in {first:.1f}s, offline in {again:.1f}s, {compared} figures",
+            file=sys.stderr,
+        )
     phone.console.clear()  # Requests made offline.
 
 
